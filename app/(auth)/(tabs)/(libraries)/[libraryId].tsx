@@ -19,6 +19,7 @@ import {
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useAtom, useSetAtom } from "jotai";
 import React, {
+  type ReactNode,
   useCallback,
   useEffect,
   useMemo,
@@ -125,15 +126,19 @@ export interface LibraryPageParams {
 }
 
 /**
- * A library's full list. The route reads its params from the link; the TV
- * Libraries tab shows the same list in its pane, and hands them in.
+ * A library's full list. The route reads its params from the link; the
+ * Libraries tab shows the same list on its own page, TV in its pane, the
+ * phone under its library bar, and hands them in.
  */
 export const LibraryPage = ({
   params,
   embedded,
+  listHeader,
 }: {
   params?: LibraryPageParams;
   embedded?: TVLibraryEmbedding;
+  /** The phone's: drawn above the tabs, and scrolled with the list. */
+  listHeader?: ReactNode;
 } = {}) => {
   const routeParams = useLocalSearchParams() as unknown as LibraryPageParams;
   const searchParams = params ?? routeParams;
@@ -965,8 +970,18 @@ export const LibraryPage = ({
   // the query has not started, which is not an empty library.
   if (isLibraryLoading || !ownFilters || (isLoading && !hasTabs))
     return (
-      <View className='w-full h-full flex items-center justify-center'>
-        <Loader />
+      <View className='w-full h-full'>
+        {/* The bar above stays put while the list loads. */}
+        {listHeader && (
+          <View
+            style={{ paddingTop: Platform.OS === "ios" ? headerHeight : 0 }}
+          >
+            {listHeader}
+          </View>
+        )}
+        <View className='flex-1 items-center justify-center'>
+          <Loader />
+        </View>
       </View>
     );
 
@@ -1004,6 +1019,7 @@ export const LibraryPage = ({
               setListHeaderHeight(event.nativeEvent.layout.height)
             }
           >
+            {listHeader}
             {hasTabs && (
               <LibraryTabs
                 tabs={tabs}
