@@ -31,7 +31,7 @@ Stand: 16.12.2026, Basis `upstream/develop` @ `c81cfdd0`.
 3. ✅ 4 Watchlist mit Seerr (noch nicht committet). Offen: 6 Benachrichtigungen.
 4. 9 Performance messen.
 5. Reste vom Umbenennen: sichtbare Texte, die noch „Streamyfin“ sagen.
-6. ✅ 11 Einstellungen pro Nutzer auf dem Server (noch nicht committet; mit zwei Geräten ausprobieren).
+6. ✅ 11 Einstellungen pro Nutzer auf dem Server.
 7. Am Ende die gesammelten Plugin-Änderungen (Tabelle unten) bauen.
 
 **Grundregel für den Fork:** Je weniger wir an bestehenden Dateien ändern und je mehr in neuen Dateien passiert, desto leichter lassen sich Updates von Streamyfin übernehmen (`git fetch upstream && git merge upstream/develop`).
@@ -287,14 +287,15 @@ Backend: Das Streamyfin-Plugin (Klon auf dem Share) kennt nur `GET config` und d
 
 Schon über das Benutzerprofil synchron und hier nicht doppelt: die `SERVER_BACKED_KEYS`. `home` und `mediaListCollectionIds` kommen vom Plugin bzw. von HSS.
 
-**✅ Umgesetzt (noch nicht committet):**
+**✅ Umgesetzt** (`2ebc74755`):
 - `constants/SettingsSync.ts`: jede Einstellung hat genau eine Seite (synchron, Gerät, Geheimnis, anderswo); `constants/SettingsSync.test.ts` schlägt bei einer neuen Einstellung ohne Seite fehl, auch im Typecheck.
 - `utils/settingsSync.ts`: liest und schreibt die DisplayPreferences `settings` / Client `streamyfin`, Eintrag `settings.v1` mit Zeitstempel. Andere CustomPrefs bleiben erhalten, fremde Schlüssel vom Server werden ignoriert.
 - `hooks/useSettingsSync.ts` (in `app/_layout.tsx`): synchronisiert bei Anmeldung, Profilwechsel, Rückkehr in die App und 2 s nach einer Änderung. Offline bleibt die Änderung gemerkt und geht beim nächsten Mal raus. Neuerer Zeitstempel gewinnt.
 - Neues Gerät: erst holt es die Kontoeinstellungen, vorher gemachte Änderungen zählen nicht (sonst würde ein Offline-Start alles überschreiben). Server leer: dieses Gerät lädt einmal hoch.
 - Kinderprofil liest nur. Admin-Sperren gelten weiter, weil die Werte über `updateSettings` laufen.
 - Hinweis oben in den Einstellungen (Handy und TV). Im Apple-TV-Simulator geprüft: Hinweis sichtbar, erster Upload gelaufen.
-- Offen: Mit zwei Geräten ausprobieren (Handy ändern, TV übernimmt). Der Hinweis ist nur auf Englisch in `en.json`, die Übersetzung kommt über Crowdin. Feiner wäre ein Hinweis pro Einstellung statt einer für alle.
+- ✅ Mit zwei Geräten getestet (iPhone- und Apple-TV-Simulator, gleicher Nutzer): „Nicht auf dieses Gerät warten“ am Handy eingeschaltet, am TV nach dem Start übernommen; am TV ausgeschaltet, am Handy beim Zurückholen in den Vordergrund übernommen.
+- Offen: Der Hinweis ist nur auf Englisch in `en.json`, die Übersetzung kommt über Crowdin. Feiner wäre ein Hinweis pro Einstellung statt einer für alle.
 
 **Plan (ursprünglich):**
 1. Schlüsselliste als Konstante festlegen (`constants/`), mit Test, dass jede Einstellung genau einer Seite zugeordnet ist. Eine neue Einstellung ohne Zuordnung lässt den Test fehlschlagen.
