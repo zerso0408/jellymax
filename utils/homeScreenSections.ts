@@ -1,3 +1,4 @@
+import { HIGH_PRIORITY_CUSTOM_SECTIONS } from "@/constants/HomeLayout";
 import type { HomeSection } from "@/utils/atoms/settings";
 
 /** The Home Screen Sections plugin's list of a user's home rows. */
@@ -19,6 +20,25 @@ export const EVENT_SECTION_PREFIX = "hsp-season-";
 export const isEventHomeSection = (section: HomeSection): boolean =>
   section.custom?.endpoint?.startsWith(SECTION_PATH + EVENT_SECTION_PREFIX) ===
   true;
+
+/**
+ * Each plugin row's load priority on the phone home: 1 for the first
+ * HIGH_PRIORITY_CUSTOM_SECTIONS rows, which load first, 2 for the rest, which
+ * wait for them. A seasonal row is never one of the first: it stays out of
+ * sight while it loads, and one that failed at every launch held every other
+ * row back for its retries (7.6 s on a device).
+ */
+export const customSectionPriorities = (
+  sections: readonly HomeSection[],
+): (1 | 2)[] => {
+  let highPriority = 0;
+  return sections.map((section) => {
+    if (isEventHomeSection(section)) return 2;
+    if (highPriority >= HIGH_PRIORITY_CUSTOM_SECTIONS) return 2;
+    highPriority += 1;
+    return 1;
+  });
+};
 
 /** One row as the plugin describes it (`HomeScreenSectionInfo`). */
 export type HomeScreenSectionInfo = {

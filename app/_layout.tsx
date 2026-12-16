@@ -56,6 +56,10 @@ import {
 } from "@/utils/queryPersistence";
 import { shouldRetryQuery } from "@/utils/queryRetry";
 import { reportDataError } from "@/utils/reportDataError";
+import { markStartup } from "@/utils/startupMarks";
+
+// Every import above has been evaluated: the first stage of a launch.
+markStartup("rootLayoutLoaded");
 
 const Notifications = !Platform.isTV ? require("expo-notifications") : null;
 const JellyfinCastStopReporter = Platform.isTV
@@ -356,6 +360,7 @@ function Layout() {
         maxAge: 1000 * 60 * 60 * 24, // 24 hours max cache age
         dehydrateOptions: queryDehydrateOptions,
       }}
+      onSuccess={() => markStartup("cacheRestored")}
     >
       <JellyfinProvider>
         <InactivityProvider>

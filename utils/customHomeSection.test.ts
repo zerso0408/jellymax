@@ -332,3 +332,52 @@ test("a next up section ignores the parameters of a custom endpoint it does not 
   ).resolves.toEqual(LIBRARY_ITEMS);
   expect(api.mock.history.get[0].url).toContain("/Shows/NextUp");
 });
+
+describe("a section whose request fails", () => {
+  // A season section answered with an error at every launch, and the query's
+  // error reached no log: the home was only slow.
+  test("logs the request and the status it was answered with", async () => {
+    const api = makeApi();
+    api.mock.onGet().reply(404);
+
+    await expect(
+      fetchPage(
+        api,
+        customSection("/HomeScreen/Section/hsp-season-carnival"),
+        1,
+      ),
+    ).rejects.toThrow();
+    expect(mockWriteToLog).toHaveBeenCalledWith(
+      "WARN",
+      expect.stringMatching(
+        /^Home section 2 GET .*hsp-season-carnival answered 404$/,
+      ),
+    );
+  });
+
+  test("logs a failure once however often the home retries it", async () => {
+    const api = makeApi();
+    api.mock.onGet().reply(500);
+    const section = customSection("/HomeScreen/Section/hsp-season-carnival");
+
+    await expect(fetchPage(api, section, 1)).rejects.toThrow();
+    await expect(fetchPage(api, section, 1)).rejects.toThrow();
+    const failures = mockWriteToLog.mock.calls.filter(([, message]) =>
+      String(message).startsWith("Home section 2"),
+    );
+    expect(failures).toHaveLength(1);
+  });
+
+  test("logs a request that got no answer at all", async () => {
+    const api = makeApi();
+    api.mock.onGet().networkError();
+
+    await expect(
+      fetchPage(api, customSection("/HomeScreen/Section/hsp-season-carnival")),
+    ).rejects.toThrow();
+    expect(mockWriteToLog).toHaveBeenCalledWith(
+      "WARN",
+      expect.stringMatching(/^Home section 1 failed without an answer/),
+    );
+  });
+});

@@ -6,7 +6,11 @@ import {
   getSuggestionApi,
   getUserViewApi,
 } from "@jellyfin/sdk/lib/utils/api";
-import { type QueryFunction, useQuery } from "@tanstack/react-query";
+import {
+  type QueryFunction,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useNavigation, useSegments } from "expo-router";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -31,6 +35,7 @@ import { HomeHeroCarousel } from "@/components/home/HomeHeroCarousel";
 import { InfiniteScrollingCollectionList } from "@/components/home/InfiniteScrollingCollectionList";
 import { StreamystatsPromotedWatchlists } from "@/components/home/StreamystatsPromotedWatchlists";
 import { StreamystatsRecommendations } from "@/components/home/StreamystatsRecommendations";
+import { useHomeStartupMark } from "@/components/home/useHomeStartupMark";
 import { Loader } from "@/components/Loader";
 import { MediaListSection } from "@/components/medialists/MediaListSection";
 import { NotificationCenterButton } from "@/components/notifications/NotificationCenterButton";
@@ -57,9 +62,18 @@ import {
 import { useSettings } from "@/utils/atoms/settings";
 import { fetchCustomHomeSection } from "@/utils/customHomeSection";
 import { eventBus } from "@/utils/eventBus";
-import { isEventHomeSection } from "@/utils/homeScreenSections";
+import {
+  customSectionPriorities,
+  isEventHomeSection,
+} from "@/utils/homeScreenSections";
 import { recentlyAddedSeeAllParams } from "@/utils/library/seeAll";
 import { storage } from "@/utils/mmkv";
+import {
+  isFromEarlierLaunch,
+  markStartup,
+  readStartupMarks,
+  startupRowName,
+} from "@/utils/startupMarks";
 
 // Conditionally load TV version
 const HomeTV = Platform.isTV ? require("./Home.tv").Home : null;
@@ -120,6 +134,39 @@ const HomeMobile = () => {
   } = useNetworkStatus();
   const invalidateCache = useInvalidatePlaybackProgressCache();
   const [loadedSections, setLoadedSections] = useState<Set<string>>(new Set());
+  const queryClient = useQueryClient();
+  // Filled in as the launch goes; the Home ready log line carries it.
+  const startupDetails = useRef<Record<string, unknown>>({});
+  // How long each high-priority row took after Home mounted: only its first
+  // load, a pull-to-refresh or a refetch later is not part of the launch.
+  const recordStartupRowLoad = useCallback(
+    (queryKey: (string | undefined | null)[]) => {
+      type RowLoad = { row: string } & Record<string, unknown>;
+      const details = startupDetails.current;
+      if (!Array.isArray(details.highPriorityRowLoads)) {
+        details.highPriorityRowLoads = [];
+      }
+      const loads = details.highPriorityRowLoads as RowLoad[];
+      const row = startupRowName(queryKey);
+      if (loads.some((load) => load.row === row)) return;
+      const state = queryClient.getQueryState(queryKey);
+      const data = state?.data as { pages?: unknown[][] } | undefined;
+      loads.push({
+        row,
+        afterMountMs: Math.round(
+          performance.now() - (readStartupMarks().homeMounted ?? 0),
+        ),
+        status: state?.status,
+        items: data?.pages?.reduce((n, page) => n + page.length, 0),
+      });
+    },
+    [queryClient],
+  );
+
+  // In render, not an effect: the rows' effects run before Home's own, and a
+  // cached row reported loaded before Home had a time to measure it from.
+  // Only the first call counts, so a second render changes nothing.
+  markStartup("homeMounted");
   const { showIntro } = useIntroSheet();
   // The picker over the home as the app launches, by the start profile choice.
   useStartProfile();
@@ -215,6 +262,7 @@ const HomeMobile = () => {
     data,
     isError: e1,
     isLoading: l1,
+    dataUpdatedAt: librariesUpdatedAt,
   } = useQuery({
     queryKey: ["home", "userViews", user?.Id],
     queryFn: async () => {
@@ -232,6 +280,13 @@ const HomeMobile = () => {
     staleTime: 60 * 1000,
   });
   useRemapHiddenLibraries(data, user?.Id);
+
+  useEffect(() => {
+    if (l1 || data === undefined) return;
+    markStartup("librariesLoaded");
+    startupDetails.current.librariesFromCache ??=
+      isFromEarlierLaunch(librariesUpdatedAt);
+  }, [l1, data, librariesUpdatedAt]);
 
   const latestMediaLibraries = useMemo(() => {
     const excludedIds = new Set([
@@ -474,6 +529,7 @@ const HomeMobile = () => {
   const customSections = useMemo(() => {
     if (!api || !user?.Id || !homeSections) return [];
     const ss: Section[] = [];
+    const priorities = customSectionPriorities(homeSections);
     homeSections.forEach((section, index) => {
       const id = section.title || `section-${index}`;
       const pageSize = 10;
@@ -492,8 +548,7 @@ const HomeMobile = () => {
         orientation: section?.orientation || "vertical",
         pageSize,
         hideWhileLoading: isEventHomeSection(section),
-        // First 2 custom sections are high priority
-        priority: index < 2 ? 1 : 2,
+        priority: priorities[index],
       });
     });
     return ss;
@@ -519,9 +574,47 @@ const HomeMobile = () => {
     return highPrioritySectionKeys.every((key) => loadedSections.has(key));
   }, [highPrioritySectionKeys, loadedSections]);
 
+  // Whether the rows Home first shows were already in the persisted cache,
+  // or wait for the server; asked once, when the rows are first known.
+  useEffect(() => {
+    if (sections.length === 0) return;
+    markStartup("rowsKnown");
+    if (startupDetails.current.highPriorityRows !== undefined) return;
+    const highPriority = sections.filter((s) => s.priority === 1);
+    startupDetails.current.rowsFromPlugin = !!homeSections;
+    startupDetails.current.highPriorityRows = highPriority.length;
+    startupDetails.current.highPriorityRowsCached = highPriority.filter(
+      (s) => queryClient.getQueryData(s.queryKey) !== undefined,
+    ).length;
+    // Which row it is, and what the cache held for it at launch.
+    startupDetails.current.highPriorityRowsAtLaunch = highPriority.map((s) => {
+      const state = queryClient.getQueryState(s.queryKey);
+      return {
+        row: startupRowName(s.queryKey),
+        cached: state?.data !== undefined,
+        cachedStatus: state?.status,
+      };
+    });
+  }, [sections, homeSections, queryClient]);
+
+  // Before the plugin answers, `sections` is empty and every() is vacuously
+  // true; the rows Home waits for are only known once there are some. The
+  // offline and server-check screens below are not Home either.
+  useHomeStartupMark(
+    !!isConnected &&
+      serverConnected === true &&
+      !l1 &&
+      !e1 &&
+      sections.length > 0 &&
+      allHighPriorityLoaded,
+    startupDetails.current,
+  );
+
   const markSectionLoaded = useCallback(
     (queryKey: (string | undefined | null)[]) => {
       const key = sectionKey(queryKey);
+      markStartup("firstRowLoaded");
+      recordStartupRowLoad(queryKey);
       setLoadedSections((prev) => {
         if (prev.has(key)) return prev;
         return new Set(prev).add(key);

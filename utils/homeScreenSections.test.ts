@@ -1,4 +1,5 @@
 import {
+  customSectionPriorities,
   fetchHomeScreenSections,
   HOME_SCREEN_SECTIONS_PATH,
   type HomeScreenSectionsReader,
@@ -164,5 +165,37 @@ describe("isEventHomeSection", () => {
     expect(isEventHomeSection(season)).toBe(true);
     expect(isEventHomeSection(other)).toBe(false);
     expect(isEventHomeSection({ items: { parentId: "x" } })).toBe(false);
+  });
+});
+
+describe("customSectionPriorities", () => {
+  const row = (endpoint: string) => ({ custom: { endpoint } });
+  const season = row("/HomeScreen/Section/hsp-season-carnival");
+
+  test("loads the first two rows first", () => {
+    expect(
+      customSectionPriorities([
+        row("/HomeScreen/Section/ContinueWatching"),
+        row("/HomeScreen/Section/NextUp"),
+        row("/HomeScreen/Section/LatestMovies"),
+      ]),
+    ).toEqual([1, 1, 2]);
+  });
+
+  // A season row that failed at every launch held the rest of the home back
+  // for its retries, while it stayed out of sight.
+  test("never counts a season row among the first", () => {
+    expect(
+      customSectionPriorities([
+        row("/HomeScreen/Section/ContinueWatching"),
+        season,
+        row("/HomeScreen/Section/LatestMovies"),
+        row("/HomeScreen/Section/LatestShows"),
+      ]),
+    ).toEqual([1, 2, 1, 2]);
+  });
+
+  test("gives a home of season rows only no row to wait for", () => {
+    expect(customSectionPriorities([season, season])).toEqual([2, 2]);
   });
 });

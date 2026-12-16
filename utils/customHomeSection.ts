@@ -8,6 +8,7 @@ import type {
   HomeSection,
   HomeSectionCustomEndpointResolver,
 } from "@/utils/atoms/settings";
+import { describeHttpError } from "@/utils/errors";
 import { describeValueShape, isJellyfinId } from "@/utils/jellyfin/itemId";
 import { writeToLog } from "@/utils/log";
 
@@ -87,6 +88,28 @@ const leaveEmpty = (
 };
 
 /**
+ * Notes a section whose request failed, once per server, account, place on
+ * the home and outcome: the query's own error reaches no log, and a section
+ * that fails at every launch otherwise only shows as a slow home. The path is
+ * templated (ids replaced), the log being exportable.
+ */
+const logFailedSection = (
+  api: Api,
+  userId: string | undefined,
+  index: number,
+  error: unknown,
+) => {
+  const http = describeHttpError(error);
+  const outcome = http
+    ? `${http.method} ${http.path} answered ${http.status}`
+    : `failed without an answer (${(error as { code?: string })?.code ?? (error as Error)?.name ?? "unknown"})`;
+  const logKey = JSON.stringify([api.basePath, userId ?? null, index, outcome]);
+  if (loggedSections.has(logKey)) return;
+  loggedSections.add(logKey);
+  writeToLog("WARN", `Home section ${index + 1} ${outcome}`);
+};
+
+/**
  * One page of a home section the server's plugin describes, for the phone and
  * the TV home alike. Covered by utils/customHomeSection.test.ts.
  */
@@ -156,19 +179,24 @@ export const fetchCustomHomeSection = async (
     if (!isBindableParentId(parentId)) {
       return leaveEmpty(api, userId, index, parentId);
     }
-    const response = await api.pluginGet<BaseItemDtoQueryResult>(
-      section.custom.endpoint,
-      {
-        params: {
-          ...(section.custom.query || {}),
-          userId,
-          startIndex: pageParam,
-          limit: pageSize,
+    try {
+      const response = await api.pluginGet<BaseItemDtoQueryResult>(
+        section.custom.endpoint,
+        {
+          params: {
+            ...(section.custom.query || {}),
+            userId,
+            startIndex: pageParam,
+            limit: pageSize,
+          },
+          headers: section.custom.headers || {},
         },
-        headers: section.custom.headers || {},
-      },
-    );
-    return response.data.Items || [];
+      );
+      return response.data.Items || [];
+    } catch (error) {
+      logFailedSection(api, userId, index, error);
+      throw error;
+    }
   }
   return [];
 };
