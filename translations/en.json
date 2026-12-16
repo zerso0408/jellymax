@@ -1056,7 +1056,8 @@
     "boxsets": "Box sets",
     "playlists": "Playlists",
     "noDataTitle": "No favorites yet",
-    "noData": "Items you mark as favorites show up here."
+    "noData": "Items you mark as favorites show up here.",
+    "noDataHintTV": "Open a film or series and select its heart."
   },
   "custom_links": {
     "could_not_open_link": "Could not open this link",

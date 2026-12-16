@@ -1059,7 +1059,8 @@
     "boxsets": "Boxsets",
     "playlists": "Wiedergabelisten",
     "noDataTitle": "Noch keine Favoriten",
-    "noData": "Elemente, die du als Favoriten markierst, werden hier angezeigt."
+    "noData": "Elemente, die du als Favoriten markierst, werden hier angezeigt.",
+    "noDataHintTV": "Öffne einen Film oder eine Serie und wähle dort das Herz."
   },
   "custom_links": {
     "could_not_open_link": "Link konnte nicht geöffnet werden",
