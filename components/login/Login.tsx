@@ -555,15 +555,15 @@ export const Login: React.FC = () => {
             <View className='flex flex-col gap-y-2 px-4 w-full -mt-36'>
               <Image
                 style={{
-                  width: 100,
-                  height: 100,
-                  marginLeft: -23,
-                  marginBottom: -20,
+                  width: 120,
+                  height: 120,
+                  alignSelf: "center",
+                  marginBottom: -24,
                 }}
                 source={require("@/assets/images/icon-ios-plain.png")}
               />
-              <Text className='text-3xl font-bold'>JellyMax</Text>
-              <Text className='text-neutral-500'>
+              <Text className='text-3xl font-bold text-center'>JellyMax</Text>
+              <Text className='text-neutral-500 text-center'>
                 {t("server.enter_url_to_jellyfin_server")}
               </Text>
               <Input

@@ -106,9 +106,12 @@ Zuerst, weil vieles am Bundle-Identifier hängt.
 - Logo im Login: `components/login/Login.tsx`, `components/login/TVServerSelectionScreen.tsx`.
 - Android-Hintergrundfarbe des Icons: `app.json` → `adaptiveIcon.backgroundColor`.
 
-**Am einfachsten:** Ein Logo als SVG, aus dem wir alle Größen automatisch erzeugen (Skript in `scripts/`). Das iOS-Icon machst du in Xcodes Icon Composer.
+**Erledigt:** Logo „Doppel-Play“: ein großes rotes Play-Dreieck (`#EF4444`), darin ein kleineres orangefarbenes (`#F97316`), getrennt durch eine Fuge, auf `#0B0B0F`. Alle Bilder erzeugt `bun scripts/branding/generate-icons.ts` aus einer einzigen Definition (braucht `brew install librsvg`), dazu die Ebenen des iOS-Glas-Icons (`icon-ios-liquid-glass.icon`). Für eine Änderung an Farbe oder Form passt du das Skript an und lässt es neu laufen, danach `bun run prebuild`.
 
-**Offen:** Gibt es schon ein Logo?
+**Noch offen:**
+- `providers/WebSocketProvider.tsx` lädt das Bild für Server-Benachrichtigungen (`streamyfin-client-badge.png`) direkt von Streamyfins GitHub. Wenn dein Fork-Repo öffentlich ist, auf dessen Raw-URL umstellen und das Bild ebenfalls erzeugen.
+- Das Glas-Icon einmal in Xcodes Icon Composer öffnen und Licht und Transparenz nach Geschmack einstellen.
+- Splash und TV-Startbildschirm behalten ihr fast schwarzes `#010101`.
 
 ---
 
