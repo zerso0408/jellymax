@@ -85,8 +85,8 @@ function ensureAppExtension(
  * Adds the WidgetKit extension that renders the download Live Activity.
  *
  * Phone-only: tvOS has no ActivityKit, and the whole downloads feature is disabled there anyway
- * (see the TV no-op branch in providers/DownloadProvider.tsx). This mirrors withTVUserManagement.ts
- * and withTVOSTopShelf.ts, which gate the other way on the same env var.
+ * (see the TV no-op branch in providers/DownloadProvider.tsx). This mirrors withTVOSTopShelf.ts,
+ * which gates the other way on the same env var.
  */
 const withDownloadLiveActivity: ConfigPlugin = (config) => {
   if (process.env.EXPO_TV === "1") {

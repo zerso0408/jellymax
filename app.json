@@ -115,7 +115,6 @@
         }
       ],
       "./plugins/withExcludeMedia3Dash.ts",
-      "./plugins/withTVUserManagement.ts",
       [
         "expo-build-properties",
         {
