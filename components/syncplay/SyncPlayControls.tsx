@@ -52,7 +52,7 @@ export function SyncPlayPlayback({ items, onClose }: Props) {
     return playlist.length > 0 ? (
       <Button
         testID='syncplay-controls-play-pause'
-        color='purple'
+        color='accent'
         disabled={disabled}
         onPress={() => void sync.requestUnpause().catch(() => {})}
       >
@@ -118,7 +118,7 @@ export function SyncPlayPlayback({ items, onClose }: Props) {
         {!watching && (
           <Button
             testID='syncplay-watch'
-            color='purple'
+            color='accent'
             className='flex-1'
             disabled={disabled}
             onPress={() =>

@@ -43,8 +43,8 @@ const WatchlistCard: React.FC<WatchlistCardProps> = ({
         </Text>
         <View className='flex-row items-center gap-2'>
           {isOwner && (
-            <View className='bg-purple-600/20 px-2 py-1 rounded'>
-              <Text className='text-purple-400 text-xs'>
+            <View className='bg-accent-600/20 px-2 py-1 rounded'>
+              <Text className='text-accent-400 text-xs'>
                 {t("watchlists.you")}
               </Text>
             </View>
@@ -129,7 +129,7 @@ const LoadFailedState: React.FC<{
 }> = ({ onRetry, retrying }) => {
   const { t } = useTranslation();
   const typography = useScaledTVTypography();
-  // docs/conventions/tv.md: no purple accent on TV, and TV text follows the
+  // docs/conventions/tv.md: no accent color on TV, and TV text follows the
   // TV type scale. The TV home's own Retry is drawn the same way.
   const isTV = Platform.isTV;
 

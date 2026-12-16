@@ -511,7 +511,7 @@ const HomeMobile = () => {
         <View className='mt-4'>
           {!Platform.isTV && (
             <Button
-              color='purple'
+              color='accent'
               onPress={() => router.push("/(auth)/downloads")}
               justify='center'
               iconRight={

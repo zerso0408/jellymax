@@ -390,7 +390,7 @@ export const QuickConnect: React.FC<Props> = ({ ...props }) => {
                 onPress={() => authorize(quickConnectCode)}
                 disabled={quickConnectCode.length !== CODE_LENGTH}
                 loading={authorizing}
-                color='purple'
+                color='accent'
               >
                 {t("home.settings.quick_connect.authorize")}
               </Button>

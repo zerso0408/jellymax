@@ -19,16 +19,16 @@ import { scaleSize } from "@/utils/scaleSize";
 import { Loader } from "./Loader";
 
 const getColorClasses = (
-  color: "purple" | "red" | "black" | "transparent" | "white",
+  color: "accent" | "red" | "black" | "transparent" | "white",
   variant: "solid" | "border",
   focused: boolean,
 ): string => {
   if (variant === "border") {
     switch (color) {
-      case "purple":
+      case "accent":
         return focused
-          ? "bg-transparent border-2 border-purple-400"
-          : "bg-transparent border-2 border-purple-600";
+          ? "bg-transparent border-2 border-accent-400"
+          : "bg-transparent border-2 border-accent-600";
       case "red":
         return focused
           ? "bg-transparent border-2 border-red-400"
@@ -50,10 +50,10 @@ const getColorClasses = (
     }
   } else {
     switch (color) {
-      case "purple":
+      case "accent":
         return focused
-          ? "bg-purple-500 border-2 border-white"
-          : "bg-purple-600 border border-purple-700";
+          ? "bg-accent-500 border-2 border-white"
+          : "bg-accent-600 border border-accent-700";
       case "red":
         return "bg-red-600";
       case "black":
@@ -78,7 +78,7 @@ export interface ButtonProps
   disabled?: boolean;
   children?: string | ReactNode;
   loading?: boolean;
-  color?: "purple" | "red" | "black" | "transparent" | "white";
+  color?: "accent" | "red" | "black" | "transparent" | "white";
   variant?: "solid" | "border";
   iconRight?: ReactNode;
   iconLeft?: ReactNode;
@@ -91,7 +91,7 @@ export const Button: React.FC<PropsWithChildren<ButtonProps>> = ({
   textClassName = "",
   disabled = false,
   loading = false,
-  color = "purple",
+  color = "accent",
   variant = "solid",
   iconRight,
   iconLeft,

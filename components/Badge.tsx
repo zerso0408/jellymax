@@ -1,19 +1,20 @@
 import { BlurView } from "expo-blur";
 import { Platform, StyleSheet, View, type ViewProps } from "react-native";
+import { Colors } from "@/constants/Colors";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { GlassSurface } from "./common/GlassSurface";
 import { Text } from "./common/Text";
 
 interface Props extends ViewProps {
   text?: string | number | null;
-  variant?: "gray" | "purple";
+  variant?: "gray" | "accent";
   iconLeft?: React.ReactNode;
 }
 
 export const Badge: React.FC<Props> = ({
   iconLeft,
   text,
-  variant = "purple",
+  variant = "accent",
   ...props
 }) => {
   const typography = useScaledTVTypography();
@@ -24,7 +25,7 @@ export const Badge: React.FC<Props> = ({
       <Text
         className={`
           text-xs
-          ${variant === "purple" && "text-white"}
+          ${variant === "accent" && "text-white"}
       `}
       >
         {text}
@@ -93,7 +94,7 @@ export const Badge: React.FC<Props> = ({
           alignSelf: "flex-start",
           flexDirection: "row",
           alignItems: "center",
-          backgroundColor: variant === "purple" ? "#9333ea" : "#262626",
+          backgroundColor: variant === "accent" ? Colors.primary : "#262626",
         },
         props.style,
       ]}

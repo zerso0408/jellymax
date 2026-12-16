@@ -14,6 +14,7 @@ import {
 } from "react-native-drax";
 import { Text } from "@/components/common/Text";
 import { ArtworkImage } from "@/components/music/ArtworkImage";
+import { Colors } from "@/constants/Colors";
 
 export interface QueueRow {
   /** Unique within the list, and stable while the row moves. */
@@ -58,7 +59,7 @@ interface Props {
   onDragActiveChange?: (active: boolean) => void;
 }
 
-const ACCENT = "#9334E9";
+const ACCENT = Colors.primary;
 /**
  * A drag starts on the handle at once: the rest of a row stays free to
  * scroll and to be pressed, in a list that scrolls itself as in a sheet.
@@ -214,7 +215,7 @@ export const DraggableQueueList: React.FC<Props> = ({
               <View className='flex-1 mr-2'>
                 <Text
                   numberOfLines={1}
-                  className={`text-base ${isCurrent ? "text-purple-400 font-semibold" : "text-white"}`}
+                  className={`text-base ${isCurrent ? "text-accent-400 font-semibold" : "text-white"}`}
                 >
                   {item.title}
                 </Text>

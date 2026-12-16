@@ -403,7 +403,7 @@ const MobilePage: React.FC = () => {
                 <Button
                   loading={true}
                   disabled={true}
-                  color='purple'
+                  color='accent'
                   className='mt-4'
                 />
               ) : (
@@ -413,7 +413,7 @@ const MobilePage: React.FC = () => {
                   <View className='flex flex-row mt-4' style={{ gap: 8 }}>
                     {jellyfinMediaId && (
                       <Button
-                        className='flex-1 bg-purple-600/50 border-purple-400 ring-purple-400 text-purple-100'
+                        className='flex-1 bg-accent-600/50 border-accent-400 ring-accent-400 text-accent-100'
                         onPress={() => {
                           router.push({
                             pathname:
@@ -440,7 +440,7 @@ const MobilePage: React.FC = () => {
                     )}
                     {offersRequest && (
                       <Button
-                        color='purple'
+                        color='accent'
                         className='flex-1'
                         onPress={request}
                         iconLeft={<SeerrRequestIcon />}
@@ -650,7 +650,7 @@ const MobilePage: React.FC = () => {
                   />
                 </View>
               </View>
-              <Button className='mt-auto' onPress={submitIssue} color='purple'>
+              <Button className='mt-auto' onPress={submitIssue} color='accent'>
                 {t("seerr.submit_button")}
               </Button>
             </View>

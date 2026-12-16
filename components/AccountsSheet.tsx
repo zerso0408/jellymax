@@ -204,7 +204,7 @@ export const AccountsSheet: React.FC<AccountsSheetProps> = ({
               setOpen(false);
               onAddAccount();
             }}
-            color='purple'
+            color='accent'
           >
             <View className='flex-row items-center justify-center'>
               <Ionicons name='add' size={20} color='white' />

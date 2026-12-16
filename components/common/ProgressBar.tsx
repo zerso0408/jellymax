@@ -48,7 +48,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({ item }) => {
             ? { width: `${progress}%`, backgroundColor: "#ffffff" }
             : { width: `${progress}%` }
         }
-        className={`absolute bottom-0 left-0 h-1 ${Platform.isTV ? "" : "bg-purple-600"}`}
+        className={`absolute bottom-0 left-0 h-1 ${Platform.isTV ? "" : "bg-accent-600"}`}
       />
     </>
   );

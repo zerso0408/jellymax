@@ -167,7 +167,7 @@ export const PasswordEntryModal: React.FC<PasswordEntryModalProps> = ({
             </Button>
             <Button
               onPress={handleSubmit}
-              color='purple'
+              color='accent'
               className='flex-1'
               disabled={isLoading || !password}
             >

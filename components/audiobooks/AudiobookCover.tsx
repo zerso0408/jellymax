@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { StyleSheet, View, type ViewStyle } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
+import { Colors } from "@/constants/Colors";
 import { apiAtom } from "@/utils/atoms/api";
 import type { Audiobook } from "@/utils/audiobooks/books";
 import { audiobookCoverUrl } from "@/utils/audiobooks/images";
@@ -72,7 +73,7 @@ export const AudiobookCover: React.FC<Props> = ({
           <Ionicons
             name='book'
             size={Math.max(16, size * 0.22)}
-            color='#a78bfa'
+            color={Colors.primaryLight}
           />
           {size >= 90 && (
             <Text
@@ -147,7 +148,7 @@ const styles = StyleSheet.create({
   },
   progressFill: {
     height: "100%",
-    backgroundColor: "#9334E9",
+    backgroundColor: Colors.primary,
   },
   finishedBadge: {
     position: "absolute",
@@ -158,6 +159,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#9334E9",
+    backgroundColor: Colors.primary,
   },
 });

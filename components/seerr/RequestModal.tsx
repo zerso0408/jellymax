@@ -591,7 +591,7 @@ const RequestModal = forwardRef<
             <Button
               className='mt-auto'
               onPress={request}
-              color='purple'
+              color='accent'
               disabled={requestDisabled}
             >
               {requestLabel}

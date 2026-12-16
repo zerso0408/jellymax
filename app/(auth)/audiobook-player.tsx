@@ -36,6 +36,7 @@ import {
   DEFAULT_AUDIOBOOK_SKIP_BACK_SECONDS,
   DEFAULT_AUDIOBOOK_SKIP_FORWARD_SECONDS,
 } from "@/constants/Audiobooks";
+import { Colors } from "@/constants/Colors";
 import useRouter from "@/hooks/useAppRouter";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import {
@@ -57,7 +58,7 @@ import {
 } from "@/utils/audiobooks/format";
 import { audiobookCoverUrl } from "@/utils/audiobooks/images";
 
-const ACCENT = "#a78bfa";
+const ACCENT = Colors.primaryLight;
 
 /**
  * The audiobook player, opened from the mini player. Laid out for a book
@@ -236,7 +237,7 @@ const PlayerView: React.FC<
           accessibilityRole='button'
         >
           <Ionicons name='list' size={16} color={ACCENT} />
-          <Text numberOfLines={1} className='text-purple-300 ml-2 flex-1'>
+          <Text numberOfLines={1} className='text-accent-300 ml-2 flex-1'>
             {chapterName(chapter, chapterIndex)}
           </Text>
           <Text className='text-neutral-500 text-xs ml-2'>
@@ -454,7 +455,7 @@ const ChaptersView: React.FC<ChapterNameProps> = ({ chapterName }) => {
             {current && (
               <View className='h-0.5 bg-neutral-800 rounded-full mt-2 ml-8 overflow-hidden'>
                 <View
-                  className='h-full bg-purple-400'
+                  className='h-full bg-accent-400'
                   style={{ width: `${share * 100}%` }}
                 />
               </View>

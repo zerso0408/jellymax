@@ -13,6 +13,7 @@ import { useAudiobookLibraryId } from "@/components/audiobooks/AudiobookLibraryC
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
+import { Colors } from "@/constants/Colors";
 import {
   useAudiobookLibrary,
   useAudiobookProgressMap,
@@ -139,7 +140,7 @@ export default function AudiobookBooksScreen() {
               <Ionicons
                 name='filter'
                 size={18}
-                color={filter === "all" ? "white" : "#a78bfa"}
+                color={filter === "all" ? "white" : Colors.primaryLight}
               />
             </View>
           }
@@ -162,7 +163,7 @@ export default function AudiobookBooksScreen() {
               onRefresh={() => {
                 refetch();
               }}
-              tintColor='#9334E9'
+              tintColor={Colors.primary}
             />
           )
         }

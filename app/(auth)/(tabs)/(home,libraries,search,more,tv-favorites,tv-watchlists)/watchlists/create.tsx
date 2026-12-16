@@ -17,6 +17,7 @@ import {
   watchlistItemTypes,
   watchlistSortOptions,
 } from "@/components/watchlists/watchlistOptions";
+import { Colors } from "@/constants/Colors";
 import useRouter from "@/hooks/useAppRouter";
 import { useDismissKeyboardOnLeave } from "@/hooks/useDismissKeyboardOnLeave";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
@@ -127,8 +128,8 @@ export default function CreateWatchlistScreen() {
           <Switch
             value={isPublic}
             onValueChange={setIsPublic}
-            trackColor={{ false: "#374151", true: "#7c3aed" }}
-            thumbColor={isPublic ? "#a78bfa" : "#9ca3af"}
+            trackColor={{ false: "#374151", true: Colors.primary }}
+            thumbColor={isPublic ? Colors.primaryLight : "#9ca3af"}
           />
         </View>
 
@@ -142,7 +143,7 @@ export default function CreateWatchlistScreen() {
               <TouchableOpacity
                 key={type.value ?? "all"}
                 onPress={() => setAllowedItemType(type.value)}
-                className={`px-4 py-2 rounded-lg ${allowedItemType === type.value ? "bg-purple-600" : "bg-neutral-800"}`}
+                className={`px-4 py-2 rounded-lg ${allowedItemType === type.value ? "bg-accent-600" : "bg-neutral-800"}`}
               >
                 <Text
                   className={
@@ -168,7 +169,7 @@ export default function CreateWatchlistScreen() {
               <TouchableOpacity
                 key={sort.value}
                 onPress={() => setDefaultSortOrder(sort.value)}
-                className={`px-4 py-2 rounded-lg ${defaultSortOrder === sort.value ? "bg-purple-600" : "bg-neutral-800"}`}
+                className={`px-4 py-2 rounded-lg ${defaultSortOrder === sort.value ? "bg-accent-600" : "bg-neutral-800"}`}
               >
                 <Text
                   className={

@@ -2,6 +2,7 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import TopTabs from "expo-router/js-top-tabs";
 import { useTranslation } from "react-i18next";
 import { AudiobookLibraryIdContext } from "@/components/audiobooks/AudiobookLibraryContext";
+import { Colors } from "@/constants/Colors";
 
 const TAB_LABEL_FONT_SIZE = 13;
 const TAB_ITEM_HORIZONTAL_PADDING = 12;
@@ -43,7 +44,7 @@ const Layout = () => {
             animationEnabled: true,
             lazy: true,
             swipeEnabled: true,
-            tabBarIndicatorStyle: { backgroundColor: "#9334E9" },
+            tabBarIndicatorStyle: { backgroundColor: Colors.primary },
             tabBarScrollEnabled: true,
           }}
         >

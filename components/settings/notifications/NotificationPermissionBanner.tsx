@@ -45,7 +45,7 @@ export const NotificationPermissionBanner: React.FC = () => {
         onPress={() => void openNotificationSettings()}
         className='mt-2'
       >
-        <Text className='font-semibold text-purple-500'>
+        <Text className='font-semibold text-accent-500'>
           {t("home.settings.notifications.blocked.open")}
         </Text>
       </TouchableOpacity>

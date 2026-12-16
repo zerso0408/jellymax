@@ -162,11 +162,11 @@ export const QuickConnectCodeModal: React.FC<Props> = ({
             </Text>
           )}
           {expired && (
-            <Button className='mb-3' color='purple' onPress={onNewCode}>
+            <Button className='mb-3' color='accent' onPress={onNewCode}>
               {t("pairing.get_new_code")}
             </Button>
           )}
-          <Button className='mt-auto' color='purple' onPress={onClose}>
+          <Button className='mt-auto' color='accent' onPress={onClose}>
             {showCode ? t("login.got_it") : t("common.close")}
           </Button>
         </View>

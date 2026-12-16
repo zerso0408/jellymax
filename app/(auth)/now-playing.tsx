@@ -30,6 +30,7 @@ import { CreatePlaylistModal } from "@/components/music/CreatePlaylistModal";
 import { MacAirPlayButton } from "@/components/music/MacAirPlayButton";
 import { PlaylistPickerSheet } from "@/components/music/PlaylistPickerSheet";
 import { TrackOptionsSheet } from "@/components/music/TrackOptionsSheet";
+import { Colors } from "@/constants/Colors";
 import { PREVIOUS_RESTARTS_TRACK_AFTER_SECONDS } from "@/constants/Music";
 import useRouter from "@/hooks/useAppRouter";
 import { useFavorite } from "@/hooks/useFavorite";
@@ -508,7 +509,7 @@ const PlayerView: React.FC<PlayerViewProps> = ({
           <Ionicons
             name='shuffle'
             size={24}
-            color={shuffleEnabled ? "#9334E9" : "#666"}
+            color={shuffleEnabled ? Colors.primary : "#666"}
           />
         </TouchableOpacity>
 
@@ -551,10 +552,10 @@ const PlayerView: React.FC<PlayerViewProps> = ({
           <Ionicons
             name={getRepeatIcon() as any}
             size={24}
-            color={repeatMode !== "off" ? "#9334E9" : "#666"}
+            color={repeatMode !== "off" ? Colors.primary : "#666"}
           />
           {repeatMode === "one" && (
-            <View className='absolute right-0 top-1 bg-purple-600 rounded-full w-4 h-4 items-center justify-center'>
+            <View className='absolute right-0 top-1 bg-accent-600 rounded-full w-4 h-4 items-center justify-center'>
               <Text className='text-white text-[10px] font-bold'>1</Text>
             </View>
           )}

@@ -8,8 +8,9 @@ import androidx.compose.ui.graphics.Color
 
 val PlayerDarkScrim = Color(0x99000000)
 val PlayerPillBackground = Color(0x8C000000)
-// Streamyfin primary purple — keep in sync with constants/Colors.ts `primary`.
-val PlayerAccentColor = Color(0xFF9334E9)
+// The app's accent: constants/Colors.ts `primary`, constants/accentPalette.json "600".
+// constants/accentPalette.test.ts keeps them in step.
+val PlayerAccentColor = Color(0xFFEA580C)
 val PlayerTrackBackground = Color(0x40FFFFFF)
 
 /** What is active or chosen takes this color where a screen provides one (the remote screen does): the chosen

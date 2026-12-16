@@ -294,7 +294,7 @@ export const PlayButton: React.FC<Props> = ({
                     hideModal();
                     void playDownload();
                   }}
-                  color='purple'
+                  color='accent'
                 >
                   {t("player.play_downloaded_file")}
                 </Button>

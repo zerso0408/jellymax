@@ -1,15 +1,30 @@
 import type { SeerrStatusTone } from "@/utils/seerr/statusBadge";
+import accentPalette from "./accentPalette.json";
+
+/**
+ * The app's accent, one scale from 50 to 950. Tailwind reads the same file
+ * as the `accent-*` classes (tailwind.config.js), so a class and a color set
+ * in a style always agree. Change the accent there, and in the native copies
+ * that constants/accentPalette.test.ts lists.
+ */
+export const Accent = accentPalette;
+
+/** Hex to the space-separated `rgb()` form some styles take. */
+const rgb = (hex: string) =>
+  `rgb(${[1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)).join(" ")})`;
 
 export const Colors = {
-  primary: "#9334E9",
-  primaryRGB: "rgb(147 51 234)",
-  primaryLightRGB: "rgb(192 132 252)",
+  primary: Accent[600],
+  /** The accent on dark surfaces where the full one is too heavy: icons, spinners, active text. */
+  primaryLight: Accent[400],
+  primaryRGB: rgb(Accent[600]),
+  primaryLightRGB: rgb(Accent[400]),
   text: "#ECEDEE",
   background: "#151718",
   tint: "#fff",
   icon: "#9BA1A6",
   tabIconDefault: "#9BA1A6",
-  tabIconSelected: "#9333ea",
+  tabIconSelected: Accent[600],
   // The LIVE badge of a Live TV program, on the cards and in the TV guide.
   live: "#EF4444",
 };

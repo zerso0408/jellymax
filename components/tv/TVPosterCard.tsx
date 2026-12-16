@@ -15,7 +15,7 @@ import { ProgressBar } from "@/components/common/ProgressBar";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { WatchedIndicator } from "@/components/WatchedIndicator";
-import { Colors } from "@/constants/Colors";
+import { Accent, Colors } from "@/constants/Colors";
 import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { apiAtom } from "@/providers/JellyfinProvider";
@@ -70,7 +70,7 @@ export interface TVPosterCardProps {
   style?: ViewStyle;
 
   /** Glow color for focus state */
-  glowColor?: "white" | "purple";
+  glowColor?: "white" | "accent";
 
   /** Scale amount for focus animation */
   scaleAmount?: number;
@@ -236,7 +236,7 @@ const TVPosterCardContentComponent: React.FC<
     onBlurProp?.(item);
   }, [animateTo, onBlurProp, item]);
 
-  const shadowColor = glowColor === "white" ? "#ffffff" : "#a855f7";
+  const shadowColor = glowColor === "white" ? "#ffffff" : Accent[500];
 
   // Text rendering helpers
   const renderSubtitle = () => {

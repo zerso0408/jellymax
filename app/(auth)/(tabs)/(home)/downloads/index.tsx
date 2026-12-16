@@ -212,7 +212,7 @@ export default function DownloadsPage() {
 
   const countPill = useCallback(
     (count: number) => (
-      <View className='bg-purple-600 rounded-full h-6 w-6 flex items-center justify-center'>
+      <View className='bg-accent-600 rounded-full h-6 w-6 flex items-center justify-center'>
         <Text className='text-xs font-bold'>{count}</Text>
       </View>
     ),
@@ -403,7 +403,7 @@ export default function DownloadsPage() {
         <BottomSheetView>
           <View className='p-4 space-y-4 mb-4'>
             <Button
-              color='purple'
+              color='accent'
               onPress={confirmBulkDelete(
                 t("home.downloads.delete_all_movies_button"),
                 deleteMovies,
@@ -412,7 +412,7 @@ export default function DownloadsPage() {
               {t("home.downloads.delete_all_movies_button")}
             </Button>
             <Button
-              color='purple'
+              color='accent'
               onPress={confirmBulkDelete(
                 t("home.downloads.delete_all_series_button"),
                 deleteShows,
@@ -422,7 +422,7 @@ export default function DownloadsPage() {
             </Button>
             {otherMedia.length > 0 && (
               <Button
-                color='purple'
+                color='accent'
                 onPress={confirmBulkDelete(
                   t("home.downloads.delete_all_other_media_button"),
                   deleteOtherMedia,

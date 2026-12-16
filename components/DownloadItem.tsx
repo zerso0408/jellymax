@@ -584,7 +584,7 @@ export const DownloadItems: React.FC<DownloadProps> = ({
               )}
             </View>
 
-            <Button onPress={acceptDownloadOptions} color='purple'>
+            <Button onPress={acceptDownloadOptions} color='accent'>
               {t("item_card.download.download_button")}
             </Button>
           </View>

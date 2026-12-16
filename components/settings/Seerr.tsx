@@ -382,7 +382,7 @@ export const SeerrSettings = () => {
               <Button
                 loading={loginToSeerrMutation.isPending}
                 disabled={loginToSeerrMutation.isPending}
-                color='purple'
+                color='accent'
                 className='h-12 mt-2'
                 onPress={() => loginToSeerrMutation.mutate()}
               >

@@ -15,6 +15,7 @@ import {
   type ViewProps,
 } from "react-native";
 import { Text } from "@/components/common/Text";
+import { Colors } from "@/constants/Colors";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 
 interface LibraryOptions {
@@ -67,7 +68,7 @@ const OptionItem: React.FC<{
     >
       <Text className='flex-1 text-white'>{label}</Text>
       {selected ? (
-        <Ionicons name='checkmark-circle' size={24} color='#9333ea' />
+        <Ionicons name='checkmark-circle' size={24} color={Colors.primary} />
       ) : (
         <Ionicons name='ellipse-outline' size={24} color='#6b7280' />
       )}
@@ -100,7 +101,7 @@ const ToggleItem: React.FC<{
     >
       <Text className='flex-1 text-white'>{label}</Text>
       <View
-        className={`w-12 h-7 rounded-full ${value ? "bg-purple-600" : "bg-neutral-600"} flex-row items-center`}
+        className={`w-12 h-7 rounded-full ${value ? "bg-accent-600" : "bg-neutral-600"} flex-row items-center`}
       >
         <View
           className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform ${

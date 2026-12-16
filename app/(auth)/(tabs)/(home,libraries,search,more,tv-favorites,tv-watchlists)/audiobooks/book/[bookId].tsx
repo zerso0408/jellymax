@@ -14,6 +14,7 @@ import { toast } from "sonner-native";
 import { AudiobookCover } from "@/components/audiobooks/AudiobookCover";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
+import { Colors } from "@/constants/Colors";
 import useRouter from "@/hooks/useAppRouter";
 import { useAudiobookDownload } from "@/hooks/useAudiobookDownload";
 import {
@@ -185,7 +186,7 @@ export default function AudiobookScreen() {
               })
             }
           >
-            <Text className='text-purple-400 text-base mt-1 text-center'>
+            <Text className='text-accent-400 text-base mt-1 text-center'>
               {book.authors.join(", ")}
             </Text>
           </TouchableOpacity>
@@ -202,7 +203,7 @@ export default function AudiobookScreen() {
         <View className='mt-5'>
           <View className='h-1.5 rounded-full bg-neutral-800 overflow-hidden'>
             <View
-              className='h-full bg-purple-500'
+              className='h-full bg-accent-500'
               style={{
                 width: `${duration > 0 ? Math.min(position / duration, 1) * 100 : 0}%`,
               }}
@@ -224,7 +225,7 @@ export default function AudiobookScreen() {
         <TouchableOpacity
           onPress={onPlay}
           disabled={isCurrent && player.isLoading}
-          className='flex-1 flex-row items-center justify-center bg-purple-600 rounded-full py-3.5'
+          className='flex-1 flex-row items-center justify-center bg-accent-600 rounded-full py-3.5'
           accessibilityRole='button'
         >
           {isCurrent && player.isLoading ? (
@@ -301,7 +302,7 @@ export default function AudiobookScreen() {
           >
             {book.overview}
           </Text>
-          <Text className='text-purple-400 text-xs mt-1'>
+          <Text className='text-accent-400 text-xs mt-1'>
             {overviewOpen ? t("audiobooks.less") : t("audiobooks.more")}
           </Text>
         </TouchableOpacity>
@@ -320,7 +321,7 @@ export default function AudiobookScreen() {
                 player.playBook(book, { position: bookmark.position })
               }
             >
-              <Ionicons name='bookmark' size={16} color='#a78bfa' />
+              <Ionicons name='bookmark' size={16} color={Colors.primaryLight} />
               <Text className='text-white ml-3'>
                 {formatClock(bookmark.position)}
               </Text>
@@ -364,7 +365,7 @@ export default function AudiobookScreen() {
                 <Ionicons
                   name={isPlayingThis ? "volume-high" : "bookmark"}
                   size={15}
-                  color='#a78bfa'
+                  color={Colors.primaryLight}
                 />
               ) : (
                 <Text className='text-neutral-500 text-sm'>{index + 1}</Text>
@@ -375,7 +376,7 @@ export default function AudiobookScreen() {
                 numberOfLines={1}
                 className={
                   isCurrentChapter
-                    ? "text-purple-300 font-medium"
+                    ? "text-accent-300 font-medium"
                     : "text-white"
                 }
               >

@@ -36,7 +36,7 @@ const ContinueWatchingOverlay: React.FC<ContinueWatchingOverlayProps> = ({
         onPress={() => {
           goToNextItem({ isAutoPlay: false });
         }}
-        color={"purple"}
+        color='accent'
         className='my-4 w-2/3'
       >
         {t("player.continue_watching")}

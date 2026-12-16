@@ -26,6 +26,7 @@ import {
 import { Input } from "@/components/common/Input";
 import { Text } from "@/components/common/Text";
 import { ArtworkImage } from "@/components/music/ArtworkImage";
+import { Colors } from "@/constants/Colors";
 import { useAddToPlaylist } from "@/hooks/usePlaylistMutations";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useSheetOpenState } from "@/hooks/useSheetOpenState";
@@ -176,19 +177,19 @@ export const PlaylistPickerSheet: React.FC<Props> = ({
         {/* Create New Playlist Button */}
         <TouchableOpacity
           onPress={handleCreateNew}
-          className='flex-row items-center bg-purple-900/30 rounded-xl px-4 py-3.5 mb-4'
+          className='flex-row items-center bg-accent-900/30 rounded-xl px-4 py-3.5 mb-4'
         >
-          <View className='w-12 h-12 rounded-lg bg-purple-600 items-center justify-center mr-3'>
+          <View className='w-12 h-12 rounded-lg bg-accent-600 items-center justify-center mr-3'>
             <Ionicons name='add' size={28} color='white' />
           </View>
-          <Text className='text-purple-400 font-semibold text-base'>
+          <Text className='text-accent-400 font-semibold text-base'>
             {t("music.playlists.create_new")}
           </Text>
         </TouchableOpacity>
 
         {isLoading ? (
           <View className='py-8 items-center'>
-            <ActivityIndicator color='#9334E9' />
+            <ActivityIndicator color={Colors.primary} />
           </View>
         ) : filteredPlaylists.length === 0 ? (
           <View className='py-8 items-center'>
@@ -246,7 +247,7 @@ export const PlaylistPickerSheet: React.FC<Props> = ({
                       </Text>
                     </View>
                     {addToPlaylist.isPending && (
-                      <ActivityIndicator size='small' color='#9334E9' />
+                      <ActivityIndicator size='small' color={Colors.primary} />
                     )}
                   </TouchableOpacity>
                   {index < filteredPlaylists.length - 1 && (

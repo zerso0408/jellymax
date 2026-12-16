@@ -119,7 +119,11 @@ Zuerst, weil vieles am Bundle-Identifier hängt.
 
 **Ist-Zustand:** Die Akzentfarbe Lila steht in `constants/Colors.ts` (`primary: "#9334E9"`), ist aber zusätzlich **rund 24-mal direkt als Hex-Wert** und in **rund 50 Dateien als Tailwind-Klasse** (`purple-600`, `purple-400`) eingetragen. `tailwind.config.js` hat kein eigenes Farbschema.
 
-**Plan:**
+**Schritt 1 erledigt (Branch `feat/design-accent`):** Die Akzentfarbe steht jetzt an **einer** Stelle, in `constants/accentPalette.json` (Skala 50–950). `constants/Colors.ts` (`Accent`, `Colors.primary`, `Colors.primaryLight`) und Tailwind (`accent-*`-Klassen) lesen beide daraus. Alle `purple-*`-Klassen und festen Lila-Werte in der App laufen darüber; die Varianten von `Button` und `Badge` heißen `"accent"`. Die nativen Kopien (Cast-Symbol und SyncPlay im iOS-Player, `PlayerTheme.kt`, Download-Widget) prüft `constants/accentPalette.test.ts`. Seerrs eigene Statusfarben (lila für „verfügbar“ und „Serie“) bleiben bewusst Seerr-Lila.
+
+**Schritt 2 erledigt:** Akzent ist jetzt **Orange** (Tailwind-Orange-Skala, `Colors.primary` = `#ea580c`, das Logo-Orange `#f97316` ist `accent-500`). Rot bleibt allein für gefährliche Aktionen (Löschen, Abmelden), damit man die Knöpfe nicht verwechselt. Andere Farbe später: `constants/accentPalette.json` tauschen, `bun run test:unit constants` zeigt die nativen Stellen, die mitmüssen, dann Metro mit `--clear` neu starten.
+
+**Ursprünglicher Plan:**
 1. **Erst zentralisieren, dann umfärben.** Eigene Farben in `tailwind.config.js` anlegen (`accent`, `surface` …), alle `purple-*`-Klassen und Hex-Werte darauf umstellen. Danach ist ein neues Farbschema eine Zeile. Das ist eine mechanische Änderung über viele Dateien, deshalb als eigener PR mit Screenshots vorher/nachher.
 2. **Dann das eigentliche Design:** Am besten zuerst ein Entwurf (Mockup) der wichtigsten Bildschirme (Home, Bibliothek, Detailseite, Player), bevor wir Code anfassen.
 

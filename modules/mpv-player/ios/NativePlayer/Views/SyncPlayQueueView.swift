@@ -1,6 +1,10 @@
 #if os(iOS)
 import SwiftUI
 
+/// The app's accent (Colors.primary, constants/accentPalette.json "600"; constants/accentPalette.test.ts keeps them
+/// in step): the item playing now.
+private let syncPlayAccent = Color(red: 234 / 255, green: 88 / 255, blue: 12 / 255)
+
 /// Native controls render server-owned queue/modes. Taps are requests to the
 /// shared Jellyfin coordinator; this sheet never changes the decoder locally.
 /// The TV player shows the same in its own panel (TVSyncPlayPanel).
@@ -146,14 +150,14 @@ struct SyncPlayQueueView: View {
 				Text(item.title)
 					.lineLimit(1)
 					.fontWeight(current ? .semibold : .regular)
-					.foregroundStyle(current ? Color.purple : Color.primary)
+					.foregroundStyle(current ? syncPlayAccent : Color.primary)
 				if let subtitle = item.subtitle, !subtitle.isEmpty {
 					Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
 				}
 			}
 			Spacer(minLength: 0)
 			if current {
-				Image(systemName: "film").foregroundStyle(Color.purple)
+				Image(systemName: "film").foregroundStyle(syncPlayAccent)
 					.accessibilityLabel(text("now_playing", "Now playing"))
 			}
 		}

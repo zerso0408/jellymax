@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react-native";
 import { Platform } from "react-native";
+import { Colors } from "@/constants/Colors";
 import { stubReactNative } from "@/test-utils/reactNative";
 import { MacAirPlayButton } from "./MacAirPlayButton";
 
@@ -30,7 +31,7 @@ test("shows the system AirPlay picker on the Mac", async () => {
   await render(<MacAirPlayButton />);
   expect(screen.getByTestId("route-picker").props).toMatchObject({
     tintColor: "#666666",
-    activeTintColor: "#9334E9",
+    activeTintColor: Colors.primary,
   });
 });
 

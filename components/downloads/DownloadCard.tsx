@@ -132,7 +132,7 @@ export const DownloadCard = ({ process, ...props }: DownloadCardProps) => {
     >
       {process.status === "downloading" && (
         <View
-          className={`bg-purple-600 h-1 absolute bottom-0 left-0 ${isTranscoding ? "animate-pulse" : ""}`}
+          className={`bg-accent-600 h-1 absolute bottom-0 left-0 ${isTranscoding ? "animate-pulse" : ""}`}
           style={{
             width:
               sanitizedProgress > 0
@@ -176,8 +176,8 @@ export const DownloadCard = ({ process, ...props }: DownloadCardProps) => {
             </Text>
 
             {isTranscoding && (
-              <View className='bg-purple-600/20 px-2 py-0.5 rounded-md mt-1 self-start'>
-                <Text className='text-xs text-purple-400'>
+              <View className='bg-accent-600/20 px-2 py-0.5 rounded-md mt-1 self-start'>
+                <Text className='text-xs text-accent-400'>
                   {t("home.downloads.transcoding")}
                 </Text>
               </View>
@@ -212,7 +212,7 @@ export const DownloadCard = ({ process, ...props }: DownloadCardProps) => {
                 </Text>
               )}
               {activeSpeed !== undefined && (
-                <Text className='text-xs text-purple-400'>
+                <Text className='text-xs text-accent-400'>
                   {bytesToMB(activeSpeed).toFixed(2)} MB/s
                 </Text>
               )}
