@@ -5,7 +5,6 @@ import {
 } from "@jellyfin/sdk/lib/generated-client/models";
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import axios from "axios";
 import { useLocalSearchParams, useNavigation, useSegments } from "expo-router";
 import { useAtom } from "jotai";
 import {
@@ -60,12 +59,12 @@ import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
 import { useTVOptionModal } from "@/hooks/useTVOptionModal";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useSettings } from "@/utils/atoms/settings";
-import { getIntegrationHeaders } from "@/utils/customHeaders";
 import { isAbortLikeError } from "@/utils/errors";
 import { eventBus } from "@/utils/eventBus";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { searchPeople, searchStudios } from "@/utils/jellyfin/search";
 import { logAndCaptureError } from "@/utils/log";
+import { activeSearchEngine } from "@/utils/searchEngine";
 import { isSeerrQuery } from "@/utils/seerr/queries";
 import { searchSeerr } from "@/utils/seerr/search";
 import { loadDiscoverSliders } from "@/utils/seerr/sliders";
@@ -145,9 +144,7 @@ export default function SearchPage() {
   const [librarySort, setLibrarySort] = useState<LibrarySort>("Relevance");
   const [librarySortOrder, setLibrarySortOrder] = useState<SortOrder>("asc");
 
-  const searchEngine = useMemo(() => {
-    return settings?.searchEngine || "Jellyfin";
-  }, [settings]);
+  const searchEngine = useMemo(() => activeSearchEngine(settings), [settings]);
 
   useEffect(() => {
     if (q && q.length > 0) {
@@ -240,36 +237,7 @@ export default function SearchPage() {
           return (itemsResponse.data.Items as BaseItemDto[]) || [];
         }
 
-        // Marlin search
-        if (!settings?.marlinServerUrl) {
-          return [];
-        }
-
-        const url = `${settings.marlinServerUrl}/search?q=${encodeURIComponent(query)}&includeItemTypes=${types
-          .map((type) => encodeURIComponent(type))
-          .join("&includeItemTypes=")}`;
-
-        const response1 = await axios.get(url, {
-          signal,
-          headers: getIntegrationHeaders("marlin"),
-        });
-
-        const ids = response1.data.ids;
-
-        if (!ids?.length) {
-          return [];
-        }
-
-        const response2 = await getLibraryApi(api).getItems(
-          {
-            ids,
-            enableImageTypes: ["Primary", "Backdrop", "Thumb"],
-            fields: [ItemFields.DateCreated],
-          },
-          { signal },
-        );
-
-        return (response2.data.Items as BaseItemDto[]) || [];
+        return [];
       } catch (error) {
         // Aborted requests are routine; anything else used to render as
         // "no results" with no trace of the failure.
@@ -411,7 +379,7 @@ export default function SearchPage() {
   });
 
   // Jellyfin's own search asks the Persons API, which can leave the musicians
-  // out. Marlin and Streamystats rank people themselves, so they keep theirs.
+  // out. Streamystats ranks people itself, so it keeps its own.
   const { data: actorsFound, isFetching: l8 } = useQuery({
     // The version picks between the two ways of leaving the musicians out,
     // which do not answer alike, so an answer is only good for the version
@@ -440,7 +408,7 @@ export default function SearchPage() {
     enabled: searchType === "Library" && debouncedSearch.length > 0,
   });
 
-  // Always Jellyfin: neither Marlin nor Streamystats indexes studios.
+  // Always Jellyfin: Streamystats does not index studios.
   const { data: studiosFound, isFetching: l13 } = useQuery({
     queryKey: ["search", "studios", debouncedSearch],
     queryFn: ({ signal }) =>

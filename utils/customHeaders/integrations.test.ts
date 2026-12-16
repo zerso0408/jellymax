@@ -130,14 +130,16 @@ describe("makeIntegrationHeadersReadableWhileLocked", () => {
   });
 
   test("leaves an integration with nothing to move as it is", () => {
-    updateIntegrationHeaderConfig("marlin", {
+    updateIntegrationHeaderConfig("streamystats", {
       source: "jellyfin",
       customHeaders: [],
     });
-    const config = storage.getString("custom_headers_config_marlin");
+    const config = storage.getString("custom_headers_config_streamystats");
 
     makeIntegrationHeadersReadableWhileLocked();
 
-    expect(storage.getString("custom_headers_config_marlin")).toBe(config);
+    expect(storage.getString("custom_headers_config_streamystats")).toBe(
+      config,
+    );
   });
 });

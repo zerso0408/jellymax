@@ -534,17 +534,6 @@
             "POPULARITY": "Beliebtheit"
           }
         },
-        "marlin_search": {
-          "enable_marlin_search": "Aktiviere Marlin Search",
-          "url": "URL",
-          "server_url_placeholder": "http(s)://domain.org:port",
-          "marlin_search_hint": "URL für den Marlin Server eingeben. Die URL sollte http oder https enthalten und optional den Port.",
-          "read_more_about_marlin": "Erfahre mehr über Marlin.",
-          "save_button": "Speichern",
-          "toasts": {
-            "saved": "Gespeichert"
-          }
-        },
         "streamystats": {
           "disable_streamystats": "Streamystats deaktivieren",
           "enable_search": "Zum Suchen verwenden",

@@ -54,7 +54,6 @@ export const SYNCED_SETTING_KEYS = [
   "audiobookPlaybackRate",
   "audiobookAutoRewind",
   "searchEngine",
-  "marlinServerUrl",
   "streamyStatsServerUrl",
   "streamyStatsMovieRecommendations",
   "streamyStatsSeriesRecommendations",

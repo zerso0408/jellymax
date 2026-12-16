@@ -466,10 +466,14 @@ export type Settings = {
   deviceProfile?: "Expo" | "Native" | "Old";
   mediaListCollectionIds?: string[];
   preferedLanguage?: string;
-  searchEngine: "Marlin" | "Jellyfin" | "Streamystats";
+  /**
+   * Who answers the library search. Jellyfin's own search is also what a
+   * server-side search plugin (Meilisearch) plugs into, so it needs no engine
+   * of its own here.
+   */
+  searchEngine: "Jellyfin" | "Streamystats";
   /** Video player backend. Defaults to MPV when unset (see getActiveVideoPlayer). */
   videoPlayer?: VideoPlayer;
-  marlinServerUrl?: string;
   streamyStatsServerUrl?: string;
   streamyStatsMovieRecommendations?: boolean;
   streamyStatsSeriesRecommendations?: boolean;
@@ -712,7 +716,6 @@ export const defaultValues: Settings = {
   searchEngine: "Jellyfin",
   // videoPlayer intentionally undefined — resolved at runtime via
   // getActiveVideoPlayer() so existing installs are unaffected.
-  marlinServerUrl: "",
   streamyStatsServerUrl: "",
   streamyStatsMovieRecommendations: false,
   streamyStatsSeriesRecommendations: false,
