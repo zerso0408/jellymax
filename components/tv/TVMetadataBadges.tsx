@@ -9,6 +9,8 @@ import { scaleSize } from "@/utils/scaleSize";
 export interface TVMetadataBadgesProps {
   year?: number | null;
   duration?: string | null;
+  /** "Ends at 22:45", after the duration. */
+  endsAt?: string | null;
   officialRating?: string | null;
   communityRating?: number | null;
   /** Resolution, dynamic range and sound, "4K", "Dolby Vision", "Dolby Atmos". */
@@ -18,7 +20,15 @@ export interface TVMetadataBadgesProps {
 }
 
 export const TVMetadataBadges: React.FC<TVMetadataBadgesProps> = React.memo(
-  ({ year, duration, officialRating, communityRating, formats, trailing }) => {
+  ({
+    year,
+    duration,
+    endsAt,
+    officialRating,
+    communityRating,
+    formats,
+    trailing,
+  }) => {
     const typography = useScaledTVTypography();
 
     return (
@@ -39,6 +49,16 @@ export const TVMetadataBadges: React.FC<TVMetadataBadgesProps> = React.memo(
         {duration && (
           <Text style={{ color: "white", fontSize: typography.body }}>
             {duration}
+          </Text>
+        )}
+        {endsAt && (
+          <Text
+            style={{
+              color: "rgba(255,255,255,0.7)",
+              fontSize: typography.body,
+            }}
+          >
+            {endsAt}
           </Text>
         )}
         {officialRating && <Badge text={officialRating} variant='gray' />}

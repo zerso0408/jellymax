@@ -3,6 +3,7 @@ import type {
   MediaSourceInfo,
 } from "@jellyfin/sdk/lib/generated-client/models";
 import { useQueryClient } from "@tanstack/react-query";
+import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "expo-router";
 import { useAtom } from "jotai";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -15,6 +16,7 @@ import { Image } from "@/components/common/ServerImage";
 import { ItemCollections } from "@/components/ItemCollections";
 import { ItemActionRow } from "@/components/item/ItemActionRow";
 import { ItemCredits } from "@/components/item/ItemCredits";
+import { ItemFacts } from "@/components/item/ItemFacts";
 import { ItemPeopleSections } from "@/components/item/ItemPeopleSections";
 import { UnplayableNotice } from "@/components/item/UnplayableNotice";
 import { MediaSourceButton } from "@/components/MediaSourceButton";
@@ -28,7 +30,9 @@ import { SyncPlayQueueButton } from "@/components/syncplay/SyncPlayQueueButton";
 import { Colors } from "@/constants/Colors";
 import { LOGO_HEIGHT } from "@/constants/Images";
 import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
+import { useEndsAt } from "@/hooks/useEndsAt";
 import { useItemQueryOptions } from "@/hooks/useItemQuery";
+import { useLargeWindow } from "@/hooks/useLargeWindow";
 import { useOrientation } from "@/hooks/useOrientation";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useVersionItemState } from "@/hooks/useVersionItem";
@@ -55,6 +59,19 @@ const ItemContentTV = Platform.isTV
 const HEADER_HEIGHT = 350;
 const MOVIE_HEADER_HEIGHT = 500;
 const LANDSCAPE_HEADER_HEIGHT = 230;
+
+/** Large window: the backdrop's height against the width, as on TV... */
+const WIDE_HEADER_RATIO = 0.5;
+/** ...but never more of the window's height than this, in landscape. */
+const WIDE_HEADER_SHARE = 0.6;
+const WIDE_CONTENT_INSET = 32;
+const WIDE_COLUMN_GAP = 24;
+/** Above the content, which the page draws 50 points up into the header. */
+const WIDE_LOGO_BOTTOM = 90;
+const WIDE_PLAY_ROW_WIDTH = 420;
+const WIDE_ACTION_ROW_MAX_WIDTH = 480;
+/** About four lines of the full-width overview before "Show more". */
+const WIDE_OVERVIEW_CHARACTER_LIMIT = 600;
 
 export type SelectedOptions = {
   bitrate: Bitrate;
@@ -99,7 +116,8 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
 
   const [loadingLogo, setLoadingLogo] = useState(true);
   const [headerHeight, setHeaderHeight] = useState(HEADER_HEIGHT);
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const { isLarge } = useLargeWindow();
 
   // The header image is requested for the portrait header in either
   // orientation. The orientation settles a render after mount, so a request
@@ -150,6 +168,10 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
   const playButtonItem = useMemo(
     () => (playBaseItem ? withVersion(playBaseItem) : playBaseItem),
     [playBaseItem, withVersion],
+  );
+  const endsAt = useEndsAt(
+    playButtonItem?.RunTimeTicks,
+    playButtonItem?.UserData?.PlaybackPositionTicks,
   );
 
   // Play before the full query answered waits for that same request: the key and
@@ -255,6 +277,104 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
 
   if (!item || !selectedOptions) return null;
 
+  // In a large window (iPad, Mac) the page is laid out as on TV: a backdrop
+  // across the width with the logo on its left, then the title, Play with
+  // the actions beside it, the overview, and the credits and facts.
+  const wideHeaderHeight = Math.round(
+    Math.min(windowWidth * WIDE_HEADER_RATIO, windowHeight * WIDE_HEADER_SHARE),
+  );
+
+  const header = (
+    <ItemHeader
+      item={item}
+      formats={isOffline ? undefined : mediaFormats}
+      endsAt={endsAt}
+      className='mb-2'
+    />
+  );
+
+  // A Book, a Season or a folder can land on this page (home rows, the
+  // libraries tab, a deep link) but has no stream: say so rather than offer
+  // a Play button that cannot work.
+  const playRow = isPlayableItem(item) ? (
+    <View className='flex flex-row px-0 mb-2 justify-between space-x-2'>
+      <PlayButton
+        selectedOptions={selectedOptions}
+        item={playButtonItem ?? item}
+        itemIsComplete={!!itemWithSources}
+        loadCompleteItem={loadCompleteItem}
+        colors={actionColors}
+        solid
+        // The resume point shown is still the primary version's.
+        disabled={isVersionPending}
+      />
+      <View className='w-1' />
+      <SyncPlayQueueButton
+        items={[item]}
+        color={actionColors.primary}
+        iconColor={actionColors.text}
+        // Its own gap to the next button, the one Play has: it is only
+        // there in a group, so a spacer in the row would be there always.
+        trailingGap={12}
+      />
+      {!isOffline && (
+        <MediaSourceButton
+          selectedOptions={selectedOptions}
+          setSelectedOptions={setSelectedOptions}
+          item={itemWithSources}
+          colors={actionColors}
+        />
+      )}
+    </View>
+  ) : (
+    <UnplayableNotice item={item} className='mb-2' />
+  );
+
+  const actionRow = item.Type !== "Program" && (
+    <ItemActionRow
+      item={item}
+      versionItem={versionItem}
+      isVersionPending={isVersionPending}
+      itemWithSources={itemWithSources}
+      isOffline={isOffline}
+    />
+  );
+
+  const belowColumns = (
+    <>
+      {item.Type === "Episode" && (
+        <SeasonEpisodesCarousel item={item} loading={loading} />
+      )}
+      {item.Type !== "Program" && (
+        <>
+          <ItemPeopleSections item={item} />
+
+          {!isOffline && <ItemCollections itemId={item.Id} />}
+
+          {!isOffline && <SimilarItems item={item} />}
+        </>
+      )}
+    </>
+  );
+
+  const logo = logoUrl ? (
+    <Image
+      source={{
+        uri: logoUrl,
+      }}
+      style={{
+        height: LOGO_HEIGHT,
+        width: "100%",
+      }}
+      contentFit='contain'
+      contentPosition={isLarge ? "left" : "center"}
+      onLoad={onLogoLoad}
+      onError={onLogoLoad}
+    />
+  ) : (
+    <View />
+  );
+
   return (
     <View
       className='flex-1 relative'
@@ -265,113 +385,110 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
     >
       <ParallaxScrollView
         className='flex-1'
-        headerHeight={headerHeight}
+        headerHeight={isLarge ? wideHeaderHeight : headerHeight}
         headerImage={
           <View style={[{ flex: 1 }]}>
             <ItemImage
-              kind={item.Type === "Movie" && logoUrl ? "backdrop" : "primary"}
+              kind={
+                isLarge || (item.Type === "Movie" && logoUrl)
+                  ? "backdrop"
+                  : "primary"
+              }
               item={item}
               width={windowWidth}
-              height={headerImageHeight}
+              height={isLarge ? wideHeaderHeight : headerImageHeight}
               style={{
                 width: "100%",
                 height: "100%",
               }}
             />
+            {isLarge && (
+              <>
+                {/* Dark to the left, under the logo, as on TV. */}
+                <LinearGradient
+                  colors={[
+                    "rgba(0,0,0,0.75)",
+                    "rgba(0,0,0,0.25)",
+                    "transparent",
+                  ]}
+                  start={{ x: 0, y: 0.5 }}
+                  end={{ x: 0.7, y: 0.5 }}
+                  style={{ position: "absolute", inset: 0 }}
+                />
+                <View
+                  style={{
+                    position: "absolute",
+                    left: WIDE_CONTENT_INSET,
+                    bottom: WIDE_LOGO_BOTTOM,
+                    width: "45%",
+                  }}
+                >
+                  {logo}
+                </View>
+              </>
+            )}
           </View>
         }
-        logo={
-          logoUrl ? (
-            <Image
-              source={{
-                uri: logoUrl,
-              }}
-              style={{
-                height: LOGO_HEIGHT,
-                width: "100%",
-              }}
-              contentFit='contain'
-              onLoad={onLogoLoad}
-              onError={onLogoLoad}
-            />
-          ) : (
-            <View />
-          )
-        }
+        logo={isLarge ? undefined : logo}
       >
-        <View className='flex flex-col bg-transparent shrink'>
-          <View className='flex flex-col px-4 w-full pt-2 mb-2 shrink'>
-            <ItemHeader
-              item={item}
-              formats={isOffline ? undefined : mediaFormats}
-              className='mb-2'
-            />
-
-            {/* A Book, a Season or a folder can land on this page (home
-                rows, the libraries tab, a deep link) but has no stream:
-                say so rather than offer a Play button that cannot work. */}
-            {isPlayableItem(item) ? (
-              <View className='flex flex-row px-0 mb-2 justify-between space-x-2'>
-                <PlayButton
-                  selectedOptions={selectedOptions}
-                  item={playButtonItem ?? item}
-                  itemIsComplete={!!itemWithSources}
-                  loadCompleteItem={loadCompleteItem}
-                  colors={actionColors}
-                  solid
-                  // The resume point shown is still the primary version's.
-                  disabled={isVersionPending}
-                />
-                <View className='w-1' />
-                <SyncPlayQueueButton
-                  items={[item]}
-                  color={actionColors.primary}
-                  iconColor={actionColors.text}
-                  // Its own gap to the next button, the one Play has: it is
-                  // only there in a group, so a spacer in the row would be
-                  // there always.
-                  trailingGap={12}
-                />
-                {!isOffline && (
-                  <MediaSourceButton
-                    selectedOptions={selectedOptions}
-                    setSelectedOptions={setSelectedOptions}
-                    item={itemWithSources}
-                    colors={actionColors}
-                  />
-                )}
+        {isLarge ? (
+          <View className='flex flex-col bg-transparent shrink'>
+            <View
+              style={{
+                paddingHorizontal: WIDE_CONTENT_INSET,
+                marginBottom: 16,
+              }}
+            >
+              {header}
+              {/* Play and the item's actions on one line: the window has
+                  the width the phone stacks them for. */}
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: WIDE_COLUMN_GAP,
+                }}
+              >
+                <View style={{ width: WIDE_PLAY_ROW_WIDTH }}>{playRow}</View>
+                <View style={{ flex: 1, maxWidth: WIDE_ACTION_ROW_MAX_WIDTH }}>
+                  {actionRow}
+                </View>
               </View>
-            ) : (
-              <UnplayableNotice item={item} className='mb-2' />
-            )}
-            {item.Type !== "Program" && (
-              <ItemActionRow
-                item={item}
-                versionItem={versionItem}
-                isVersionPending={isVersionPending}
-                itemWithSources={itemWithSources}
-                isOffline={isOffline}
+              <OverviewText
+                text={item.Overview}
+                characterLimit={WIDE_OVERVIEW_CHARACTER_LIMIT}
+                className='mt-2 mb-4'
               />
+              <ItemFacts item={item} />
+            </View>
+            {belowColumns}
+          </View>
+        ) : (
+          <View className='flex flex-col bg-transparent shrink'>
+            <View className='flex flex-col px-4 w-full pt-2 mb-2 shrink'>
+              {header}
+              {playRow}
+              {actionRow}
+            </View>
+            {item.Type === "Episode" && (
+              <SeasonEpisodesCarousel item={item} loading={loading} />
+            )}
+
+            <OverviewText text={item.Overview} className='px-4 mb-4' />
+
+            <ItemCredits people={item.People} className='px-4 mb-4' />
+
+            {item.Type !== "Program" && (
+              <>
+                <ItemPeopleSections item={item} />
+
+                {!isOffline && <ItemCollections itemId={item.Id} />}
+
+                {!isOffline && <SimilarItems item={item} />}
+              </>
             )}
           </View>
-          {item.Type === "Episode" && (
-            <SeasonEpisodesCarousel item={item} loading={loading} />
-          )}
-
-          <OverviewText text={item.Overview} className='px-4 mb-4' />
-
-          <ItemCredits people={item.People} className='px-4 mb-4' />
-
-          {item.Type !== "Program" && (
-            <>
-              <ItemPeopleSections item={item} />
-
-              {!isOffline && <ItemCollections itemId={item.Id} />}
-
-              {!isOffline && <SimilarItems item={item} />}
-            </>
-          )}
-        </View>
+        )}
       </ParallaxScrollView>
     </View>
   );

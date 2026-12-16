@@ -62,6 +62,7 @@ import { useScaledTVSizes } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import useRouter from "@/hooks/useAppRouter";
 import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
+import { useEndsAt } from "@/hooks/useEndsAt";
 import { useImageColorsReturn } from "@/hooks/useImageColorsReturn";
 import { useItemCollections } from "@/hooks/useItemCollections";
 import { usePlayMedia } from "@/hooks/usePlayMedia";
@@ -624,6 +625,7 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
     const year = item?.ProductionYear;
     const duration = runTimeTicks ? runtimeTicksToMinutes(runTimeTicks) : null;
     const hasProgress = (userData?.PlaybackPositionTicks ?? 0) > 0;
+    const endsAt = useEndsAt(runTimeTicks, userData?.PlaybackPositionTicks);
     const remainingTime = hasProgress
       ? runtimeTicksToMinutes(
           (runTimeTicks || 0) - (userData?.PlaybackPositionTicks || 0),
@@ -802,6 +804,7 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
               <TVMetadataBadges
                 year={year}
                 duration={duration}
+                endsAt={endsAt}
                 officialRating={item.OfficialRating}
                 communityRating={item.CommunityRating}
                 formats={mediaFormats}

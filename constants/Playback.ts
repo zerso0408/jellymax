@@ -153,3 +153,10 @@ export const PLAYBACK_PROGRESS_QUERY_KEYS: readonly (readonly string[])[] = [
   // A series page's own item: its Watched button reads the series' state.
   ["series"],
 ];
+
+/**
+ * How often an item page's "Ends at" time is worked out again, in ms. The
+ * time is shown to the minute, so a minute's tick keeps it right without
+ * re-rendering the page every second.
+ */
+export const ENDS_AT_REFRESH_INTERVAL = 60_000;

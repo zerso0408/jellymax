@@ -1297,7 +1297,13 @@
       "trailer": "Trailer"
     },
     "play_episode": "Play {{episode}}",
-    "resume_episode": "Resume {{episode}}"
+    "resume_episode": "Resume {{episode}}",
+    "facts": {
+      "studios": "Studio",
+      "released": "Released",
+      "original_title": "Original title",
+      "country": "Country"
+    }
   },
   "live_tv": {
     "title": "Live TV",

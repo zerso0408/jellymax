@@ -10,9 +10,16 @@ interface Props extends ViewProps {
   item?: BaseItemDto | null;
   /** The file's resolution, dynamic range and sound, beside the ratings. */
   formats?: string[];
+  /** "Ends at 22:45", on the year line. */
+  endsAt?: string | null;
 }
 
-export const ItemHeader: React.FC<Props> = ({ item, formats, ...props }) => {
+export const ItemHeader: React.FC<Props> = ({
+  item,
+  formats,
+  endsAt,
+  ...props
+}) => {
   if (!item)
     return (
       <View
@@ -33,13 +40,13 @@ export const ItemHeader: React.FC<Props> = ({ item, formats, ...props }) => {
         <Ratings item={item} formats={formats} className='mb-2' />
         {item.Type === "Episode" && (
           <View>
-            <EpisodeTitleHeader item={item} />
+            <EpisodeTitleHeader item={item} endsAt={endsAt} />
             <GenreTags genres={item.Genres!} />
           </View>
         )}
         {item.Type === "Movie" && (
           <View>
-            <MoviesTitleHeader item={item} />
+            <MoviesTitleHeader item={item} endsAt={endsAt} />
             <GenreTags genres={item.Genres!} />
           </View>
         )}
