@@ -345,12 +345,18 @@ Gemergt am 16.12.2026 (`55e2d275d`, Branch `feat/tv-design`). Jede Seite im Simu
 - Serie: Staffel-Cover statt Staffel-Knöpfen, Infos und Besetzung; eigene Staffelseite mit den Folgen als Raster (2 pro Reihe, 3 im Querformat/13").
 - Bibliothek bleibt wie auf dem Handy (deine Entscheidung).
 
+**Nachgezogen (16.12.2026, `677292a37`):**
+- ✅ „Abspielen“ auf der Serienseite nimmt jetzt die nächste ungesehene Folge nach der zuletzt gesehenen, wie „Als Nächstes“ (vorher die erste ungesehene, also eine früh übersprungene: „S4:E11“ statt „S8:E6“). Handy, iPad und TV (`utils/seriesPlaybackTarget.ts`).
+- ✅ iPad-Serienseite: „Abspielen“ kompakt, Aktionen daneben, wie auf der Filmseite.
+- ✅ iPad-Folgenseite: „Mehr aus dieser Staffel“ vor Regie und Infos.
+- Version 0.57.0. EAS-Build iPhone/iPad (`production`, Build 3) gestartet am 16.12.2026: https://expo.dev/accounts/maxrubs-team/projects/jellymax/builds/170e6090-f311-40bf-985f-dfe5a2b5dade. Nicht automatisch zu TestFlight geschickt: `bunx eas-cli submit --platform ios --profile production --latest`.
+- tvOS-Build (`production_tv`) bricht sofort ab: das Profil nimmt lokale Zugangsdaten (`credentialsSource: local`, EAS verwaltet tvOS-Zertifikate nicht selbst), und `credentials.json` fehlt. Nötig: Distribution-Zertifikat (`.p12` mit Passwort) und ein tvOS-App-Store-Provisioning-Profil für `com.zerso0408.jellymax` aus dem Apple-Developer-Konto, in `credentials.json` eingetragen (steht in `.gitignore`), dann `bunx eas-cli build --platform ios --profile production_tv`. Der Versuch hat die Build-Nummer auf EAS auf 4 gezählt, ohne Build.
+
 **Offen:**
-- TV-Sprachsuche (`textRequest`) braucht einen neuen nativen tvOS-Build.
-- Langes Drücken auf dem TV (auch das Menü am Top-Treffer gibt es dort nicht mehr) und der Trailer-Knopf (YouTube bzw. lokaler Trailer) nur in Tests geprüft, auf echten Geräten ausprobieren.
+- TV-Sprachsuche (`textRequest`): kommt mit dem neuen tvOS-Build; im Simulator noch nicht ausprobiert.
+- Langes Drücken auf dem TV (das Menü am Top-Treffer gibt es dort nicht mehr) und der Trailer-Knopf (YouTube bzw. lokaler Trailer) nur in Tests geprüft, auf echten Geräten ausprobieren.
 - Neue englische Texte (z. B. „Released“, „Country“, „Details“) bis Crowdin übersetzt.
-- Nicht angesehen: der mittige Hinweis bei leeren TV-Favoriten.
-- Beobachtet, nicht geändert: Serienseite „S4:E11 abspielen“, während „Als Nächstes“ S8:E6 zeigt (vermutlich ist S4:E11 noch ungesehen); auf der iPad-Folgenseite steht „Mehr aus dieser Staffel“ unter den Infos.
+- Der mittige Hinweis bei leeren TV-Favoriten nur in Tests geprüft (dafür müssten alle Favoriten weg).
 
 ---
 
