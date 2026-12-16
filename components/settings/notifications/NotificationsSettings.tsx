@@ -11,6 +11,7 @@ import {
 } from "@/constants/Notifications";
 import { useAwaitedTitles } from "@/hooks/useAwaitedTitles";
 import { useMyNotifications } from "@/hooks/useMyNotifications";
+import { usePushPreferences } from "@/hooks/usePushPreferences";
 import {
   type MyEvent,
   withEvent,
@@ -21,7 +22,17 @@ import { openNotificationSettings } from "@/utils/openNotificationSettings";
 import { EVENT_LABELS } from "./eventLabels";
 import { NotificationPauseRow } from "./NotificationPauseRow";
 import { NotificationPermissionBanner } from "./NotificationPermissionBanner";
-import { PushAlertsGroup } from "./PushAlertsGroup";
+import { PushAlertsGroup, type PushTwinSwitch } from "./PushAlertsGroup";
+
+/**
+ * The Streamyfin plugin's events the push-notifications plugin also sends. Where the push plugin
+ * offers one, its switch is the only one shown, and turning it on turns the twin off: with both
+ * on, every request would arrive twice.
+ */
+const PUSH_TWINS: Record<PushTwinSwitch, string> = {
+  requests: "seerrRequests",
+  newRequests: "seerrPending",
+};
 
 /** The small print under a group. */
 const footer = (text: string) => (
@@ -45,6 +56,7 @@ export const NotificationsSettings: React.FC = () => {
     unmute,
     refetch,
   } = useMyNotifications();
+  const { preferences: push } = usePushPreferences();
   // Read only where the plugin offers the event: there is nothing to wait for otherwise.
   const awaited = useAwaitedTitles({
     enabled: !!mine?.events.some((event) => event.key === AWAITED_TITLE_EVENT),
@@ -79,10 +91,22 @@ export const NotificationsSettings: React.FC = () => {
 
   // An event this build has no name for, from a newer plugin, is left out. The changes still
   // send it back as it was.
+  const covered = new Set<string>([
+    ...(push?.requestsAvailable ? [PUSH_TWINS.requests] : []),
+    ...(push?.newRequestsAvailable ? [PUSH_TWINS.newRequests] : []),
+  ]);
   const family = (name: string) =>
     mine.events.filter(
-      (event) => event.family === name && EVENT_LABELS[event.key],
+      (event) =>
+        event.family === name &&
+        EVENT_LABELS[event.key] &&
+        !covered.has(event.key),
     );
+  const onPushTwinChange = (twin: PushTwinSwitch, on: boolean) => {
+    const key = PUSH_TWINS[twin];
+    if (on && mine.events.some((event) => event.key === key && event.enabled))
+      update(withEvent(mine, key, false));
+  };
   const eventRow = (event: MyEvent) => {
     const label = EVENT_LABELS[event.key];
     return (
@@ -120,7 +144,7 @@ export const NotificationsSettings: React.FC = () => {
         />
       </View>
 
-      <PushAlertsGroup />
+      <PushAlertsGroup onTwinChange={onPushTwinChange} />
 
       {newContent.length > 0 && (
         <>

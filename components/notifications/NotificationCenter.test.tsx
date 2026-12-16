@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import type React from "react";
+import { HOME_NOTIFICATIONS_SETTINGS_ROUTE } from "@/constants/Notifications";
 import type { PushNotificationEntry } from "@/utils/notificationHistory";
 import { NotificationCenter } from "./NotificationCenter";
 import { NotificationCenterButton } from "./NotificationCenterButton";
@@ -17,8 +19,13 @@ jest.mock("@/hooks/useAppRouter", () => ({
   __esModule: true,
   default: () => ({ push: mockPush }),
 }));
+let mockHeaderRight: (() => React.ReactElement) | undefined;
 jest.mock("expo-router", () => ({
-  useNavigation: () => ({ setOptions: () => {} }),
+  useNavigation: () => ({
+    setOptions: (options: { headerRight?: () => React.ReactElement }) => {
+      mockHeaderRight = options.headerRight;
+    },
+  }),
 }));
 jest.mock("@/hooks/useSafeAreaInsets", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -92,6 +99,14 @@ describe("the notification center", () => {
 });
 
 describe("the bell on Home", () => {
+  test("the gear opens the notification settings without leaving the Home tab", async () => {
+    await render(<NotificationCenter />);
+    await render(mockHeaderRight!());
+    await fireEvent.press(screen.getByTestId("notification-center-settings"));
+    expect(mockPush).toHaveBeenCalledWith(HOME_NOTIFICATIONS_SETTINGS_ROUTE);
+    expect(HOME_NOTIFICATIONS_SETTINGS_ROUTE).toContain("/(home)/");
+  });
+
   test("is not there on a server without the plugin's list", async () => {
     mockHistory = { ...mockHistory, entries: undefined, available: false };
     await render(<NotificationCenterButton />);

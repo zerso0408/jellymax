@@ -17,9 +17,22 @@ let mockState: Record<string, unknown> = {};
 let mockAwaited: Record<string, unknown> = {};
 let mockAwaitedOptions: unknown;
 
+let mockPush: Record<string, boolean> | undefined;
+let mockOnTwinChange: ((twin: string, on: boolean) => void) | undefined;
+
 // The push-notifications plugin's group has its own spec, PushAlertsGroup.test.tsx.
 jest.mock("@/components/settings/notifications/PushAlertsGroup", () => ({
-  PushAlertsGroup: () => null,
+  PushAlertsGroup: ({
+    onTwinChange,
+  }: {
+    onTwinChange?: (twin: string, on: boolean) => void;
+  }) => {
+    mockOnTwinChange = onTwinChange;
+    return null;
+  },
+}));
+jest.mock("@/hooks/usePushPreferences", () => ({
+  usePushPreferences: () => ({ preferences: mockPush, update: jest.fn() }),
 }));
 jest.mock("@/hooks/useMyNotifications", () => ({
   useMyNotifications: () => mockState,
@@ -62,6 +75,8 @@ describe("the Notifications screen", () => {
   beforeEach(() => {
     stubReactNative();
     mockState = state(base);
+    mockPush = undefined;
+    mockOnTwinChange = undefined;
     mockAwaited = { supported: true, titles: [], remove: mockStopWaiting };
     jest
       .mocked(Notifications.getPermissionsAsync)
@@ -320,6 +335,75 @@ describe("the Notifications screen", () => {
       expect(
         screen.getByText("home.settings.notifications.events.awaited_title"),
       ).toBeTruthy();
+    });
+  });
+
+  describe("with the push-notifications plugin's request switches", () => {
+    const withSeerr = {
+      ...base,
+      events: [
+        ...base.events,
+        { key: "seerrRequests", family: "requests", enabled: true },
+        { key: "seerrPending", family: "server-alerts", enabled: false },
+      ],
+    };
+
+    test("shows the Streamyfin plugin's own without the push plugin", async () => {
+      mockState = state(withSeerr);
+      await render(<NotificationsSettings />);
+
+      expect(
+        screen.getByText("home.settings.notifications.events.seerr_requests"),
+      ).toBeTruthy();
+      expect(
+        screen.getByText("home.settings.notifications.events.seerr_pending"),
+      ).toBeTruthy();
+    });
+
+    test("leaves out the twins the push plugin offers", async () => {
+      mockState = state(withSeerr);
+      mockPush = { requestsAvailable: true, newRequestsAvailable: true };
+      await render(<NotificationsSettings />);
+
+      expect(
+        screen.queryByText("home.settings.notifications.events.seerr_requests"),
+      ).toBeNull();
+      expect(
+        screen.queryByText("home.settings.notifications.events.seerr_pending"),
+      ).toBeNull();
+    });
+
+    test("keeps a twin the push plugin does not offer", async () => {
+      mockState = state(withSeerr);
+      mockPush = { requestsAvailable: true, newRequestsAvailable: false };
+      await render(<NotificationsSettings />);
+
+      expect(
+        screen.getByText("home.settings.notifications.events.seerr_pending"),
+      ).toBeTruthy();
+    });
+
+    test("turning the push switch on turns its twin off, so nothing comes twice", async () => {
+      mockState = state(withSeerr);
+      mockPush = { requestsAvailable: true, newRequestsAvailable: true };
+      await render(<NotificationsSettings />);
+
+      mockOnTwinChange?.("requests", true);
+      expect(mockUpdate).toHaveBeenCalledTimes(1);
+      const sent = mockUpdate.mock.calls[0][0] as typeof withSeerr;
+      expect(
+        sent.events.find((event) => event.key === "seerrRequests")?.enabled,
+      ).toBe(false);
+    });
+
+    test("a twin already off, or a switch turned off, writes nothing", async () => {
+      mockState = state(withSeerr);
+      mockPush = { requestsAvailable: true, newRequestsAvailable: true };
+      await render(<NotificationsSettings />);
+
+      mockOnTwinChange?.("newRequests", true);
+      mockOnTwinChange?.("requests", false);
+      expect(mockUpdate).not.toHaveBeenCalled();
     });
   });
 });

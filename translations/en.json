@@ -221,6 +221,7 @@
       },
       "home_screen": {
         "title": "Home screen",
+        "display": "Display",
         "rows": "Rows",
         "locked": "Set by your server admin",
         "move_up": "Move {{name}} up",

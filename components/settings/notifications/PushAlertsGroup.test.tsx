@@ -85,4 +85,17 @@ describe("PushAlertsGroup", () => {
     expect(mockUpdate).toHaveBeenNthCalledWith(1, { watchlist: false });
     expect(mockUpdate).toHaveBeenNthCalledWith(2, { newRequests: false });
   });
+
+  test("tells the screen when a switch with a twin is flipped", async () => {
+    const onTwinChange = jest.fn();
+    await render(<PushAlertsGroup onTwinChange={onTwinChange} />);
+
+    await fireEvent(
+      screen.getByTestId("push-alerts-new-requests"),
+      "valueChange",
+      false,
+    );
+    expect(mockUpdate).toHaveBeenCalledWith({ newRequests: false });
+    expect(onTwinChange).toHaveBeenCalledWith("newRequests", false);
+  });
 });

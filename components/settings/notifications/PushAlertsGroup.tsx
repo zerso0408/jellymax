@@ -5,13 +5,19 @@ import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
 import { usePushPreferences } from "@/hooks/usePushPreferences";
 
+/** A switch of this group that another plugin has a twin of. */
+export type PushTwinSwitch = "requests" | "newRequests";
+
 /**
  * The messages of the server's push-notifications plugin: a new episode of a show the person
  * watches, what happens to their Seerr requests, a title from their watchlist arriving, and for
  * administrators someone else's request. Nothing on a server without the plugin, or where it
  * sends none of them.
  */
-export const PushAlertsGroup: React.FC = () => {
+export const PushAlertsGroup: React.FC<{
+  /** Told when a switch with a twin elsewhere is flipped, so the twin can follow. */
+  onTwinChange?: (twin: PushTwinSwitch, on: boolean) => void;
+}> = ({ onTwinChange }) => {
   const { t } = useTranslation();
   const { preferences, update } = usePushPreferences();
   if (
@@ -50,7 +56,10 @@ export const PushAlertsGroup: React.FC = () => {
             <SettingSwitch
               testID='push-alerts-requests'
               value={preferences.requests}
-              onValueChange={(on) => void update({ requests: on })}
+              onValueChange={(on) => {
+                void update({ requests: on });
+                onTwinChange?.("requests", on);
+              }}
             />
           </ListItem>
         )}
@@ -78,7 +87,10 @@ export const PushAlertsGroup: React.FC = () => {
             <SettingSwitch
               testID='push-alerts-new-requests'
               value={preferences.newRequests}
-              onValueChange={(on) => void update({ newRequests: on })}
+              onValueChange={(on) => {
+                void update({ newRequests: on });
+                onTwinChange?.("newRequests", on);
+              }}
             />
           </ListItem>
         )}
