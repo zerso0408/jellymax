@@ -20,14 +20,19 @@ import {
 import type { CardData } from "@/components/cards/CardData";
 import { CardRow } from "@/components/cards/CardRow";
 import { HeaderButton } from "@/components/common/HeaderButton";
+import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Text } from "@/components/common/Text";
 import ActiveDownloads from "@/components/downloads/ActiveDownloads";
+import { DownloadedMusicSummary } from "@/components/downloads/DownloadedMusicSummary";
 import { DownloadSize } from "@/components/downloads/DownloadSize";
+import { DownloadsEmptyState } from "@/components/downloads/DownloadsEmptyState";
+import { DownloadsStorageBar } from "@/components/downloads/DownloadsStorageBar";
 import { NextEpisodesNotice } from "@/components/downloads/NextEpisodesNotice";
 import useRouter from "@/hooks/useAppRouter";
 import { useConfirmDelete } from "@/hooks/useConfirmDelete";
 import { useDownloadedBooksRevision } from "@/hooks/useDownloadedBooksRevision";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { getStorageStats } from "@/providers/AudioStorage";
 import { useDownload } from "@/providers/DownloadProvider";
 import { type DownloadedItem } from "@/providers/Downloads/types";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";
@@ -54,6 +59,7 @@ export default function DownloadsPage() {
     deleteItems,
     deleteFileByType,
     deleteAllFiles,
+    processes,
   } = useDownload();
   const confirmDelete = useConfirmDelete();
   const router = useRouter();
@@ -213,7 +219,7 @@ export default function DownloadsPage() {
 
   const countPill = useCallback(
     (count: number) => (
-      <View className='bg-accent-600 rounded-full h-6 w-6 flex items-center justify-center'>
+      <View className='bg-neutral-800 rounded-full h-6 min-w-6 px-1.5 flex items-center justify-center'>
         <Text className='text-xs font-bold'>{count}</Text>
       </View>
     ),
@@ -222,16 +228,20 @@ export default function DownloadsPage() {
 
   useEffect(() => {
     navigation.setOptions({
-      headerRight: () => (
-        <HeaderButton
-          variant='text'
-          onPress={() => bottomSheetModalRef.current?.present()}
-        >
-          <DownloadSize items={downloadedFiles?.map((f) => f.item) || []} />
-        </HeaderButton>
-      ),
+      // The storage bar on the page says what the downloads take; the header
+      // keeps the way to delete them, while there are any.
+      headerRight: () =>
+        downloadedFiles && downloadedFiles.length > 0 ? (
+          <HeaderButton
+            onPress={() => bottomSheetModalRef.current?.present()}
+            accessibilityRole='button'
+            accessibilityLabel={t("home.downloads.more_options")}
+          >
+            <HeaderIcon name='more' />
+          </HeaderButton>
+        ) : null,
     });
-  }, [downloadedFiles]);
+  }, [downloadedFiles, t]);
 
   useEffect(() => {
     if (showMigration) {
@@ -306,6 +316,12 @@ export default function DownloadsPage() {
     [user?.ServerId, account, downloadedBooksRevision],
   );
 
+  // Read on every render: the music storage keeps no React state, and the
+  // page renders again as downloads come and go.
+  const musicStats = Platform.isTV
+    ? { permanentCount: 0, permanentSize: 0 }
+    : getStorageStats();
+
   return (
     <OfflineModeProvider isOffline={true}>
       <ScrollView
@@ -314,6 +330,7 @@ export default function DownloadsPage() {
       >
         <View style={{ paddingTop: Platform.OS === "android" ? 17 : 0 }}>
           <View className='mb-4 flex flex-col space-y-4 px-4'>
+            <DownloadsStorageBar />
             <NextEpisodesNotice />
             <ActiveDownloads />
           </View>
@@ -376,13 +393,15 @@ export default function DownloadsPage() {
             <DownloadedAudiobooksRow books={downloadedBooks} />
           )}
 
-          {downloadedFiles?.length === 0 && downloadedBooks.length === 0 && (
-            <View className='flex px-4'>
-              <Text className='opacity-50'>
-                {t("home.downloads.no_downloaded_items")}
-              </Text>
-            </View>
-          )}
+          <DownloadedMusicSummary
+            count={musicStats.permanentCount}
+            size={musicStats.permanentSize}
+          />
+
+          {downloadedFiles?.length === 0 &&
+            downloadedBooks.length === 0 &&
+            musicStats.permanentCount === 0 &&
+            (processes?.length ?? 0) === 0 && <DownloadsEmptyState />}
         </View>
       </ScrollView>
       <BottomSheetModal

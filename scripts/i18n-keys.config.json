@@ -72,6 +72,8 @@
     "audiobooks.settings.seconds_one",
     "audiobooks.settings.seconds_other",
     "library.item_count_one",
-    "library.item_count_other"
+    "library.item_count_other",
+    "home.downloads.music_summary_one",
+    "home.downloads.music_summary_other"
   ]
 }

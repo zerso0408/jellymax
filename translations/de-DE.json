@@ -728,13 +728,10 @@
       "series": "Serien",
       "movies": "Filme",
       "other_media": "Andere Medien",
-      "no_downloaded_items": "Keine heruntergeladenen Elemente",
       "delete_all_movies_button": "Alle Filme löschen",
       "delete_all_series_button": "Alle Serien löschen",
       "delete_all_button": "Alles löschen",
       "delete_all_other_media_button": "Alle anderen Medien löschen",
-      "active_download": "Aktiver Download",
-      "no_active_downloads": "Keine aktiven Downloads",
       "active_downloads": "Aktive Downloads",
       "new_app_version_requires_re_download": "Neue App-Version erfordert erneutes Herunterladen",
       "new_app_version_requires_re_download_description": "Die neue App-Version erfordert das erneute Herunterladen von Filmen und Serien. Bitte lösche alle heruntergeladenen Elemente und starte den Download erneut.",
@@ -780,7 +777,23 @@
         "no_space": "Auf diesem Gerät ist nicht genug Platz für {{item}}.",
         "connection": "Beim Herunterladen von {{item}} ist die Verbindung zum Server abgebrochen.",
         "other": "Beim Herunterladen von {{item}} ist etwas schiefgegangen. Details stehen in den App-Logs."
-      }
+      },
+      "music": "Musik",
+      "music_summary_one": "{{count}} Song · {{size}}",
+      "music_summary_other": "{{count}} Songs · {{size}}",
+      "music_summary": "{{count}} Songs · {{size}}",
+      "empty": {
+        "title": "Noch nichts heruntergeladen",
+        "hint": "Tippe bei einem Film, einer Folge oder einer ganzen Staffel auf „Download“, um sie ohne Internet anzusehen."
+      },
+      "storage": {
+        "downloads_size": "Downloads: {{size}}",
+        "free": "{{size}} frei",
+        "legend_downloads": "Downloads",
+        "legend_other": "Andere",
+        "legend_free": "Frei"
+      },
+      "more_options": "Download-Optionen"
     },
     "greeting": {
       "morning": "Guten Morgen, {{name}}",

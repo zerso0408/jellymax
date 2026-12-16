@@ -755,13 +755,10 @@
       "series": "Series",
       "movies": "Movies",
       "other_media": "Other media",
-      "no_downloaded_items": "No downloaded items",
       "delete_all_movies_button": "Delete all movies",
       "delete_all_series_button": "Delete all series",
       "delete_all_button": "Delete all",
       "delete_all_other_media_button": "Delete other media",
-      "active_download": "Active download",
-      "no_active_downloads": "No active downloads",
       "active_downloads": "Active downloads",
       "new_app_version_requires_re_download": "New app version requires re-download",
       "new_app_version_requires_re_download_description": "The new update requires content to be downloaded again. Please remove all downloaded content and try again.",
@@ -830,7 +827,23 @@
         "low_space": "Less than {{size}} of storage is free. They download once there is room again.",
         "open_settings": "Opens the download settings",
         "open_network_settings": "Opens the network settings"
-      }
+      },
+      "music": "Music",
+      "music_summary_one": "{{count}} song · {{size}}",
+      "music_summary_other": "{{count}} songs · {{size}}",
+      "music_summary": "{{count}} songs · {{size}}",
+      "empty": {
+        "title": "Nothing downloaded yet",
+        "hint": "Tap Download on a movie, an episode or a whole season to watch it without internet."
+      },
+      "storage": {
+        "downloads_size": "Downloads: {{size}}",
+        "free": "{{size}} free",
+        "legend_downloads": "Downloads",
+        "legend_other": "Other",
+        "legend_free": "Free"
+      },
+      "more_options": "Download options"
     },
     "greeting": {
       "morning": "Good morning, {{name}}",
