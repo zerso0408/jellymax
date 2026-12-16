@@ -78,7 +78,11 @@ export const getLibraryTabQuery = (
   tab: LibraryTab,
   library: Library,
   isTV: boolean,
-): { includeItemTypes?: BaseItemKind[]; mediaTypes?: MediaType[] } => {
+): {
+  includeItemTypes?: BaseItemKind[];
+  mediaTypes?: MediaType[];
+  collapseBoxSetItems?: boolean;
+} => {
   // The items tab asks for one type when the library has one: the underlying
   // directory sometimes holds other types, and they should not show.
   const itemType: BaseItemKind | undefined =
@@ -92,6 +96,9 @@ export const getLibraryTabQuery = (
 
   return {
     includeItemTypes: itemType ? [itemType] : undefined,
+    // A server that groups movies into collections would list the
+    // collections in place of the movies they hold; they have their own tab.
+    ...(itemType === "Movie" ? { collapseBoxSetItems: false } : {}),
     // TV has no music playback, so it only lists video playlists.
     ...(isTV && itemType === "Playlist"
       ? { mediaTypes: ["Video"] as MediaType[] }

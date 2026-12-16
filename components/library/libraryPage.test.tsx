@@ -518,7 +518,8 @@ test("keeps the toolbar and dimmed posters while a letter jump lands", async () 
   mockVersion = "10.11.3";
   const { api } = await renderLibrary(LIBRARY_ID, shows(2));
   const poster = await screen.findByText("Show 1");
-  const letters = screen.getByText("library.letters");
+  // The letters stand down the right of the grid.
+  const railM = () => screen.getByLabelText("M");
   let release!: () => void;
   const pending = new Promise<void>((resolve) => {
     release = resolve;
@@ -527,12 +528,7 @@ test("keeps the toolbar and dimmed posters while a letter jump lands", async () 
     await pending;
     return [200, { Items: [{ Id: "m", Name: "Movie" }], TotalRecordCount: 1 }];
   });
-  await fireEvent.press(letters);
-  const sheet = mockOpenSheet.mock.calls[0][0];
-  await act(async () => {
-    sheet.groups[0].onSelect("M");
-    sheet.onClose?.();
-  });
+  await act(async () => fireEvent.press(railM()));
   await waitFor(() => expect(poster.parent).toHaveStyle({ opacity: 0.4 }));
   expect(scrollToOffset).not.toHaveBeenCalled();
   expect(
@@ -540,23 +536,15 @@ test("keeps the toolbar and dimmed posters while a letter jump lands", async () 
       url?.includes("nameStartsWithOrGreater=M"),
     ),
   ).toBe(true);
-  expect(libraryList().props.ListHeaderComponent.props.focusRequest).toEqual({
-    key: "letters",
-  });
   await act(async () => release());
   expect((await screen.findByText("Movie")).parent).toHaveStyle({ opacity: 1 });
   expect(scrollToOffset).toHaveBeenCalledWith({ offset: 0, animated: false });
   expect(scrollToOffset).toHaveBeenCalledTimes(1);
 
-  await fireEvent.press(letters);
-  const repeat = mockOpenSheet.mock.lastCall?.[0];
-  if (!repeat) throw new Error("Expected the letter sheet to open again");
-  await act(async () => {
-    repeat.groups[0].onSelect("M");
-    repeat.onClose?.();
-  });
+  // The same letter again leads back to its first title.
+  await act(async () => fireEvent.press(railM()));
   expect(scrollToOffset).toHaveBeenCalledTimes(2);
-  expect(screen.getByText("library.letters")).toBe(letters);
+  expect(railM()).toBeTruthy();
 });
 
 test("keeps the selected TV tab mounted when its items replace the grid", async () => {

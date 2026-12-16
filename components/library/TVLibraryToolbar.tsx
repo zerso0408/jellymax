@@ -48,6 +48,11 @@ interface Props {
    * again.
    */
   focusRequest?: { key: string } | null;
+  /**
+   * Off where the toolbar opens inside a tab root, which must not take the
+   * focus as it mounts (tv-preferred-focus-grabs-on-mount).
+   */
+  preferredFocus?: boolean;
 }
 
 /**
@@ -63,14 +68,16 @@ export const TVLibraryToolbar: React.FC<Props> = ({
   actionsHidden = false,
   summary,
   focusRequest,
+  preferredFocus = true,
 }) => {
   const typography = useScaledTVTypography();
   const buttons = useRef<Record<string, ViewInstance | null>>({});
 
   // A disabled Play all cannot take preferred focus while the movie grid loads;
   // tvOS can then fall back to Home's native tab (docs/conventions/tv.md).
-  const preferredActionKey =
-    Platform.isTV && Platform.OS === "ios" && actions[0]?.key === "play"
+  const preferredActionKey = !preferredFocus
+    ? undefined
+    : Platform.isTV && Platform.OS === "ios" && actions[0]?.key === "play"
       ? (
           actions.find((action) => action.key === "sort" && !action.disabled) ??
           actions.find((action) => !action.disabled)

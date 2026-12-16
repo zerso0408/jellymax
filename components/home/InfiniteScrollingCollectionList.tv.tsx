@@ -42,6 +42,10 @@ interface Props extends ViewProps {
   /** Nothing, not even a placeholder, until the row knows it has items. */
   hideWhileLoading?: boolean;
   pageSize?: number;
+  /**
+   * Draws the "See all" card and opens what it calls. Without it the card
+   * opens `parentId`'s library sorted by most recently added.
+   */
   onPressSeeAll?: () => void;
   enabled?: boolean;
   isFirstSection?: boolean;
@@ -127,6 +131,7 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
   hideIfEmpty = false,
   hideWhileLoading = false,
   pageSize = 10,
+  onPressSeeAll,
   enabled = true,
   isFirstSection = false,
   onItemFocus,
@@ -225,6 +230,10 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const handleSeeAllPress = useCallback(() => {
+    if (onPressSeeAll) {
+      onPressSeeAll();
+      return;
+    }
     if (!parentId) return;
     // Navigate into the library detail (lives in the libraries tab) sorted by most
     // recently added. The `fromSeeAll` flag tells the detail page to (a) collapse
@@ -239,7 +248,7 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
         fromSeeAll: "true",
       },
     } as any);
-  }, [router, parentId, collectionType]);
+  }, [router, parentId, collectionType, onPressSeeAll]);
 
   const preferEpisodeImage = settings?.useEpisodeImagesForNextUp;
 
@@ -413,7 +422,7 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
                   <ActivityIndicator size='small' color='white' />
                 </View>
               )}
-              {parentId && allItems.length > 0 && (
+              {(onPressSeeAll || parentId) && allItems.length > 0 && (
                 <TVSeeAllCard
                   onPress={handleSeeAllPress}
                   orientation={orientation}

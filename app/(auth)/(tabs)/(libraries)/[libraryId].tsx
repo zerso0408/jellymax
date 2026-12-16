@@ -40,6 +40,7 @@ import { LibraryPlayButtons } from "@/components/library/LibraryPlayButtons";
 import { LibraryTabs } from "@/components/library/LibraryTabs";
 import {
   TVLibraryContent,
+  type TVLibraryEmbedding,
   TVLibraryNotFound,
 } from "@/components/library/TVLibraryContent";
 import { TAB_HEIGHT } from "@/constants/Values";
@@ -115,14 +116,27 @@ const OUTGOING_LIST_OPACITY = 0.4;
  */
 const LIST_HEADER_GAP = 16;
 
-const LibraryPage = () => {
-  const searchParams = useLocalSearchParams() as {
-    libraryId: string;
-    sortBy?: string;
-    sortOrder?: string;
-    filterBy?: string;
-    fromSeeAll?: string;
-  };
+export interface LibraryPageParams {
+  libraryId: string;
+  sortBy?: string;
+  sortOrder?: string;
+  filterBy?: string;
+  fromSeeAll?: string;
+}
+
+/**
+ * A library's full list. The route reads its params from the link; the TV
+ * Libraries tab shows the same list in its pane, and hands them in.
+ */
+export const LibraryPage = ({
+  params,
+  embedded,
+}: {
+  params?: LibraryPageParams;
+  embedded?: TVLibraryEmbedding;
+} = {}) => {
+  const routeParams = useLocalSearchParams() as unknown as LibraryPageParams;
+  const searchParams = params ?? routeParams;
   const { libraryId, fromSeeAll } = searchParams;
 
   const [api] = useAtom(apiAtom);
@@ -942,6 +956,7 @@ const LibraryPage = () => {
         jumpLetter={jumpLetter}
         jumpTo={canJumpToLetter ? jumpTo : undefined}
         posterOpacity={posterOpacity}
+        embedded={embedded}
       />
     );
   }

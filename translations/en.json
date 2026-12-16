@@ -914,6 +914,19 @@
       "reset": "Reset",
       "asc": "Ascending",
       "desc": "Descending"
+    },
+    "overview": {
+      "title": "Overview",
+      "all": "All",
+      "open": "Open",
+      "recently_released": "Recently released",
+      "latest_episodes": "Latest episodes",
+      "top_rated": "Top rated",
+      "unwatched": "Not watched yet",
+      "because_you_watched": "Because you watched {{name}}",
+      "because_you_like": "Because you like {{name}}",
+      "directed_by": "Directed by {{name}}",
+      "starring": "Starring {{name}}"
     }
   },
   "upcoming": {

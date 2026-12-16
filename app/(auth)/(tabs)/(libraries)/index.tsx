@@ -1,10 +1,10 @@
 import { Platform } from "react-native";
 import { Libraries } from "@/components/library/Libraries";
-import { TVLibraries } from "@/components/library/TVLibraries";
+import { TVLibraryBrowser } from "@/components/library/TVLibraryBrowser";
 
 export default function LibrariesPage() {
   if (Platform.isTV) {
-    return <TVLibraries />;
+    return <TVLibraryBrowser />;
   }
 
   return <Libraries />;

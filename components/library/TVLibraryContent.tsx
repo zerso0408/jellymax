@@ -31,6 +31,10 @@ import {
 } from "@/components/library/TVLibraryToolbar";
 import { TVFocusablePoster } from "@/components/tv";
 import { packTVRows } from "@/components/tv/packTVRows";
+import {
+  TV_ALPHABET_RAIL_WIDTH,
+  TVAlphabetRail,
+} from "@/components/tv/TVAlphabetRail";
 import { TVGridRetry } from "@/components/tv/TVGridRetry";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
 import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
@@ -95,6 +99,12 @@ interface LanguageFilterEntry {
 
 type FilterControl<T = string> = [T[], (selection: T[]) => void];
 
+export interface TVLibraryEmbedding {
+  width: number;
+  height: number;
+  header?: React.ReactNode;
+}
+
 interface Props {
   libraryId: string;
   library: BaseItemDto | null | undefined;
@@ -121,6 +131,11 @@ interface Props {
   jumpLetter: string | null;
   jumpTo?: (letter: string) => void;
   posterOpacity: number;
+  /**
+   * Set when the grid sits inside the Libraries tab's pane instead of on a
+   * page of its own: the room it has, and what goes above its toolbar.
+   */
+  embedded?: TVLibraryEmbedding;
 }
 
 export function TVLibraryContent({
@@ -138,6 +153,7 @@ export function TVLibraryContent({
   jumpLetter,
   jumpTo,
   posterOpacity,
+  embedded,
 }: Props) {
   const { tabs, activeTab, setActiveTab } = tabState;
   const hasTabs = tabs.length > 1;
@@ -664,16 +680,6 @@ export function TVLibraryContent({
           },
         ]
       : []),
-    ...(jumpTo
-      ? [
-          {
-            key: "letters",
-            icon: "text" as const,
-            label: t("library.letters"),
-            onPress: () => showTVSheet("letters"),
-          },
-        ]
-      : []),
     {
       key: "sort",
       icon: "swap-vertical" as const,
@@ -691,19 +697,27 @@ export function TVLibraryContent({
     },
   ];
 
-  const tvHorizontalPadding = insets.left + TV_HORIZONTAL_PADDING;
+  // The letters stand down the right of the grid, in place of a sheet.
+  const showRail = !!jumpTo;
+  const tvHorizontalPadding = embedded
+    ? TV_HORIZONTAL_PADDING
+    : insets.left + TV_HORIZONTAL_PADDING;
+  const listWidth =
+    (embedded?.width ?? windowWidth) - (showRail ? TV_ALPHABET_RAIL_WIDTH : 0);
+  const listHeight = embedded?.height ?? windowHeight;
+  const contentTop = embedded ? 0 : getTVContentTop(insets.top);
   const rows = useMemo(
     () =>
       packTVRows(
         flatData,
-        windowWidth - 2 * tvHorizontalPadding,
+        listWidth - 2 * tvHorizontalPadding,
         (item) =>
           item.Type === "Playlist"
             ? TV_PLAYLIST_SQUARE_SIZE
             : posterSizes.poster,
         TV_ITEM_GAP,
       ),
-    [flatData, windowWidth, tvHorizontalPadding, posterSizes.poster],
+    [flatData, listWidth, tvHorizontalPadding, posterSizes.poster],
   );
 
   const readyResults = ready && !isLoading && !isPlaceholderData;
@@ -734,7 +748,7 @@ export function TVLibraryContent({
       </View>
     );
 
-  const toolbar = (
+  const toolbarElement = (
     <TVLibraryToolbar
       title={library?.Name ?? ""}
       tabs={
@@ -749,17 +763,27 @@ export function TVLibraryContent({
       actions={tvActions}
       actionsHidden={!hasFilterBar}
       focusRequest={tvFocusRequest}
+      preferredFocus={!embedded}
       summary={tvActiveFilters
         .map((group) => `${group.label}: ${group.summary}`)
         .join("  ·  ")}
     />
   );
+  const toolbar = embedded?.header ? (
+    <>
+      {embedded.header}
+      {toolbarElement}
+    </>
+  ) : (
+    toolbarElement
+  );
 
   return (
+    // In the pane, left leads back to the libraries beside it.
     <TVFocusGuideView
-      trapFocusLeft
+      trapFocusLeft={!embedded}
       trapFocusRight
-      style={{ flex: 1, width: "100%" }}
+      style={{ flex: 1, width: "100%", flexDirection: "row" }}
     >
       <FlatList
         ref={listRef}
@@ -815,15 +839,24 @@ export function TVLibraryContent({
         maxToRenderPerBatch={2}
         windowSize={5}
         // The TV list's unstyled focus wrapper gives a flexed list zero height.
-        style={{ height: windowHeight }}
+        style={{ height: listHeight, width: listWidth }}
         contentInsetAdjustmentBehavior='never'
         contentContainerStyle={{
-          paddingTop: getTVContentTop(insets.top),
+          paddingTop: contentTop,
           paddingBottom: insets.bottom + (isFetching ? 0 : TV_BOTTOM_PADDING),
           paddingHorizontal: tvHorizontalPadding,
         }}
         {...pagingEvents}
       />
+      {showRail && (
+        <View style={{ paddingTop: contentTop }}>
+          <TVAlphabetRail
+            active={jumpLetter}
+            onSelect={jumpTo}
+            height={listHeight - contentTop - insets.bottom}
+          />
+        </View>
+      )}
     </TVFocusGuideView>
   );
 }

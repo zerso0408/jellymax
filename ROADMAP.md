@@ -21,7 +21,7 @@ Stand: 16.12.2026, Basis `upstream/develop` @ `c81cfdd0`.
 **Erledigt:** 5 Umbenennen, 1 Logo, Akzentfarbe Orange, 3 Home über Home Screen Sections mit Editor pro Nutzer, 10 Profile (Handy und TV, Kindermodus, Profil beim Start), TV mit dem Handy einrichten (QR-Code).
 
 **Offen aus der letzten Sitzung:**
-- TV-Profile im Apple-TV-Simulator noch nicht angeschaut (TV-Einstellungen → „Profil wechseln“, „Beim Start“, Fokus zurück auf die Zeile).
+- ✅ TV-Profile im Apple-TV-Simulator angeschaut: „Profil wechseln“ und „Beim Start“ öffnen und schließen sauber, der Fokus kommt auf die Zeile zurück. Mit nur einem Profil kommt beim Start bewusst keine Auswahl (`utils/startProfile.ts`). Der TV-Metro läuft mit `EXPO_TV=1 bunx expo start --port 8082`, der Handy-Metro auf 8081.
 - TV-Einrichtung per Handy auf einem echten iPhone mit Kamera testen (Scan in der App und mit der Kamera-App).
 - Lokal ist `ios/` gerade für tvOS gebaut. Für das Handy: `bun run prebuild`, dann `cd ios && LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 pod install`. Für den TV: `bun run prebuild:tv`, dann `pod install` mit `EXPO_TV=1` und demselben Locale.
 
@@ -152,10 +152,22 @@ Zuerst, weil vieles am Bundle-Identifier hängt.
 
 **Ist-Zustand:** `app/(auth)/(tabs)/(libraries)/[libraryId].tsx` (1075 Zeilen) zeigt ein Raster mit Filtern und den Tabs `items` / `collections` / `playlists` (`utils/library/libraryTabs.ts`). Für Apple TV / Android TV gibt es eigene Komponenten (`components/library/TV*.tsx`).
 
-**Plan:** Ein neuer Tab **„Empfohlen“**, der beim Öffnen einer Film- oder Serienbibliothek als Erstes erscheint. Er zeigt horizontale Zeilen; das bisherige Raster bleibt als Tab „Alle“.
+**Entschieden (16.12.2026):** Erst TV, das Handy folgt danach. Kein „Empfohlen“-Tab und kein Hero: die Bibliothek beginnt direkt mit Zeilen, eine feste Auswahl, nicht konfigurierbar. Musik, Bücher und gemischte Bibliotheken behalten das Raster.
 
-| Zeile | Quelle (Jellyfin-SDK) |
-| --- | --- |
+**TV, umgesetzt auf `feat/library-recommended` (noch nicht committet):**
+- Tab „Bibliothek“ (`components/library/TVLibraryBrowser.tsx`): links eine Seitenleiste mit den Bibliotheken (Symbol + Name, ganz am linken Rand), rechts die Vorschau der fokussierten Bibliothek. Geht der Fokus nach rechts, klappt die Leiste auf die Symbole zusammen; zurück nach links klappt sie wieder auf. OK auf einer Bibliothek setzt den Fokus in die Vorschau.
+- Vorschau (`components/library/TVLibraryOverview.tsx`): oben mittig ein Apple-artiger Umschalter „Übersicht / Alle“ (`components/tv/TVSegmentedControl.tsx`), darunter Name und Anzahl, dann die Zeilen. „Alle“ zeigt das ganze Raster mit Filter und Sortierung direkt in der Vorschau, die Seitenleiste bleibt; „Alle anzeigen“ einer Zeile öffnet es dort mit der Sortierung der Zeile. Dafür nimmt `LibraryPage` in `app/(auth)/(tabs)/(libraries)/[libraryId].tsx` seine Parameter auch als Props. Jeder Weg in die Vorschau (von der Seitenleiste, von der Tab-Leiste, aus der ersten Zeile nach oben) landet auf dem Umschalter. Bibliotheken ohne Übersicht zeigen „Öffnen“ und ein Hintergrundbild und öffnen das Raster weiterhin als eigene Seite.
+- A–Z (`components/tv/TVAlphabetRail.tsx`): senkrechte Buchstabenleiste rechts neben dem Raster, solange es nach Name sortiert ist. Ruht der Fokus kurz auf einem Buchstaben, springt das Raster dorthin; OK springt sofort. Ersetzt den Knopf „Buchstaben“ mit seinem Sheet, auch auf der eigenen Rasterseite.
+- „Elemente“ zeigt in Filmbibliotheken nur Filme, keine Sammlungen mehr (`getLibraryTabQuery`, `collapseBoxSetItems: false`); die haben ihren eigenen Tab.
+- Zeilen (`utils/library/libraryOverview.ts`): Filme: Weiterschauen, Kürzlich hinzugefügt, Zuletzt erschienen, bis zu 2 × „Weil du … gesehen hast“ (`/Movies/Recommendations`), Bestbewertet, Noch nicht gesehen (zufällig), Sammlungen. Serien: Weiterschauen, Als nächstes, Kürzlich hinzugefügt (Serien nach „zuletzt Inhalt hinzugefügt“), Neueste Folgen, Bestbewertet. Die Filmzeilen zeigen Filme, nie die Sammlungen, auch wenn der Server Filme zu Sammlungen gruppiert (`collapseBoxSetItems: false`). „Alle anzeigen“ öffnet das Raster mit derselben Sortierung.
+
+**Offen:**
+- Filme-Bibliothek mit den Empfehlungszeilen und „Sammlungen“ (Öffnen) im Simulator ansehen.
+- Komponenten-Tests für Seitenleiste und Vorschau; `components/library/TVLibraries.tsx` wird vom Tab nicht mehr benutzt (behalten oder löschen, Upstream-Regel beachten).
+- Genres-Zeile (es gibt noch keine Genre-Seite). Zurück-Taste: aus „Alle“ zurück zur Übersicht, aus der Vorschau in die Seitenleiste.
+- Danach die Handy-Version.
+
+--- | --- |
 | Weiterschauen (nur diese Bibliothek) | `getItemsApi.getResumeItems` mit `parentId` |
 | Nächste Folgen (Serien) | `getTvShowsApi.getNextUp` mit `parentId` |
 | Zuletzt hinzugefügt | `getUserLibraryApi.getLatestMedia` mit `parentId` |

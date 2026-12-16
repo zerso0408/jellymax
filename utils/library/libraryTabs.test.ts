@@ -87,9 +87,12 @@ describe("the tabs that are drawn", () => {
 });
 
 describe("the request behind a tab", () => {
+  // With "Group movies into collections" on, the server would list the
+  // collections holding the movies in their place; they have their own tab.
   test("the items tab keeps the single type of its library", () => {
     expect(getLibraryTabQuery("items", library("movies"), false)).toEqual({
       includeItemTypes: ["Movie"],
+      collapseBoxSetItems: false,
     });
     expect(getLibraryTabQuery("items", library("tvshows"), false)).toEqual({
       includeItemTypes: ["Series"],

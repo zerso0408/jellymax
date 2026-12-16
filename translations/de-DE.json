@@ -916,6 +916,19 @@
       "reset": "Zurücksetzen",
       "asc": "Aufsteigend",
       "desc": "Absteigend"
+    },
+    "overview": {
+      "title": "Übersicht",
+      "all": "Alle",
+      "open": "Öffnen",
+      "recently_released": "Zuletzt erschienen",
+      "latest_episodes": "Neueste Folgen",
+      "top_rated": "Bestbewertet",
+      "unwatched": "Noch nicht gesehen",
+      "because_you_watched": "Weil du {{name}} gesehen hast",
+      "because_you_like": "Weil dir {{name}} gefällt",
+      "directed_by": "Von {{name}}",
+      "starring": "Mit {{name}}"
     }
   },
   "upcoming": {
