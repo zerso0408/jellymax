@@ -1,10 +1,11 @@
 import * as Sentry from "@sentry/react-native";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner-native";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import useRouter from "@/hooks/useAppRouter";
 import { useSettings } from "@/utils/atoms/settings";
-import { sentryDebugInDev } from "@/utils/sentry";
+import { crashReportsOffered, sentryDebugInDev } from "@/utils/sentry";
 import { ListGroup } from "../list/ListGroup";
 import { ListItem } from "../list/ListItem";
 
@@ -14,6 +15,8 @@ export const PluginSettings = () => {
   // The lock must be visible: updateSettings drops the write for locked keys,
   // so an unlocked-looking switch would read as broken rather than pinned.
   const sentryLocked = pluginSettings?.sentryEnabled?.locked === true;
+  // A build whose reports reach no one (a fork on the project's DSN) asks nothing.
+  const showCrashReports = useMemo(() => crashReportsOffered(), []);
 
   const router = useRouter();
 
@@ -64,17 +67,19 @@ export const PluginSettings = () => {
           }
         />
       </ListItem>
-      <ListItem
-        title={t("home.settings.plugins.crash_reports")}
-        subtitle={t("home.settings.plugins.crash_reports_hint")}
-        disabledByAdmin={sentryLocked}
-      >
-        <SettingSwitch
-          value={settings.sentryEnabled}
-          disabled={sentryLocked}
-          onValueChange={(value) => updateSettings({ sentryEnabled: value })}
-        />
-      </ListItem>
+      {showCrashReports && (
+        <ListItem
+          title={t("home.settings.plugins.crash_reports")}
+          subtitle={t("home.settings.plugins.crash_reports_hint")}
+          disabledByAdmin={sentryLocked}
+        >
+          <SettingSwitch
+            value={settings.sentryEnabled}
+            disabled={sentryLocked}
+            onValueChange={(value) => updateSettings({ sentryEnabled: value })}
+          />
+        </ListItem>
+      )}
       {/* Dev-only smoke test for the Sentry pipeline; never ships in release.
           Dev builds don't report unless EXPO_PUBLIC_SENTRY_DEBUG=1, so the
           button is hidden when the event would go nowhere. */}

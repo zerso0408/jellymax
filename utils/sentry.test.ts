@@ -56,6 +56,7 @@ import {
   applicationIdKind,
   type BuildIdentity,
   classifyOutgoingEvent,
+  crashReportsHaveADestination,
   initializeSentryIfConsented,
   isUserInteractionBreadcrumb,
   reportsFromBuild,
@@ -257,6 +258,35 @@ describe("scrubDeep — the privacy boundary for outgoing Sentry data", () => {
 // The project's first 22 events were all local dev noise — test errors and
 // stack frames naming a developer's home directory — so a dev build must not
 // reach the SDK at all, not merely tag itself as "development".
+describe("crash reports have somewhere to go", () => {
+  test("from the official build and from a re-signed one", () => {
+    const [official] = OFFICIAL_APPLICATION_IDS;
+    for (const applicationId of [official, `${official}.resigned`, null]) {
+      expect(
+        crashReportsHaveADestination({ applicationId, reportsToProject: true }),
+      ).toBe(true);
+    }
+  });
+
+  test("not from a fork on the project's DSN, which reportsFromBuild keeps out", () => {
+    expect(
+      crashReportsHaveADestination({
+        applicationId: "com.zerso0408.jellymax",
+        reportsToProject: true,
+      }),
+    ).toBe(false);
+  });
+
+  test("from a fork with a DSN of its own", () => {
+    expect(
+      crashReportsHaveADestination({
+        applicationId: "com.zerso0408.jellymax",
+        reportsToProject: false,
+      }),
+    ).toBe(true);
+  });
+});
+
 describe("dev builds do not report", () => {
   const setDev = (value: boolean) => {
     (globalThis as { __DEV__?: boolean }).__DEV__ = value;

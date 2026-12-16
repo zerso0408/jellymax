@@ -30,7 +30,7 @@ Stand: 16.12.2026, Basis `upstream/develop` @ `c81cfdd0`.
 2. ✅ 2 Design Seite für Seite (Handy): Film, Serie, Folge, Person, Suche, Bibliothek, Startseite, Downloads, Mehr/Einstellungen, Entdecken. Gemergt am 16.12.2026. Der TV ist nicht umgestaltet.
 3. ✅ 4 Watchlist mit Seerr (noch nicht committet). Offen: 6 Benachrichtigungen.
 4. 9 Performance messen.
-5. Reste vom Umbenennen: sichtbare Texte, die noch „Streamyfin“ sagen.
+5. ✅ Reste vom Umbenennen: Absturzbericht-Texte heißen JellyMax, und der Schalter ist ausgeblendet, solange die Berichte nirgends ankommen (kein eigenes Sentry); Android-Wiedergabe zeigt ohne Titel den App-Namen; Top Shelf und Download-Live-Activity heißen „JellyMax …“. Interne Namen (`StreamyfinCast`, App-Group-Schlüssel, Targets) und der Jellyfin-Clientname bleiben bewusst.
 6. ✅ 11 Einstellungen pro Nutzer auf dem Server.
 7. Am Ende die gesammelten Plugin-Änderungen (Tabelle unten) bauen.
 

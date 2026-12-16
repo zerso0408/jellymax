@@ -136,6 +136,25 @@ const reportsFromThisBuild = (): boolean =>
     reportsToProject: SENTRY_DSN === PROJECT_SENTRY_DSN,
   });
 
+/**
+ * Whether crash reports from this build reach anyone, so the switch for them is worth
+ * showing. A fork on the project's own DSN reaches no one: reportsFromBuild keeps it out,
+ * and a switch asking to send reports there would promise what never happens. A fork with
+ * a DSN of its own reaches it. Exported for tests.
+ */
+export const crashReportsHaveADestination = (
+  build: Pick<BuildIdentity, "applicationId" | "reportsToProject">,
+): boolean =>
+  !build.reportsToProject ||
+  applicationIdKind(build.applicationId) !== "foreign";
+
+/** crashReportsHaveADestination for the running build. */
+export const crashReportsOffered = (): boolean =>
+  crashReportsHaveADestination({
+    applicationId: readNative(() => Application.applicationId),
+    reportsToProject: SENTRY_DSN === PROJECT_SENTRY_DSN,
+  });
+
 let initialized = false;
 
 /**
