@@ -1,7 +1,7 @@
 import { useNavigation } from "expo-router";
 import { t } from "i18next";
 import { useAtom } from "jotai";
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Platform, ScrollView, View } from "react-native";
 import { HeaderButton } from "@/components/common/HeaderButton";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
@@ -10,10 +10,14 @@ import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
 import { KidsModeLocked } from "@/components/profiles/KidsModeLocked";
 import { AppLanguageSelector } from "@/components/settings/AppLanguageSelector";
-import { QuickConnect } from "@/components/settings/QuickConnect";
+import { ProfileHeaderCard } from "@/components/settings/ProfileHeaderCard";
+import { SettingsInfoGroup } from "@/components/settings/SettingsInfoGroup";
+import {
+  SettingsSearchField,
+  SettingsSearchResults,
+} from "@/components/settings/SettingsSearch";
 import { StorageSettings } from "@/components/settings/StorageSettings";
-import { UserInfo } from "@/components/settings/UserInfo";
-import { NOTIFICATIONS_SETTINGS_ROUTE } from "@/constants/Notifications";
+import { SETTINGS_CATEGORIES } from "@/constants/SettingsSearch";
 import useRouter from "@/hooks/useAppRouter";
 import { useHomeScreenSections } from "@/hooks/useHomeScreenSections";
 import { useKidsMode } from "@/hooks/useKidsMode";
@@ -38,6 +42,22 @@ function SettingsMobile() {
     useMyNotifications();
   const [_user] = useAtom(userAtom);
   const { logout } = useJellyfin();
+
+  const [query, setQuery] = useState("");
+  // The screens this server and device offer: notifications need the plugin's answer, the
+  // home screen editor Home Screen Sections, and audiobooks a phone.
+  const categories = useMemo(
+    () =>
+      SETTINGS_CATEGORIES.filter((category) => {
+        if (category.id === "notifications")
+          return notificationsSupported && notifications !== undefined;
+        if (category.id === "home-screen")
+          return homeScreenSections.sections !== null;
+        if (category.id === "audiobooks") return !Platform.isTV;
+        return true;
+      }),
+    [notificationsSupported, notifications, homeScreenSections.sections],
+  );
 
   const navigation = useNavigation();
   useEffect(() => {
@@ -70,129 +90,68 @@ function SettingsMobile() {
         style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}
       >
         <View className='mb-4'>
-          <UserInfo />
+          <ProfileHeaderCard />
         </View>
 
-        <QuickConnect className='mb-4' />
+        <SettingsSearchField value={query} onChange={setQuery} />
 
-        {syncPlayAvailable && (
-          <View className='mb-4'>
-            <ListGroup title={t("syncplay.title")}>
-              <ListItem
-                title={t("syncplay.ignore_wait")}
-                subtitle={t("syncplay.ignore_wait_setting_hint")}
+        {query.trim().length > 0 ? (
+          <SettingsSearchResults query={query} categories={categories} />
+        ) : (
+          <>
+            <View className='mb-4'>
+              <ListGroup
+                description={
+                  <Text className='text-[#8E8D91] text-xs'>
+                    {t("home.settings.categories.synced_hint")}
+                  </Text>
+                }
               >
-                <SettingSwitch
-                  testID='syncplay-settings-ignore-wait'
-                  accessibilityLabel={t("syncplay.ignore_wait")}
-                  value={settings.syncPlayIgnoreWait}
-                  onValueChange={(value) =>
-                    updateSettings({ syncPlayIgnoreWait: value })
-                  }
-                />
-              </ListItem>
-            </ListGroup>
-          </View>
+                {categories.map((category) => (
+                  <ListItem
+                    key={category.id}
+                    testID={`settings-category-${category.id}`}
+                    icon={category.icon}
+                    iconBackground={category.color}
+                    title={t(category.titleKey)}
+                    showArrow
+                    onPress={() => router.push(category.route as never)}
+                  />
+                ))}
+              </ListGroup>
+            </View>
+
+            {syncPlayAvailable && (
+              <View className='mb-4'>
+                <ListGroup title={t("syncplay.title")}>
+                  <ListItem
+                    title={t("syncplay.ignore_wait")}
+                    subtitle={t("syncplay.ignore_wait_setting_hint")}
+                  >
+                    <SettingSwitch
+                      testID='syncplay-settings-ignore-wait'
+                      accessibilityLabel={t("syncplay.ignore_wait")}
+                      value={settings.syncPlayIgnoreWait}
+                      onValueChange={(value) =>
+                        updateSettings({ syncPlayIgnoreWait: value })
+                      }
+                    />
+                  </ListItem>
+                </ListGroup>
+              </View>
+            )}
+
+            <View className='mb-4'>
+              <AppLanguageSelector />
+            </View>
+
+            <StorageSettings />
+
+            <View className='mt-4'>
+              <SettingsInfoGroup />
+            </View>
+          </>
         )}
-
-        {/* On every phone: Quick Connect needs no local network access.
-            Covered by components/companion/companionLoginEntry.test.tsx. */}
-        <View className='mb-4'>
-          <ListGroup title={t("pairing.pair_with_phone_title")}>
-            <ListItem
-              onPress={() =>
-                router.push("/(auth)/(tabs)/(more)/companion-login")
-              }
-              title={t("pairing.pair_with_phone")}
-              textColor='accent'
-            />
-          </ListGroup>
-        </View>
-
-        <View className='mb-4'>
-          <AppLanguageSelector />
-        </View>
-
-        <View className='mb-4'>
-          <ListGroup
-            title={t("home.settings.categories.title")}
-            description={
-              <Text className='text-[#8E8D91] text-xs'>
-                {t("home.settings.categories.synced_hint")}
-              </Text>
-            }
-          >
-            <ListItem
-              onPress={() => router.push("/settings/playback-controls/page")}
-              showArrow
-              title={t("home.settings.playback_controls.title")}
-            />
-            <ListItem
-              onPress={() => router.push("/settings/audio-subtitles/page")}
-              showArrow
-              title={t("home.settings.audio_subtitles.title")}
-            />
-            {/* Only once the server's plugin answered: an older one has no such screen. */}
-            {notificationsSupported && notifications !== undefined && (
-              <ListItem
-                onPress={() => router.push(NOTIFICATIONS_SETTINGS_ROUTE)}
-                showArrow
-                title={t("home.settings.notifications.title")}
-              />
-            )}
-            <ListItem
-              onPress={() => router.push("/settings/downloads/page")}
-              showArrow
-              title={t("home.settings.downloads.title")}
-            />
-            <ListItem
-              onPress={() => router.push("/settings/music/page")}
-              showArrow
-              title={t("home.settings.music.title")}
-            />
-            {!Platform.isTV && (
-              <ListItem
-                onPress={() => router.push("/settings/audiobooks/page")}
-                showArrow
-                title={t("audiobooks.title")}
-              />
-            )}
-            {homeScreenSections.sections !== null && (
-              <ListItem
-                onPress={() => router.push("/settings/home-screen/page")}
-                showArrow
-                title={t("home.settings.home_screen.title")}
-              />
-            )}
-            <ListItem
-              onPress={() => router.push("/settings/appearance/page")}
-              showArrow
-              title={t("home.settings.appearance.title")}
-            />
-            <ListItem
-              onPress={() => router.push("/settings/plugins/page")}
-              showArrow
-              title={t("home.settings.plugins.plugins_title")}
-            />
-            <ListItem
-              onPress={() => router.push("/settings/intro/page")}
-              showArrow
-              title={t("home.settings.intro.title")}
-            />
-            <ListItem
-              onPress={() => router.push("/settings/network/page")}
-              showArrow
-              title={t("home.settings.network.title")}
-            />
-            <ListItem
-              onPress={() => router.push("/settings/logs/page")}
-              showArrow
-              title={t("home.settings.logs.logs_title")}
-            />
-          </ListGroup>
-        </View>
-
-        <StorageSettings />
       </View>
     </ScrollView>
   );

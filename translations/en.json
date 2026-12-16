@@ -180,7 +180,6 @@
         "current": "current"
       },
       "categories": {
-        "title": "Categories",
         "synced_hint": "Most of these settings follow your account to all your devices. The player, quality, buffering and gestures stay with this device."
       },
       "playback_controls": {
@@ -678,7 +677,8 @@
           "muted": "Shows turned off",
           "yours": "Your requests and account",
           "awaited": "Titles you're waiting for",
-          "server": "Server alerts"
+          "server": "Server alerts",
+          "push_alerts": "From your server"
         },
         "libraries_footer": "New movies and episodes from these libraries.",
         "follow": {
@@ -713,7 +713,13 @@
           "title": "Sound and vibration",
           "help": "For each kind of notification, in Android's settings"
         },
-        "account_footer": "These choices follow your account on every device."
+        "account_footer": "These choices follow your account on every device.",
+        "push_alerts": {
+          "episodes": "New episodes",
+          "episodes_help": "When a new episode of a show you are watching arrives.",
+          "requests": "Your requests",
+          "requests_help": "When a movie or season you requested is available."
+        }
       },
       "downloads": {
         "title": "Downloads",
@@ -738,6 +744,16 @@
         "series_rule_delete": "Next {{count}} episodes, watched ones deleted",
         "change": "Change",
         "stop_keeping": "Stop keeping episodes downloaded"
+      },
+      "info": {
+        "title": "Info",
+        "show_token": "Tap to show",
+        "hide_token": "Tap to hide"
+      },
+      "search": {
+        "placeholder": "Search settings",
+        "clear": "Clear search",
+        "no_results": "No settings for “{{query}}”"
       }
     },
     "sessions": {
@@ -1487,7 +1503,8 @@
     "more": "More"
   },
   "more": {
-    "your_media": "Your media"
+    "your_media": "Your media",
+    "other_devices": "Sign in other devices"
   },
   "music": {
     "title": "Music",
@@ -1786,7 +1803,6 @@
   },
   "pairing": {
     "pair_with_phone": "Pair with phone",
-    "pair_with_phone_title": "Log in on TV",
     "scan_quick_connect": "Scan the QR code with the JellyMax app or your phone's camera.",
     "code_expired": "This code has expired.",
     "get_new_code": "Get a new code",

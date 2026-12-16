@@ -17,6 +17,10 @@ let mockState: Record<string, unknown> = {};
 let mockAwaited: Record<string, unknown> = {};
 let mockAwaitedOptions: unknown;
 
+// The push-notifications plugin's group has its own spec, PushAlertsGroup.test.tsx.
+jest.mock("@/components/settings/notifications/PushAlertsGroup", () => ({
+  PushAlertsGroup: () => null,
+}));
 jest.mock("@/hooks/useMyNotifications", () => ({
   useMyNotifications: () => mockState,
 }));

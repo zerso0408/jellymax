@@ -328,6 +328,8 @@
       },
       "gesture_controls": {
         "gesture_controls_title": "Gestensteuerung",
+        "player_gestures": "Player-Gesten",
+        "player_gestures_description": "Ausschalten, um im Player jedes Wischen, Halten, Zoomen und Doppeltippen abzuschalten. Antippen zeigt weiterhin die Steuerung",
         "horizontal_swipe_skip": "Horizontal Wischen zum Überspringen",
         "horizontal_swipe_skip_description": "Wische links/rechts, wenn Steuerelemente ausgeblendet sind um zu überspringen",
         "left_side_brightness": "Helligkeitsregler Links",
@@ -454,6 +456,8 @@
         "default_quality": "Standardqualität",
         "default_playback_speed": "Standard-Wiedergabegeschwindigkeit",
         "auto_play_next_episode": "Automatisch nächste Episode abspielen",
+        "audio_only_when_screen_off": "Nur Ton bei ausgeschaltetem Bildschirm",
+        "audio_only_when_screen_off_hint": "Hört ein paar Sekunden nach dem Ausschalten des Bildschirms oder dem Verlassen der App auf, das Video zu dekodieren, um Akku zu sparen. Das Bild kommt zurück, sobald du zurückkehrst.",
         "still_watching": "„Schaust du noch?“ fragen",
         "still_watching_hint": "Prüft nach einer langen Sitzung vor der automatischen Wiedergabe der nächsten Episode, ob noch jemand zuschaut.",
         "still_watching_presets": {
@@ -675,7 +679,8 @@
           "muted": "Deaktivierte Serien",
           "yours": "Deine Anfragen und dein Konto",
           "awaited": "Titel, auf die du wartest",
-          "server": "Serverwarnungen"
+          "server": "Serverwarnungen",
+          "push_alerts": "Von deinem Server"
         },
         "libraries_footer": "Neue Filme und Episoden aus diesen Bibliotheken.",
         "follow": {
@@ -710,7 +715,47 @@
           "title": "Ton und Vibration",
           "help": "Für jede Art von Benachrichtigung, in den Android-Einstellungen"
         },
-        "account_footer": "Diese Einstellungen gelten für dein Konto auf allen Geräten."
+        "account_footer": "Diese Einstellungen gelten für dein Konto auf allen Geräten.",
+        "push_alerts": {
+          "episodes": "Neue Folgen",
+          "episodes_help": "Wenn eine neue Folge einer Serie kommt, die du schaust.",
+          "requests": "Deine Anfragen",
+          "requests_help": "Wenn ein Film oder eine Staffel, die du angefragt hast, verfügbar ist."
+        }
+      },
+      "downloads": {
+        "title": "Downloads",
+        "next_episodes_title": "Nächste Folgen",
+        "next_episodes_description": "Serien, deren nächste Folgen heruntergeladen bleiben. Einschalten im Download-Fenster einer Serie, Staffel oder Folge.",
+        "default_count": "Folgen behalten",
+        "default_count_hint": "Für Serien, die ab jetzt eingeschaltet werden.",
+        "episodes_to_keep": "Folgen behalten",
+        "episode_count": "{{count}} Folgen",
+        "network": "Herunterladen über",
+        "network_hint": "Über welche Verbindung nächste Folgen heruntergeladen werden dürfen.",
+        "network_any": "Jedes Netzwerk",
+        "network_wifi": "Nur WLAN",
+        "network_home": "Nur Heimnetz",
+        "network_home_hint": "Lädt über die lokale Adresse des Servers in deinem Heim-WLAN, nie über die Verbindung von außen.",
+        "network_home_not_set_up": "„Nur Heimnetz“ braucht das unter Netzwerk eingerichtete lokale Netz.",
+        "delete_any_download": "Jeden gesehenen Download löschen",
+        "delete_any_download_hint": "Beim Löschen gesehener Folgen werden auch die von Hand heruntergeladenen entfernt, nicht nur die automatisch geladenen.",
+        "series_title": "Serien",
+        "no_series": "Noch keine Serien",
+        "series_rule": "Nächste {{count}} Folgen",
+        "series_rule_delete": "Nächste {{count}} Folgen, gesehene werden gelöscht",
+        "change": "Ändern",
+        "stop_keeping": "Folgen nicht mehr heruntergeladen halten"
+      },
+      "info": {
+        "title": "Info",
+        "show_token": "Zum Anzeigen tippen",
+        "hide_token": "Zum Verbergen tippen"
+      },
+      "search": {
+        "placeholder": "Einstellungen durchsuchen",
+        "clear": "Suche leeren",
+        "no_results": "Keine Einstellungen für „{{query}}“"
       }
     },
     "sessions": {
@@ -741,6 +786,10 @@
       "something_went_wrong": "Etwas ist schiefgelaufen",
       "could_not_get_stream_url_from_jellyfin": "Konnte keine Stream-URL von Jellyfin erhalten",
       "eta": "Noch {{eta}}",
+      "paused": "Pausiert",
+      "pause_download": "Download pausieren",
+      "resume_download": "Download fortsetzen",
+      "cancel_download": "Download abbrechen",
       "stalled": "Warte auf Daten",
       "live_activity": {
         "downloading": "Wird heruntergeladen",
@@ -757,6 +806,14 @@
         "deleted_media_successfully": "Andere Medien erfolgreich gelöscht!",
         "failed_to_delete_media": "Fehler beim Löschen anderer Medien",
         "download_cancelled": "Download abgebrochen",
+        "download_paused": "Download pausiert",
+        "download_paused_connection_lost": "Verbindung verloren, daher ist {{item}} pausiert. Setze den Download fort, sobald du wieder online bist.",
+        "download_paused_connection_lost_restart": "Verbindung verloren, daher ist {{item}} pausiert. Der Fortschritt konnte nicht gehalten werden, der Download beginnt beim Fortsetzen von vorn.",
+        "download_paused_stale": "{{item}} ist pausiert. Der gespeicherte Fortschritt passt nicht mehr, setze den Download fort, um ihn neu zu starten.",
+        "download_paused_will_restart": "Download pausiert. Dieser Download kann seinen Fortschritt nicht halten und beginnt beim Fortsetzen von vorn.",
+        "could_not_pause_download": "Download konnte nicht pausiert werden",
+        "download_resumed": "Download fortgesetzt",
+        "could_not_resume_download": "Download konnte nicht fortgesetzt werden",
         "could_not_delete_download": "Download konnte nicht gelöscht werden",
         "download_completed": "Download abgeschlossen",
         "download_failed": "Download fehlgeschlagen",
@@ -777,6 +834,18 @@
         "no_space": "Auf diesem Gerät ist nicht genug Platz für {{item}}.",
         "connection": "Beim Herunterladen von {{item}} ist die Verbindung zum Server abgebrochen.",
         "other": "Beim Herunterladen von {{item}} ist etwas schiefgegangen. Details stehen in den App-Logs."
+      },
+      "next_episodes": {
+        "waiting_for_wifi_title": "Nächste Folgen warten auf WLAN",
+        "waiting_for_wifi": "Sie werden geladen, sobald das Gerät im WLAN ist. Mobile Daten lassen sich in den Download-Einstellungen erlauben.",
+        "waiting_for_home_network_title": "Nächste Folgen warten auf dein Heimnetz",
+        "waiting_for_home_network": "Sie werden geladen, sobald die App die lokale Adresse des Servers in deinem Heim-WLAN nutzt.",
+        "home_network_not_set_up_title": "Nächste Folgen brauchen ein eingerichtetes Heimnetz",
+        "home_network_not_set_up": "Sie laden nur über die lokale Adresse des Servers, und auf diesem Gerät ist keine eingerichtet. Richte sie unter Netzwerk ein.",
+        "low_space_title": "Nächste Folgen werden nicht geladen",
+        "low_space": "Weniger als {{size}} Speicher sind frei. Sie werden geladen, sobald wieder Platz ist.",
+        "open_settings": "Öffnet die Download-Einstellungen",
+        "open_network_settings": "Öffnet die Netzwerk-Einstellungen"
       },
       "music": "Musik",
       "music_summary_one": "{{count}} Song · {{size}}",
@@ -1004,7 +1073,8 @@
       "speed": "Geschwindigkeit",
       "playback_options": "Wiedergabeoptionen",
       "show_technical_info": "Technische Info anzeigen",
-      "hide_technical_info": "Technische Info ausblenden"
+      "hide_technical_info": "Technische Info ausblenden",
+      "subtitle_burned_in": "{{subtitle}} (eingebrannt)"
     },
     "technical_info": {
       "video": "Video:",
@@ -1196,7 +1266,15 @@
       "download_movie": "Film herunterladen",
       "download_x_item": "{{item_count}} Elemente herunterladen",
       "download_unwatched_only": "Nur Ungesehene",
-      "download_button": "Herunterladen"
+      "download_button": "Herunterladen",
+      "keep_next_episodes": "Nächste Folgen heruntergeladen halten",
+      "keep_next_episodes_hint": "Lädt die nächsten ungesehenen Folgen dieser Serie, sobald sie anstehen.",
+      "next_episodes_count": "Folgen",
+      "next_episodes_count_option": "{{count}} Folgen",
+      "delete_watched_episodes": "Gesehene Folgen löschen",
+      "delete_watched_episodes_hint": "Nur Folgen, die durch diese Einstellung geladen wurden.",
+      "delete_watched_episodes_any_hint": "Auch von Hand heruntergeladene Folgen.",
+      "download_next_episodes": "Nächste {{count}} Folgen herunterladen"
     },
     "mark_played": "Als gesehen markieren",
     "mark_unplayed": "Als ungesehen markieren",
@@ -1204,7 +1282,6 @@
     "resume_playback_description": "Möchtest du dort fortfahren, wo du aufgehört hast oder von Anfang anfangen?",
     "play_from_start": "Von Anfang an abspielen",
     "continue_from": "Weiter ab {{time}}",
-    "season": "Staffel",
     "play_runtime": "Abspielen · {{runtime}}",
     "resume_time_left": "Fortsetzen · noch {{runtime}}",
     "actions": {
@@ -1214,7 +1291,8 @@
       "download": "Download"
     },
     "play_episode": "{{episode}} abspielen",
-    "resume_episode": "{{episode}} fortsetzen"
+    "resume_episode": "{{episode}} fortsetzen",
+    "season": "Staffel"
   },
   "live_tv": {
     "title": "Live-TV",
@@ -1230,6 +1308,7 @@
     "page_of": "Seite {{current}} von {{total}}",
     "no_programs": "Keine Programme verfügbar",
     "no_channels": "Keine Kanäle verfügbar",
+    "channels_refresh_failed": "Sender konnten nicht aktualisiert werden. Gespeicherte Ergebnisse werden angezeigt.",
     "tabs": {
       "programs": "Programme",
       "guide": "Führer",
@@ -1430,7 +1509,8 @@
     "more": "Mehr"
   },
   "more": {
-    "your_media": "Deine Medien"
+    "your_media": "Deine Medien",
+    "other_devices": "Andere Geräte anmelden"
   },
   "music": {
     "title": "Musik",
@@ -1495,6 +1575,7 @@
       "failed_to_remove": "Fehler beim Entfernen aus der Playlist",
       "failed_to_create": "Fehler beim Erstellen der Playlist",
       "delete_playlist": "Playlist löschen",
+      "playlist_options": "Playlist-Optionen",
       "delete_confirm": "Bist Du sicher, dass Du \"{{name}}\" löschen möchtest? Das kann nicht rückgängig gemacht werden.",
       "deleted": "Playlist gelöscht",
       "failed_to_delete": "Fehler beim Löschen der Playlist"
@@ -1678,8 +1759,6 @@
       "marked_watched": "Als gesehen markiert und von der Watchlist entfernt",
       "mark_watched_failed": "Konnte nicht als gesehen markiert werden"
     },
-    "item": "Element",
-    "items": "Elemente",
     "on_watchlist": "Auf deiner Watchlist",
     "shelf_available": "Bereit zum Ansehen",
     "shelf_requested": "Angefragt",
@@ -1690,7 +1769,9 @@
     "seerr_empty_description": "Tippe bei einem Film oder einer Serie auf das Lesezeichen, um sie hier zu sammeln",
     "seerr_empty_description_tv": "Wähle bei einem Film oder einer Serie das Lesezeichen, um sie hier zu sammeln",
     "seerr_load_failed_description": "Seerr war nicht erreichbar oder hat mit einem Fehler geantwortet. Versuch es noch einmal.",
-    "menu_watched": "Schon gesehen"
+    "menu_watched": "Schon gesehen",
+    "item": "Element",
+    "items": "Elemente"
   },
   "playback_speed": {
     "title": "Wiedergabegeschwindigkeit",

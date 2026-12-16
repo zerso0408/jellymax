@@ -13,6 +13,8 @@ interface Props extends ViewProps {
   children?: ReactNode;
   iconAfter?: ReactNode;
   icon?: keyof typeof Ionicons.glyphMap;
+  /** Draws the icon white on a rounded tile of this colour, as the iPhone's settings do. */
+  iconBackground?: string;
   showArrow?: boolean;
   textColor?: "default" | "accent" | "red";
   onPress?: () => void;
@@ -28,6 +30,7 @@ export const ListItem: React.FC<PropsWithChildren<Props>> = ({
   children,
   showArrow = false,
   icon,
+  iconBackground,
   textColor = "default",
   onPress,
   disabled = false,
@@ -58,6 +61,7 @@ export const ListItem: React.FC<PropsWithChildren<Props>> = ({
           subtitleColor={disabledByAdmin ? "red" : undefined}
           value={value}
           icon={icon}
+          iconBackground={iconBackground}
           textColor={textColor}
           showArrow={showArrow}
           iconAfter={iconAfter}
@@ -77,6 +81,7 @@ export const ListItem: React.FC<PropsWithChildren<Props>> = ({
         subtitleColor={disabledByAdmin ? "red" : undefined}
         value={value}
         icon={icon}
+        iconBackground={iconBackground}
         textColor={textColor}
         showArrow={showArrow}
         iconAfter={iconAfter}
@@ -93,6 +98,7 @@ const ListItemContent = ({
   subtitleColor,
   textColor,
   icon,
+  iconBackground,
   value,
   showArrow,
   iconAfter,
@@ -101,10 +107,24 @@ const ListItemContent = ({
   return (
     <>
       <View className='flex flex-row items-center w-full'>
-        {icon && (
-          <View className='mr-3'>
-            <Ionicons name={icon} size={20} color={Colors.primary} />
+        {icon && iconBackground ? (
+          <View
+            className='mr-3 items-center justify-center'
+            style={{
+              width: 29,
+              height: 29,
+              borderRadius: 7,
+              backgroundColor: iconBackground,
+            }}
+          >
+            <Ionicons name={icon} size={18} color='white' />
           </View>
+        ) : (
+          icon && (
+            <View className='mr-3'>
+              <Ionicons name={icon} size={20} color={Colors.primary} />
+            </View>
+          )
         )}
         {/* The label sizes to its content and only shrinks if it alone
             overflows; the value column takes whatever is left. That ordering

@@ -4,11 +4,12 @@ import { Platform, ScrollView, View } from "react-native";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
 import { CustomLinksGroup } from "@/components/more/CustomLinksGroup";
-import { ProfileAvatar } from "@/components/profiles/ProfileAvatar";
+import { ProfileHeaderCard } from "@/components/settings/ProfileHeaderCard";
+import { QuickConnect } from "@/components/settings/QuickConnect";
 import useRouter from "@/hooks/useAppRouter";
 import { useKidsMode } from "@/hooks/useKidsMode";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
-import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
+import { userAtom } from "@/providers/JellyfinProvider";
 import { useSettings } from "@/utils/atoms/settings";
 import { showsWatchlists } from "@/utils/tvTabs";
 
@@ -22,7 +23,6 @@ export const MoreMenu: React.FC = () => {
   const insets = useSafeAreaInsets();
   const { settings } = useSettings();
   const user = useAtomValue(userAtom);
-  const api = useAtomValue(apiAtom);
   // Kids mode: settings (and sign out with them) are for grown-up profiles.
   const kidsMode = useKidsMode();
 
@@ -41,30 +41,7 @@ export const MoreMenu: React.FC = () => {
         className='p-4 flex flex-col gap-y-4'
         style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}
       >
-        {user?.Id && api?.basePath && (
-          <ListGroup>
-            <ListItem
-              title={user.Name}
-              subtitle={
-                kidsMode
-                  ? `${t("profiles.kids_mode")} · ${t("profiles.switch")}`
-                  : t("profiles.switch")
-              }
-              showArrow
-              onPress={() => router.push("/(auth)/(tabs)/(more)/profiles")}
-            >
-              <View className='ml-3'>
-                <ProfileAvatar
-                  serverUrl={api.basePath}
-                  userId={user.Id}
-                  name={user.Name ?? ""}
-                  primaryImageTag={user.PrimaryImageTag ?? undefined}
-                  size={40}
-                />
-              </View>
-            </ListItem>
-          </ListGroup>
-        )}
+        <ProfileHeaderCard />
 
         <ListGroup title={t("more.your_media")}>
           <ListItem
@@ -84,6 +61,25 @@ export const MoreMenu: React.FC = () => {
         </ListGroup>
 
         {settings?.showCustomMenuLinks && <CustomLinksGroup />}
+
+        {/* Signing in another device: Quick Connect for a code, the TV pairing for this
+            phone's sign in. Not for a kids profile, which signs nothing in. */}
+        {!kidsMode && (
+          <QuickConnect
+            title={t("more.other_devices")}
+            icon='key'
+            extraRows={
+              <ListItem
+                icon='tv'
+                title={t("pairing.pair_with_phone")}
+                showArrow
+                onPress={() =>
+                  router.push("/(auth)/(tabs)/(more)/companion-login")
+                }
+              />
+            }
+          />
+        )}
 
         {!kidsMode && (
           <ListGroup>
