@@ -124,10 +124,10 @@
       "disable": "Disable hero"
     },
     "intro": {
-      "welcome_to_streamyfin": "Welcome to Streamyfin",
+      "welcome_to_streamyfin": "Welcome to JellyMax",
       "a_free_and_open_source_client_for_jellyfin": "A free and open-source client for Jellyfin.",
       "features_title": "Features",
-      "features_description": "Streamyfin has a bunch of features and works with other software. You'll find them in the settings menu:",
+      "features_description": "JellyMax has a bunch of features and works with other software. You'll find them in the settings menu:",
       "seerr_feature_description": "Connect to your Seerr instance and request movies directly in the app.",
       "downloads_feature_title": "Downloads",
       "downloads_feature_description": "Download movies and series to watch offline.",
@@ -669,7 +669,7 @@
           "until": "Until {{when}}"
         },
         "blocked": {
-          "title": "Notifications are off for Streamyfin",
+          "title": "Notifications are off for JellyMax",
           "body": "Your phone blocks them, whatever you choose below.",
           "open": "Open Settings"
         },
@@ -934,7 +934,7 @@
     "still_watching": "Are you still watching?",
     "error": "Error",
     "failed_to_get_stream_url": "Failed to get the stream URL",
-    "unsupported_item_type": "Streamyfin can't play this type of item",
+    "unsupported_item_type": "JellyMax can't play this type of item",
     "no_playable_source": "No playable source for this item",
     "an_error_occurred_while_playing_the_video": "An error occurred while playing the video. Check logs in settings.",
     "client_error": "Client error",
@@ -1591,7 +1591,7 @@
     "pairing_tv_connecting": "The TV is connecting to your account",
     "error_title": "Authorization failed",
     "error_invalid_qr": "Invalid QR code. Please scan the TV pairing code.",
-    "error_old_tv": "This TV runs an older version of Streamyfin. Update it, then try again.",
+    "error_old_tv": "This TV runs an older version of JellyMax. Update it, then try again.",
     "error_code_not_waiting": "This code is not waiting on {{server}}. Check that the TV uses the same server as this phone, then start Quick Connect again on the TV.",
     "error_quick_connect_disabled": "Quick Connect is turned off on {{server}}. An administrator can turn it on in the server's dashboard.",
     "error_other_server": "This TV is connecting to another server, {{server}}. Sign in to that server in this app, then scan again.",
@@ -1604,10 +1604,10 @@
   "pairing": {
     "pair_with_phone": "Pair with phone",
     "pair_with_phone_title": "Log in on TV",
-    "scan_quick_connect": "Scan the QR code with the Streamyfin app or your phone's camera.",
+    "scan_quick_connect": "Scan the QR code with the JellyMax app or your phone's camera.",
     "code_expired": "This code has expired.",
     "get_new_code": "Get a new code",
-    "scan_with_app": "Scan the QR code with the Streamyfin app on your phone.",
+    "scan_with_app": "Scan the QR code with the JellyMax app on your phone.",
     "account_that_approves": "The account that approves the code",
     "logging_in": "Logging in...",
     "logging_in_description": "Connecting to your server"

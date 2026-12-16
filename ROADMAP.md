@@ -1,0 +1,197 @@
+# Jellymax Roadmap
+
+Fork von [Streamyfin](https://github.com/streamyfin/streamyfin). Hier steht, was wir ändern wollen, wo im Code es ansetzt und in welcher Reihenfolge.
+
+Stand: 16.12.2026, Basis `upstream/develop` @ `c81cfdd0`.
+
+## Reihenfolge
+
+| # | Phase | Punkte | Warum hier |
+| --- | --- | --- | --- |
+| 0 | Fundament | 5 Umbenennen + Bundle-ID | Hängt an allem anderen (Push, Keychain, App-Group, Sentry). Später umbenennen heißt alles doppelt machen. |
+| 1 | Bestandsaufnahme | 7 Plugins (erledigt, siehe unten), 9 Performance-Messung | Entscheidet, was wir bei 3, 4, 6 selbst bauen oder nur anbinden. Ohne Messung vorher keine Aussage „schneller“ hinterher. |
+| 2 | Aussehen | 1 Logo, 2 Design | Unabhängig von Server und Plugins, gut zum Reinkommen in den Code. |
+| 3 | Bibliothek | 8 Plex-artige Bibliotheksseite | Größter sichtbarer Gewinn, nur App-Code, kein Server nötig. |
+| 4 | Home | 3 Home pro Nutzer, geräteübergreifend | Baut auf den Zeilen aus Phase 3 auf. |
+| 5 | Seerr | 4 Watchlist, 6 Benachrichtigungen | Braucht die Ergebnisse aus Phase 1 und eigene Push-Zugänge aus Phase 0. |
+| ∞ | Laufend | 9 Performance | Bei jeder Änderung mitmessen. |
+
+**Grundregel für den Fork:** Je weniger wir an bestehenden Dateien ändern und je mehr in neuen Dateien passiert, desto leichter lassen sich Updates von Streamyfin übernehmen (`git fetch upstream && git merge upstream/develop`).
+
+---
+
+## 5. App umbenennen und Bundle-ID
+
+Zuerst, weil vieles am Bundle-Identifier hängt.
+
+**Wo:**
+- `app.json`: `name` („Streamyfin“), `slug`, `scheme` (`streamyfin`, Deep Links), `ios.bundleIdentifier` und `android.package` (`com.fredrikburmester.streamyfin`).
+- `app.json`: `ios.appleTeamId` (`MWD5K362T8`) gehört dem Original-Team. Hier kommt deine eigene Team-ID hin.
+- `app.json`: `extra.eas.projectId` und `owner: "streamyfin"` gehören dem EAS-Projekt des Originals. Du brauchst ein eigenes, kostenlos unter expo.dev, mit `bunx eas init`. Für Push-Benachrichtigungen ist das Pflicht (siehe Punkt 6).
+- `google-services.json` ist das Firebase-Projekt des Originals, gebraucht für Android-Push. Du brauchst ein eigenes Firebase-Projekt mit deinem Paketnamen.
+- `plugins/withTVOSTopShelf.ts` leitet die App-Group aus der Bundle-ID ab. Prüfen, ob nach dem Umbenennen alles stimmt.
+- `translations/en.json`: 11 Texte nennen „Streamyfin“. Nur `en.json` ändern; die anderen Sprachen kommen von Crowdin. Für einen Fork lohnt sich eine kurze Überlegung, ob wir eigene Übersetzungen pflegen oder die Texte neutral halten.
+- **Sentry (Absturzberichte):** `utils/sentry.ts` schickt Fehler standardmäßig an das Sentry-Projekt von Streamyfin. Setze `EXPO_PUBLIC_SENTRY_DSN` auf ein eigenes Projekt (sentry.io, kostenloser Plan) oder schalte Sentry ab. `constants/Sentry.ts` (`OFFICIAL_APPLICATION_IDS`) **nicht** ändern: Daran erkennt der Code einen Fork.
+- Danach `bun run prebuild` (macht `ios/` und `android/` neu) und neu bauen.
+
+**Erledigt** (Branch `chore/rebrand-jellymax`):
+- Name **JellyMax**, Slug und Scheme `jellymax`, Bundle-ID und Android-Paket **`com.zerso0408.jellymax`**.
+- Die Apple-Team-ID des Originals ist entfernt. Für Builds aufs iPhone wählst du dein Team in Xcode unter *Signing*.
+- `googleServicesFile` ist aus `app.json` entfernt, weil die Firebase-Datei des Originals nicht zum neuen Paket passt und Android-Builds abbrechen würden. Android-Push ist damit vorerst aus.
+- **Sentry ist aus.** `utils/sentry.ts` meldet bei einer fremden Bundle-ID nichts. `constants/Sentry.test.ts` prüft jetzt, dass das so bleibt.
+- Der Name auf dem Login-Bildschirm, in der Kamera- und Standort-Erklärung und in den Texten auf Englisch und Deutsch, die die App meinen, ist geändert. Texte, die das Streamyfin-**Plugin** meinen, bleiben, ebenso die Sentry-Texte.
+- **Bewusst unverändert:** Jellyfin-Clientname `"Streamyfin"` (`providers/JellyfinProvider.tsx`, `utils/atoms/api.ts`). Server und Plugins erkennen die App daran. Ändern wir erst, wenn geklärt ist, dass nichts daran hängt.
+
+**Noch offen** (sobald du den bezahlten Apple-Account hast):
+- Eigenes **EAS-Projekt** (`bunx eas login`, dann `bunx eas init`). Danach `extra.eas.projectId`, `owner` und `updates.url` in `app.json` und `EXPO_PROJECT_ID` in `constants/Notifications.ts` ersetzen. Bis dahin zeigen sie noch auf das Projekt des Originals; Push-Tokens gibt es ohnehin nur auf echten Geräten.
+- Team-ID in `app.json` (`ios.appleTeamId`), APNs-Schlüssel im EAS-Projekt hinterlegen.
+- Eigenes Firebase-Projekt für Android-Push, `google-services.json` ersetzen und wieder eintragen.
+- Andere Sprachen als Englisch und Deutsch nennen noch „Streamyfin“.
+
+---
+
+## 7. Plugins anschauen
+
+**Schon im Code angebunden** (`app/(auth)/(tabs)/(more)/settings/plugins/`):
+- **Streamyfin-Plugin** (`/Streamyfin/...`): zentrale Einstellungen, Home-Abschnitte, Push-Registrierung, „Benachrichtige mich, wenn ein Titel da ist“.
+- **Seerr** (früher Jellyseerr): Anfragen, Entdecken.
+- **Streamystats**: Empfehlungen und Watchlists.
+- **Marlin Search**: bessere Suche.
+- **KefinTweaks**.
+- Intro-/Abspann-Erkennung über Jellyfins Media Segments.
+
+**Deine Plugins** (Quellcode auf `smb://Max-Cloud._smb._tcp.local/home/GIT/Jellyfin/Plugins`, gemountet unter `/Volumes/home/GIT/Jellyfin/Plugins`). Alle zielen auf **Jellyfin 12.0 / .NET 10**.
+
+| Plugin | Herkunft | Was es tut | Bedeutung für die App |
+| --- | --- | --- | --- |
+| `jellyfin-plugin-home-sections-main` | Dein Fork von Home Screen Sections (IAmParadox27), Version 3.0.4.3 | Home-Zeilen pro Nutzer (`/ModularHomeViews/UserSettings`, GET/POST), Admin-Standard und sperrbare Zeilen, API für andere Plugins. **„Override Streamyfin Home“** ersetzt die Home-Abschnitte in `/Streamyfin/config` durch die Zeilen des Nutzers, die App lädt jede Zeile von `/HomeScreen/Section/{id}`. | **Kern für Punkt 3.** Serverseitig ist das meiste fertig. |
+| `home-sections-plus` | Eigenes Plugin | Zusätzliche HSS-Zeilen: saisonal (Weihnachten, Star Wars Day …), „Zuletzt hinzugefügt in …“ pro Bibliothek, „Zuletzt gesehen“, Streamystats-Empfehlungen | Kommt über HSS automatisch in die App. Ideen und Abfragen auch für Punkt 8. |
+| `recently-added-picker` | Eigenes Plugin | „Zuletzt hinzugefügt“ pro ausgewählter Bibliothek | **Ersetzt** durch `home-sections-plus`. Kann weg. |
+| `streamystats-sections` | Eigenes Plugin | Streamystats-Empfehlungen als HSS-Zeilen | **Ersetzt** durch `home-sections-plus`. Kann weg. |
+| `push-notifications` | Eigenes Plugin, Nachfolger von `next-episode-alerts` (gleiche Plugin-ID) | Push „neue Folge“ an alle, die die Serie verfolgen, wie bei Plex; Push „deine Seerr-Anfrage ist verfügbar“ nur an den Anfragenden; Verlauf 30 Tage. Nutzt die Push-Tokens, die die App beim Streamyfin-Plugin registriert, und schickt über Expo. | **Kern für Punkt 6.** Serverseitig ist das meiste fertig. |
+| `next-episode-alerts` | Eigenes Plugin | Vorgänger von `push-notifications` | **Veraltet.** Kann weg. |
+| `jellyfin-plugin-server-defaults` | Eigenes Plugin | Serverweite Reihenfolge der Bibliotheken (`OrderedViews`), blendet die Web-Startseiten-Einstellungen aus und leitet auf HSS um | Die Reihenfolge wirkt auch in der App. Nichts zu tun. |
+| `jellyfin-plugin-streamyfin` | Offizielles Plugin, Klon von GitHub (Commit `451b8e3`, mit lokalen Änderungen an CI-Dateien) | Einstellungen, Push-Geräte, Benachrichtigungs-Endpunkt | Die App braucht es. Kennt bisher nur `/Streamyfin/config`, noch kein `v1/config/resolved`. |
+
+**Was daraus folgt:**
+- Bei Punkt 3 und 6 liegt die meiste Arbeit schon auf dem Server. In der App fehlen vor allem die Oberflächen dafür und die eigenen Push-Zugänge.
+- **Risiko:** Der HSS-Filter hängt sich nur an die Aktion `getConfig` (`/Streamyfin/config`). Sobald das Streamyfin-Plugin `v1/config/resolved` anbietet, fragt die App zuerst dort (`utils/pluginSettingsSource.ts`), und der Override greift nicht mehr. Dann muss der Filter auch diese Aktion abdecken.
+- Jellyfin 12.0: Die App ist laut README für 10.10+ gebaut. Einmal gezielt gegen deinen 12er-Server testen (Login, Home, Wiedergabe, Downloads).
+- Aufräumen: `recently-added-picker`, `streamystats-sections` und `next-episode-alerts` vom Server entfernen, falls sie noch installiert sind.
+
+---
+
+## 9. Performance (zuerst messen, dann dauerhaft im Blick)
+
+**Was es schon gibt:**
+- Reassure-Messungen für das Rendern (`*.perf-test.tsx`, `bun run perf`), siehe `docs/conventions/performance.md`.
+- Der React-Query-Cache wird auf dem Gerät gespeichert (`constants/QueryPersistence.ts`), deshalb ist der Home-Bildschirm beim Start sofort da.
+- Bilder laufen über `getItemImageUrl` mit passender Größe (`docs/conventions/images.md`).
+
+**Plan:**
+1. **Ausgangswert auf echtem Gerät, im Release-Build.** Der Debug-Build im Simulator ist deutlich langsamer und taugt nicht als Maßstab. Messen: Kaltstart bis Home, Home → Bibliothek, Scrollen in großer Bibliothek, Start einer Wiedergabe.
+2. **Server:**
+   - Reverse Proxy (nginx/Caddy) mit Cache für `/Items/*/Images/*`. Bilder sind die meisten Anfragen.
+   - HTTP/2 oder HTTP/3, Kompression für JSON.
+   - Jellyfin-Datenbank und Metadaten auf SSD, Hardware-Transcoding an.
+   - Gegebenenfalls ein eigener schlanker Endpunkt im Plugin, der eine ganze Bibliotheks- oder Home-Seite in **einer** Anfrage liefert statt in 6–8.
+3. **App:** Anfragen pro Bildschirm zählen, Bilder vorladen, Zeilen erst laden, wenn sie in Sicht kommen (Home macht das schon teilweise mit „high priority“-Abschnitten).
+
+---
+
+## 1. Logo ändern
+
+**Wo:**
+- `assets/images/`: `icon.png` (allgemein), `icon-ios-liquid-glass.icon` (iOS-App-Icon, eine **Icon-Composer**-Datei aus Xcode, damit neu erstellen), `icon-ios-*.png`, `icon-android-plain.png` / `icon-android-themed.png` (Android, adaptiv und einfarbig), `icon-tvos*.png` und `tv-banner.png` (Apple TV / Android TV), `splash.png`, `tv-launch-logo.png`, `notification.png` (Android-Benachrichtigungssymbol, einfarbig weiß), `streamyfin-client-badge.png`.
+- Logo im Login: `components/login/Login.tsx`, `components/login/TVServerSelectionScreen.tsx`.
+- Android-Hintergrundfarbe des Icons: `app.json` → `adaptiveIcon.backgroundColor`.
+
+**Am einfachsten:** Ein Logo als SVG, aus dem wir alle Größen automatisch erzeugen (Skript in `scripts/`). Das iOS-Icon machst du in Xcodes Icon Composer.
+
+**Offen:** Gibt es schon ein Logo?
+
+---
+
+## 2. Design ändern
+
+**Ist-Zustand:** Die Akzentfarbe Lila steht in `constants/Colors.ts` (`primary: "#9334E9"`), ist aber zusätzlich **rund 24-mal direkt als Hex-Wert** und in **rund 50 Dateien als Tailwind-Klasse** (`purple-600`, `purple-400`) eingetragen. `tailwind.config.js` hat kein eigenes Farbschema.
+
+**Plan:**
+1. **Erst zentralisieren, dann umfärben.** Eigene Farben in `tailwind.config.js` anlegen (`accent`, `surface` …), alle `purple-*`-Klassen und Hex-Werte darauf umstellen. Danach ist ein neues Farbschema eine Zeile. Das ist eine mechanische Änderung über viele Dateien, deshalb als eigener PR mit Screenshots vorher/nachher.
+2. **Dann das eigentliche Design:** Am besten zuerst ein Entwurf (Mockup) der wichtigsten Bildschirme (Home, Bibliothek, Detailseite, Player), bevor wir Code anfassen.
+
+**Offen:** Wohin soll die Reise gehen? Farben, Vorbilder (Plex, Infuse, Netflix …), hell/dunkel?
+
+---
+
+## 8. Bibliothek wie bei Plex
+
+**Ist-Zustand:** `app/(auth)/(tabs)/(libraries)/[libraryId].tsx` (1075 Zeilen) zeigt ein Raster mit Filtern und den Tabs `items` / `collections` / `playlists` (`utils/library/libraryTabs.ts`). Für Apple TV / Android TV gibt es eigene Komponenten (`components/library/TV*.tsx`).
+
+**Plan:** Ein neuer Tab **„Empfohlen“**, der beim Öffnen einer Film- oder Serienbibliothek als Erstes erscheint. Er zeigt horizontale Zeilen; das bisherige Raster bleibt als Tab „Alle“.
+
+| Zeile | Quelle (Jellyfin-SDK) |
+| --- | --- |
+| Weiterschauen (nur diese Bibliothek) | `getItemsApi.getResumeItems` mit `parentId` |
+| Nächste Folgen (Serien) | `getTvShowsApi.getNextUp` mit `parentId` |
+| Zuletzt hinzugefügt | `getUserLibraryApi.getLatestMedia` mit `parentId` |
+| Zuletzt erschienen | Items, sortiert nach `PremiereDate` absteigend |
+| Neueste Folgen (Serien) | Episoden, sortiert nach `DateCreated` absteigend |
+| Empfehlungen | `/Movies/Recommendations` mit `parentId`, oder Streamystats, wenn vorhanden |
+| Genres, Sammlungen | Genre-Kacheln, Sammlungen der Bibliothek |
+
+Die Zeilen-Komponenten vom Home (`components/home/ScrollingCollectionList.tsx`, `InfiniteScrollingCollectionList.tsx`) können wir wiederverwenden. Auf TV muss es dieselben Zeilen geben (siehe `docs/conventions/tv.md`, Fokus-Regeln). Die Zeilen sollten konfigurierbar sein, als Vorbereitung für Punkt 3.
+
+---
+
+## 3. Home pro Nutzer, geräteübergreifend
+
+**Ist-Zustand, schon mehr als man denkt:**
+- Die Home-Abschnitte kommen aus `settings.home.sections` (`utils/atoms/settings.ts`, Auswertung in `utils/customHomeSection.ts` und `components/home/Home.tsx`). Typen: `items`, `nextUp`, `latest` und `custom`, also ein **beliebiger Server-Endpunkt**. Damit lassen sich auch die Zeilen eines Home-Screen-Plugins anzeigen.
+- Gesetzt werden sie vom **Streamyfin-Plugin** auf dem Server, in drei Stufen: für alle → für Gruppen → für einzelne Nutzer (`utils/pluginSettingsSource.ts`). Das ist genau „Admin legt den Standard fest“.
+- **Was fehlt:** Ein Nutzer kann sein Home **in der App** nicht selbst einrichten. Die Stufe „pro Nutzer“ setzt bisher nur der Admin.
+
+**Entschieden (nach Punkt 7):** Wir bauen auf deinem **Home-Screen-Sections-Fork** auf. Der kann schon alles Nötige auf dem Server: Admin-Standard, sperrbare Zeilen, Einstellungen pro Nutzer (geräteübergreifend, weil auf dem Server gespeichert) und „Override Streamyfin Home“, das die Zeilen in die App bringt.
+
+**Was in der App noch fehlt:**
+1. **Editor „Mein Home“** in den Einstellungen (Handy und TV): Zeilen ein- und ausschalten und sortieren. Liest und schreibt `GET`/`POST /ModularHomeViews/UserSettings`. Gesperrte Zeilen (`LockedSections`) werden angezeigt, lassen sich aber nicht ändern. Nach dem Speichern die Plugin-Einstellungen neu laden. Der Server verwirft seinen 5-Minuten-Cache beim Speichern schon selbst.
+2. Prüfen, ob die Reihenfolge pro Nutzer im Plugin gespeichert wird. Sonst dort ergänzen.
+3. **Zeilen, die keine Bibliotheksobjekte liefern:** Der Filter lässt sie für die App weg, zum Beispiel Seerr-„Entdecken“. Für die wichtigsten bauen wir eine eigene Darstellung in der App.
+4. Das Risiko mit `v1/config/resolved` im Blick behalten (siehe Punkt 7).
+
+---
+
+## 4. Richtige Watchlist, am besten mit Seerr
+
+**Ist-Zustand:** Die Watchlists der App kommen aus **Streamystats**, einem externen Dienst (`app/(auth)/(tabs)/(more)/watchlists/`, `components/AddToWatchlist.tsx`). Ohne Streamystats gibt es keine Watchlist. Seerrs Datenmodell kennt schon eine Nutzer-Watchlist: Das Feld `onUserWatchlist` und das Recht `WATCHLIST_VIEW` stehen in `utils/seerr/`.
+
+**Plan:**
+1. Prüfen, welche Watchlist-API deine Seerr-Version anbietet (eigene Watchlist pro Nutzer; ab welcher Version).
+2. Eine Watchlist-Quelle mit **Seerr** hinter einer gemeinsamen Schnittstelle, damit Streamystats als zweite Quelle möglich bleibt.
+3. „Auf die Watchlist“-Knopf auf **jeder** Detailseite, also auch für Titel, die schon in Jellyfin sind. Zuordnung über die TMDB-ID.
+4. Watchlist-Seite: was schon verfügbar ist (direkt abspielbar), was angefragt ist, was fehlt (mit „Anfragen“-Knopf).
+5. Optional: die Watchlist als Zeile im Home (Punkt 3).
+
+---
+
+## 6. Seerr richtig integrieren, mit Benachrichtigungen
+
+**Ist-Zustand, vieles ist schon da:**
+- Push-Benachrichtigungen über das Streamyfin-Plugin: Gerät registrieren (`/Streamyfin/device`), Einstellungen pro Person (`/Streamyfin/v1/notifications/mine`), „sag mir Bescheid, wenn dieser Titel da ist“ (`utils/awaitedTitles.ts`, `components/seerr/AwaitTitleButton.tsx`).
+- Die App nutzt **Expo-Push-Tokens** (`hooks/useNotificationRegistration.ts`). Das funktioniert für deinen Fork nur mit **eigenem** EAS-Projekt, eigenem APNs-Schlüssel (bezahlter Apple-Account) und eigenem Firebase-Projekt (siehe Punkt 5).
+
+- Dein Plugin **`push-notifications`** (siehe Punkt 7) erledigt auf dem Server schon „neue Folge einer Serie, die du schaust“ und „deine Seerr-Anfrage ist verfügbar“. Es nutzt dafür dieselben Push-Tokens wie die App, und ein Tipp öffnet die Folge oder den Film.
+
+**Plan:**
+1. Nach Phase 0, also mit eigenem EAS-Projekt, eigenem APNs-Schlüssel und eigenem Firebase, prüfen, ob die Nachrichten von `push-notifications` auf dem iPhone ankommen und der Tipp richtig öffnet.
+2. Fehlende Ereignisse im Plugin ergänzen: Anfrage genehmigt/abgelehnt, neue Anfragen (für Admins), Titel von der Watchlist verfügbar (Punkt 4).
+3. In der App: **Mitteilungszentrale** mit den letzten Nachrichten. Dafür braucht das Plugin einen Endpunkt „mein Verlauf“; den Verlauf selbst speichert es schon 30 Tage. Dazu Einstellungen pro Art („neue Folgen“, „Anfragen“) in der App.
+
+---
+
+## Arbeitsweise
+
+- Pro Punkt ein eigener Branch und PR in deinem Fork, Commit-Titel nach Conventional Commits (`feat(library): …`).
+- Vor jedem PR `bun run test` und `bun run check`.
+- Jede Änderung auf Handy **und** TV prüfen (oder bewusst nur Handy, dann notieren).
+- Updates vom Original regelmäßig übernehmen, damit die Abstände klein bleiben.

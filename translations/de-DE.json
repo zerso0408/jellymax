@@ -122,10 +122,10 @@
       "disable": "Karussell deaktivieren"
     },
     "intro": {
-      "welcome_to_streamyfin": "Willkommen bei Streamyfin",
+      "welcome_to_streamyfin": "Willkommen bei JellyMax",
       "a_free_and_open_source_client_for_jellyfin": "Ein kostenloser und Open-Source-Client für Jellyfin.",
       "features_title": "Funktionen",
-      "features_description": "Streamyfin bietet viele Features und funktioniert mit anderer Software. Du findest sie im Einstellungsmenü:",
+      "features_description": "JellyMax bietet viele Features und funktioniert mit anderer Software. Du findest sie im Einstellungsmenü:",
       "seerr_feature_description": "Verbinde dich mit deinem Seerr-Server und frage Filme direkt in der App an.",
       "downloads_feature_title": "Downloads",
       "downloads_feature_description": "Lade Filme und Serien herunter, um sie offline anzusehen. Nutze entweder die Standardmethode oder installiere den optimierten Server, um Dateien im Hintergrund herunterzuladen.",
@@ -639,7 +639,7 @@
           "until": "Bis {{when}}"
         },
         "blocked": {
-          "title": "Benachrichtigungen sind für Streamyfin ausgeschaltet",
+          "title": "Benachrichtigungen sind für JellyMax ausgeschaltet",
           "body": "Dein Telefon blockiert sie, egal was du unten auswählst.",
           "open": "Einstellungen öffnen"
         },
@@ -890,7 +890,7 @@
     "still_watching": "Schaust du noch?",
     "error": "Fehler",
     "failed_to_get_stream_url": "Fehler beim Abrufen der Stream-URL",
-    "unsupported_item_type": "Streamyfin kann diesen Elementtyp nicht abspielen",
+    "unsupported_item_type": "JellyMax kann diesen Elementtyp nicht abspielen",
     "an_error_occurred_while_playing_the_video": "Ein Fehler ist beim Abspielen des Videos aufgetreten. Logs in den Einstellungen überprüfen.",
     "client_error": "Client-Fehler",
     "could_not_create_stream_for_chromecast": "Konnte keinen Stream für Chromecast erstellen",
@@ -1361,7 +1361,7 @@
     "pairing_tv_connecting": "Der Fernseher verbindet sich mit Ihrem Konto",
     "error_title": "Autorisierung fehlgeschlagen",
     "error_invalid_qr": "Ungültiger QR-Code. Bitte scannen Sie den TV-Kopplungscode.",
-    "error_old_tv": "Auf diesem TV läuft eine ältere Version von Streamyfin. Aktualisiere sie und versuche es dann erneut.",
+    "error_old_tv": "Auf diesem TV läuft eine ältere Version von JellyMax. Aktualisiere sie und versuche es dann erneut.",
     "error_code_not_waiting": "Dieser Code wartet nicht auf {{server}}. Prüfe, ob der TV denselben Server wie dieses Telefon nutzt, und starte Quick Connect dann auf dem TV erneut.",
     "error_quick_connect_disabled": "Quick Connect ist auf {{server}} deaktiviert. Ein Administrator kann es im Dashboard des Servers aktivieren.",
     "error_other_server": "Dieser TV verbindet sich mit einem anderen Server, {{server}}. Melde dich in dieser App bei diesem Server an und scanne dann erneut.",
@@ -1374,10 +1374,10 @@
   "pairing": {
     "pair_with_phone": "Mit Telefon koppeln",
     "pair_with_phone_title": "Auf dem TV anmelden",
-    "scan_quick_connect": "Scanne den QR-Code mit der Streamyfin-App oder der Kamera deines Telefons.",
+    "scan_quick_connect": "Scanne den QR-Code mit der JellyMax-App oder der Kamera deines Telefons.",
     "code_expired": "Dieser Code ist abgelaufen.",
     "get_new_code": "Neuen Code anfordern",
-    "scan_with_app": "Scanne den QR-Code mit der Streamyfin-App auf deinem Telefon.",
+    "scan_with_app": "Scanne den QR-Code mit der JellyMax-App auf deinem Telefon.",
     "account_that_approves": "Das Konto, das den Code bestätigt",
     "logging_in": "Anmeldung...",
     "logging_in_description": "Verbinde mit deinem Server"

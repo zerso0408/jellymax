@@ -7,24 +7,31 @@ const { expo } = JSON.parse(
 );
 
 // Only builds carrying these identifiers, as they are or with the suffix a
-// sideloading tool appends, report into the project's Sentry
-// (utils/sentry.ts). The list is a constant and not a runtime read of the
-// config so that a fork's rename does not move it, which means nothing but
-// this test keeps it in step with the identifiers the project really ships.
-// A fork that renames the app should leave the constant alone and point
-// EXPO_PUBLIC_SENTRY_DSN at its own project.
+// sideloading tool appends, report into Streamyfin's Sentry project
+// (utils/sentry.ts). JellyMax is a fork under its own identifiers, so the
+// constant keeps upstream's list untouched and these specs pin the other
+// direction: the fork's identifiers must never count as official, or its
+// crashes would land in the upstream project.
 describe("OFFICIAL_APPLICATION_IDS", () => {
-  test("holds the iOS and tvOS bundle identifier of app.json", () => {
-    expect(OFFICIAL_APPLICATION_IDS).toContain(expo.ios.bundleIdentifier);
+  test("is upstream's identifier only", () => {
+    expect(OFFICIAL_APPLICATION_IDS).toEqual([
+      "com.fredrikburmester.streamyfin",
+    ]);
   });
 
-  test("holds the Android application id of app.json", () => {
-    expect(OFFICIAL_APPLICATION_IDS).toContain(expo.android.package);
+  test("does not hold the iOS and tvOS bundle identifier of app.json", () => {
+    expect(OFFICIAL_APPLICATION_IDS).not.toContain(expo.ios.bundleIdentifier);
   });
 
-  test("holds nothing else", () => {
-    expect([...OFFICIAL_APPLICATION_IDS].sort()).toEqual(
-      [...new Set([expo.ios.bundleIdentifier, expo.android.package])].sort(),
-    );
+  test("does not hold the Android application id of app.json", () => {
+    expect(OFFICIAL_APPLICATION_IDS).not.toContain(expo.android.package);
+  });
+
+  test("is not a prefix of the fork's identifiers", () => {
+    for (const id of [expo.ios.bundleIdentifier, expo.android.package]) {
+      for (const official of OFFICIAL_APPLICATION_IDS) {
+        expect(id.startsWith(`${official}.`)).toBe(false);
+      }
+    }
   });
 });
