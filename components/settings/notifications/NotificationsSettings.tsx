@@ -21,6 +21,7 @@ import { openNotificationSettings } from "@/utils/openNotificationSettings";
 import { EVENT_LABELS } from "./eventLabels";
 import { NotificationPauseRow } from "./NotificationPauseRow";
 import { NotificationPermissionBanner } from "./NotificationPermissionBanner";
+import { PushAlertsGroup } from "./PushAlertsGroup";
 
 /** The small print under a group. */
 const footer = (text: string) => (
@@ -118,6 +119,8 @@ export const NotificationsSettings: React.FC = () => {
           onResume={resume}
         />
       </View>
+
+      <PushAlertsGroup />
 
       {newContent.length > 0 && (
         <>

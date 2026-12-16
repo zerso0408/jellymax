@@ -180,7 +180,6 @@
         "current": "current"
       },
       "categories": {
-        "title": "Categories",
         "synced_hint": "Most of these settings follow your account to all your devices. The player, quality, buffering and gestures stay with this device."
       },
       "playback_controls": {
@@ -537,17 +536,6 @@
             "POPULARITY": "Popularity"
           }
         },
-        "marlin_search": {
-          "enable_marlin_search": "Enable Marlin search",
-          "url": "URL",
-          "server_url_placeholder": "http(s)://domain.org:port",
-          "marlin_search_hint": "Enter the URL for the Marlin server. The URL should include http or https and optionally the port.",
-          "read_more_about_marlin": "Read more about Marlin.",
-          "save_button": "Save",
-          "toasts": {
-            "saved": "Saved"
-          }
-        },
         "streamystats": {
           "disable_streamystats": "Disable Streamystats",
           "enable_search": "Use for search",
@@ -689,7 +677,8 @@
           "muted": "Shows turned off",
           "yours": "Your requests and account",
           "awaited": "Titles you're waiting for",
-          "server": "Server alerts"
+          "server": "Server alerts",
+          "push_alerts": "From your server"
         },
         "libraries_footer": "New movies and episodes from these libraries.",
         "follow": {
@@ -724,7 +713,13 @@
           "title": "Sound and vibration",
           "help": "For each kind of notification, in Android's settings"
         },
-        "account_footer": "These choices follow your account on every device."
+        "account_footer": "These choices follow your account on every device.",
+        "push_alerts": {
+          "episodes": "New episodes",
+          "episodes_help": "When a new episode of a show you are watching arrives.",
+          "requests": "Your requests",
+          "requests_help": "When a movie or season you requested is available."
+        }
       },
       "downloads": {
         "title": "Downloads",
@@ -749,6 +744,16 @@
         "series_rule_delete": "Next {{count}} episodes, watched ones deleted",
         "change": "Change",
         "stop_keeping": "Stop keeping episodes downloaded"
+      },
+      "info": {
+        "title": "Info",
+        "show_token": "Tap to show",
+        "hide_token": "Tap to hide"
+      },
+      "search": {
+        "placeholder": "Search settings",
+        "clear": "Clear search",
+        "no_results": "No settings for “{{query}}”"
       }
     },
     "sessions": {
@@ -766,13 +771,10 @@
       "series": "Series",
       "movies": "Movies",
       "other_media": "Other media",
-      "no_downloaded_items": "No downloaded items",
       "delete_all_movies_button": "Delete all movies",
       "delete_all_series_button": "Delete all series",
       "delete_all_button": "Delete all",
       "delete_all_other_media_button": "Delete other media",
-      "active_download": "Active download",
-      "no_active_downloads": "No active downloads",
       "active_downloads": "Active downloads",
       "new_app_version_requires_re_download": "New app version requires re-download",
       "new_app_version_requires_re_download_description": "The new update requires content to be downloaded again. Please remove all downloaded content and try again.",
@@ -841,7 +843,33 @@
         "low_space": "Less than {{size}} of storage is free. They download once there is room again.",
         "open_settings": "Opens the download settings",
         "open_network_settings": "Opens the network settings"
-      }
+      },
+      "music": "Music",
+      "music_summary_one": "{{count}} song · {{size}}",
+      "music_summary_other": "{{count}} songs · {{size}}",
+      "music_summary": "{{count}} songs · {{size}}",
+      "empty": {
+        "title": "Nothing downloaded yet",
+        "hint": "Tap Download on a movie, an episode or a whole season to watch it without internet."
+      },
+      "storage": {
+        "downloads_size": "Downloads: {{size}}",
+        "free": "{{size}} free",
+        "legend_downloads": "Downloads",
+        "legend_other": "Other",
+        "legend_free": "Free"
+      },
+      "more_options": "Download options"
+    },
+    "greeting": {
+      "morning": "Good morning, {{name}}",
+      "afternoon": "Good afternoon, {{name}}",
+      "evening": "Good evening, {{name}}",
+      "night": "Hello, {{name}}",
+      "morning_alone": "Good morning",
+      "afternoon_alone": "Good afternoon",
+      "evening_alone": "Good evening",
+      "night_alone": "Hello"
     }
   },
   "common": {
@@ -918,7 +946,29 @@
       "CommunityRating": "Rating",
       "ProductionYear": "Year",
       "DateCreated": "Date added"
-    }
+    },
+    "recent_searches": "Recent searches",
+    "clear_recent": "Clear",
+    "suggestions": "From your library",
+    "top_hit": "Top hit",
+    "filters": {
+      "all": "All",
+      "movies": "Movies",
+      "series": "Series",
+      "episodes": "Episodes",
+      "people": "People",
+      "music": "Music"
+    },
+    "kind": {
+      "movie": "Movie",
+      "series": "Series",
+      "person": "Person",
+      "collection": "Collection"
+    },
+    "trending_now": "Trending now",
+    "my_requests": "My requests",
+    "type_movie": "Movie",
+    "type_series": "Series"
   },
   "library": {
     "no_results": "No results",
@@ -965,7 +1015,9 @@
       "title_count": "Filters · {{count}}",
       "reset": "Reset",
       "asc": "Ascending",
-      "desc": "Descending"
+      "desc": "Descending",
+      "remove_filter": "Remove {{filter}}",
+      "reset_all": "Reset all"
     },
     "overview": {
       "title": "Overview",
@@ -979,7 +1031,10 @@
       "because_you_like": "Because you like {{name}}",
       "directed_by": "Directed by {{name}}",
       "starring": "Starring {{name}}"
-    }
+    },
+    "item_count_one": "{{formatted}} title",
+    "item_count_other": "{{formatted}} titles",
+    "item_count": "{{formatted}} titles"
   },
   "upcoming": {
     "title": "Upcoming",
@@ -1143,7 +1198,6 @@
     "overview": "Overview",
     "more_with": "More with {{name}}",
     "similar_items": "Similar items",
-    "no_similar_items_found": "No similar items found",
     "collections": "Collections",
     "video": "Video",
     "more_details": "More details",
@@ -1200,7 +1254,6 @@
       "Narrator": "Narrator"
     },
     "technical_details": "Technical details",
-    "appeared_in": "Appeared in",
     "movies": "Movies",
     "shows": "Shows",
     "could_not_load_item": "Could not load item",
@@ -1227,7 +1280,17 @@
     "resume_playback": "Resume playback",
     "resume_playback_description": "Do you want to continue where you left off or start from the beginning?",
     "play_from_start": "Play from start",
-    "continue_from": "Continue from {{time}}"
+    "continue_from": "Continue from {{time}}",
+    "play_runtime": "Play · {{runtime}}",
+    "resume_time_left": "Resume · {{runtime}} left",
+    "actions": {
+      "watchlist": "Watchlist",
+      "favorite": "Favorite",
+      "watched": "Watched",
+      "download": "Download"
+    },
+    "play_episode": "Play {{episode}}",
+    "resume_episode": "Resume {{episode}}"
   },
   "live_tv": {
     "title": "Live TV",
@@ -1444,7 +1507,8 @@
     "more": "More"
   },
   "more": {
-    "your_media": "Your media"
+    "your_media": "Your media",
+    "other_devices": "Sign in other devices"
   },
   "music": {
     "title": "Music",
@@ -1743,7 +1807,6 @@
   },
   "pairing": {
     "pair_with_phone": "Pair with phone",
-    "pair_with_phone_title": "Log in on TV",
     "scan_quick_connect": "Scan the QR code with the JellyMax app or your phone's camera.",
     "code_expired": "This code has expired.",
     "get_new_code": "Get a new code",
@@ -1859,5 +1922,11 @@
     "play_now": "Play now",
     "refresh_group": "Refresh group",
     "close": "Close"
+  },
+  "person": {
+    "born": "Born",
+    "died": "Died",
+    "birthplace": "Birthplace",
+    "date_with_age": "{{date}} (age {{age}})"
   }
 }

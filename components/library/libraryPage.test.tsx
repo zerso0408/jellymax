@@ -161,9 +161,6 @@ jest.mock("@/components/library/AlphabetRail", () => ({
 jest.mock("@/components/library/LibraryPlayButtons", () => ({
   LibraryPlayButtons: () => null,
 }));
-jest.mock("@/components/library/LibraryTabs", () => ({
-  LibraryTabs: () => null,
-}));
 jest.mock("@/components/tv/TVButton", () => ({
   TVButton: jest.requireActual("react-native").Pressable,
 }));

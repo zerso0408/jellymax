@@ -264,10 +264,11 @@ const MobilePage: React.FC = () => {
   ]);
 
   // Covered by components/seerr/SeerrPage.test.tsx and
-  // hooks/useSeerrAutoRequest.test.tsx.
+  // hooks/useSeerrAutoRequest.test.tsx. A movie arrives with it too, from a
+  // poster's quick request, for someone who picks the request's options.
   const isFocused = useIsFocused();
   useSeerrAutoRequest({
-    enabled: autoRequest === "true" && mediaType === MediaType.TV,
+    enabled: autoRequest === "true",
     isFocused,
     isFetchedAfterMount,
     // offersRequest reads the specials off until the public settings answer.

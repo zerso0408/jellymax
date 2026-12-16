@@ -1,7 +1,7 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, TouchableOpacity, View } from "react-native";
+import { Platform, ScrollView, TouchableOpacity, View } from "react-native";
 import { seasonLabel } from "@/utils/seasonLabel";
 import { findRememberedSeason } from "@/utils/seasonSelection";
 import { Text } from "../common/Text";
@@ -13,6 +13,11 @@ type Props = {
   initialSeasonIndex?: number;
   state: SeasonIndexState;
   onSelect: (season: BaseItemDto) => void;
+  /**
+   * "tabs": every season side by side in a row that scrolls, the one shown
+   * lit, instead of a button that opens the list.
+   */
+  variant?: "dropdown" | "tabs";
 };
 
 type SeasonKeys = {
@@ -31,6 +36,7 @@ export const SeasonDropdown: React.FC<Props> = ({
   initialSeasonIndex,
   state,
   onSelect,
+  variant = "dropdown",
 }) => {
   const isTv = Platform.isTV;
   const [open, setOpen] = useState(false);
@@ -124,6 +130,38 @@ export const SeasonDropdown: React.FC<Props> = ({
   ]);
 
   if (isTv) return null;
+
+  if (variant === "tabs") {
+    return (
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}
+      >
+        {optionGroups[0].options.map((option) => (
+          <TouchableOpacity
+            key={String(option.value)}
+            onPress={option.onPress}
+            accessibilityRole='tab'
+            accessibilityState={{ selected: option.selected }}
+            className={`rounded-full px-4 py-2 ${
+              option.selected ? "bg-accent-600" : "bg-neutral-900"
+            }`}
+          >
+            <Text
+              className={
+                option.selected
+                  ? "font-semibold text-white"
+                  : "text-neutral-300"
+              }
+            >
+              {option.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    );
+  }
 
   return (
     <PlatformDropdown

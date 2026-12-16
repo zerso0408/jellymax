@@ -1,5 +1,11 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { act, render, screen, within } from "@testing-library/react-native";
+import {
+  act,
+  render,
+  screen,
+  userEvent,
+  within,
+} from "@testing-library/react-native";
 import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
 import { SeasonDropdown } from "./SeasonDropdown";
@@ -94,5 +100,31 @@ describe("SeasonDropdown", () => {
       />,
     );
     expect(trigger().getByText("Saison 2")).toBeTruthy();
+  });
+
+  // The series page shows every season as a tab, the one on screen selected,
+  // and a tap on another selects it.
+  test("as tabs, lists every season and selects the one tapped", async () => {
+    const onSelect = jest.fn();
+    const seasons: BaseItemDto[] = [
+      { Id: "season-1", IndexNumber: 1 },
+      { Id: "season-2", IndexNumber: 2 },
+    ];
+    await render(
+      <SeasonDropdown
+        item={SERIES}
+        seasons={seasons}
+        state={{ [SERIES.Id!]: 1 }}
+        onSelect={onSelect}
+        variant='tabs'
+      />,
+    );
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs).toHaveLength(2);
+    expect(tabs[0].props.accessibilityState).toEqual({ selected: true });
+    expect(tabs[1].props.accessibilityState).toEqual({ selected: false });
+    expect(screen.queryByTestId("dropdown-trigger")).toBeNull();
+    await userEvent.press(screen.getByText("Season 2"));
+    expect(onSelect).toHaveBeenCalledWith(seasons[1]);
   });
 });

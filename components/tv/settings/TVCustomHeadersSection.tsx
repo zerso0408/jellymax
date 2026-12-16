@@ -26,7 +26,6 @@ import { TVSettingsRow } from "./TVSettingsRow";
 const INTEGRATIONS: { key: IntegrationKey; label: string }[] = [
   { key: "seerr", label: "Seerr" },
   { key: "streamystats", label: "Streamystats" },
-  { key: "marlin", label: "Marlin Search" },
 ];
 
 /**

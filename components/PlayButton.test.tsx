@@ -1007,3 +1007,42 @@ test.each([
     { item },
   );
 });
+
+describe("solid, as on the item page", () => {
+  // Playing here: a target would name itself instead.
+  beforeEach(() => {
+    mockTarget = mockNoTarget;
+  });
+
+  test("says what a press does: play, with the runtime", async () => {
+    await render(
+      <PlayButton item={item} selectedOptions={selectedOptions} solid />,
+    );
+    expect(screen.getByText(/item_card\.play_runtime/)).toBeTruthy();
+    expect(screen.queryByText(/item_card\.resume_time_left/)).toBeNull();
+  });
+
+  test("says resume, with the time left, once the item was started", async () => {
+    const started = {
+      ...(item as object),
+      UserData: { PlaybackPositionTicks: 300_000_000 },
+    } as never;
+    await render(
+      <PlayButton item={started} selectedOptions={selectedOptions} solid />,
+    );
+    expect(screen.getByText(/item_card\.resume_time_left/)).toBeTruthy();
+  });
+  // A series names its episode: "S2:E4 abspielen".
+  test("says the title it is given instead", async () => {
+    await render(
+      <PlayButton
+        item={item}
+        selectedOptions={selectedOptions}
+        solid
+        title='Play S2:E4'
+      />,
+    );
+    expect(screen.getByText("Play S2:E4")).toBeTruthy();
+    expect(screen.queryByText(/item_card\.play_runtime/)).toBeNull();
+  });
+});

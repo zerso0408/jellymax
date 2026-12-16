@@ -12,8 +12,8 @@ import { OutputButton } from "@/components/cast/OutputButton";
 import { HeaderButtonGroup } from "@/components/common/HeaderButton";
 import { ItemImage } from "@/components/common/ItemImage";
 import { Image } from "@/components/common/ServerImage";
-import { DownloadSingleItem } from "@/components/DownloadItem";
 import { ItemCollections } from "@/components/ItemCollections";
+import { ItemActionRow } from "@/components/item/ItemActionRow";
 import { ItemCredits } from "@/components/item/ItemCredits";
 import { ItemPeopleSections } from "@/components/item/ItemPeopleSections";
 import { UnplayableNotice } from "@/components/item/UnplayableNotice";
@@ -21,15 +21,13 @@ import { MediaSourceButton } from "@/components/MediaSourceButton";
 import { OverviewText } from "@/components/OverviewText";
 import { ParallaxScrollView } from "@/components/ParallaxPage";
 import { PlayButton } from "@/components/PlayButton";
-import { PlayedStatus } from "@/components/PlayedStatus";
 import { SimilarItems } from "@/components/SimilarItems";
-import { CurrentSeries } from "@/components/series/CurrentSeries";
 import { SeasonEpisodesCarousel } from "@/components/series/SeasonEpisodesCarousel";
 import { SyncPlayButton } from "@/components/syncplay/SyncPlayButton";
 import { SyncPlayQueueButton } from "@/components/syncplay/SyncPlayQueueButton";
+import { Colors } from "@/constants/Colors";
 import { LOGO_HEIGHT } from "@/constants/Images";
 import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
-import { useImageColorsReturn } from "@/hooks/useImageColorsReturn";
 import { useItemQueryOptions } from "@/hooks/useItemQuery";
 import { useOrientation } from "@/hooks/useOrientation";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
@@ -42,12 +40,9 @@ import { useSettings } from "@/utils/atoms/settings";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import {
   canPlayInRemoteSession,
-  hasNoSource,
   isPlayableItem,
 } from "@/utils/jellyfin/media/isPlayableItem";
 import { getPlayingRunTimeTicks } from "@/utils/jellyfin/mediaSourceVersion";
-import { AddToFavorites } from "./AddToFavorites";
-import { AddToWatchlist } from "./AddToWatchlist";
 import { ItemHeader } from "./ItemHeader";
 import { ItemTechnicalDetails } from "./ItemTechnicalDetails";
 import { PlayInRemoteSessionButton } from "./PlayInRemoteSession";
@@ -95,7 +90,12 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
   const insets = useSafeAreaInsets();
   const [user] = useAtom(userAtom);
 
-  const itemColors = useImageColorsReturn({ item });
+  // Play and its neighbours wear the app's accent, so the page's main action
+  // stands out the same on every item, whatever its artwork's colors.
+  const actionColors = useMemo(
+    () => ({ primary: Colors.primary, text: "#FFFFFF" }),
+    [],
+  );
 
   const [loadingLogo, setLoadingLogo] = useState(true);
   const [headerHeight, setHeaderHeight] = useState(HEADER_HEIGHT);
@@ -211,43 +211,21 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
               {item.Type !== "Program" && !isOffline && (
                 <SyncPlayButton items={[item]} title={item.Name} />
               )}
-              {item.Type !== "Program" && (
-                <>
-                  {/* Nothing to fetch for an item with no file. */}
-                  {!Platform.isTV && !hasNoSource(item) && (
-                    <DownloadSingleItem item={itemWithSources} size='large' />
-                  )}
-                  {/* Sends the item's id to another session as a Play
-                      command. The server expands a container into its
-                      items on the way, so only an unplayable leaf (a Book,
-                      a Photo) has nothing to offer the other session. */}
-                  {canPlayInRemoteSession(item) &&
-                    user?.Policy?.IsAdministrator &&
-                    !settings.hideRemoteSessionButton && (
-                      <PlayInRemoteSessionButton item={item} size='large' />
-                    )}
-
-                  {/* Until the selected version's own state is in, the
-                      toggle would mark the primary version instead. */}
-                  <PlayedStatus
-                    items={[versionItem ?? item]}
-                    size='large'
-                    pointerEvents={isVersionPending ? "none" : "auto"}
-                  />
-                  <AddToFavorites item={item} />
-                  {/* Seerr's watchlist; the button hides itself without
-                      Seerr, a TMDB id, or when the user hid the watchlist. */}
-                  {!isOffline && <AddToWatchlist item={item} />}
-                </>
-              )}
+              {/* Playing it elsewhere stays up here, where it is out of
+                  the way; what the user does with the item itself is the
+                  action row under Play. */}
+              {item.Type !== "Program" &&
+                canPlayInRemoteSession(item) &&
+                user?.Policy?.IsAdministrator &&
+                !settings.hideRemoteSessionButton && (
+                  <PlayInRemoteSessionButton item={item} size='large' />
+                )}
             </HeaderButtonGroup>
           ),
       });
     }
   }, [
     item,
-    versionItem,
-    isVersionPending,
     navigation,
     user,
     itemWithSources,
@@ -324,15 +302,16 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
                   item={playButtonItem ?? item}
                   itemIsComplete={!!itemWithSources}
                   loadCompleteItem={loadCompleteItem}
-                  colors={itemColors}
+                  colors={actionColors}
+                  solid
                   // The resume point shown is still the primary version's.
                   disabled={isVersionPending}
                 />
                 <View className='w-1' />
                 <SyncPlayQueueButton
                   items={[item]}
-                  color={itemColors.primary}
-                  iconColor={itemColors.text}
+                  color={actionColors.primary}
+                  iconColor={actionColors.text}
                   // Its own gap to the next button, the one Play has: it is
                   // only there in a group, so a spacer in the row would be
                   // there always.
@@ -343,34 +322,41 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
                     selectedOptions={selectedOptions}
                     setSelectedOptions={setSelectedOptions}
                     item={itemWithSources}
-                    colors={itemColors}
+                    colors={actionColors}
                   />
                 )}
               </View>
             ) : (
               <UnplayableNotice item={item} className='mb-2' />
             )}
+            {item.Type !== "Program" && (
+              <ItemActionRow
+                item={item}
+                versionItem={versionItem}
+                isVersionPending={isVersionPending}
+                itemWithSources={itemWithSources}
+                isOffline={isOffline}
+              />
+            )}
           </View>
           {item.Type === "Episode" && (
             <SeasonEpisodesCarousel item={item} loading={loading} />
           )}
 
+          <OverviewText text={item.Overview} className='px-4 mb-4' />
+
+          {/* The file's details are for the curious: after what the item is
+              about, not between Play and it. */}
           {!isOffline &&
             selectedOptions.mediaSource?.MediaStreams &&
             selectedOptions.mediaSource.MediaStreams.length > 0 && (
               <ItemTechnicalDetails source={selectedOptions.mediaSource} />
             )}
 
-          <OverviewText text={item.Overview} className='px-4 mb-4' />
-
           <ItemCredits people={item.People} className='px-4 mb-4' />
 
           {item.Type !== "Program" && (
             <>
-              {item.Type === "Episode" && !isOffline && (
-                <CurrentSeries item={item} className='mb-2' />
-              )}
-
               <ItemPeopleSections item={item} />
 
               {!isOffline && <ItemCollections itemId={item.Id} />}

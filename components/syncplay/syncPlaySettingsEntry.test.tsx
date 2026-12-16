@@ -21,13 +21,15 @@ jest.mock("@/components/common/HeaderButton", () => ({
 jest.mock("@/components/settings/AppLanguageSelector", () => ({
   AppLanguageSelector: () => null,
 }));
-jest.mock("@/components/settings/QuickConnect", () => ({
-  QuickConnect: () => null,
-}));
 jest.mock("@/components/settings/StorageSettings", () => ({
   StorageSettings: () => null,
 }));
-jest.mock("@/components/settings/UserInfo", () => ({ UserInfo: () => null }));
+jest.mock("@/components/settings/ProfileHeaderCard", () => ({
+  ProfileHeaderCard: () => null,
+}));
+jest.mock("@/components/settings/SettingsInfoGroup", () => ({
+  SettingsInfoGroup: () => null,
+}));
 // The Notifications row asks the server's plugin first: here no plugin
 // answers, as on a server whose plugin does not serve the routes.
 // A server without Home Screen Sections: no home screen editor entry.

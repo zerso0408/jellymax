@@ -86,6 +86,16 @@ export const hasPermission = (
 };
 
 /**
+ * Whether someone holding `permissions` sees other users' requests: who asked
+ * for what, in the request rows and on a title. Seerr hands every request to
+ * an admin or a request manager only, and each other user their own (GET
+ * /request). Signed in with the admin API key the app is answered as the
+ * admin, so it keeps to this itself.
+ */
+export const canSeeOthersRequests = (permissions: number): boolean =>
+  hasPermission(Permission.MANAGE_REQUESTS, permissions);
+
+/**
  * Whether Discover shows the recently added row: to those who manage requests
  * or may see what was added, as Seerr's RecentlyAddedSlider has it.
  */

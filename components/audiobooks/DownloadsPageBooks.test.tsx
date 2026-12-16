@@ -18,6 +18,19 @@ jest.mock("@/providers/DownloadProvider", () => ({
   }),
 }));
 jest.mock("@/components/downloads/ActiveDownloads", () => () => null);
+// The music storage reads a native module; the page only asks it for its
+// figures.
+jest.mock("@/providers/AudioStorage", () => ({
+  getStorageStats: () => ({
+    cacheCount: 0,
+    cacheSize: 0,
+    permanentCount: 0,
+    permanentSize: 0,
+  }),
+}));
+jest.mock("@/components/downloads/DownloadsStorageBar", () => ({
+  DownloadsStorageBar: () => null,
+}));
 jest.mock("@/components/cards/CardRow", () => ({ CardRow: () => null }));
 jest.mock("@/components/audiobooks/DownloadedAudiobooksRow", () => {
   const { Text } = jest.requireActual("react-native");

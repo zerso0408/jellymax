@@ -74,7 +74,7 @@ Zuerst, weil vieles am Bundle-Identifier hängt.
 - **Streamyfin-Plugin** (`/Streamyfin/...`): zentrale Einstellungen, Home-Abschnitte, Push-Registrierung, „Benachrichtige mich, wenn ein Titel da ist“.
 - **Seerr** (früher Jellyseerr): Anfragen, Entdecken.
 - **Streamystats**: Empfehlungen und Watchlists.
-- **Marlin Search**: bessere Suche.
+- ~~**Marlin Search**~~: entfernt. Die Suche läuft über Jellyfins `/Items`, wo das Server-Plugin [jellyfin-plugin-meilisearch](https://github.com/arnesacnussem/jellyfin-plugin-meilisearch) (Jellyfin 12, Suchanbieter) antwortet. Personen (`/Persons`) und Studios (`/Studios`) fragt Jellyfin nicht beim Plugin.
 - **KefinTweaks**.
 - Intro-/Abspann-Erkennung über Jellyfins Media Segments.
 
@@ -283,7 +283,7 @@ Backend: Das Streamyfin-Plugin (Klon auf dem Share) kennt nur `GET config` und d
 | Wiedergabe: `autoPlayNextEpisode`, `stillWatchingPreset`, `showResumeDialog`, `confirmBeforeStoppingPlayback`, `defaultPlaybackSpeed`, `playbackSpeedPerMedia`, `playbackSpeedPerShow`, `syncPlayIgnoreWait` | TV-Anzeige: `matchRefreshRate`, `tvTypographyScale`, `tvThemeMusicEnabled` |
 | Startseite und Bibliothek: `hiddenLibraries`, `libraryOptions`, `mergeNextUpAndContinueWatching`, `showUpcomingOnHome`, `hiddenHomeHero*`, `useEpisodeImagesForNextUp`, `showHomeTitles`, `showHomeBackdrop`, `showHeroCarousel`, `showSeriesPosterOnEpisode`, `hideWatchlistsTab`, `hideRemoteSessionButton`, `showCustomMenuLinks` | Handy-Gesten und Bildschirm: `enable*Swipe`, `enableHoldToSpeed`, `holdToSpeedRate`, `enablePinchToZoom`, `enableDoubleTapToSeek`, `hideVolumeSlider`, `hideBrightnessSlider`, `disableHapticFeedback`, `defaultVideoOrientation`, `safeAreaInControlsEnabled` |
 | Musik und Hörbücher: `musicNormalizationMode`, `preferLocalAudio`, `audiobookSkip*`, `audiobookPlaybackRate`, `audiobookAutoRewind` | Gerätedienste: `showDownloadLiveActivity`, `inactivityTimeout`, `sentryEnabled` |
-| Dienste ohne Geheimnis: `searchEngine`, `marlinServerUrl`, `streamyStatsServerUrl`, `streamyStats*`, `seerrServerUrl`, `autoLoginSeerr`, `useKefinTweaks`, `usePopularPlugin`, `wikidataAwardsEnabled`, `openSubtitlesEnabled` | **Geheimnisse nie:** `seerrApiKey`, `openSubtitlesApiKey` (DisplayPreferences sind kein sicherer Speicher) |
+| Dienste ohne Geheimnis: `searchEngine`, `streamyStatsServerUrl`, `streamyStats*`, `seerrServerUrl`, `autoLoginSeerr`, `useKefinTweaks`, `usePopularPlugin`, `wikidataAwardsEnabled`, `openSubtitlesEnabled` | **Geheimnisse nie:** `seerrApiKey`, `openSubtitlesApiKey` (DisplayPreferences sind kein sicherer Speicher) |
 
 Schon über das Benutzerprofil synchron und hier nicht doppelt: die `SERVER_BACKED_KEYS`. `home` und `mediaListCollectionIds` kommen vom Plugin bzw. von HSS.
 
@@ -330,6 +330,7 @@ Entschieden am 16.12.2026: Plugin-Änderungen sammeln wir und baut der Nutzer er
 | Plugin | Änderung | Wofür | Stand |
 | --- | --- | --- | --- |
 | Home Screen Sections (Fork) | `SectionOrder` pro Nutzer (`Helpers/UserSectionOrder.cs`, `ModularHomeUserSettings`, `HomeScreenSectionService`, `ModularHomeViewsController`) | Reihenfolge im Editor „Startseite“ (Punkt 3) | geschrieben, nicht committet, nicht gebaut |
+| `push-notifications` | Neuer Endpunkt `GET`/`POST /PushNotifications/Me` für jeden angemeldeten Nutzer, nur für sich selbst (`Api/MyPushNotificationsController.cs`); `EpisodeOptOutUserIds` und `RequestOptOutUserIds` in der Konfiguration, beachtet in `AlertEvaluator` und `AlertDispatcher` | Schalter „Neue Folgen“ und „Deine Anfragen“ unter Einstellungen › Benachrichtigungen › „Von deinem Server“. Bis zum Bau antwortet der Server 404 und die App blendet die Gruppe aus | geschrieben, nicht gebaut (auf dem Mac ist kein `dotnet`) |
 
 ## Befunde aus dem ersten Test mit dem Server (16.12.2026)
 
@@ -342,7 +343,7 @@ iPhone-18-Pro-Simulator, Jellyfin 12 auf `192.168.1.2`, angesehen: Home, Bibliot
 | ✅ erledigt: Links „Quick Connect autorisieren“ und „Mit Telefon koppeln“ in iOS-Blau | 2 | Auf `Colors.primary` umstellen; `text-blue-*` steht noch in 8 Stellen (Plugin-Seiten, Logs, lokales Netz). |
 | Bibliotheks-Kacheln zeigen den Namen doppelt (Label der App und Text im Server-Bild) | 2 / 8 | Deine Bibliotheksbilder enthalten den Namen. Entweder Bilder ohne Text, oder die App blendet ihr Label aus. |
 | Sammlungen (Netflix, Disney+, Comedy …) stehen zwischen den Filmen, mit Jahreszahlen wie „Paramount+ 1980“ | 8 | Kommt aus Jellyfins „Filme in Sammlungen gruppieren“. Die Plex-artige Seite zeigt Sammlungen als eigene Zeile. |
-| Einstellungen zeigen das Zugangs-Token im Klartext | – | Upstream-Verhalten; ausblenden oder kürzen überlegen. |
+| ✅ erledigt: Einstellungen zeigen das Zugangs-Token im Klartext | – | Jetzt im Bereich „Info“ am Ende, bis auf die letzten vier Zeichen verdeckt; ein Tipp zeigt es ganz. |
 
 ## Arbeitsweise
 

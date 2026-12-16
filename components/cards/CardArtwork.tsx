@@ -5,6 +5,7 @@ import { Text } from "@/components/common/Text";
 import { Colors } from "@/constants/Colors";
 import { POSTER_IMAGE_TRANSITION } from "@/constants/Values";
 import type { CardData } from "./CardData";
+import { CardWatchedCheck } from "./CardWatchedCheck";
 
 /** What a card shows where its artwork goes: none, or one still loading. */
 const ARTWORK_PLACEHOLDER_COLOR = "#1a1a1a";
@@ -110,25 +111,15 @@ export const CardArtwork: React.FC<Props> = ({
             borderRadius: 10,
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: card.live ? Colors.live : Colors.primary,
+            // A count is information, not a call to action: dark glass, so
+            // the accent stays for what can be pressed. LIVE keeps its red.
+            backgroundColor: card.live ? Colors.live : "rgba(0,0,0,0.6)",
           }}
         >
           <Text style={{ fontSize: 11, fontWeight: "700" }}>{badgeLabel}</Text>
         </View>
       ) : (
-        card.unwatched && (
-          <View
-            style={{
-              position: "absolute",
-              top: 8,
-              right: 8,
-              width: 13,
-              height: 13,
-              borderRadius: 6.5,
-              backgroundColor: Colors.primary,
-            }}
-          />
-        )
+        card.played && <CardWatchedCheck />
       )}
     </View>
   );

@@ -30,8 +30,10 @@ import {
   titleOf,
   yearOf,
 } from "@/utils/seerr/media";
+import { canSeeOthersRequests } from "@/utils/seerr/permissions";
 import { isSeerrQuery, touchedByRequest } from "@/utils/seerr/queries";
 import { endsSeerrSession, sendSeerrRequest } from "@/utils/seerr/requestFlow";
+import { canRequestForOthers } from "@/utils/seerr/requests";
 import { seerrQueryString } from "@/utils/seerr/search";
 import { rememberSeerrSession } from "@/utils/seerr/session";
 import { genresOf, slidersOf } from "@/utils/seerr/sliders";
@@ -155,6 +157,14 @@ export class SeerrApi {
    * of the signed-in user to be attributed to them.
    */
   actAsUserId?: number;
+  /**
+   * What the signed-in user may do with others' requests, set from their
+   * Seerr permissions. With the admin API key Seerr answers every call as the
+   * admin, so the client enforces these itself; both are off until set.
+   * See canSeeOthersRequests and canRequestForOthers.
+   */
+  seesOthersRequests = false;
+  requestsForOthers = false;
   /**
    * Whether the server keeps an image cache (cacheImages, in its public settings): its images
    * then load through it, as in Seerr's own app. See withImageCache.
@@ -420,13 +430,28 @@ export class SeerrApi {
   }
 
   async request(request: MediaRequestBody): Promise<MediaRequest> {
-    const body =
-      this.apiKey && this.actAsUserId != null && request.userId == null
-        ? { ...request, userId: this.actAsUserId }
-        : request;
     return this.axios
-      ?.post<MediaRequest>(Endpoints.API_V1 + Endpoints.REQUEST, body)
+      ?.post<MediaRequest>(
+        Endpoints.API_V1 + Endpoints.REQUEST,
+        this.requestBodyAsSignedIn(request),
+      )
       .then(({ data }) => data);
+  }
+
+  /**
+   * A request is the signed-in user's own unless they may request for
+   * others: whatever user a screen put in it is replaced. Seerr refuses a
+   * named user from such a caller, but with the admin API key the caller is
+   * the admin, who may.
+   */
+  requestBodyAsSignedIn(request: MediaRequestBody): MediaRequestBody {
+    const { userId: named, ...rest } = request;
+    const userId = this.requestsForOthers && named != null ? named : undefined;
+    if (userId != null) return { ...rest, userId };
+    // An API-key request names its user, or it is the admin's.
+    return this.apiKey && this.actAsUserId != null
+      ? { ...rest, userId: this.actAsUserId }
+      : rest;
   }
 
   /**
@@ -448,6 +473,7 @@ export class SeerrApi {
   }
 
   async approveRequest(requestId: number): Promise<MediaRequest> {
+    this.assertManagesRequests();
     return this.axios
       ?.post<MediaRequest>(
         `${Endpoints.API_V1 + Endpoints.REQUEST}/${requestId}/approve`,
@@ -456,6 +482,7 @@ export class SeerrApi {
   }
 
   async declineRequest(requestId: number): Promise<MediaRequest> {
+    this.assertManagesRequests();
     return this.axios
       ?.post<MediaRequest>(
         `${Endpoints.API_V1 + Endpoints.REQUEST}/${requestId}/decline`,
@@ -463,20 +490,48 @@ export class SeerrApi {
       .then(({ data }) => data);
   }
 
+  /** Approving or declining is a request manager's; refused before it leaves. */
+  private assertManagesRequests() {
+    if (!this.seesOthersRequests) {
+      throw new Error("Seerr: managing requests needs Manage Requests");
+    }
+  }
+
   async requests(
     // Seerr's recent requests row: the ones added last.
-    params = {
+    params: {
+      filter: string;
+      take: number;
+      sort: string;
+      skip: number;
+      requestedBy?: number;
+    } = {
       filter: "all",
       take: 10,
       sort: "added",
       skip: 0,
     },
   ): Promise<RequestResultsResponse> {
+    if (this.seesOthersRequests) {
+      return this.axios
+        ?.get<RequestResultsResponse>(Endpoints.API_V1 + Endpoints.REQUEST, {
+          params,
+        })
+        .then(({ data }) => data);
+    }
+    // Only the user's own: asked for by id, and anything else that comes
+    // back all the same is dropped. Without an id, there is no one to own any.
+    const own = this.actAsUserId;
     return this.axios
       ?.get<RequestResultsResponse>(Endpoints.API_V1 + Endpoints.REQUEST, {
-        params,
+        params: { ...params, requestedBy: own },
       })
-      .then(({ data }) => data);
+      .then(({ data }) => {
+        const results = (data.results ?? []).filter(
+          (request) => own != null && request.requestedBy?.id === own,
+        );
+        return { ...data, results };
+      });
   }
 
   async movieDetails(id: number) {
@@ -569,6 +624,8 @@ export class SeerrApi {
       this.apiKey,
     );
     api.actAsUserId = this.actAsUserId;
+    api.seesOthersRequests = this.seesOthersRequests;
+    api.requestsForOthers = this.requestsForOthers;
     api.cacheImages = true;
     return api;
   }
@@ -746,6 +803,8 @@ export const useSeerr = () => {
         apiKey,
       );
       api.actAsUserId = seerrUser.id;
+      api.seesOthersRequests = canSeeOthersRequests(seerrUser.permissions);
+      api.requestsForOthers = canRequestForOthers(seerrUser.permissions);
       return api;
     }
     return undefined;

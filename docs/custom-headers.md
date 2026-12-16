@@ -15,7 +15,7 @@ attached to every request the app makes to that service, and to nothing else.
 | Login → *Advanced: custom headers* (mobile and TV) | Jellyfin, before the first connection |
 | Settings → Network → *Custom headers* (mobile) | Jellyfin, for the connected server |
 | Settings → *Custom headers* (TV) | Jellyfin plus every integration |
-| Settings → Plugins → Seerr / Streamystats / Marlin (mobile) | That integration |
+| Settings → Plugins → Seerr / Streamystats (mobile) | That integration |
 
 Each integration picks one of three sources:
 
@@ -73,7 +73,7 @@ them.
 | Video downloads | `BackgroundDownloader.enqueueDownload(..., headers)` |
 | Trickplay, subtitles, posters | `File.downloadFileAsync(..., optionsWithOptionalHeaders(...))` |
 | Music streams and artwork | `itemToTrack` (TrackPlayer) |
-| Seerr / Streamystats / Marlin | `getIntegrationHeaders(key)` |
+| Seerr / Streamystats | `getIntegrationHeaders(key)` |
 
 ## Rules worth knowing
 

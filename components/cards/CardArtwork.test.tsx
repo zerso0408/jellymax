@@ -64,3 +64,15 @@ describe("CardArtwork corner badge", () => {
     expect(screen.getByText("3")).toBeTruthy();
   });
 });
+
+describe("CardArtwork watched check", () => {
+  test("a watched card carries the green check", async () => {
+    await renderArtwork({ played: true });
+    expect(screen.getByTestId("card-watched-check")).toBeTruthy();
+  });
+
+  test("an unwatched card carries nothing", async () => {
+    await renderArtwork({ played: false });
+    expect(screen.queryByTestId("card-watched-check")).toBeNull();
+  });
+});

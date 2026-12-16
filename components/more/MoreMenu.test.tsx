@@ -49,6 +49,26 @@ jest.mock("@/constants/TVTypography", () => ({
   useScaledTVTypography: () => ({ title: 40 }),
 }));
 
+// Quick Connect's sheet has its own spec, QuickConnect.test.tsx: here only the group it
+// draws with the rows the menu adds.
+jest.mock("@/components/settings/QuickConnect", () => {
+  const { Text, View } = jest.requireActual("react-native");
+  return {
+    QuickConnect: ({
+      title,
+      extraRows,
+    }: {
+      title: string;
+      extraRows: React.ReactNode;
+    }) => (
+      <View>
+        <Text>{title}</Text>
+        {extraRows}
+      </View>
+    ),
+  };
+});
+
 const SEERR = { seerrServerUrl: "https://seerr.example.com" };
 
 beforeEach(() => {
@@ -137,6 +157,23 @@ describe("More menu, phone", () => {
     } as never);
     await render(<MoreMenu />);
     expect(screen.getByText("home.sessions.title")).toBeTruthy();
+  });
+
+  // Signing in another device moved here from the settings.
+  test("signs in other devices, a TV with this phone", async () => {
+    await render(<MoreMenu />);
+    expect(screen.getByText("more.other_devices")).toBeTruthy();
+
+    await fireEvent.press(screen.getByText("pairing.pair_with_phone"));
+    expect(mockPush).toHaveBeenCalledWith(
+      "/(auth)/(tabs)/(more)/companion-login",
+    );
+  });
+
+  test("a kids profile signs no other device in", async () => {
+    mockKidsMode = true;
+    await render(<MoreMenu />);
+    expect(screen.queryByText("more.other_devices")).toBeNull();
   });
 
   // Home's header already has a downloads button; a row here showed the same

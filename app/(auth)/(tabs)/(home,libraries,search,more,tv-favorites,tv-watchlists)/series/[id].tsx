@@ -4,8 +4,6 @@ import type React from "react";
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, useWindowDimensions, View } from "react-native";
-import { AddToFavorites } from "@/components/AddToFavorites";
-import { AddToWatchlist } from "@/components/AddToWatchlist";
 import { OutputButton } from "@/components/cast/OutputButton";
 import {
   SingleItemDownloadedIcon,
@@ -18,6 +16,7 @@ import {
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Image } from "@/components/common/ServerImage";
 import { DownloadItems } from "@/components/DownloadItem";
+import { ItemActionRow } from "@/components/item/ItemActionRow";
 import { ParallaxScrollView } from "@/components/ParallaxPage";
 import { SimilarItems } from "@/components/SimilarItems";
 import { NextUp } from "@/components/series/NextUp";
@@ -26,6 +25,7 @@ import {
   seasonIndexAtom,
 } from "@/components/series/SeasonPicker";
 import { SeriesHeader } from "@/components/series/SeriesHeader";
+import { SeriesPlayButton } from "@/components/series/SeriesPlayButton";
 import { TVSeriesPage } from "@/components/series/TVSeriesPage";
 import { useSeriesQueries } from "@/components/series/useSeriesQueries";
 import { SyncPlayButton } from "@/components/syncplay/SyncPlayButton";
@@ -171,18 +171,6 @@ const page: React.FC = () => {
             {!Platform.isTV && !isOffline && (
               <SyncPlayButton items={allEpisodes} title={item.Name} />
             )}
-            <AddToFavorites item={item} />
-            {/* The Seerr watchlist; hides itself without Seerr. */}
-            {!isOffline && <AddToWatchlist item={item} />}
-            {!Platform.isTV && (
-              <DownloadItems
-                size='large'
-                title={t("item_card.download.download_series")}
-                items={allEpisodes}
-                MissingDownloadIconComponent={SingleItemDownloadIcon}
-                DownloadedIconComponent={SingleItemDownloadedIcon}
-              />
-            )}
           </HeaderButtonGroup>
         ) : null,
     });
@@ -245,7 +233,36 @@ const page: React.FC = () => {
         }
       >
         <View className='flex flex-col pt-4'>
-          <SeriesHeader item={item} />
+          <SeriesHeader
+            item={item}
+            actions={
+              allEpisodes && allEpisodes.length > 0 ? (
+                // Play and what a user does with the series, as on a film's
+                // page: the header keeps Cast, Shuffle and SyncPlay.
+                <View className='mb-4'>
+                  <SeriesPlayButton
+                    episodes={allEpisodes}
+                    isOffline={isOffline}
+                  />
+                  <ItemActionRow
+                    item={item}
+                    isOffline={isOffline}
+                    download={
+                      isOffline ? undefined : (
+                        <DownloadItems
+                          size='large'
+                          title={t("item_card.download.download_series")}
+                          items={allEpisodes}
+                          MissingDownloadIconComponent={SingleItemDownloadIcon}
+                          DownloadedIconComponent={SingleItemDownloadedIcon}
+                        />
+                      )
+                    }
+                  />
+                </View>
+              ) : undefined
+            }
+          />
           {!isOffline && (
             <View className='mb-4'>
               <NextUp seriesId={seriesId} />

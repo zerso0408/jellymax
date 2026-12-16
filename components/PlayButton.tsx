@@ -3,7 +3,13 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { useAtom, useAtomValue, useStore } from "jotai";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Platform, TouchableOpacity, View } from "react-native";
+import {
+  Alert,
+  Platform,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import Animated, {
   Easing,
   interpolate,
@@ -61,6 +67,14 @@ interface Props extends React.ComponentProps<typeof TouchableOpacity> {
   itemIsComplete?: boolean;
   /** Waits for the complete item when it has not arrived yet; null or a failure leaves it to the player. */
   loadCompleteItem?: () => Promise<BaseItemDto | null>;
+  /**
+   * The item page's look: a filled pill that says what a press does
+   * ("Play · 2h 14m", "Resume · 1h 2m left"), the progress a lighter band
+   * over it. Without it the pill is the artwork's color at half strength.
+   */
+  solid?: boolean;
+  /** What the solid pill says instead of play and the runtime: a series names its episode. */
+  title?: string;
 }
 
 const ANIMATION_DURATION = 500;
@@ -73,6 +87,8 @@ export const PlayButton: React.FC<Props> = ({
   disabled,
   itemIsComplete,
   loadCompleteItem,
+  solid = false,
+  title,
 }: Props) => {
   const isOffline = useOfflineMode();
   const { showActionSheetWithOptions } = useActionSheet();
@@ -577,6 +593,11 @@ export const PlayButton: React.FC<Props> = ({
     ),
   }));
 
+  const resumed = (item?.UserData?.PlaybackPositionTicks || 0) > 0;
+  const remaining = runtimeTicksToMinutes(
+    (item?.RunTimeTicks || 0) - (item?.UserData?.PlaybackPositionTicks || 0),
+  );
+
   return (
     <View className='flex-1'>
       <TouchableOpacity
@@ -602,7 +623,7 @@ export const PlayButton: React.FC<Props> = ({
         <View className='absolute w-full h-full top-0 left-0 rounded-full z-10 overflow-hidden'>
           <Animated.View
             style={[
-              animatedPrimaryStyle,
+              solid ? styles.solidProgress : animatedPrimaryStyle,
               animatedWidthStyle,
               {
                 height: "100%",
@@ -612,7 +633,7 @@ export const PlayButton: React.FC<Props> = ({
         </View>
 
         <Animated.View
-          style={[animatedAverageStyle, { opacity: 0.5 }]}
+          style={[animatedAverageStyle, { opacity: solid ? 1 : 0.5 }]}
           className='absolute w-full h-full top-0 left-0 rounded-full'
         />
         <View
@@ -628,27 +649,46 @@ export const PlayButton: React.FC<Props> = ({
             className='flex flex-row items-center space-x-2 px-4'
             style={{ flexShrink: 1, maxWidth: "100%" }}
           >
+            {solid && (
+              <Animated.Text style={animatedTextStyle}>
+                {waitingForItem ? (
+                  <Loader />
+                ) : (
+                  <Ionicons name='play' size={20} />
+                )}
+              </Animated.Text>
+            )}
             <Animated.Text
               numberOfLines={1}
               style={[animatedTextStyle, { fontWeight: "bold", flexShrink: 1 }]}
             >
-              {targetLabel ?? (
-                <>
-                  {runtimeTicksToMinutes(
-                    (item?.RunTimeTicks || 0) -
-                      (item?.UserData?.PlaybackPositionTicks || 0),
-                  )}
-                  {(item?.UserData?.PlaybackPositionTicks || 0) > 0 && " left"}
-                </>
-              )}
+              {targetLabel ??
+                (solid ? (
+                  (title ??
+                  t(
+                    resumed
+                      ? "item_card.resume_time_left"
+                      : "item_card.play_runtime",
+                    {
+                      runtime: remaining,
+                    },
+                  ))
+                ) : (
+                  <>
+                    {remaining}
+                    {resumed && ` ${t("item_card.left")}`}
+                  </>
+                ))}
             </Animated.Text>
-            <Animated.Text style={animatedTextStyle}>
-              {waitingForItem ? (
-                <Loader />
-              ) : (
-                <Ionicons name='play-circle' size={24} />
-              )}
-            </Animated.Text>
+            {!solid && (
+              <Animated.Text style={animatedTextStyle}>
+                {waitingForItem ? (
+                  <Loader />
+                ) : (
+                  <Ionicons name='play-circle' size={24} />
+                )}
+              </Animated.Text>
+            )}
             {targetLabel && (
               <Animated.Text
                 testID='play-button-cast'
@@ -679,3 +719,8 @@ export const PlayButton: React.FC<Props> = ({
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  // A lighter band over the filled pill, so the progress reads on any color.
+  solidProgress: { backgroundColor: "rgba(255, 255, 255, 0.22)" },
+});

@@ -15,8 +15,12 @@ export type CardData = {
   imageUrl?: string | null;
   /** Watch progress in 0...1. Draws the progress bar when > 0. */
   progress?: number;
-  /** Unwatched movie or episode — draws the accent dot. */
-  unwatched?: boolean;
+  /**
+   * Watched movie or episode, or a series or box set watched to the end —
+   * draws the green check. Unwatched is the plain card: one mark, for the
+   * thing done.
+   */
+  played?: boolean;
   /** Episodes left on a series/box set — draws the count badge when > 0. */
   unplayedCount?: number;
   /**
@@ -265,8 +269,9 @@ export function buildItemCards(
           });
 
     const progress = itemProgressFraction(item);
-    // Strict === false: items without UserData (unknown state) get no dot.
-    const unwatched = isMovieOrEpisode(item) && item.UserData?.Played === false;
+    const played =
+      (isMovieOrEpisode(item) || isAggregate(item)) &&
+      item.UserData?.Played === true;
     const unplayedCount =
       isAggregate(item) && !item.UserData?.Played ? unplayed : 0;
     const dimmed = selectedId != null && item.Id !== selectedId;
@@ -281,7 +286,7 @@ export function buildItemCards(
         subtitle,
         imageUrl,
         progress,
-        unwatched,
+        played,
         unplayedCount,
         live: isLiveBroadcast(item),
         dimmed,

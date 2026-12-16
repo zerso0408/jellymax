@@ -25,13 +25,15 @@ jest.mock("@/components/common/HeaderButton", () => ({
 jest.mock("@/components/settings/AppLanguageSelector", () => ({
   AppLanguageSelector: () => null,
 }));
-jest.mock("@/components/settings/QuickConnect", () => ({
-  QuickConnect: () => null,
-}));
 jest.mock("@/components/settings/StorageSettings", () => ({
   StorageSettings: () => null,
 }));
-jest.mock("@/components/settings/UserInfo", () => ({ UserInfo: () => null }));
+jest.mock("@/components/settings/ProfileHeaderCard", () => ({
+  ProfileHeaderCard: () => null,
+}));
+jest.mock("@/components/settings/SettingsInfoGroup", () => ({
+  SettingsInfoGroup: () => null,
+}));
 jest.mock("@/hooks/useHomeScreenSections", () => ({
   useHomeScreenSections: () => ({ sections: null, refetch: jest.fn() }),
 }));
@@ -65,6 +67,6 @@ describe("Settings in kids mode", () => {
     await render(<Settings />);
 
     expect(screen.queryByText("profiles.kids_mode_locked_title")).toBeNull();
-    expect(screen.getByText("pairing.pair_with_phone")).toBeTruthy();
+    expect(screen.getByTestId("settings-search")).toBeTruthy();
   });
 });

@@ -18,6 +18,16 @@ export const MY_AWAITED_TITLES_PATH = `${MY_NOTIFICATIONS_PATH}/awaited`;
 /** The event that tells a person a title they wait for has arrived. */
 export const AWAITED_TITLE_EVENT = "awaitedTitle";
 
+/**
+ * The route of the push-notifications server plugin (new episodes of the shows a person
+ * watches, their Seerr request arriving) where the signed in person turns its messages on
+ * or off for themselves. An older build of the plugin answers 404, which hides them.
+ */
+export const PUSH_PREFERENCES_PATH = "/PushNotifications/Me";
+
+/** The query name of the push-notifications plugin's choices. */
+export const PUSH_PREFERENCES_QUERY = "pushPreferences";
+
 /** The query name every reader of the person's notification choices shares. */
 export const MY_NOTIFICATIONS_QUERY = "myNotifications";
 

@@ -37,11 +37,6 @@ export const PluginSettings = () => {
         showArrow
       />
       <ListItem
-        onPress={() => router.push("/settings/plugins/marlin-search/page")}
-        title='Marlin Search'
-        showArrow
-      />
-      <ListItem
         onPress={() => router.push("/settings/plugins/kefinTweaks/page")}
         title='KefinTweaks'
         showArrow

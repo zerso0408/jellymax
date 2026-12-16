@@ -2,10 +2,10 @@ import type React from "react";
 import { useMemo } from "react";
 import { View } from "react-native";
 import CompanySlide from "@/components/seerr/discover/CompanySlide";
+import { DiscoverHero } from "@/components/seerr/discover/DiscoverHero";
 import GenreSlide from "@/components/seerr/discover/GenreSlide";
 import MovieTvSlide from "@/components/seerr/discover/MovieTvSlide";
-import RecentlyAddedSlide from "@/components/seerr/discover/RecentlyAddedSlide";
-import RecentRequestsSlide from "@/components/seerr/discover/RecentRequestsSlide";
+import { MyRequestsSlide } from "@/components/seerr/discover/MyRequestsSlide";
 import { SEERR_DISCOVER_ROW_GAP } from "@/constants/Seerr";
 import { useSeerr } from "@/hooks/useSeerr";
 import { networks, studios } from "@/utils/seerr/data";
@@ -31,12 +31,15 @@ const Discover: React.FC<Props> = ({ sliders }) => {
     // One gap between rows, as the home screen spaces its own, set as a style:
     // a release build drops the space-y classes.
     <View style={{ gap: SEERR_DISCOVER_ROW_GAP, marginBottom: 32 }}>
+      <DiscoverHero />
+      <MyRequestsSlide />
       {sortedSliders.map((slide) => {
         switch (slide.type) {
+          // Home already shows what was added; the person's own requests
+          // lead the page instead of everyone's last ones.
           case DiscoverSliderType.RECENTLY_ADDED:
-            return <RecentlyAddedSlide key={slide.id} slide={slide} />;
           case DiscoverSliderType.RECENT_REQUESTS:
-            return <RecentRequestsSlide key={slide.id} slide={slide} />;
+            return null;
           case DiscoverSliderType.NETWORKS:
             return (
               <CompanySlide key={slide.id} slide={slide} data={networks} />
