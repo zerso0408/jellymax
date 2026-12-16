@@ -7,7 +7,7 @@ import {
 import { useSeerr } from "@/hooks/useSeerr";
 import { useSeerrCanRequest } from "@/hooks/useSeerrCanRequest";
 import { useSeerrTitleDetails } from "@/hooks/useSeerrDiscoverData";
-import { hasPermission, Permission } from "@/utils/seerr/permissions";
+import { canSeeOthersRequests } from "@/utils/seerr/permissions";
 import {
   type RequestBadgeLabel,
   requestBadge,
@@ -71,12 +71,8 @@ export const useSeerrRequestCard = (request: MediaRequest) => {
     badge: requestBadge(current),
     badgeText,
     avatar: seerrAvatarUrl(baseUrl, current.requestedBy?.avatar),
-    // Seerr names the requester to those who may see others' requests.
-    showRequester: hasPermission(
-      [Permission.MANAGE_REQUESTS, Permission.REQUEST_VIEW],
-      seerrUser?.permissions ?? 0,
-      { type: "or" },
-    ),
+    // Who asked is shown to admins and request managers only.
+    showRequester: canSeeOthersRequests(seerrUser?.permissions ?? 0),
     seasonLabels: seasons.map((season) =>
       season.seasonNumber === 0
         ? t("seerr.specials")
