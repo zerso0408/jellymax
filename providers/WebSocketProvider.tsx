@@ -19,6 +19,7 @@ import { useNetworkStatus } from "@/providers/NetworkStatusProvider";
 import { getJellyfinHeaders, hasHeaders } from "@/utils/customHeaders";
 import { getOrSetDeviceId } from "@/utils/device";
 import { describeHttpResponse } from "@/utils/errors";
+import { userDataHomeRows } from "@/utils/homeScreenSections";
 import {
   getAcceptLanguage,
   withAcceptLanguage,
@@ -378,6 +379,11 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
         for (const queryKey of USER_DATA_CHANGE_QUERY_KEYS) {
           queryClient.invalidateQueries({ queryKey: [...queryKey] });
         }
+        // The plugin's rows have keys of their own; only the few that follow
+        // watching, the rest would load again on every progress report.
+        queryClient.invalidateQueries({
+          predicate: userDataHomeRows(queryClient),
+        });
       }, 800);
     },
     [queryClient],

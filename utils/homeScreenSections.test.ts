@@ -1,11 +1,14 @@
+import type { QueryClient } from "@tanstack/react-query";
 import {
   customSectionPriorities,
   fetchHomeScreenSections,
+  followsUserData,
   HOME_SCREEN_SECTIONS_PATH,
   type HomeScreenSectionsReader,
   isEventHomeSection,
   pluginLanguage,
   toHomeSections,
+  userDataHomeRows,
 } from "./homeScreenSections";
 
 const USER_ID = "f137a2dd21bbc1b99aa5c0f6bf02a805";
@@ -197,5 +200,61 @@ describe("customSectionPriorities", () => {
 
   test("gives a home of season rows only no row to wait for", () => {
     expect(customSectionPriorities([season, season])).toEqual([2, 2]);
+  });
+});
+
+describe("the rows that follow watching", () => {
+  const row = (title: string, endpoint: string) => ({
+    title,
+    custom: { endpoint },
+  });
+  const sections = [
+    row("Weiter ansehen", "/HomeScreen/Section/ContinueWatchingNextUp"),
+    row("Zuletzt gesehen", "/HomeScreen/Section/hsp-recently-played"),
+    row("Zuletzt hinzugefügt", "/HomeScreen/Section/rap-7a2175bccb1f1a94"),
+    row("Weihnachten", "/HomeScreen/Section/hsp-season-weihnachten"),
+  ];
+  const clientWith = (
+    ...lists: { data: unknown; dataUpdatedAt: number }[]
+  ) => ({
+    getQueryCache: () =>
+      ({
+        findAll: () => lists.map((state) => ({ state })),
+      }) as unknown as ReturnType<QueryClient["getQueryCache"]>,
+  });
+  const key = (index: number, title: string) => ({
+    queryKey: ["home", "custom", String(index), title],
+  });
+
+  test("knows the watching rows by their endpoint", () => {
+    expect(sections.map(followsUserData)).toEqual([true, true, false, false]);
+    expect(followsUserData({ items: { parentId: "x" } })).toBe(false);
+  });
+
+  test("picks those rows of the home, by place and title", () => {
+    const picks = userDataHomeRows(
+      clientWith({ data: sections, dataUpdatedAt: 1 }),
+    );
+    expect(picks(key(0, "Weiter ansehen"))).toBe(true);
+    expect(picks(key(1, "Zuletzt gesehen"))).toBe(true);
+    expect(picks(key(2, "Zuletzt hinzugefügt"))).toBe(false);
+    expect(picks(key(3, "Weihnachten"))).toBe(false);
+    // A row moved since: its old key names another row now.
+    expect(picks(key(0, "Zuletzt hinzugefügt"))).toBe(false);
+    expect(picks({ queryKey: ["home", "continueAndNextUp"] })).toBe(false);
+  });
+
+  test("reads the newest list of rows, and picks none without one", () => {
+    const older = [row("Weiter ansehen", "/HomeScreen/Section/rap-1")];
+    const picks = userDataHomeRows(
+      clientWith(
+        { data: older, dataUpdatedAt: 1 },
+        { data: sections, dataUpdatedAt: 2 },
+      ),
+    );
+    expect(picks(key(0, "Weiter ansehen"))).toBe(true);
+    expect(userDataHomeRows(clientWith())(key(0, "Weiter ansehen"))).toBe(
+      false,
+    );
   });
 });

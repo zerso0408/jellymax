@@ -238,3 +238,55 @@ test("a reachable server rejecting upgrades is reported once while slow retries 
   expect(TestSocket.instances).toHaveLength(8);
   expect(mockRetryExhaustion).toHaveBeenCalledTimes(1);
 });
+
+// The home's rows come from the Home Screen Sections plugin, under keys of
+// their own; one a watch on another device changed has to be asked again too.
+test("UserDataChanged refreshes the plugin rows that follow watching, and only those", async () => {
+  const sections = [
+    {
+      title: "Weiter ansehen / Als Nächstes",
+      custom: { endpoint: "/HomeScreen/Section/ContinueWatchingNextUp" },
+    },
+    {
+      title: "Zuletzt hinzugefügt in Filme",
+      custom: { endpoint: "/HomeScreen/Section/rap-7a2175bccb1f1a94" },
+    },
+  ];
+  const sectionsQuery = {
+    queryKey: ["home", "homeScreenSections", "https://jellyfin.example.com"],
+    state: { data: sections, dataUpdatedAt: 1 },
+  };
+  Object.assign(mockQueryClient, {
+    getQueryCache: () => ({ findAll: () => [sectionsQuery] }),
+  });
+  await renderHook(useWebSocketContext, { wrapper });
+  await act(async () => latestSocket().open());
+
+  await act(async () =>
+    latestSocket().onmessage?.({
+      data: JSON.stringify({
+        MessageType: "UserDataChanged",
+        Data: { UserDataList: [{ ItemId: "1", Played: true }] },
+      }),
+    }),
+  );
+  await advance(1000);
+
+  const refreshes = (row: unknown[]) =>
+    mockQueryClient.invalidateQueries.mock.calls.some(
+      ([filters]: [
+        {
+          queryKey?: unknown[];
+          predicate?: (query: { queryKey: unknown[] }) => boolean;
+        },
+      ]) =>
+        filters.predicate?.({ queryKey: row }) === true ||
+        filters.queryKey?.every((part, i) => part === row[i]) === true,
+    );
+  expect(
+    refreshes(["home", "custom", "0", "Weiter ansehen / Als Nächstes"]),
+  ).toBe(true);
+  expect(
+    refreshes(["home", "custom", "1", "Zuletzt hinzugefügt in Filme"]),
+  ).toBe(false);
+});

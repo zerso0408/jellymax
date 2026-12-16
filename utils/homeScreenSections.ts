@@ -1,3 +1,4 @@
+import type { Query, QueryClient } from "@tanstack/react-query";
 import { HIGH_PRIORITY_CUSTOM_SECTIONS } from "@/constants/HomeLayout";
 import type { HomeSection } from "@/utils/atoms/settings";
 
@@ -20,6 +21,56 @@ export const EVENT_SECTION_PREFIX = "hsp-season-";
 export const isEventHomeSection = (section: HomeSection): boolean =>
   section.custom?.endpoint?.startsWith(SECTION_PATH + EVENT_SECTION_PREFIX) ===
   true;
+
+/**
+ * The plugin rows whose items follow what the user watched: Home Screen
+ * Sections' own and Home Sections Plus' recently played. The rest (latest,
+ * suggestions, seasons …) do not change with a watch.
+ */
+const USER_DATA_SECTIONS: ReadonlySet<string> = new Set([
+  "ContinueWatchingNextUp",
+  "ContinueWatching",
+  "NextUp",
+  "WatchAgain",
+  "FinishTheseCollections",
+  "hsp-recently-played",
+]);
+
+export const followsUserData = (section: HomeSection): boolean => {
+  const endpoint = section.custom?.endpoint;
+  return (
+    endpoint?.startsWith(SECTION_PATH) === true &&
+    USER_DATA_SECTIONS.has(endpoint.slice(SECTION_PATH.length))
+  );
+};
+
+/**
+ * Picks the home's plugin rows that follow what the user watched, for a
+ * refresh when the server reports that their user data changed (a watch on
+ * another device: the app's own playback and marks refresh the whole home).
+ * A row's key holds its place and title, not its endpoint, so the rows are
+ * looked up in the newest list of them; a key that no longer matches it is
+ * left alone.
+ */
+export const userDataHomeRows = (
+  queryClient: Pick<QueryClient, "getQueryCache">,
+): ((query: Pick<Query, "queryKey">) => boolean) => {
+  const [latest] = queryClient
+    .getQueryCache()
+    .findAll({ queryKey: ["home", "homeScreenSections"] })
+    .filter((query) => Array.isArray(query.state.data))
+    .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt);
+  const sections = latest?.state.data as HomeSection[] | undefined;
+  return ({ queryKey: [root, family, index, title] }) => {
+    if (root !== "home" || family !== "custom" || !sections) return false;
+    const section = sections[Number(index)];
+    return (
+      section !== undefined &&
+      (section.title ?? null) === title &&
+      followsUserData(section)
+    );
+  };
+};
 
 /**
  * Each plugin row's load priority on the phone home: 1 for the first
