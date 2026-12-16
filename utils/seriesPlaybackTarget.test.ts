@@ -42,6 +42,30 @@ describe("getSeriesPlaybackTarget", () => {
     ).toBe("first");
   });
 
+  // A skipped episode early on is not where the user is: the series page said
+  // "Play S4:E11" while Next Up offered S8:E6.
+  test("goes on after the last watched episode, past one skipped earlier", () => {
+    expect(
+      getSeriesPlaybackTarget([
+        episode("s4e10", 4, true),
+        episode("s4e11-skipped", 4, false),
+        episode("s8e5", 8, true),
+        episode("s8e6", 8, false),
+        episode("s8e7", 8, false),
+      ])?.Id,
+    ).toBe("s8e6");
+  });
+
+  test("comes back to a skipped episode once the last one is watched", () => {
+    expect(
+      getSeriesPlaybackTarget([
+        episode("e1", 1, true),
+        episode("e2-skipped", 1, false),
+        episode("e3", 1, true),
+      ])?.Id,
+    ).toBe("e2-skipped");
+  });
+
   test("returns undefined without episodes", () => {
     expect(getSeriesPlaybackTarget([])).toBeUndefined();
   });

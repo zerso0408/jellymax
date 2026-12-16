@@ -28,6 +28,11 @@ import { SeasonEpisodesCarousel } from "@/components/series/SeasonEpisodesCarous
 import { SyncPlayButton } from "@/components/syncplay/SyncPlayButton";
 import { SyncPlayQueueButton } from "@/components/syncplay/SyncPlayQueueButton";
 import { Colors } from "@/constants/Colors";
+import {
+  LARGE_WINDOW_ACTION_ROW_MAX_WIDTH,
+  LARGE_WINDOW_PLAY_ROW_GAP,
+  LARGE_WINDOW_PLAY_WIDTH,
+} from "@/constants/HomeLayout";
 import { LOGO_HEIGHT } from "@/constants/Images";
 import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
 import { useEndsAt } from "@/hooks/useEndsAt";
@@ -65,11 +70,8 @@ const WIDE_HEADER_RATIO = 0.5;
 /** ...but never more of the window's height than this, in landscape. */
 const WIDE_HEADER_SHARE = 0.6;
 const WIDE_CONTENT_INSET = 32;
-const WIDE_COLUMN_GAP = 24;
 /** Above the content, which the page draws 50 points up into the header. */
 const WIDE_LOGO_BOTTOM = 90;
-const WIDE_PLAY_ROW_WIDTH = 420;
-const WIDE_ACTION_ROW_MAX_WIDTH = 480;
 /** About four lines of the full-width overview before "Show more". */
 const WIDE_OVERVIEW_CHARACTER_LIMIT = 600;
 
@@ -342,9 +344,6 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
 
   const belowColumns = (
     <>
-      {item.Type === "Episode" && (
-        <SeasonEpisodesCarousel item={item} loading={loading} />
-      )}
       {item.Type !== "Program" && (
         <>
           <ItemPeopleSections item={item} />
@@ -446,11 +445,18 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
-                  gap: WIDE_COLUMN_GAP,
+                  gap: LARGE_WINDOW_PLAY_ROW_GAP,
                 }}
               >
-                <View style={{ width: WIDE_PLAY_ROW_WIDTH }}>{playRow}</View>
-                <View style={{ flex: 1, maxWidth: WIDE_ACTION_ROW_MAX_WIDTH }}>
+                <View style={{ width: LARGE_WINDOW_PLAY_WIDTH }}>
+                  {playRow}
+                </View>
+                <View
+                  style={{
+                    flex: 1,
+                    maxWidth: LARGE_WINDOW_ACTION_ROW_MAX_WIDTH,
+                  }}
+                >
                   {actionRow}
                 </View>
               </View>
@@ -459,6 +465,20 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
                 characterLimit={WIDE_OVERVIEW_CHARACTER_LIMIT}
                 className='mt-2 mb-4'
               />
+            </View>
+            {/* The season's other episodes before the credits: what one
+                watches next matters more than who directed this one. The
+                row brings its own inset. */}
+            {item.Type === "Episode" && (
+              <SeasonEpisodesCarousel item={item} loading={loading} />
+            )}
+            <View
+              style={{
+                paddingHorizontal: WIDE_CONTENT_INSET,
+                marginTop: 12,
+                marginBottom: 16,
+              }}
+            >
               <ItemFacts item={item} />
             </View>
             {belowColumns}
