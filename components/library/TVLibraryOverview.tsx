@@ -97,6 +97,9 @@ const useLibraryCount = (library: BaseItemDto) => {
           recursive: true,
           limit: 0,
           includeItemTypes: itemType ? [itemType] : undefined,
+          // Movies in a collection are counted as it, and a Movie count drops
+          // them: the grid lists them one by one, so the count does too.
+          ...(itemType === "Movie" ? { collapseBoxSetItems: false } : {}),
         })
       ).data.TotalRecordCount;
     },

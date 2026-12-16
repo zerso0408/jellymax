@@ -138,10 +138,17 @@ export const Favorites = () => {
 
   // The rows stay mounted under the empty state: a heart set on a detail page
   // invalidates them, and only a mounted row fetches again.
+  // Over the whole page rather than in the room under the tab bar's padding,
+  // which drew it below the middle of the screen.
   const emptyNotice = areAllEmpty() ? (
     <View
+      pointerEvents='none'
       style={{
-        flex: 1,
+        position: "absolute",
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
         alignItems: "center",
         justifyContent: "center",
         paddingHorizontal: HORIZONTAL_PADDING,
