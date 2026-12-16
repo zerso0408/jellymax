@@ -1,6 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { getLibraryApi, getLiveTvApi } from "@jellyfin/sdk/lib/utils/api";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,6 +17,7 @@ import { InfiniteScrollingCollectionList } from "@/components/home/InfiniteScrol
 import { TVSegmentedControl } from "@/components/tv/TVSegmentedControl";
 import {
   LIBRARY_OVERVIEW_PAGE_SIZE,
+  TV_LIBRARY_PANE_PADDING,
   TV_LIBRARY_SEGMENT_FOCUS_DELAY_MS,
 } from "@/constants/LibraryOverview";
 import { useScaledTVSizes } from "@/constants/TVSizes";
@@ -29,8 +30,11 @@ import { ITEM_TYPE_BY_COLLECTION } from "@/utils/library/libraryItemsQuery";
 import {
   fetchLibraryRecommendations,
   getLibraryOverviewSections,
+  type LibraryOverviewRow,
   type LibraryOverviewSection,
   libraryHasOverview,
+  REPEAT_CANDIDATE_ROW_IDS,
+  withoutRepeatedRows,
 } from "@/utils/library/libraryOverview";
 import { requestTVFocus } from "@/utils/requestTVFocus";
 import { scaleSize } from "@/utils/scaleSize";
@@ -102,6 +106,45 @@ const useLibraryCount = (library: BaseItemDto) => {
 };
 
 /**
+ * The ids on the first page of Recently added and of each row that could
+ * only repeat it, to hide those that do (withoutRepeatedRows). Asked apart
+ * from the rows' own lists, whose cache holds pages of another shape.
+ */
+const useFirstPageIds = (
+  library: BaseItemDto,
+  sections: LibraryOverviewSection[],
+) => {
+  const api = useAtomValue(apiAtom);
+  const user = useAtomValue(userAtom);
+  const rows = sections.filter(
+    (section): section is LibraryOverviewRow =>
+      section.id === "recentlyAdded" ||
+      (REPEAT_CANDIDATE_ROW_IDS as readonly string[]).includes(section.id),
+  );
+  const results = useQueries({
+    queries: rows.map((row) => ({
+      queryKey: ["library-overview", library.Id, "first-ids", row.id, user?.Id],
+      queryFn: async () =>
+        (
+          await row.fetch({
+            api: api!,
+            userId: user!.Id!,
+            libraryId: library.Id!,
+            startIndex: 0,
+          })
+        ).flatMap((item) => (item.Id ? [item.Id] : [])),
+      enabled: !!api && !!user?.Id && !!library.Id,
+      staleTime: 60 * 1000,
+    })),
+  });
+  const ids: Partial<Record<string, string[]>> = {};
+  rows.forEach((row, index) => {
+    ids[row.id] = results[index]?.data;
+  });
+  return ids;
+};
+
+/**
  * The movie library's "Because you watched" rows. They come in one answer,
  * so each row is handed its items and has no second page.
  */
@@ -129,6 +172,7 @@ const TVLibraryRecommendations: React.FC<{ libraryId: string }> = ({
     <>
       {data?.map((recommendation) => (
         <InfiniteScrollingCollectionList
+          horizontalPadding={TV_LIBRARY_PANE_PADDING}
           key={recommendation.key}
           title={t(recommendation.titleKey, { name: recommendation.name })}
           queryKey={[
@@ -179,6 +223,7 @@ export const TVLibraryOverview: React.FC<Props> = ({
   // segments. Held in state: a guide learns its destination by re-rendering.
   const [segmentRef, setSegmentRef] = useState<ViewInstance | null>(null);
   const [allWidth, setAllWidth] = useState<number>();
+  const [headerHeight, setHeaderHeight] = useState<number>();
   const [segmentFocused, setSegmentFocused] = useState(false);
   const selectedRef = useCallback(
     (node: ViewInstance | null) => {
@@ -188,9 +233,14 @@ export const TVLibraryOverview: React.FC<Props> = ({
     },
     [entryRef],
   );
-  const sections = useMemo(
+  const allSections = useMemo(
     () => getLibraryOverviewSections(library),
     [library],
+  );
+  // A filter over a handful of rows: cheap enough to run on each render.
+  const sections = withoutRepeatedRows(
+    allSections,
+    useFirstPageIds(library, allSections),
   );
 
   // "All" shows the full grid here in the pane, beside the libraries; a
@@ -282,19 +332,14 @@ export const TVLibraryOverview: React.FC<Props> = ({
     />
   );
 
-  // Centred above the grid's toolbar in "All", as tvOS places a page's segments.
-  const segments = (
-    <View style={{ alignItems: "center", marginBottom: sizes.gaps.large }}>
-      {segmentControl}
-    </View>
-  );
-
   // The name sits beside the segments, on their line: the side columns share
-  // the room left and right of them, so the segments stay centred.
+  // the room left and right of them, so the segments stay centred. Pinned
+  // above both views, so neither the name nor the segments move when the
+  // pane switches between the rows and the grid.
   const header = (
     <View
       style={{
-        paddingHorizontal: sizes.padding.horizontal,
+        paddingHorizontal: TV_LIBRARY_PANE_PADDING,
         marginBottom: sizes.gaps.large,
       }}
     >
@@ -351,6 +396,7 @@ export const TVLibraryOverview: React.FC<Props> = ({
       const { seeAll } = section;
       return (
         <InfiniteScrollingCollectionList
+          horizontalPadding={TV_LIBRARY_PANE_PADDING}
           title={t(section.titleKey)}
           orientation={section.orientation}
           queryKey={["library-overview", library.Id, section.id, user?.Id]}
@@ -375,8 +421,8 @@ export const TVLibraryOverview: React.FC<Props> = ({
 
   if (!hasOverview) {
     const backdrop = getItemImageUrl(api, library, "backdrop", {
-      width: width - sizes.padding.horizontal * 2,
-      height: ((width - sizes.padding.horizontal * 2) * 9) / 16,
+      width: width - TV_LIBRARY_PANE_PADDING * 2,
+      height: ((width - TV_LIBRARY_PANE_PADDING * 2) * 9) / 16,
     });
     return (
       <View style={{ flex: 1 }}>
@@ -385,7 +431,7 @@ export const TVLibraryOverview: React.FC<Props> = ({
           <Image
             source={{ uri: backdrop }}
             style={{
-              marginHorizontal: sizes.padding.horizontal,
+              marginHorizontal: TV_LIBRARY_PANE_PADDING,
               aspectRatio: 16 / 9,
               borderRadius: scaleSize(24),
               backgroundColor: "#1a1a1a",
@@ -398,35 +444,44 @@ export const TVLibraryOverview: React.FC<Props> = ({
     );
   }
 
-  if (mode.kind === "all") {
-    return (
-      // The pane is as wide as the sidebar leaves it, folded or not.
-      <View
-        testID='tv-library-all'
-        style={{ height }}
-        onLayout={({ nativeEvent: { layout } }) => setAllWidth(layout.width)}
-      >
-        {allWidth !== undefined && (
-          <LibraryPage
-            key={JSON.stringify(mode.seeAll ?? {})}
-            params={{ libraryId: library.Id!, ...mode.seeAll }}
-            embedded={{ width: allWidth, height, header: segments }}
-          />
-        )}
-      </View>
-    );
-  }
-
   return (
-    <FlatList
-      data={sections}
-      keyExtractor={(section) => section.id}
-      renderItem={renderSection}
-      ListHeaderComponent={header}
-      showsVerticalScrollIndicator={false}
-      removeClippedSubviews={false}
-      style={{ height }}
-      contentContainerStyle={{ paddingBottom: sizes.gaps.large * 2 }}
-    />
+    <View style={{ height }}>
+      <View
+        testID='tv-library-header'
+        onLayout={({ nativeEvent: { layout } }) =>
+          setHeaderHeight(layout.height)
+        }
+      >
+        {header}
+      </View>
+      {mode.kind === "all" ? (
+        // The grid takes the room the header leaves, beside the sidebar
+        // folded or not.
+        <View
+          testID='tv-library-all'
+          style={{ flex: 1 }}
+          onLayout={({ nativeEvent: { layout } }) => setAllWidth(layout.width)}
+        >
+          {allWidth !== undefined && headerHeight !== undefined && (
+            <LibraryPage
+              key={JSON.stringify(mode.seeAll ?? {})}
+              params={{ libraryId: library.Id!, ...mode.seeAll }}
+              embedded={{ width: allWidth, height: height - headerHeight }}
+            />
+          )}
+        </View>
+      ) : (
+        <FlatList
+          data={sections}
+          keyExtractor={(section) => section.id}
+          renderItem={renderSection}
+          showsVerticalScrollIndicator={false}
+          removeClippedSubviews={false}
+          // A flexed list gets no height inside the TV list's focus wrapper.
+          style={{ height: height - (headerHeight ?? 0) }}
+          contentContainerStyle={{ paddingBottom: sizes.gaps.large * 2 }}
+        />
+      )}
+    </View>
   );
 };

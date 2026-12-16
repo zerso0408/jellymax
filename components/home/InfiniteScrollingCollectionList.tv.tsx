@@ -52,6 +52,8 @@ interface Props extends ViewProps {
   onItemFocus?: (item: BaseItemDto) => void;
   parentId?: string;
   collectionType?: BaseItemDto["CollectionType"];
+  /** The row's inset on both sides; the screen's standard one by default. */
+  horizontalPadding?: number;
 }
 
 type Typography = ReturnType<typeof useScaledTVTypography>;
@@ -137,10 +139,12 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
   onItemFocus,
   parentId,
   collectionType,
+  horizontalPadding: horizontalPaddingProp,
   ...props
 }) => {
   const typography = useScaledTVTypography();
   const sizes = useScaledTVSizes();
+  const horizontalPadding = horizontalPaddingProp ?? sizes.padding.horizontal;
   const posterSizes = sizes.posters;
   const ITEM_GAP = sizes.gaps.item;
   const effectivePageSize = Math.max(1, pageSize);
@@ -203,16 +207,16 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
   const stride = itemWidth + ITEM_GAP;
   const visibleCardCount = Math.max(
     4,
-    Math.ceil((windowWidth - sizes.padding.horizontal) / stride) + 1,
+    Math.ceil((windowWidth - horizontalPadding) / stride) + 1,
   );
 
   const getItemLayout = useCallback(
     (_data: ArrayLike<BaseItemDto> | null | undefined, index: number) => ({
       length: stride,
-      offset: sizes.padding.horizontal + stride * index,
+      offset: horizontalPadding + stride * index,
       index,
     }),
-    [sizes.padding.horizontal, stride],
+    [horizontalPadding, stride],
   );
 
   const handleItemPress = useCallback(
@@ -300,7 +304,7 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
           fontWeight: "700",
           color: "#FFFFFF",
           marginBottom: scaleSize(20),
-          marginLeft: sizes.padding.horizontal,
+          marginLeft: horizontalPadding,
           letterSpacing: 0.5,
         }}
       >
@@ -312,7 +316,7 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
           style={{
             color: "#737373",
             fontSize: typography.callout,
-            marginLeft: sizes.padding.horizontal,
+            marginLeft: horizontalPadding,
           }}
         >
           {t("home.no_items")}
@@ -324,8 +328,8 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
           style={{
             flexDirection: "row",
             gap: ITEM_GAP,
-            paddingLeft: sizes.padding.horizontal,
-            paddingRight: sizes.padding.horizontal,
+            paddingLeft: horizontalPadding,
+            paddingRight: horizontalPadding,
             paddingVertical: sizes.gaps.small,
           }}
         >
@@ -383,18 +387,18 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
           style={{ overflow: "visible" }}
           contentContainerStyle={{
             paddingVertical: sizes.gaps.small,
-            paddingLeft: sizes.padding.horizontal,
-            paddingRight: sizes.padding.horizontal,
+            paddingLeft: horizontalPadding,
+            paddingRight: horizontalPadding,
           }}
           // Below is a work around with the contentInset, same in TVHeroCarousel, if okay on apple remove
           // ListHeaderComponent={
-          //   <View style={{ width: sizes.padding.horizontal }} />
+          //   <View style={{ width: horizontalPadding }} />
           // }
           // contentInset={{
-          //   left: sizes.padding.horizontal,
-          //   right: sizes.padding.horizontal,
+          //   left: horizontalPadding,
+          //   right: horizontalPadding,
           // }}
-          // contentOffset={{ x: -sizes.padding.horizontal, y: 0 }}
+          // contentOffset={{ x: -horizontalPadding, y: 0 }}
           // contentContainerStyle={{ paddingVertical: SCALE_PADDING }}
           ListFooterComponent={
             // No fixed width: the footer must size to the "See All" card so the

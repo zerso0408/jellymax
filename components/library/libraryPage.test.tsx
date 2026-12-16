@@ -376,7 +376,10 @@ test("fits square playlists and posters exactly across an Apple TV row", async (
   const first = await screen.findByText("Show 4");
   const last = await screen.findByText("Show 9");
   expect(screen.getByText("Show 8").parent).toBe(first.parent);
-  expect(first.parent).toHaveStyle({ justifyContent: "center", gap: 20 });
+  expect(first.parent).toHaveStyle({
+    justifyContent: "flex-start",
+    gap: 20,
+  });
   expect(last.parent).not.toBe(first.parent);
   expect(last.parent?.props.autoFocus).toBe(true);
   expect(last.parent).toHaveStyle({ width: "100%" });

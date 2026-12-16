@@ -37,6 +37,7 @@ import {
 } from "@/components/tv/TVAlphabetRail";
 import { TVGridRetry } from "@/components/tv/TVGridRetry";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
+import { TV_LIBRARY_PANE_PADDING } from "@/constants/LibraryOverview";
 import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
 import { getTVContentTop } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
@@ -103,7 +104,6 @@ type FilterControl<T = string> = [T[], (selection: T[]) => void];
 export interface TVLibraryEmbedding {
   width: number;
   height: number;
-  header?: React.ReactNode;
 }
 
 interface Props {
@@ -703,8 +703,9 @@ export function TVLibraryContent({
 
   // The letters stand down the right of the grid, in place of a sheet.
   const showRail = !!jumpTo;
+  // In the Libraries pane the grid lines up with the pane's header above it.
   const tvHorizontalPadding = embedded
-    ? TV_HORIZONTAL_PADDING
+    ? TV_LIBRARY_PANE_PADDING
     : insets.left + TV_HORIZONTAL_PADDING;
   const listWidth =
     (embedded?.width ?? windowWidth) - (showRail ? TV_ALPHABET_RAIL_WIDTH : 0);
@@ -754,7 +755,8 @@ export function TVLibraryContent({
 
   const toolbarElement = (
     <TVLibraryToolbar
-      title={library?.Name ?? ""}
+      // In the Libraries pane the name stands in the pane's header above.
+      title={embedded ? undefined : (library?.Name ?? "")}
       tabs={
         hasTabs ? (
           <TVLibraryTabs
@@ -772,14 +774,6 @@ export function TVLibraryContent({
         .map((group) => `${group.label}: ${group.summary}`)
         .join("  ·  ")}
     />
-  );
-  const toolbar = embedded?.header ? (
-    <>
-      {embedded.header}
-      {toolbarElement}
-    </>
-  ) : (
-    toolbarElement
   );
 
   return (
@@ -803,7 +797,9 @@ export function TVLibraryContent({
             style={{
               width: "100%",
               flexDirection: "row",
-              justifyContent: "center",
+              // Left-aligned: a short row centred on its own stood indented
+              // against the full rows above it.
+              justifyContent: "flex-start",
               gap: TV_ITEM_GAP,
               overflow: "visible",
               opacity: posterOpacity,
@@ -813,7 +809,7 @@ export function TVLibraryContent({
           </TVFocusGuideView>
         )}
         ItemSeparatorComponent={RowSeparator}
-        ListHeaderComponent={toolbar}
+        ListHeaderComponent={toolbarElement}
         ListEmptyComponent={
           isLoading ? undefined : (
             <View

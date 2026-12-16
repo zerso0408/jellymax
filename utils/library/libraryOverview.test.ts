@@ -11,6 +11,7 @@ import {
   type LibraryOverviewSection,
   libraryHasOverview,
   toLibraryRecommendations,
+  withoutRepeatedRows,
 } from "./libraryOverview";
 
 const MOVIES = {
@@ -294,5 +295,51 @@ describe("recommendations", () => {
     expect(params(api.mock.history.get[0].url).get("parentId")).toBe(
       "movies-1",
     );
+  });
+});
+
+describe("withoutRepeatedRows", () => {
+  const sections = getLibraryOverviewSections(MOVIES);
+
+  it("hides a row whose first page Recently added already shows", () => {
+    const kept = withoutRepeatedRows(sections, {
+      recentlyAdded: ["a", "b", "c"],
+      recentlyReleased: ["c", "a", "b"],
+      topRated: ["b"],
+      unwatched: ["a", "d"],
+    });
+
+    expect(ids(kept)).toEqual([
+      "resume",
+      "recentlyAdded",
+      "recommendations",
+      "unwatched",
+      "collections",
+    ]);
+  });
+
+  it("keeps every row until Recently added has answered", () => {
+    expect(withoutRepeatedRows(sections, { topRated: ["a"] })).toEqual(
+      sections,
+    );
+  });
+
+  it("keeps a row that has not answered or holds nothing", () => {
+    const kept = withoutRepeatedRows(sections, {
+      recentlyAdded: ["a"],
+      recentlyReleased: [],
+    });
+
+    expect(ids(kept)).toEqual(ids(sections));
+  });
+
+  it("never hides a row that is not a repeat candidate", () => {
+    const kept = withoutRepeatedRows(sections, {
+      recentlyAdded: ["a"],
+      resume: ["a"],
+      collections: ["a"],
+    });
+
+    expect(ids(kept)).toEqual(ids(sections));
   });
 });

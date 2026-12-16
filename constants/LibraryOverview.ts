@@ -31,3 +31,10 @@ export const TV_ALPHABET_RAIL_DELAY_MS = 350;
  * the focus engine can reach, and the focus falls back to the tab bar.
  */
 export const TV_LIBRARY_SEGMENT_FOCUS_DELAY_MS = 150;
+
+/**
+ * The inset of the TV Libraries pane, beside the folded sidebar: the sidebar
+ * already keeps the content off the screen's edge, so the pane needs less
+ * than a full page's inset.
+ */
+export const TV_LIBRARY_PANE_PADDING = 32;

@@ -29,7 +29,8 @@ export interface TVLibraryToolbarAction {
 }
 
 interface Props {
-  title: string;
+  /** Left out where the page above already names the library. */
+  title?: string;
   /** The library's tabs, when it has more than one. */
   tabs?: React.ReactNode;
   actions: TVLibraryToolbarAction[];
@@ -103,17 +104,19 @@ export const TVLibraryToolbar: React.FC<Props> = ({
           gap: scaleSize(24),
         }}
       >
-        <Text
-          numberOfLines={1}
-          style={{
-            fontSize: typography.heading,
-            fontWeight: "bold",
-            color: "#FFFFFF",
-            flexShrink: 1,
-          }}
-        >
-          {title}
-        </Text>
+        {title ? (
+          <Text
+            numberOfLines={1}
+            style={{
+              fontSize: typography.heading,
+              fontWeight: "bold",
+              color: "#FFFFFF",
+              flexShrink: 1,
+            }}
+          >
+            {title}
+          </Text>
+        ) : null}
         {tabs}
         <View style={{ flex: 1 }} />
         <View
