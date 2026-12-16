@@ -11,6 +11,7 @@ import type {
   TvDetails,
   TvResult,
 } from "@/utils/seerr/types";
+import { MediaStatus } from "@/utils/seerr/types";
 
 export interface TVSeerrPosterCardProps {
   /** A search or Discover result, a person's role, or details with a type. */
@@ -23,6 +24,11 @@ export interface TVSeerrPosterCardProps {
   /** A menu of the page's own, such as the watchlist's. */
   onLongPress?: () => void;
   hasTVPreferredFocus?: boolean;
+  /**
+   * "partial" keeps only the partly-available mark, for a page whose
+   * headings already say the type and the status (the watchlist's shelves).
+   */
+  badges?: "all" | "partial";
 }
 
 /**
@@ -37,6 +43,7 @@ export const TVSeerrPosterCard: React.FC<TVSeerrPosterCardProps> = ({
   onPress,
   onLongPress,
   hasTVPreferredFocus = false,
+  badges = "all",
 }) => {
   // One useSeerr for the card, each building its own client: a TV grid
   // mounts every poster at once.
@@ -72,11 +79,15 @@ export const TVSeerrPosterCard: React.FC<TVSeerrPosterCardProps> = ({
       // card, so one long name spread the rows apart.
       titleLines={1}
       overlay={
-        <TVSeerrBadges
-          mediaType={item.mediaType}
-          status={item.mediaInfo?.status}
-          canRequest={requestable}
-        />
+        badges === "all" ? (
+          <TVSeerrBadges
+            mediaType={item.mediaType}
+            status={item.mediaInfo?.status}
+            canRequest={requestable}
+          />
+        ) : item.mediaInfo?.status === MediaStatus.PARTIALLY_AVAILABLE ? (
+          <TVSeerrBadges status={item.mediaInfo.status} canRequest={false} />
+        ) : undefined
       }
     />
   );

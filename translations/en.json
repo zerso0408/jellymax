@@ -1768,6 +1768,7 @@
     "shelf_available": "Ready to watch",
     "shelf_requested": "Requested",
     "shelf_missing": "Not in the library yet",
+    "hold_hint_tv": "Hold a title to mark it watched or remove it.",
     "seerr_not_configured_title": "Seerr not connected",
     "seerr_not_configured_description": "Sign in to Seerr in the settings to use your watchlist",
     "seerr_empty_title": "Your watchlist is empty",
