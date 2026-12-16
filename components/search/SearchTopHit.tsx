@@ -8,18 +8,11 @@ import { Text } from "@/components/common/Text";
 import { TouchableItemRouter } from "@/components/common/TouchableItemRouter";
 import { apiAtom } from "@/utils/atoms/api";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
+import { topHitDetail } from "@/utils/searchResults";
 
 const POSTER_WIDTH = 92;
 const POSTER_HEIGHT = 138;
 const PORTRAIT_SIZE = 96;
-
-/** The kinds a top hit can be, as the line under its name names them. */
-const KIND_KEYS: Partial<Record<NonNullable<BaseItemDto["Type"]>, string>> = {
-  Movie: "search.kind.movie",
-  Series: "search.kind.series",
-  Person: "search.kind.person",
-  BoxSet: "search.kind.collection",
-};
 
 /**
  * The best match, large above the result rows as the Apple TV app shows it:
@@ -38,10 +31,7 @@ export const SearchTopHit: React.FC<{ item: BaseItemDto }> = ({ item }) => {
       }),
     [api, item, isPerson],
   );
-  const kindKey = item.Type ? KIND_KEYS[item.Type] : undefined;
-  const detail = [kindKey ? t(kindKey) : null, item.ProductionYear]
-    .filter(Boolean)
-    .join(" · ");
+  const detail = topHitDetail(item, t);
 
   return (
     <View className='px-4 mb-6'>

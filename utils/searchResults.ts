@@ -110,3 +110,24 @@ export const withRecentSearch = (
     limit,
   );
 };
+
+/** The kinds a top hit can be, as the line under its name names them. */
+const TOP_HIT_KIND_KEYS: Partial<
+  Record<NonNullable<BaseItemDto["Type"]>, string>
+> = {
+  Movie: "search.kind.movie",
+  Series: "search.kind.series",
+  Person: "search.kind.person",
+  BoxSet: "search.kind.collection",
+};
+
+/** The line under a top hit's name: its kind and year, phone and TV alike. */
+export const topHitDetail = (
+  item: BaseItemDto,
+  t: (key: string) => string,
+): string => {
+  const kindKey = item.Type ? TOP_HIT_KIND_KEYS[item.Type] : undefined;
+  return [kindKey ? t(kindKey) : null, item.ProductionYear]
+    .filter(Boolean)
+    .join(" · ");
+};

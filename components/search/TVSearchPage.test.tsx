@@ -27,14 +27,29 @@ jest.mock("@/components/tv/TVPosterCard", () => {
   const { Pressable, Text } = jest.requireActual("react-native");
   return {
     TVPosterCard: ({ item, onPress, onLongPress }: any) => (
-      <Pressable onPress={onPress} onLongPress={onLongPress}>
+      <Pressable
+        onPress={() => onPress(item)}
+        onLongPress={onLongPress && (() => onLongPress(item))}
+      >
         <Text>{item.Name}</Text>
       </Pressable>
     ),
   };
 });
-// The native search field and the Discover rows are not what is under test.
-jest.mock("@/modules/tv-search", () => ({ TvSearchView: () => null }));
+// The native search field is the text it is asked to show; the Discover rows
+// are not what is under test.
+let mockFieldRequest: string | undefined;
+jest.mock("@/modules/tv-search", () => ({
+  ...jest.requireActual("@/modules/tv-search/src/TvSearchView.types"),
+  TvSearchView: ({ textRequest }: { textRequest?: string }) => {
+    mockFieldRequest = textRequest;
+    return null;
+  },
+}));
+let mockSuggestions: BaseItemDto[] = [];
+jest.mock("@/hooks/useSearchSuggestions", () => ({
+  useSearchSuggestions: () => ({ data: mockSuggestions, isLoading: false }),
+}));
 jest.mock("@/components/seerr/discover/TVDiscover", () => ({
   TVDiscover: () => null,
 }));
@@ -72,6 +87,8 @@ const renderPage = async (
 
 afterEach(() => {
   mockTopInset = 60;
+  mockFieldRequest = undefined;
+  mockSuggestions = [];
   jest.restoreAllMocks();
 });
 
@@ -118,4 +135,91 @@ describe("TV search studios", () => {
     await fireEvent(screen.getByText("Tom"), "longPress");
     expect(onItemLongPress).toHaveBeenCalledWith(actor);
   });
+});
+
+describe("the empty search", () => {
+  const renderEmpty = async (props: {
+    recentSearches?: string[];
+    setSearch?: (text: string) => void;
+    onClearRecentSearches?: () => void;
+  }) =>
+    render(
+      <TVSearchPage
+        search=''
+        setSearch={props.setSearch ?? (() => {})}
+        debouncedSearch=''
+        loading={false}
+        noResults={false}
+        onItemPress={jest.fn()}
+        searchType='Library'
+        setSearchType={() => {}}
+        showDiscover={false}
+        recentSearches={props.recentSearches}
+        onClearRecentSearches={props.onClearRecentSearches}
+      />,
+      { wrapper: UnderNativeTabs },
+    );
+
+  test("shows the last searches and titles from the library", async () => {
+    mockSuggestions = [{ Id: "m1", Type: "Movie", Name: "Arrival" }];
+    await renderEmpty({ recentSearches: ["rookie", "ncis"] });
+
+    expect(screen.getByText("rookie")).toBeTruthy();
+    expect(screen.getByText("ncis")).toBeTruthy();
+    expect(screen.getByText("search.suggestions")).toBeTruthy();
+    expect(screen.getByText("Arrival")).toBeTruthy();
+  });
+
+  test("a picked search goes into the field and is searched", async () => {
+    const setSearch = jest.fn();
+    await renderEmpty({ recentSearches: ["rookie"], setSearch });
+
+    await fireEvent.press(screen.getByText("rookie"));
+    expect(setSearch).toHaveBeenCalledWith("rookie");
+    expect(JSON.parse(mockFieldRequest!)).toEqual({ id: 1, text: "rookie" });
+
+    // The same search again is a new request, so the field takes it after typing.
+    await fireEvent.press(screen.getByText("rookie"));
+    expect(JSON.parse(mockFieldRequest!)).toEqual({ id: 2, text: "rookie" });
+  });
+
+  test("clear forgets them", async () => {
+    const onClearRecentSearches = jest.fn();
+    await renderEmpty({ recentSearches: ["rookie"], onClearRecentSearches });
+
+    await fireEvent.press(screen.getByText("search.clear_recent"));
+    expect(onClearRecentSearches).toHaveBeenCalled();
+  });
+
+  test("shows nothing of it once something is typed", async () => {
+    mockSuggestions = [{ Id: "m1", Type: "Movie", Name: "Arrival" }];
+    await renderPage({});
+    expect(screen.queryByText("search.suggestions")).toBeNull();
+  });
+});
+
+test("puts the best match above the rows and opens it", async () => {
+  const best: BaseItemDto = { Id: "s1", Type: "Series", Name: "The Rookie" };
+  const onItemPress = jest.fn();
+  await render(
+    <TVSearchPage
+      search='rookie'
+      setSearch={() => {}}
+      debouncedSearch='rookie'
+      series={[best]}
+      topHit={best}
+      loading={false}
+      noResults={false}
+      onItemPress={onItemPress}
+      searchType='Library'
+      setSearchType={() => {}}
+      showDiscover={false}
+    />,
+    { wrapper: UnderNativeTabs },
+  );
+
+  expect(screen.getByTestId("tv-search-top-hit")).toBeTruthy();
+  expect(screen.getByText("search.top_hit")).toBeTruthy();
+  await fireEvent.press(screen.getAllByText("The Rookie")[0]);
+  expect(onItemPress).toHaveBeenCalledWith(best);
 });

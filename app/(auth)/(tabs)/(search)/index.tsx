@@ -819,6 +819,9 @@ export default function SearchPage() {
         onSeerrTvPress={handleSeerrTvPress}
         onSeerrPersonPress={handleSeerrPersonPress}
         discoverSliders={discoverSliders}
+        recentSearches={recent}
+        onClearRecentSearches={clearRecent}
+        topHit={bestMatch}
       />
     );
   }
