@@ -1,184 +1,482 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { renderHook, waitFor } from "@testing-library/react-native";
 import { toast } from "sonner-native";
-import { DOCUMENTS, fakeFiles } from "@/test-utils/fileSystem";
-import { clearMmkv } from "@/test-utils/mmkv";
+import { DOWNLOAD_FAILURE_TOAST_DURATION_MS } from "@/constants/Downloads";
+import type { PendingDownload } from "../pendingDownloads";
+import { getDownloadToastId } from "../utils";
 import { transcodedMp4 } from "@/test-utils/mp4";
 
-// The pending records and the downloads database are real, over the MMKV
-// double, and so is the notification content; only the native queue and the
-// OS boundaries (notifications, toasts) are doubled.
-const mockGetActiveDownloads = jest.fn(async () => []);
+const mockDownloader = {
+  getActiveDownloads: jest.fn(),
+  enqueueDownload: jest.fn(),
+  cancelQueuedDownload: jest.fn(),
+  restorePausedDownload: jest.fn(),
+};
 jest.mock("@/modules", () => ({
-  BackgroundDownloader: {
-    getActiveDownloads: () => mockGetActiveDownloads(),
-    enqueueDownload: jest.fn(),
-    cancelQueuedDownload: jest.fn(),
+  get BackgroundDownloader() {
+    return mockDownloader;
   },
 }));
+jest.mock("@/utils/customHeaders", () =>
+  jest.requireActual("@/test-utils/customHeaders").customHeadersModule(),
+);
 
-import { DOWNLOAD_FAILURE_TOAST_DURATION_MS } from "@/constants/Downloads";
-import { clearAllDownloadedItems, getDownloadedItemById } from "../database";
-import {
-  getPendingDownload,
-  type PendingDownload,
-  savePendingDownload,
-} from "../pendingDownloads";
-import { getDownloadToastId } from "../utils";
-import { useDownloadReconciliation } from "./useDownloadReconciliation";
-
-const VIDEO = `${DOCUMENTS}/show_s01e01.mp4`;
-
-const item: BaseItemDto = {
-  Id: "item-1",
-  Name: "Neverland",
-  Type: "Episode",
-  SeriesName: "Show",
-  ParentIndexNumber: 1,
-  IndexNumber: 1,
+/**
+ * Reconciliation runs once per JS runtime, so each spec loads it, and the stores it reads, in a
+ * registry of its own. The fakes come from that registry too: they keep their state per module
+ * instance.
+ */
+const load = () => {
+  let loaded!: {
+    useDownloadReconciliation: typeof import("./useDownloadReconciliation").useDownloadReconciliation;
+    pending: typeof import("../pendingDownloads");
+    database: typeof import("../database");
+    fakeFiles: typeof import("@/test-utils/fileSystem").fakeFiles;
+    DOCUMENTS: string;
+  };
+  // The renderer is outside the registry, so the hook must use its React.
+  const react = jest.requireActual("react");
+  const reactNative = jest.requireActual("react-native");
+  jest.isolateModules(() => {
+    jest.doMock("react", () => react);
+    jest.doMock("react-native", () => reactNative);
+    const fileSystem = require("@/test-utils/fileSystem");
+    require("@/test-utils/mmkv").clearMmkv();
+    fileSystem.fakeFiles.clear();
+    loaded = {
+      useDownloadReconciliation: require("./useDownloadReconciliation")
+        .useDownloadReconciliation,
+      pending: require("../pendingDownloads"),
+      database: require("../database"),
+      fakeFiles: fileSystem.fakeFiles,
+      DOCUMENTS: fileSystem.DOCUMENTS,
+    };
+  });
+  return loaded;
 };
-const record: PendingDownload = {
-  itemId: "item-1",
-  status: "downloading",
-  enqueuedAt: "2026-10-04T12:00:00.000Z",
-  taskId: 7,
-  inputUrl: "https://jellyfin.example/Items/item-1/Download",
-  videoFileName: "show_s01e01.mp4",
-  item,
-  mediaSource: { Size: 100_000_000 },
+
+const record = (
+  itemId: string,
+  status: PendingDownload["status"],
+): PendingDownload => ({
+  itemId,
+  status,
+  enqueuedAt: "2026-11-12T00:00:00.000Z",
+  inputUrl: `https://jellyfin.example/Items/${itemId}/Download`,
+  videoFileName: `${itemId}.mp4`,
+  item: { Id: itemId, Name: itemId, Type: "Movie" } as BaseItemDto,
+  mediaSource: {},
   maxBitrate: { key: "Max", value: undefined },
   deviceId: "device",
-};
+});
 
 beforeEach(() => {
-  clearMmkv();
-  // The database caches what it parsed, so emptying the store alone would not reset it.
-  clearAllDownloadedItems();
-  fakeFiles.clear();
+  jest.clearAllMocks();
+  mockDownloader.getActiveDownloads.mockResolvedValue([]);
+  mockDownloader.enqueueDownload.mockResolvedValue(-1);
   jest.spyOn(console, "log").mockImplementation(() => {});
 });
 
 afterEach(() => jest.restoreAllMocks());
 
-const TRANSCODED_VIDEO = `${DOCUMENTS}/show_s01e02.mp4`;
+// Android keeps its pauses in memory. After a process death the queued record was re-enqueued
+// into a native queue that no longer knew of the pause, and started behind the user's back.
+it("hands native a forgotten pause before it re-enqueues anything", async () => {
+  const { useDownloadReconciliation, pending } = load();
+  pending.savePendingDownload(record("queued-item", "queued"));
+  pending.savePendingDownload(record("paused-item", "paused"));
+  const setProcesses = jest.fn();
 
-// No RunTimeTicks, as an item that reached the download path with only an ID
-// can carry: the media timeline has nothing to be compared with, so the
-// download stands.
-const transcodedRecord: PendingDownload = {
-  ...record,
-  itemId: "item-2",
-  videoFileName: "show_s01e02.mp4",
-  item: { ...item, Id: "item-2", IndexNumber: 2 },
-  mediaSource: {
-    Size: 100_000_000,
-    Bitrate: 15_000_000,
-    TranscodingUrl: "/videos/item-2/stream.mp4",
-  },
-  maxBitrate: { key: "2 Mb/s", value: 2_000_000 },
-};
+  await renderHook(() => useDownloadReconciliation({ setProcesses }));
+  await waitFor(() => expect(setProcesses).toHaveBeenCalled());
 
-// The same transcode with its runtime, so the file's own timeline is compared
-// with the hour.
-const TRANSCODED_RUNTIME_VIDEO = `${DOCUMENTS}/show_s01e03.mp4`;
-const truncatedTranscodeRecord: PendingDownload = {
-  ...transcodedRecord,
-  itemId: "item-3",
-  videoFileName: "show_s01e03.mp4",
-  item: {
-    ...item,
-    Id: "item-3",
-    IndexNumber: 3,
-    RunTimeTicks: 36_000_000_000,
-  },
-};
+  expect(mockDownloader.restorePausedDownload).toHaveBeenCalledWith(
+    "paused-item",
+    record("paused-item", "paused").inputUrl,
+    expect.stringMatching(/paused-item\.mp4$/),
+  );
+  expect(
+    mockDownloader.restorePausedDownload.mock.invocationCallOrder[0],
+  ).toBeLessThan(mockDownloader.enqueueDownload.mock.invocationCallOrder[0]);
+  const [update] = setProcesses.mock.calls[0];
+  expect(
+    update([]).map((job: { id: string; status: string }) => [
+      job.id,
+      job.status,
+    ]),
+  ).toEqual(
+    expect.arrayContaining([
+      ["paused-item", "paused"],
+      ["queued-item", "queued"],
+    ]),
+  );
+});
 
-// A complete encode: its timeline reaches the runtime, so it is finalized
-// whatever its size - a CRF encode can weigh a fraction of the bitrate cap.
-const COMPLETE_TRANSCODE_VIDEO = `${DOCUMENTS}/show_s01e04.mp4`;
-const completeTranscodeRecord: PendingDownload = {
-  ...truncatedTranscodeRecord,
-  itemId: "item-4",
-  videoFileName: "show_s01e04.mp4",
-  item: {
-    ...item,
-    Id: "item-4",
-    IndexNumber: 4,
-    RunTimeTicks: 36_000_000_000,
-  },
-};
+// A resume that native started just before the app died never got to mark the record as
+// downloading. Its transfer finished while JS was dead; restoring the pause hid the finished
+// video and offered to download it again.
+it("finalizes a paused record whose video finished while the app was dead", async () => {
+  const { useDownloadReconciliation, pending, database, fakeFiles, DOCUMENTS } =
+    load();
+  pending.savePendingDownload(record("finished-item", "paused"));
+  fakeFiles.add(`${DOCUMENTS}/finished-item.mp4`);
+  fakeFiles.setSize(`${DOCUMENTS}/finished-item.mp4`, 1234);
+  const setProcesses = jest.fn();
+  const onDataChange = jest.fn();
 
-// Reconciliation runs once per JS runtime (see `hasReconciled` in the hook), so
-// this spec can only settle one relaunch. Every outcome therefore rides on that
-// single run: the truncated direct download and the truncated transcode, which
-// the toast assertions pin, and the two complete transcodes below - one without
-// runtime, one whose timeline reaches the hour. Notification permission is
-// undetermined in the double, so the failures have to reach the user as the
-// toast fallback, as they do live.
-describe("downloads that finished while the app was dead", () => {
-  it("reports incomplete downloads instead of dropping them silently, and finalizes complete transcodes", async () => {
-    savePendingDownload(record);
-    savePendingDownload(transcodedRecord);
-    savePendingDownload(truncatedTranscodeRecord);
-    savePendingDownload(completeTranscodeRecord);
-    fakeFiles.add(VIDEO);
-    fakeFiles.setSize(VIDEO, 2048);
-    fakeFiles.add(TRANSCODED_VIDEO);
-    // Only a size: the media cannot be read, so it is kept.
-    fakeFiles.setSize(TRANSCODED_VIDEO, 20_000_000);
-    fakeFiles.add(TRANSCODED_RUNTIME_VIDEO);
-    // Its fragment timeline ends after 3 s of the hour.
-    fakeFiles.setContent(
-      TRANSCODED_RUNTIME_VIDEO,
-      transcodedMp4({ mediaSeconds: 3 }),
-    );
-    fakeFiles.add(COMPLETE_TRANSCODE_VIDEO);
-    const completeBytes = transcodedMp4({ mediaSeconds: 3600 });
-    fakeFiles.setContent(COMPLETE_TRANSCODE_VIDEO, completeBytes);
+  await renderHook(() =>
+    useDownloadReconciliation({ setProcesses, onDataChange }),
+  );
+  await waitFor(() => expect(onDataChange).toHaveBeenCalled());
 
-    renderHook(() => useDownloadReconciliation({ setProcesses: jest.fn() }));
+  expect(pending.getPendingDownload("finished-item")).toBeUndefined();
+  expect(
+    database.getAllDownloadedItems().map((item) => item.videoFileSize),
+  ).toEqual([1234]);
+  expect(mockDownloader.restorePausedDownload).not.toHaveBeenCalled();
+  expect(setProcesses).not.toHaveBeenCalled();
+});
 
-    await waitFor(() =>
-      expect(jest.mocked(toast.error)).toHaveBeenCalledWith(
-        expect.any(String),
-        {
-          id: getDownloadToastId("item-1"),
-          description: expect.any(String),
-          duration: DOWNLOAD_FAILURE_TOAST_DURATION_MS,
-        },
-      ),
-    );
-    await waitFor(() =>
-      expect(jest.mocked(toast.error)).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ id: getDownloadToastId("item-3") }),
-      ),
-    );
-    await waitFor(() =>
-      expect(getDownloadedItemById("item-2")).toMatchObject({
-        videoFileSize: 20_000_000,
-      }),
-    );
-    await waitFor(() =>
-      expect(getDownloadedItemById("item-4")).toMatchObject({
-        videoFileSize: completeBytes.length,
-      }),
-    );
-    expect(getPendingDownload("item-1")).toBeUndefined();
-    expect(getDownloadedItemById("item-1")).toBeUndefined();
-    expect(getPendingDownload("item-2")).toBeUndefined();
-    expect(getPendingDownload("item-3")).toBeUndefined();
-    expect(getDownloadedItemById("item-3")).toBeUndefined();
-    expect(getPendingDownload("item-4")).toBeUndefined();
-    for (const id of ["item-2", "item-4"]) {
-      expect(jest.mocked(toast.error)).not.toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ id: getDownloadToastId(id) }),
-      );
-    }
-    expect(fakeFiles.remaining()).toEqual([
-      TRANSCODED_VIDEO,
-      COMPLETE_TRANSCODE_VIDEO,
-    ]);
+// A transfer that ended early while the app was dead (a length-less stream cut after its
+// header) left a header-only file where the finished video should be. Finalizing it would
+// record an unplayable file as downloaded; dropping it silently left the download vanishing
+// on relaunch, so it fails like the live completion path does. Notification permission is
+// undetermined in the double, so the failure reaches the user as the toast fallback.
+it("tells the user a download that ended early while the app was dead failed", async () => {
+  const { useDownloadReconciliation, pending, database, fakeFiles, DOCUMENTS } =
+    load();
+  pending.savePendingDownload({
+    ...record("truncated-item", "downloading"),
+    mediaSource: { Size: 100_000_000 },
   });
+  fakeFiles.add(`${DOCUMENTS}/truncated-item.mp4`);
+  fakeFiles.setSize(`${DOCUMENTS}/truncated-item.mp4`, 2048);
+
+  renderHook(() => useDownloadReconciliation({ setProcesses: jest.fn() }));
+
+  await waitFor(() =>
+    expect(jest.mocked(toast.error)).toHaveBeenCalledWith(expect.any(String), {
+      id: getDownloadToastId("truncated-item"),
+      description: expect.any(String),
+      duration: DOWNLOAD_FAILURE_TOAST_DURATION_MS,
+    }),
+  );
+  expect(pending.getPendingDownload("truncated-item")).toBeUndefined();
+  expect(database.getAllDownloadedItems()).toEqual([]);
+  expect(fakeFiles.remaining()).toEqual([]);
+});
+
+// Android killed mid-transfer: no native task, no finished file, but the .part and validator
+// its pause would have kept are on disk. Dropping the record here threw away a download that
+// provably continues; it becomes a pause at the partial's progress instead.
+it("pauses a download whose process died over a continuable partial", async () => {
+  const { useDownloadReconciliation, pending, fakeFiles, DOCUMENTS } = load();
+  pending.savePendingDownload({
+    ...record("killed-item", "downloading"),
+    mediaSource: { Size: 10_000 },
+  });
+  fakeFiles.add(
+    `${DOCUMENTS}/killed-item.mp4.part`,
+    `${DOCUMENTS}/killed-item.mp4.part.validator`,
+  );
+  fakeFiles.setSize(`${DOCUMENTS}/killed-item.mp4.part`, 4000);
+  const setProcesses = jest.fn();
+
+  await renderHook(() => useDownloadReconciliation({ setProcesses }));
+  await waitFor(() => expect(setProcesses).toHaveBeenCalled());
+
+  expect(pending.getPendingDownload("killed-item")).toMatchObject({
+    status: "paused",
+    progress: 40,
+    bytesDownloaded: 4000,
+  });
+  expect(mockDownloader.restorePausedDownload).toHaveBeenCalledWith(
+    "killed-item",
+    record("killed-item", "downloading").inputUrl,
+    expect.stringMatching(/killed-item\.mp4$/),
+  );
+  const [update] = setProcesses.mock.calls[0];
+  expect(
+    update([]).map((job: { id: string; status: string }) => [
+      job.id,
+      job.status,
+    ]),
+  ).toEqual([["killed-item", "paused"]]);
+});
+
+// A resume a previous process began and JS never recorded: the record still says paused while
+// native reports the transfer running. Adopting it keeps one transfer; starting another on the
+// next Resume tap would write two tasks to one destination.
+it("adopts a running native task for a persisted pause", async () => {
+  const { useDownloadReconciliation, pending } = load();
+  const saved = { ...record("resumed-item", "paused"), interruptedTaskId: 5 };
+  pending.savePendingDownload(saved);
+  mockDownloader.getActiveDownloads.mockResolvedValue([
+    {
+      taskId: 7,
+      itemId: "resumed-item",
+      url: saved.inputUrl,
+      state: "running",
+    },
+  ]);
+  const setProcesses = jest.fn();
+
+  await renderHook(() => useDownloadReconciliation({ setProcesses }));
+  await waitFor(() => expect(setProcesses).toHaveBeenCalled());
+
+  expect(pending.getPendingDownload("resumed-item")).toMatchObject({
+    status: "downloading",
+    taskId: 7,
+  });
+});
+
+// JS paused the item after the native snapshot was taken (its connection dropped during this
+// loop): the snapshot still calls the interrupted task running, but native has stopped it.
+// Writing downloading back would resurrect a card for a transfer that holds the queue.
+it("keeps a pause received after the native snapshot", async () => {
+  const { useDownloadReconciliation, pending } = load();
+  const saved = {
+    ...record("paused-during-loop", "paused"),
+    interruptedTaskId: 7,
+  };
+  pending.savePendingDownload(saved);
+  mockDownloader.getActiveDownloads.mockResolvedValue([
+    {
+      taskId: 7,
+      itemId: "paused-during-loop",
+      url: saved.inputUrl,
+      state: "running",
+    },
+  ]);
+  const setProcesses = jest.fn();
+
+  await renderHook(() => useDownloadReconciliation({ setProcesses }));
+  await waitFor(() => expect(setProcesses).toHaveBeenCalled());
+
+  expect(pending.getPendingDownload("paused-during-loop")).toMatchObject({
+    status: "paused",
+  });
+  expect(
+    pending.getPendingDownload("paused-during-loop")?.taskId,
+  ).toBeUndefined();
+  const [update] = setProcesses.mock.calls[0];
+  expect(update([])[0]).toMatchObject({
+    id: "paused-during-loop",
+    status: "paused",
+  });
+});
+
+// A pause native reported with nothing kept (a failed resume-data write, expired data): the
+// record can still carry the percentage of a file that was replaced, and a later process would
+// restore the card as paused at a progress the next resume cannot reach. The native snapshot is
+// what says so, and both the persisted and the displayed progress are reset from it.
+it("resets the progress of a pause that kept nothing", async () => {
+  const { useDownloadReconciliation, pending } = load();
+  pending.savePendingDownload({
+    ...record("unkept-item", "paused"),
+    progress: 60,
+    bytesDownloaded: 600,
+    estimatedTotalSizeBytes: 1000,
+  });
+  mockDownloader.getActiveDownloads.mockResolvedValue([
+    {
+      taskId: -1,
+      itemId: "unkept-item",
+      url: record("unkept-item", "paused").inputUrl,
+      state: "paused",
+      kept: false,
+    },
+  ]);
+  const setProcesses = jest.fn();
+
+  await renderHook(() => useDownloadReconciliation({ setProcesses }));
+  await waitFor(() => expect(setProcesses).toHaveBeenCalled());
+
+  expect(pending.getPendingDownload("unkept-item")).toMatchObject({
+    status: "paused",
+    progress: 0,
+    bytesDownloaded: 0,
+    // The size line is not progress: it still describes the file being resumed.
+    estimatedTotalSizeBytes: 1000,
+  });
+  const [update] = setProcesses.mock.calls[0];
+  expect(update([])[0]).toMatchObject({
+    id: "unkept-item",
+    status: "paused",
+    progress: 0,
+    bytesDownloaded: 0,
+  });
+});
+
+it("keeps the progress of a pause that kept its bytes", async () => {
+  const { useDownloadReconciliation, pending } = load();
+  pending.savePendingDownload({
+    ...record("kept-item", "paused"),
+    progress: 60,
+    bytesDownloaded: 600,
+    estimatedTotalSizeBytes: 1000,
+  });
+  mockDownloader.getActiveDownloads.mockResolvedValue([
+    {
+      taskId: -1,
+      itemId: "kept-item",
+      url: record("kept-item", "paused").inputUrl,
+      state: "paused",
+      kept: true,
+    },
+  ]);
+  const setProcesses = jest.fn();
+
+  await renderHook(() => useDownloadReconciliation({ setProcesses }));
+  await waitFor(() => expect(setProcesses).toHaveBeenCalled());
+
+  expect(pending.getPendingDownload("kept-item")).toMatchObject({
+    status: "paused",
+    progress: 60,
+    bytesDownloaded: 600,
+  });
+  const [update] = setProcesses.mock.calls[0];
+  expect(update([])[0]).toMatchObject({
+    id: "kept-item",
+    status: "paused",
+    progress: 60,
+  });
+});
+
+// Android lost the pause with the process, so the record is the only claim about its progress.
+// With no partial left on disk the next resume starts from zero: restoring the card at the old
+// percentage would promise bytes that are gone.
+it("resets a forgotten pause whose partial is gone", async () => {
+  const { useDownloadReconciliation, pending } = load();
+  pending.savePendingDownload({
+    ...record("gone-partial", "paused"),
+    progress: 60,
+    bytesDownloaded: 600,
+  });
+  const setProcesses = jest.fn();
+
+  await renderHook(() => useDownloadReconciliation({ setProcesses }));
+  await waitFor(() => expect(setProcesses).toHaveBeenCalled());
+
+  expect(pending.getPendingDownload("gone-partial")).toMatchObject({
+    status: "paused",
+    progress: 0,
+    bytesDownloaded: 0,
+  });
+  const [update] = setProcesses.mock.calls[0];
+  expect(update([])[0]).toMatchObject({ id: "gone-partial", progress: 0 });
+});
+
+// The same forgotten pause, but its .part and validator survived: resuming continues those
+// bytes, so the card keeps their percentage.
+it("keeps a forgotten pause's progress while its partial is on disk", async () => {
+  const { useDownloadReconciliation, pending, fakeFiles, DOCUMENTS } = load();
+  pending.savePendingDownload({
+    ...record("kept-partial", "paused"),
+    progress: 60,
+    bytesDownloaded: 600,
+  });
+  fakeFiles.add(
+    `${DOCUMENTS}/kept-partial.mp4.part`,
+    `${DOCUMENTS}/kept-partial.mp4.part.validator`,
+  );
+  fakeFiles.setSize(`${DOCUMENTS}/kept-partial.mp4.part`, 600);
+  const setProcesses = jest.fn();
+
+  await renderHook(() => useDownloadReconciliation({ setProcesses }));
+  await waitFor(() => expect(setProcesses).toHaveBeenCalled());
+
+  expect(pending.getPendingDownload("kept-partial")).toMatchObject({
+    status: "paused",
+    progress: 60,
+    bytesDownloaded: 600,
+  });
+});
+
+// A transcode's .part has no validator beside it (the server offered no ranges), so its bytes
+// belong to no continuable file: the lost-download drop is still what happens to it.
+it("still drops a lost download whose partial has no validator", async () => {
+  const { useDownloadReconciliation, pending, fakeFiles, DOCUMENTS } = load();
+  pending.savePendingDownload({
+    ...record("transcoded-item", "downloading"),
+    mediaSource: { TranscodingUrl: "/videos/transcoded-item/stream.mp4" },
+  });
+  fakeFiles.add(`${DOCUMENTS}/transcoded-item.mp4.part`);
+  fakeFiles.setSize(`${DOCUMENTS}/transcoded-item.mp4.part`, 4000);
+  const setProcesses = jest.fn();
+
+  renderHook(() => useDownloadReconciliation({ setProcesses }));
+
+  await waitFor(() =>
+    expect(pending.getPendingDownload("transcoded-item")).toBeUndefined(),
+  );
+  expect(setProcesses).not.toHaveBeenCalled();
+  expect(fakeFiles.remaining()).toEqual([]);
+});
+
+// A transcode has no exact size and its estimate is a cap: it is judged by the
+// file's own media timeline. One whose timeline ends far short of the runtime
+// fails; a complete one is finalized however small (a CRF encode can weigh a
+// fraction of the cap); one whose media cannot be read is kept.
+it("judges a transcode that finished while the app was dead by its media", async () => {
+  const { useDownloadReconciliation, pending, database, fakeFiles, DOCUMENTS } =
+    load();
+  const transcode = (itemId: string, runTimeTicks?: number) => ({
+    ...record(itemId, "downloading"),
+    item: {
+      Id: itemId,
+      Name: itemId,
+      Type: "Movie",
+      RunTimeTicks: runTimeTicks,
+    } as BaseItemDto,
+    mediaSource: {
+      Size: 100_000_000,
+      Bitrate: 15_000_000,
+      TranscodingUrl: `/videos/${itemId}/stream.mp4`,
+    },
+    maxBitrate: { key: "2 Mb/s", value: 2_000_000 },
+  });
+  const HOUR = 36_000_000_000;
+  pending.savePendingDownload(transcode("unreadable"));
+  pending.savePendingDownload(transcode("cut", HOUR));
+  pending.savePendingDownload(transcode("complete", HOUR));
+  fakeFiles.add(`${DOCUMENTS}/unreadable.mp4`);
+  fakeFiles.setSize(`${DOCUMENTS}/unreadable.mp4`, 20_000_000);
+  fakeFiles.add(`${DOCUMENTS}/cut.mp4`);
+  fakeFiles.setContent(
+    `${DOCUMENTS}/cut.mp4`,
+    transcodedMp4({ mediaSeconds: 3 }),
+  );
+  const completeBytes = transcodedMp4({ mediaSeconds: 3600 });
+  fakeFiles.add(`${DOCUMENTS}/complete.mp4`);
+  fakeFiles.setContent(`${DOCUMENTS}/complete.mp4`, completeBytes);
+
+  renderHook(() => useDownloadReconciliation({ setProcesses: jest.fn() }));
+
+  await waitFor(() =>
+    expect(jest.mocked(toast.error)).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ id: getDownloadToastId("cut") }),
+    ),
+  );
+  await waitFor(() =>
+    expect(database.getDownloadedItemById("complete")).toMatchObject({
+      videoFileSize: completeBytes.length,
+    }),
+  );
+  await waitFor(() =>
+    expect(database.getDownloadedItemById("unreadable")).toMatchObject({
+      videoFileSize: 20_000_000,
+    }),
+  );
+  expect(database.getDownloadedItemById("cut")).toBeUndefined();
+  for (const id of ["unreadable", "complete"]) {
+    expect(jest.mocked(toast.error)).not.toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ id: getDownloadToastId(id) }),
+    );
+  }
+  expect(fakeFiles.remaining().sort()).toEqual(
+    [`${DOCUMENTS}/complete.mp4`, `${DOCUMENTS}/unreadable.mp4`].sort(),
+  );
 });

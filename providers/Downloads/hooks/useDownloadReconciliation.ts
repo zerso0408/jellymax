@@ -3,11 +3,16 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 import { toast } from "sonner-native";
-import { DOWNLOAD_FAILURE_TOAST_DURATION_MS } from "@/constants/Downloads";
+import {
+  DOWNLOAD_FAILURE_TOAST_DURATION_MS,
+  DOWNLOAD_PART_FILE_SUFFIX,
+  DOWNLOAD_PART_VALIDATOR_SUFFIX,
+} from "@/constants/Downloads";
 import type { ActiveDownload } from "@/modules";
 import { BackgroundDownloader } from "@/modules";
 import { getHeadersForUrl } from "@/utils/customHeaders";
 import { isDownloadIncomplete } from "@/utils/downloadedMedia";
+import { expectedDownloadSize } from "@/utils/downloadSize";
 import { logAndCaptureError } from "@/utils/log";
 import { downloadFailureReason } from "../downloadErrors";
 import { deletePendingDownloadFiles } from "../fileOperations";
@@ -38,7 +43,7 @@ let hasReconciled = false;
 
 function jobFromRecord(
   record: PendingDownload,
-  status: "queued" | "downloading",
+  status: "queued" | "downloading" | "paused",
 ): JobStatus {
   return {
     id: record.itemId,
@@ -46,12 +51,14 @@ function jobFromRecord(
     item: record.item,
     itemId: record.itemId,
     deviceId: record.deviceId,
-    progress: 0,
+    progress: status === "paused" ? (record.progress ?? 0) : 0,
     status,
     timestamp: new Date(),
     mediaSource: record.mediaSource,
     maxBitrate: record.maxBitrate,
-    bytesDownloaded: 0,
+    bytesDownloaded: status === "paused" ? (record.bytesDownloaded ?? 0) : 0,
+    estimatedTotalSizeBytes:
+      status === "paused" ? record.estimatedTotalSizeBytes : undefined,
     trickPlayData: record.trickPlayData,
     introSegments: record.introSegments,
     creditSegments: record.creditSegments,
@@ -61,6 +68,38 @@ function jobFromRecord(
     audioStreamIndex: record.audioStreamIndex,
     subtitleStreamIndex: record.subtitleStreamIndex,
   };
+}
+
+/**
+ * Size of the record's finished video, or 0 when there is none. A stored name with a path in it is
+ * never looked up, so such a record is never taken for finished.
+ */
+function completedFileSize(record: PendingDownload): number {
+  if (!isPlainFileName(record.videoFileName)) return 0;
+  const file = new File(Paths.document, record.videoFileName);
+  return file.exists ? (file.size ?? 0) : 0;
+}
+
+/**
+ * Bytes of a continuable partial download, or 0. Android stages transfers in
+ * `<video>.part` beside its `.part.validator` (the response the bytes belong to); both
+ * surviving a process death is exactly what a user pause keeps, and what a resume splices
+ * onto. Without the validator the bytes belong to no known file, so they are not continued.
+ * iOS keeps partials in URLSession's own store, never in Documents, so this is 0 there --
+ * its equivalent pause arrives through the native task list instead.
+ */
+function resumablePartialSize(record: PendingDownload): number {
+  if (!isPlainFileName(record.videoFileName)) return 0;
+  const part = new File(
+    Paths.document,
+    `${record.videoFileName}${DOWNLOAD_PART_FILE_SUFFIX}`,
+  );
+  const validator = new File(
+    Paths.document,
+    `${record.videoFileName}${DOWNLOAD_PART_VALIDATOR_SUFFIX}`,
+  );
+  if (!part.exists || !validator.exists) return 0;
+  return part.size ?? 0;
 }
 
 /**
@@ -103,6 +142,10 @@ async function reEnqueue(
  * matched against reality:
  *
  * - task still running natively → resurrect the UI process; progress events flow again
+ * - paused (by the record, or natively) → resurrect the UI process as paused. A pause native
+ *   has forgotten (Android keeps it in memory) is handed back first, before anything is
+ *   re-enqueued, so the queue stays held behind it. A paused record whose video is finished is
+ *   not a pause: the resume started and completed while JS was dead
  * - still queued natively (iOS persists its queue and re-arms it on launch) → resurrect the UI
  *   process as queued; native starts it when its turn comes. Custom proxy headers don't survive
  *   that persistence, so a download that needs them is re-queued with them
@@ -110,6 +153,8 @@ async function reEnqueue(
  * - video file exists → the download finished while JS was dead; finalize it into the database,
  *   unless its media is provably incomplete (the file itself says how far it got), in which
  *   case it is dropped and reported as failed
+ * - downloading, no task, no finished file, but a continuable `.part` survived (Android process
+ *   death) → resurrect as paused, with the partial's progress; resuming continues it
  * - started but no task and no file → genuinely lost (e.g. force-quit cancels background
  *   transfers); drop the record
  */
@@ -141,9 +186,37 @@ export function useDownloadReconciliation({
           .map((download) => [download.itemId as string, download]),
       );
 
+      // Before the loop re-enqueues anything: native holds its queue behind a pause, but only one it
+      // knows of.
+      for (const snapshot of pending) {
+        const record = getPendingDownload(snapshot.itemId);
+        if (
+          record?.status === "paused" &&
+          !nativeByItemId.has(record.itemId) &&
+          completedFileSize(record) === 0
+        ) {
+          try {
+            BackgroundDownloader.restorePausedDownload(
+              record.itemId,
+              record.inputUrl,
+              uriToFilePath(pendingDownloadFileUri(record)),
+            );
+          } catch (error) {
+            logAndCaptureError("Restoring a paused download failed", error, {
+              itemType: record.item?.Type,
+            });
+          }
+        }
+      }
+
       const restored: JobStatus[] = [];
 
-      for (const record of pending) {
+      for (const snapshot of pending) {
+        // Re-read the record: events land while this loop awaits below (a connection pause, a
+        // completion, a cancel), and branching on the snapshot taken at launch would write
+        // that stale state back over them.
+        const record = getPendingDownload(snapshot.itemId);
+        if (!record) continue;
         const nativeTask = nativeByItemId.get(record.itemId);
 
         if (nativeTask?.state === "queued") {
@@ -168,6 +241,53 @@ export function useDownloadReconciliation({
             restored.push(jobFromRecord(record, "queued"));
           }
           continue;
+        }
+
+        // A pause whose answer never reached JS (the app died while native paused) is still a
+        // pause: native reports it, the record does not know it yet. A record JS itself paused
+        // after the native snapshot was taken (its connection dropped during this loop) outranks
+        // that snapshot's now-stale "running": writing downloading back would resurrect a card
+        // for a transfer native has stopped, holding the queue. The two pauses are told apart by
+        // the interrupted task: a pause received during this loop names the very task the snapshot
+        // still calls running, while a persisted pause's marker is an earlier task's -- and a
+        // persisted paused record beside a running native task is a resume a previous process
+        // began and JS never recorded, adopted below as downloading.
+        if (record.status === "paused" || nativeTask?.state === "paused") {
+          const finishedWhileDead =
+            !nativeTask && completedFileSize(record) > 0;
+          const pausedDuringLoop =
+            record.status === "paused" &&
+            record.interruptedTaskId !== undefined &&
+            nativeTask?.state === "running" &&
+            record.interruptedTaskId === nativeTask.taskId;
+          const nativeRunning =
+            nativeTask?.state === "running" && !pausedDuringLoop;
+          if (!nativeRunning && !finishedWhileDead) {
+            // Native can report a pause that kept nothing (a failed resume-data write, a
+            // transcode, expired data). The record may still carry the progress of a file that
+            // was replaced, and a later process would restore it as paused at a percentage the
+            // next resume cannot reach: reset it, persisted and displayed, unless something says
+            // the bytes survived. Native's snapshot is the first word. Without one, a pause the
+            // event handler already processed (interruptedTaskId) is current, and otherwise the
+            // partial left on disk is all the evidence there is (iOS keeps its partials
+            // outside Documents, so nothing there reads as kept).
+            const kept =
+              nativeTask?.state === "paused"
+                ? nativeTask.kept !== false
+                : record.interruptedTaskId !== undefined ||
+                  resumablePartialSize(record) > 0;
+            const pausedRecord = kept
+              ? record
+              : { ...record, progress: 0, bytesDownloaded: 0 };
+            console.log(`[RECONCILE] Still paused: ${record.item.Name}`);
+            updatePendingDownload(record.itemId, {
+              status: "paused",
+              taskId: undefined,
+              ...(kept ? {} : { progress: 0, bytesDownloaded: 0 }),
+            });
+            restored.push(jobFromRecord(pausedRecord, "paused"));
+            continue;
+          }
         }
 
         if (nativeTask) {
@@ -239,7 +359,7 @@ export function useDownloadReconciliation({
           console.log(
             `[RECONCILE] Completed while app was dead: ${record.item.Name}`,
           );
-          finalizePendingDownload(record, file.size ?? 0);
+          finalizePendingDownload(record, finishedSize);
           onDataChange?.();
           continue;
         }
@@ -254,6 +374,60 @@ export function useDownloadReconciliation({
           continue;
         }
 
+        // The process died mid-transfer (Android): native is gone, but its continuable .part
+        // and validator are on disk -- exactly what a user pause keeps. The download becomes
+        // a pause at the partial's progress instead of being dropped for a fresh download
+        // from zero. (A transcode's .part has no validator beside it, so it still drops.)
+        const partialSize =
+          record.status === "downloading" ? resumablePartialSize(record) : 0;
+        if (partialSize > 0) {
+          console.log(
+            `[RECONCILE] Process died mid-download, pausing at the partial: ${record.item.Name}`,
+          );
+          // A continuable partial is a direct file's bytes (a transcode has no validator), so
+          // the source Size is its true total when known; otherwise the record's estimate.
+          const expectedBytes = expectedDownloadSize(record.mediaSource);
+          const estimatedTotalSizeBytes =
+            expectedBytes ?? record.estimatedTotalSizeBytes;
+          const progress =
+            estimatedTotalSizeBytes && estimatedTotalSizeBytes > 0
+              ? Math.min(
+                  99,
+                  Math.floor((partialSize / estimatedTotalSizeBytes) * 100),
+                )
+              : (record.progress ?? 0);
+          updatePendingDownload(record.itemId, {
+            status: "paused",
+            taskId: undefined,
+            progress,
+            bytesDownloaded: partialSize,
+            estimatedTotalSizeBytes,
+          });
+          try {
+            BackgroundDownloader.restorePausedDownload(
+              record.itemId,
+              record.inputUrl,
+              uriToFilePath(pendingDownloadFileUri(record)),
+            );
+          } catch (error) {
+            logAndCaptureError("Restoring a paused download failed", error, {
+              itemType: record.item?.Type,
+            });
+          }
+          restored.push(
+            jobFromRecord(
+              {
+                ...record,
+                progress,
+                bytesDownloaded: partialSize,
+                estimatedTotalSizeBytes,
+              },
+              "paused",
+            ),
+          );
+          continue;
+        }
+
         console.log(`[RECONCILE] Lost download dropped: ${record.item.Name}`);
         removePendingDownload(record.itemId);
         deletePendingDownloadFiles(record);
@@ -265,11 +439,17 @@ export function useDownloadReconciliation({
           return [
             ...prev,
             // A completion event may have finalized (and removed) a record while the native query
-            // above was in flight — only restore processes whose record still exists.
-            ...restored.filter(
-              (process) =>
-                !known.has(process.id) && getPendingDownload(process.id),
-            ),
+            // above was in flight. One landing after an item's iteration (its connection drops
+            // during a later record's awaits) leaves its record correctly paused while the
+            // snapshot restored it downloading: rebuild each restored process from the record's
+            // current state rather than dropping it, which would strand a paused download with
+            // no card (this pass runs once per launch) while native holds the queue behind it.
+            ...restored.flatMap((process) => {
+              const current = getPendingDownload(process.id);
+              return current && !known.has(process.id)
+                ? [jobFromRecord(current, current.status)]
+                : [];
+            }),
           ];
         });
       }
