@@ -23,5 +23,7 @@ export const downloadModule = {
     getDownloadedItems: () => [],
     getDownloadedItemById: () => undefined,
     cleanCacheDirectory: async () => {},
+    triggerRefresh: () => {},
+    runNextEpisodesCheck: async () => {},
   }),
 };

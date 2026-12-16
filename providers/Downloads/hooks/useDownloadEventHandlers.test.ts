@@ -64,9 +64,11 @@ import {
 import { clearAllDownloadedItems, getDownloadedItemById } from "../database";
 import {
   finalizePendingDownload,
+  finalizeWhenReady,
   getPendingDownload,
   type PendingDownload,
   savePendingDownload,
+  storeDownloadAssets,
 } from "../pendingDownloads";
 import { forgetProgress } from "../progressCache";
 import type { JobStatus } from "../types";
@@ -698,5 +700,38 @@ describe("a completed download that is not all there", () => {
     expect(getPendingDownload("item-1")).toBeUndefined();
     expect(fakeFiles.remaining()).toEqual([VIDEO]);
     expect(mockToastError).not.toHaveBeenCalled();
+  });
+});
+
+// The video is handed to native before the extras of its download are in, and can finish first.
+describe("a video that finishes before the extras of its download", () => {
+  beforeEach(() => {
+    clearMmkv();
+    clearAllDownloadedItems();
+    fakeFiles.clear();
+  });
+
+  it("waits for them, then is finalized by them", async () => {
+    fakeFiles.sized(VIDEO, 4096);
+    savePendingDownload({ ...record, assetsPending: true });
+    const { listener: complete } = await listenerFor("complete");
+
+    await complete(completed);
+
+    expect(getDownloadedItemById("item-1")).toBeUndefined();
+    expect(getPendingDownload("item-1")).toMatchObject({ videoFileSize: 4096 });
+
+    const ready = storeDownloadAssets("item-1", {
+      updatedMediaSource: { Id: "local" },
+      trickPlayData: { path: "trickplay/", size: 1 },
+    });
+    expect(ready).toBeDefined();
+    finalizeWhenReady(ready!);
+
+    expect(getPendingDownload("item-1")).toBeUndefined();
+    expect(getDownloadedItemById("item-1")).toMatchObject({
+      mediaSource: { Id: "local" },
+      trickPlayData: { size: 1 },
+    });
   });
 });

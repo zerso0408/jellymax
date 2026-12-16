@@ -25,6 +25,7 @@ import {
   getPendingDownload,
   getPendingDownloads,
   isPendingDownloadCurrent,
+  markVideoDone,
   type PendingDownload,
   pendingDownloadFileUri,
   removePendingDownload,
@@ -51,7 +52,13 @@ function jobFromRecord(
     item: record.item,
     itemId: record.itemId,
     deviceId: record.deviceId,
-    progress: status === "paused" ? (record.progress ?? 0) : 0,
+    // A video that finished before its extras waits for them at 99%.
+    progress:
+      status === "paused"
+        ? (record.progress ?? 0)
+        : record.assetsPending && record.videoFileSize !== undefined
+          ? 99
+          : 0,
     status,
     timestamp: new Date(),
     mediaSource: record.mediaSource,
@@ -359,7 +366,23 @@ export function useDownloadReconciliation({
           console.log(
             `[RECONCILE] Completed while app was dead: ${record.item.Name}`,
           );
-          finalizePendingDownload(record, file.size ?? 0);
+          let finished = record;
+          if (record.assetsPending) {
+            // Its extras were not in when the app closed. useDownloadOperations fetches them
+            // again, and they finalize the download once stored; the card waits at 99%.
+            const ready = markVideoDone(record.itemId, file.size ?? 0);
+            if (!ready) {
+              restored.push({
+                ...jobFromRecord(record, "downloading"),
+                progress: 99,
+              });
+              continue;
+            }
+            // They were stored while this run waited on native: the record read before that
+            // wait does not have them.
+            finished = ready;
+          }
+          finalizePendingDownload(finished, file.size ?? 0);
           onDataChange?.();
           continue;
         }

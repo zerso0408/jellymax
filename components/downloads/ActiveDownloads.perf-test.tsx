@@ -9,6 +9,11 @@ import { makeItems } from "@/test-utils/baseItems";
 import { resetPerfRunState } from "@/test-utils/perfRun";
 import { createPerfWrapper } from "@/test-utils/queryWrapper";
 
+// DownloadProvider watches the network for the next episodes check.
+jest.mock("@react-native-community/netinfo", () =>
+  jest.requireActual("@react-native-community/netinfo/jest/netinfo-mock.js"),
+);
+
 const makeJob = (id: string, progress = 0): JobStatus => ({
   id,
   itemId: id,

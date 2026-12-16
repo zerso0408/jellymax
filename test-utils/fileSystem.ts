@@ -217,6 +217,11 @@ export const fakeFiles = {
     void contents.set(withoutTrailingSlash(path), bytes),
   /** File handles opened and not yet closed. */
   openHandles: () => openHandles,
+  /** Puts a file of `bytes` bytes on the fake disk. */
+  sized: (path: string, bytes: number) => {
+    existing.add(withoutTrailingSlash(path));
+    sizes.set(withoutTrailingSlash(path), bytes);
+  },
   /** Makes deleting `path` throw, as a locked or protected file would. */
   lock: (path: string) => void undeletable.add(withoutTrailingSlash(path)),
   /** Empties the fake disk. Call it from `beforeEach` so tests stay isolated. */

@@ -5,6 +5,7 @@ import { useInvalidatePlaybackProgressCache } from "./useRevalidatePlaybackProgr
 
 let mockDownloads: { item: { Id: string } }[] = [];
 const mockTriggerRefresh = jest.fn();
+const mockRunNextEpisodesCheck = jest.fn();
 const mockSync = jest.fn(
   async (_id: string, _options?: { stamp?: string }) => "unchanged",
 );
@@ -12,6 +13,7 @@ jest.mock("@/providers/DownloadProvider", () => ({
   useDownload: () => ({
     getDownloadedItems: () => mockDownloads,
     triggerRefresh: mockTriggerRefresh,
+    runNextEpisodesCheck: mockRunNextEpisodesCheck,
   }),
 }));
 jest.mock("./useTwoWaySync", () => ({
@@ -36,6 +38,8 @@ const revalidateWith = async (client: QueryClient) => {
   );
   await result.current();
 };
+
+beforeEach(() => jest.clearAllMocks());
 
 describe("useInvalidatePlaybackProgressCache", () => {
   // A similar-items row draws each poster's watched badge and never goes stale
@@ -88,5 +92,21 @@ describe("useInvalidatePlaybackProgressCache", () => {
     mockSync.mockImplementation(async () => "unchanged");
     await revalidateWith(new QueryClient());
     expect(mockTriggerRefresh).not.toHaveBeenCalled();
+  });
+
+  // An episode watched offline reaches the server in the sync; the series
+  // rules are checked after it, so they see the episode as watched.
+  test("checks the series rules once the downloads are synced", async () => {
+    mockDownloads = [{ item: { Id: "episode-1" } }];
+    mockRunNextEpisodesCheck.mockClear();
+    mockSync.mockImplementation(async () => {
+      expect(mockRunNextEpisodesCheck).not.toHaveBeenCalled();
+      return "unchanged";
+    });
+
+    await revalidateWith(new QueryClient());
+
+    expect(mockSync).toHaveBeenCalledWith("episode-1");
+    expect(mockRunNextEpisodesCheck).toHaveBeenCalledTimes(1);
   });
 });

@@ -2,9 +2,9 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { renderHook, waitFor } from "@testing-library/react-native";
 import { toast } from "sonner-native";
 import { DOWNLOAD_FAILURE_TOAST_DURATION_MS } from "@/constants/Downloads";
+import { transcodedMp4 } from "@/test-utils/mp4";
 import type { PendingDownload } from "../pendingDownloads";
 import { getDownloadToastId } from "../utils";
-import { transcodedMp4 } from "@/test-utils/mp4";
 
 const mockDownloader = {
   getActiveDownloads: jest.fn(),
@@ -479,4 +479,73 @@ it("judges a transcode that finished while the app was dead by its media", async
   expect(fakeFiles.remaining().sort()).toEqual(
     [`${DOCUMENTS}/complete.mp4`, `${DOCUMENTS}/unreadable.mp4`].sort(),
   );
+});
+
+// The video is handed to native before the extras of its download are in, and the app can close
+// in between. Finalizing the download at the next launch would store it without them for good.
+describe("a video that finished before its extras", () => {
+  const waitingForExtras = (): PendingDownload => ({
+    ...record("extras-item", "downloading"),
+    taskId: 3,
+    assetsPending: true,
+  });
+
+  it("is left for the extras to finalize", async () => {
+    const {
+      useDownloadReconciliation,
+      pending,
+      database,
+      fakeFiles,
+      DOCUMENTS,
+    } = load();
+    fakeFiles.sized(`${DOCUMENTS}/extras-item.mp4`, 4096);
+    pending.savePendingDownload(waitingForExtras());
+    const setProcesses = jest.fn();
+
+    await renderHook(() => useDownloadReconciliation({ setProcesses }));
+
+    await waitFor(() => expect(setProcesses).toHaveBeenCalled());
+    expect(database.getDownloadedItemById("extras-item")).toBeUndefined();
+    expect(pending.getPendingDownload("extras-item")).toMatchObject({
+      assetsPending: true,
+      videoFileSize: 4096,
+    });
+    expect(setProcesses.mock.calls[0][0]([])).toEqual([
+      expect.objectContaining({ id: "extras-item", progress: 99 }),
+    ]);
+  });
+
+  // The extras are fetched again on launch, alongside this, and can be stored while it waits on
+  // native. The record read before that wait does not have them: finalizing it lost them.
+  it("is finalized with the extras stored while it waited on native", async () => {
+    const {
+      useDownloadReconciliation,
+      pending,
+      database,
+      fakeFiles,
+      DOCUMENTS,
+    } = load();
+    fakeFiles.sized(`${DOCUMENTS}/extras-item.mp4`, 4096);
+    pending.savePendingDownload(waitingForExtras());
+    mockDownloader.getActiveDownloads.mockImplementationOnce(async () => {
+      pending.storeDownloadAssets("extras-item", {
+        updatedMediaSource: { Id: "source-with-sidecars" },
+        trickPlayData: { path: "trickplay/", size: 1 },
+      });
+      return [];
+    });
+
+    await renderHook(() =>
+      useDownloadReconciliation({ setProcesses: jest.fn() }),
+    );
+
+    await waitFor(() =>
+      expect(database.getDownloadedItemById("extras-item")).toBeDefined(),
+    );
+    expect(database.getDownloadedItemById("extras-item")).toMatchObject({
+      mediaSource: { Id: "source-with-sidecars" },
+      trickPlayData: { path: "trickplay/", size: 1 },
+    });
+    expect(pending.getPendingDownload("extras-item")).toBeUndefined();
+  });
 });
