@@ -37,11 +37,11 @@ import {
 } from "./TVLibraryOverview";
 
 /** The sidebar's width while the focus is on it, beside the preview. */
-const SIDEBAR_WIDTH = scaleSize(380);
+const SIDEBAR_WIDTH = scaleSize(300);
 // An item's icon and the room around it: all the folded sidebar shows.
-const ITEM_PADDING = scaleSize(24);
-const ICON_SIZE = scaleSize(34);
-const SIDEBAR_RIGHT_PADDING = scaleSize(16);
+const ITEM_PADDING = scaleSize(18);
+const ICON_SIZE = scaleSize(30);
+const SIDEBAR_RIGHT_PADDING = scaleSize(12);
 // The sidebar hugs the screen's left edge, past the safe area the pages keep,
 // leaving only the room the focused item's scale needs.
 const SIDEBAR_LEFT_PADDING = scaleSize(12);
@@ -98,9 +98,9 @@ const TVLibrarySidebarItem: React.FC<{
             flexDirection: "row",
             alignItems: "center",
             alignSelf: folded ? "flex-start" : "stretch",
-            gap: scaleSize(20),
+            gap: scaleSize(16),
             paddingHorizontal: ITEM_PADDING,
-            paddingVertical: scaleSize(18),
+            paddingVertical: scaleSize(14),
             borderRadius: scaleSize(16),
             backgroundColor: focused
               ? "#FFFFFF"
@@ -222,11 +222,19 @@ export const TVLibraryBrowser: React.FC = () => {
   const paneFocused = useRef(false);
   const overviewBack = useRef<TVLibraryOverviewBack | null>(null);
   const selectedItemRef = useRef<ViewInstance | null>(null);
+  // The sidebar shows only its icons unless the focus is on it, so the
+  // preview gets the room; it opens while the focus is on one of its items.
+  const [folded, setFolded] = useState(true);
+  const foldTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const isFocused = useIsFocused();
   const screenFocused = useRef(isFocused);
   screenFocused.current = isFocused;
   const onPaneFocus = useCallback(() => {
     paneFocused.current = true;
+    // The focus can reach the pane from the tab bar, never passing the
+    // sidebar, whose blur alone folded it.
+    clearTimeout(foldTimer.current);
+    setFolded(true);
   }, []);
   useTVBackPress(() => {
     if (!screenFocused.current || !paneFocused.current) return false;
@@ -236,10 +244,6 @@ export const TVLibraryBrowser: React.FC = () => {
     return true;
   }, []);
 
-  // The sidebar folds to its icons once the focus leaves it, so the preview
-  // gets the room, and opens again when the focus comes back.
-  const [folded, setFolded] = useState(false);
-  const foldTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(foldTimer.current), []);
   const onItemFocus = useCallback(
     (id: string) => {

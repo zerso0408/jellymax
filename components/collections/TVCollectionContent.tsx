@@ -7,10 +7,10 @@ import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
   FlatList,
-  Platform,
   TVFocusGuideView,
   useWindowDimensions,
   View,
+  type ViewInstance,
 } from "react-native";
 import { Text } from "@/components/common/Text";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
@@ -18,6 +18,7 @@ import { TVFilterButton } from "@/components/tv";
 import { packTVRows } from "@/components/tv/packTVRows";
 import { TVGridRetry } from "@/components/tv/TVGridRetry";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
+import { TVRowCardsWithEnd } from "@/components/tv/TVRowEndFocusGuide";
 import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
 import { getTVContentTop, TVPadding } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
@@ -84,7 +85,7 @@ export function TVCollectionContent({
   const [sortOrder, setSortOrder] = useAtom(sortOrderAtom);
   const sortOptions = sortOptionsFor(collection?.CollectionType);
   const activeSortBy = resolveSortKey(sortBy[0], sortOptions);
-  const { hasNextPage, isFetchNextPageError } = pagination;
+  const { isFetchNextPageError } = pagination;
 
   // TV Filter queries
   const { data: tvGenreOptions } = useQuery({
@@ -144,7 +145,7 @@ export function TVCollectionContent({
   );
 
   const renderTVItem = useCallback(
-    (item: BaseItemDto) => {
+    (item: BaseItemDto, refSetter?: (node: ViewInstance | null) => void) => {
       const handlePress = () => {
         const navTarget = getItemNavigation(item, "(home)");
         router.push(navTarget as any);
@@ -164,6 +165,7 @@ export function TVCollectionContent({
             onPress={handlePress}
             onLongPress={() => showItemActions(item)}
             width={posterWidth}
+            refSetter={refSetter}
           />
         </View>
       );
@@ -397,13 +399,18 @@ export function TVCollectionContent({
         data={rows}
         keyExtractor={(row) => row.items[0].Id!}
         renderItem={({ item: row }) => (
+          // A short last row's end guide sends a press from past its end to
+          // its last card.
           <TVFocusGuideView
-            autoFocus={
-              Platform.OS === "ios" && !hasNextPage && row.isShortFinalRow
-            }
             style={{ width: "100%", flexDirection: "row", overflow: "visible" }}
           >
-            {row.items.map(renderTVItem)}
+            {/* One shape for every row: a row that fills up keeps its
+                cards mounted, only the guide after a short one goes. */}
+            <TVRowCardsWithEnd
+              items={row.items}
+              render={renderTVItem}
+              withEnd={row.isShortFinalRow}
+            />
           </TVFocusGuideView>
         )}
         ItemSeparatorComponent={RowSeparator}

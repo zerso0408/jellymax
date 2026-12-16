@@ -19,6 +19,7 @@ import {
   TVFocusGuideView,
   useWindowDimensions,
   View,
+  type ViewInstance,
 } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
@@ -37,6 +38,7 @@ import {
 } from "@/components/tv/TVAlphabetRail";
 import { TVGridRetry } from "@/components/tv/TVGridRetry";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
+import { TVRowCardsWithEnd } from "@/components/tv/TVRowEndFocusGuide";
 import { TV_LIBRARY_PANE_PADDING } from "@/constants/LibraryOverview";
 import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
 import { getTVContentTop } from "@/constants/TVSizes";
@@ -283,7 +285,7 @@ export function TVLibraryContent({
   );
 
   const renderTVItem = useCallback(
-    (item: BaseItemDto) => {
+    (item: BaseItemDto, refSetter?: (node: ViewInstance | null) => void) => {
       const handlePress = () => {
         if (item.Type === "Playlist") {
           router.push({
@@ -313,6 +315,7 @@ export function TVLibraryContent({
             <TVFocusablePoster
               onPress={handlePress}
               onLongPress={() => showItemActions(item)}
+              refSetter={refSetter}
             >
               <View
                 style={{
@@ -355,6 +358,7 @@ export function TVLibraryContent({
           onPress={handlePress}
           onLongPress={() => showItemActions(item)}
           width={posterSizes.poster}
+          refSetter={refSetter}
         />
       );
     },
@@ -789,10 +793,11 @@ export function TVLibraryContent({
         keyExtractor={(row) => row.items[0].Id!}
         renderItem={({ item: row }) => (
           <TVFocusGuideView
+            // A short last row needs no autoFocus: its end guide sends a
+            // press from past its end to its last card, where autoFocus
+            // sent it to the first.
             autoFocus={
-              Platform.OS === "ios" &&
-              !hasNextPage &&
-              (rows.length === 1 || row.isShortFinalRow)
+              Platform.OS === "ios" && !hasNextPage && rows.length === 1
             }
             style={{
               width: "100%",
@@ -805,7 +810,13 @@ export function TVLibraryContent({
               opacity: posterOpacity,
             }}
           >
-            {row.items.map(renderTVItem)}
+            {/* One shape for every row: a row that fills up keeps its
+                cards mounted, only the guide after a short one goes. */}
+            <TVRowCardsWithEnd
+              items={row.items}
+              render={renderTVItem}
+              withEnd={row.isShortFinalRow}
+            />
           </TVFocusGuideView>
         )}
         ItemSeparatorComponent={RowSeparator}

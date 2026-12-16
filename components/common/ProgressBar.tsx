@@ -1,6 +1,11 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import React, { useMemo } from "react";
 import { Platform, View } from "react-native";
+import { scaleSize } from "@/utils/scaleSize";
+
+/** How far the TV capsule stands in from the cover's edges. */
+const TV_PROGRESS_INSET = scaleSize(12);
+const TV_PROGRESS_HEIGHT = scaleSize(6);
 
 interface ProgressBarProps {
   item: BaseItemDto;
@@ -35,6 +40,36 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({ item }) => {
     return null;
   }
 
+  // On TV a capsule inset in the cover, as the phone's hero card draws it,
+  // in place of a strip along the cover's edge.
+  if (Platform.isTV) {
+    return (
+      <View
+        pointerEvents='none'
+        style={{
+          position: "absolute",
+          left: TV_PROGRESS_INSET,
+          right: TV_PROGRESS_INSET,
+          bottom: TV_PROGRESS_INSET,
+          height: TV_PROGRESS_HEIGHT,
+          borderRadius: TV_PROGRESS_HEIGHT / 2,
+          backgroundColor: "rgba(255,255,255,0.25)",
+          overflow: "hidden",
+        }}
+      >
+        <View
+          style={{
+            width: `${Math.min(progress, 100)}%`,
+            minWidth: TV_PROGRESS_HEIGHT,
+            height: "100%",
+            borderRadius: TV_PROGRESS_HEIGHT / 2,
+            backgroundColor: "rgba(255,255,255,0.9)",
+          }}
+        />
+      </View>
+    );
+  }
+
   return (
     <>
       <View
@@ -43,12 +78,8 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({ item }) => {
         }
       />
       <View
-        style={
-          Platform.isTV
-            ? { width: `${progress}%`, backgroundColor: "#ffffff" }
-            : { width: `${progress}%` }
-        }
-        className={`absolute bottom-0 left-0 h-1 ${Platform.isTV ? "" : "bg-accent-600"}`}
+        style={{ width: `${progress}%` }}
+        className='absolute bottom-0 left-0 h-1 bg-accent-600'
       />
     </>
   );
