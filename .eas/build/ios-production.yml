@@ -2,9 +2,9 @@
 #
 # Shared by both the iPhone profile (production) and the tvOS profile
 # (production_tv). The profile decides the rest:
-#   - production_tv sets EXPO_TV=1 (env) so prebuild targets tvOS, and
-#     credentialsSource: local (EAS can't manage tvOS creds remotely).
-#   - production uses remote-managed iOS credentials.
+#   - production_tv sets EXPO_TV=1 (env) so prebuild targets tvOS.
+#   - Both use remote-managed credentials: eas-cli creates tvOS App Store
+#     profiles too (it once could not, hence a local credentials.json before).
 #
 # Like the Android configs, this replaces eas/install_node_modules and
 # eas/prebuild (both auto-detect the wrong package manager) with explicit

@@ -94,7 +94,6 @@
         "EXPO_TV": "1"
       },
       "ios": {
-        "credentialsSource": "local",
         "config": "ios-production.yml"
       }
     },
