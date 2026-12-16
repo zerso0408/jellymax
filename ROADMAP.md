@@ -27,7 +27,7 @@ Stand: 16.12.2026, Basis `upstream/develop` @ `c81cfdd0`.
 
 **Als Nächstes (in dieser Reihenfolge vorgeschlagen):**
 1. ✅ 8 Bibliothek wie bei Plex (TV und Handy, Reste siehe Punkt 8).
-2. 2 Design Seite für Seite weiter durchgehen.
+2. ✅ 2 Design Seite für Seite (Handy): Film, Serie, Folge, Person, Suche, Bibliothek, Startseite, Downloads, Mehr/Einstellungen, Entdecken. Gemergt am 16.12.2026. Der TV ist nicht umgestaltet.
 3. ✅ 4 Watchlist mit Seerr (noch nicht committet). Offen: 6 Benachrichtigungen.
 4. 9 Performance messen.
 5. Reste vom Umbenennen: sichtbare Texte, die noch „Streamyfin“ sagen.
@@ -235,7 +235,7 @@ Hinweis: Das Streamyfin-Plugin im Clone ist unverändert (nur Zeilenenden). Was 
 **Plan:**
 1. Nach Phase 0, also mit eigenem EAS-Projekt, eigenem APNs-Schlüssel und eigenem Firebase, prüfen, ob die Nachrichten von `push-notifications` auf dem iPhone ankommen und der Tipp richtig öffnet.
 2. Fehlende Ereignisse im Plugin ergänzen: Anfrage genehmigt/abgelehnt, neue Anfragen (für Admins), Titel von der Watchlist verfügbar (Punkt 4).
-3. In der App: **Mitteilungszentrale** mit den letzten Nachrichten. Dafür braucht das Plugin einen Endpunkt „mein Verlauf“; den Verlauf selbst speichert es schon 30 Tage. Dazu Einstellungen pro Art („neue Folgen“, „Anfragen“) in der App.
+3. In der App: **Mitteilungszentrale** mit den letzten Nachrichten. Dafür braucht das Plugin einen Endpunkt „mein Verlauf“; den Verlauf selbst speichert es schon 30 Tage. ✅ Einstellungen pro Art („Neue Folgen“, „Deine Anfragen“) sind in der App, über `/PushNotifications/Me` (Plugin-Änderung, noch nicht gebaut).
 
 ---
 
