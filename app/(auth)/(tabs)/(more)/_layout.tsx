@@ -83,6 +83,26 @@ export default function MoreLayout() {
         }}
       />
       <Stack.Screen
+        name='profiles'
+        options={{
+          title: t("profiles.title"),
+          headerShown: !Platform.isTV,
+          headerBlurEffect: "none",
+          headerTransparent: Platform.OS === "ios",
+          headerShadowVisible: false,
+        }}
+      />
+      <Stack.Screen
+        name='add-profile'
+        options={{
+          title: t("profiles.add"),
+          headerShown: !Platform.isTV,
+          headerBlurEffect: "none",
+          headerTransparent: Platform.OS === "ios",
+          headerShadowVisible: false,
+        }}
+      />
+      <Stack.Screen
         name='companion-login'
         options={{
           title: t("companion_login.title"),

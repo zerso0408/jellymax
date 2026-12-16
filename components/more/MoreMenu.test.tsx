@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { getDefaultStore } from "jotai";
 import { MoreMenu } from "@/components/more/MoreMenu";
-import { userAtom } from "@/providers/JellyfinProvider";
+import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 
 const mockPush = jest.fn();
 let mockSettings: Record<string, unknown> = {};
@@ -12,7 +12,7 @@ jest.mock("@/hooks/useAppRouter", () => ({
 }));
 jest.mock("@/providers/JellyfinProvider", () => {
   const { atom } = jest.requireActual("jotai");
-  return { userAtom: atom({ Id: "user-1" }) };
+  return { userAtom: atom({ Id: "user-1" }), apiAtom: atom(null) };
 });
 jest.mock("@/utils/atoms/settings", () => ({
   useSettings: () => ({ settings: mockSettings }),
@@ -51,9 +51,22 @@ beforeEach(() => {
   mockPush.mockReset();
   mockSettings = {};
   getDefaultStore().set(userAtom, { Id: "user-1" } as never);
+  getDefaultStore().set(apiAtom, null as never);
 });
 
 describe("More menu, phone", () => {
+  test("opens the profiles from the signed in user's row", async () => {
+    getDefaultStore().set(userAtom, { Id: "user-1", Name: "Max" } as never);
+    getDefaultStore().set(apiAtom, {
+      basePath: "http://jellyfin.test",
+    } as never);
+    await render(<MoreMenu />);
+
+    fireEvent.press(screen.getByText("Max"));
+
+    expect(mockPush).toHaveBeenCalledWith("/(auth)/(tabs)/(more)/profiles");
+  });
+
   test("opens each row in the More tab", async () => {
     getDefaultStore().set(userAtom, {
       Id: "admin",

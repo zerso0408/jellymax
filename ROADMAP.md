@@ -211,11 +211,19 @@ Hinweis: Das Streamyfin-Plugin im Clone ist unverändert (nur Zeilenenden). Was 
 **Schon da:** gespeicherte Konten pro Server mit Schutz „keiner / PIN / Passwort“ (`utils/secureCredentials.ts`, `AccountsSheet`, `PINEntryModal`), auf dem TV ein Nutzerwechsel (`tv-user-switch-modal`).
 
 **Was fehlt:**
-1. Profilauswahl beim Start wie bei Netflix (Avatar aus Jellyfin, PIN für geschützte Profile), Wechsel aus der Kopfzeile.
+1. ✅ Profilauswahl „Wer schaut?“ (Mehr → oberste Zeile): Avatar aus Jellyfin, PIN/Passwort für geschützte Profile, „Profil hinzufügen“, Entfernen per Gedrückthalten. Offen: Auswahl beim App-Start, Wechsel aus der Kopfzeile der Startseite, TV.
 2. Kindermodus in der App für Kinderprofile: kein Abmelden, keine Einstellungen, kein Seerr; Ausstieg nur mit PIN eines Erwachsenenprofils.
 3. Erkennen, welches Profil ein Kinderprofil ist (z. B. Jellyfin-Kindersicherung gesetzt, oder Markierung über ein Plugin).
 
 ---
+
+## Offene Plugin-Änderungen (werden am Ende gesammelt gebaut)
+
+Entschieden am 16.12.2026: Plugin-Änderungen sammeln wir und baut der Nutzer erst am Ende, damit alles in einem Rutsch auf den Server kommt. Bis dahin muss die App ohne sie funktionieren.
+
+| Plugin | Änderung | Wofür | Stand |
+| --- | --- | --- | --- |
+| Home Screen Sections (Fork) | `SectionOrder` pro Nutzer (`Helpers/UserSectionOrder.cs`, `ModularHomeUserSettings`, `HomeScreenSectionService`, `ModularHomeViewsController`) | Reihenfolge im Editor „Startseite“ (Punkt 3) | geschrieben, nicht committet, nicht gebaut |
 
 ## Befunde aus dem ersten Test mit dem Server (16.12.2026)
 

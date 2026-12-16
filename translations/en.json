@@ -91,6 +91,22 @@
     "forgot_pin": "Forgot PIN?",
     "forgot_pin_desc": "Your saved credentials will be removed"
   },
+  "profiles": {
+    "title": "Profiles",
+    "who_is_watching": "Who's watching?",
+    "current": "Watching now",
+    "switch": "Switch profile",
+    "add": "Add profile",
+    "description": "Each profile is a user on your Jellyfin server, with its own progress, favorites and home screen. Long press a profile to remove it from this device.",
+    "long_press_to_remove": "Long press to remove it from this device",
+    "remove": "Remove",
+    "keep_current_title": "Keep {{name}} on this device?",
+    "keep_current_description": "{{name}} is not saved on this device. Without saving, switching back needs the password again.",
+    "keep_and_switch": "Save and switch",
+    "switch_without_saving": "Switch without saving",
+    "add_description": "Sign in with another user of this server. It is saved on this device, so you can switch to it any time.",
+    "kids_hint": "For a kids profile, create a user in the Jellyfin dashboard with parental controls (maximum rating, allowed libraries), then add it here."
+  },
   "password": {
     "enter_password": "Enter password",
     "enter_password_for": "Enter password for {{username}}",

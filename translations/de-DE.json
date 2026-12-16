@@ -92,6 +92,22 @@
     "forgot_pin": "PIN vergessen?",
     "forgot_pin_desc": "Ihre gespeicherten Zugangsdaten werden entfernt"
   },
+  "profiles": {
+    "title": "Profile",
+    "who_is_watching": "Wer schaut?",
+    "current": "Schaut gerade",
+    "switch": "Profil wechseln",
+    "add": "Profil hinzufügen",
+    "description": "Jedes Profil ist ein Nutzer auf deinem Jellyfin-Server, mit eigenem Fortschritt, eigenen Favoriten und eigener Startseite. Halte ein Profil gedrückt, um es von diesem Gerät zu entfernen.",
+    "long_press_to_remove": "Gedrückt halten, um es von diesem Gerät zu entfernen",
+    "remove": "Entfernen",
+    "keep_current_title": "{{name}} auf diesem Gerät behalten?",
+    "keep_current_description": "{{name}} ist auf diesem Gerät nicht gespeichert. Ohne Speichern brauchst du zum Zurückwechseln wieder das Passwort.",
+    "keep_and_switch": "Speichern und wechseln",
+    "switch_without_saving": "Ohne Speichern wechseln",
+    "add_description": "Melde dich mit einem anderen Nutzer dieses Servers an. Er wird auf diesem Gerät gespeichert, damit du jederzeit wechseln kannst.",
+    "kids_hint": "Für ein Kinderprofil legst du im Jellyfin-Dashboard einen Nutzer mit Kindersicherung an (maximale Altersfreigabe, erlaubte Bibliotheken) und fügst ihn dann hier hinzu."
+  },
   "password": {
     "enter_password": "Passwort eingeben",
     "enter_password_for": "Passwort für {{username}} eingeben",

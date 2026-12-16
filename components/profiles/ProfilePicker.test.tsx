@@ -1,0 +1,181 @@
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
+import { Alert } from "react-native";
+import type { SavedServerAccount } from "@/utils/secureCredentials";
+import { ProfilePicker } from "./ProfilePicker";
+
+const SERVER = "http://jellyfin.test";
+const MAX = "f137a2dd21bbc1b99aa5c0f6bf02a805";
+const KIDS = "a656b907eb3a73532e40e44b968d0225";
+const GUEST = "9d7ad6afe9afa2dab1a2f6e00ad28fa6";
+
+const mockReplace = jest.fn();
+const mockPush = jest.fn();
+const mockLoginWithSavedCredential = jest.fn();
+const mockLoginWithPassword = jest.fn();
+const mockRemoveSavedCredential = jest.fn();
+const mockSaveCurrentAccount = jest.fn();
+let mockAccounts: SavedServerAccount[] = [];
+
+jest.mock("react-i18next", () => ({
+  useTranslation: () => ({
+    t: (key: string, values?: { name?: string }) =>
+      values?.name ? `${key}: ${values.name}` : key,
+  }),
+}));
+jest.mock("expo-router", () => ({
+  useFocusEffect: (effect: () => void) => {
+    const { useEffect } = jest.requireActual("react");
+    useEffect(effect, [effect]);
+  },
+}));
+jest.mock("@/hooks/useAppRouter", () => ({
+  __esModule: true,
+  default: () => ({ replace: mockReplace, push: mockPush }),
+}));
+jest.mock("@/utils/atoms/api", () => {
+  const { atom } = jest.requireActual("jotai");
+  return {
+    apiAtom: atom({ basePath: "http://jellyfin.test" }),
+    userAtom: atom({ Id: "f137a2dd21bbc1b99aa5c0f6bf02a805", Name: "Max" }),
+  };
+});
+jest.mock("@/providers/JellyfinProvider", () => ({
+  useJellyfin: () => ({
+    loginWithSavedCredential: mockLoginWithSavedCredential,
+    loginWithPassword: mockLoginWithPassword,
+    removeSavedCredential: mockRemoveSavedCredential,
+    saveCurrentAccount: mockSaveCurrentAccount,
+  }),
+}));
+jest.mock("@/utils/secureCredentials", () => ({
+  getPreviousServers: () => [
+    { address: "http://jellyfin.test", name: "Home", accounts: mockAccounts },
+  ],
+}));
+jest.mock("@/components/common/ServerImage", () => ({ Image: () => null }));
+// The prompts are sheets with their own specs: here whether they open, and
+// what a right answer does.
+jest.mock("@/components/PINEntryModal", () => {
+  const { Pressable, Text } = jest.requireActual("react-native");
+  return {
+    PINEntryModal: ({
+      visible,
+      onSuccess,
+      username,
+    }: {
+      visible: boolean;
+      onSuccess: () => void;
+      username: string;
+    }) =>
+      visible ? (
+        <Pressable onPress={onSuccess}>
+          <Text>{`PIN for ${username}`}</Text>
+        </Pressable>
+      ) : null,
+  };
+});
+jest.mock("@/components/PasswordEntryModal", () => ({
+  PasswordEntryModal: () => null,
+}));
+
+const account = (
+  userId: string,
+  username: string,
+  securityType: SavedServerAccount["securityType"] = "none",
+): SavedServerAccount => ({ userId, username, securityType, savedAt: 1 });
+
+describe("ProfilePicker", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockLoginWithSavedCredential.mockResolvedValue(undefined);
+    mockAccounts = [
+      account(MAX, "Max"),
+      account(KIDS, "Kinder"),
+      account(GUEST, "Gast", "pin"),
+    ];
+  });
+
+  it("lists the profiles saved for the server, and one to add", async () => {
+    await render(<ProfilePicker />);
+
+    expect(screen.getByText("Max")).toBeTruthy();
+    expect(screen.getByText("Kinder")).toBeTruthy();
+    expect(screen.getByText("Gast")).toBeTruthy();
+    expect(screen.getByText("profiles.current")).toBeTruthy();
+    expect(screen.getAllByText("profiles.add").length).toBeGreaterThan(0);
+  });
+
+  it("switches to an unprotected profile and goes home", async () => {
+    await render(<ProfilePicker />);
+
+    await fireEvent.press(screen.getByLabelText("Kinder"));
+
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith("/(auth)/(tabs)/(home)"),
+    );
+    expect(mockLoginWithSavedCredential).toHaveBeenCalledWith(SERVER, KIDS);
+  });
+
+  it("asks a protected profile's PIN before it switches", async () => {
+    await render(<ProfilePicker />);
+
+    await fireEvent.press(screen.getByLabelText("Gast"));
+    expect(mockLoginWithSavedCredential).not.toHaveBeenCalled();
+    await fireEvent.press(await screen.findByText("PIN for Gast"));
+
+    await waitFor(() =>
+      expect(mockLoginWithSavedCredential).toHaveBeenCalledWith(SERVER, GUEST),
+    );
+  });
+
+  it("goes home without switching from the profile signed in now", async () => {
+    await render(<ProfilePicker />);
+
+    await fireEvent.press(screen.getByLabelText("Max"));
+
+    expect(mockReplace).toHaveBeenCalledWith("/(auth)/(tabs)/(home)");
+    expect(mockLoginWithSavedCredential).not.toHaveBeenCalled();
+  });
+
+  it("offers to save a signed in profile that is not saved before switching away", async () => {
+    mockAccounts = [account(KIDS, "Kinder")];
+    const alert = jest.spyOn(Alert, "alert");
+    await render(<ProfilePicker />);
+
+    await fireEvent.press(screen.getByLabelText("Kinder"));
+
+    const buttons = alert.mock.lastCall?.[2] ?? [];
+    const keep = buttons.find((b) => b.text === "profiles.keep_and_switch");
+    await keep?.onPress?.();
+
+    expect(mockSaveCurrentAccount).toHaveBeenCalledWith({ serverName: "Home" });
+    await waitFor(() =>
+      expect(mockLoginWithSavedCredential).toHaveBeenCalledWith(SERVER, KIDS),
+    );
+  });
+
+  it("removes a saved profile from the device on a long press", async () => {
+    const alert = jest.spyOn(Alert, "alert");
+    await render(<ProfilePicker />);
+
+    await fireEvent(screen.getByLabelText("Kinder"), "longPress");
+    const buttons = alert.mock.lastCall?.[2] ?? [];
+    await buttons.find((b) => b.text === "profiles.remove")?.onPress?.();
+
+    expect(mockRemoveSavedCredential).toHaveBeenCalledWith(SERVER, KIDS);
+  });
+
+  it("offers no removal of the profile signed in now", async () => {
+    const alert = jest.spyOn(Alert, "alert");
+    await render(<ProfilePicker />);
+
+    await fireEvent(screen.getByLabelText("Max"), "longPress");
+
+    expect(alert).not.toHaveBeenCalled();
+  });
+});
