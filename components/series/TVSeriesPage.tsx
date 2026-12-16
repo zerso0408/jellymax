@@ -4,7 +4,7 @@ import { getShowApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSegments } from "expo-router";
-import { useAtom, useAtomValue } from "jotai";
+import { useAtom } from "jotai";
 import React, {
   useCallback,
   useEffect,
@@ -27,12 +27,13 @@ import { getItemNavigation } from "@/components/common/TouchableItemRouter";
 import { SeerrRequestIcon } from "@/components/seerr/SeerrRequestIcon";
 import { episodeRowState } from "@/components/series/episodeRowState";
 import { TVEpisodeList } from "@/components/series/TVEpisodeList";
-import { TVSeasonStepCard } from "@/components/series/TVSeasonStepCard";
+import { TVSeasonRow } from "@/components/series/TVSeasonRow";
 import { TVSeriesHeader } from "@/components/series/TVSeriesHeader";
 import { TVSimilarItems } from "@/components/TVSimilarItems";
 import { TVButton } from "@/components/tv/TVButton";
 import { TVCastCrewText } from "@/components/tv/TVCastCrewText";
 import { TVFavoriteButton } from "@/components/tv/TVFavoriteButton";
+import { TVPlayedButton } from "@/components/tv/TVPlayedButton";
 import { TVSeerrWatchlistButton } from "@/components/tv/TVSeerrWatchlistButton";
 import {
   TV_DETAIL_HEADER_MIN_HEIGHT_RATIO,
@@ -44,24 +45,17 @@ import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useSeerrSeriesRequest } from "@/hooks/useSeerrSeriesRequest";
 import { useShuffleQueue } from "@/hooks/useShuffleQueue";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
-import { useTVOptionModal } from "@/hooks/useTVOptionModal";
-import { useTVSeriesSeasonModal } from "@/hooks/useTVSeriesSeasonModal";
 import { useTVThemeMusic } from "@/hooks/useTVThemeMusic";
 import { useDownload } from "@/providers/DownloadProvider";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
-import { seasonIndexAtom } from "@/utils/atoms/seasonMemory";
-import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
-import { tvSeriesSeasonModalAtom } from "@/utils/atoms/tvSeriesSeasonModal";
 import {
   buildOfflineSeasons,
   downloadsKeyPart,
   getDownloadedEpisodesForSeason,
 } from "@/utils/downloads/offline-series";
-import { requestTVFocus } from "@/utils/requestTVFocus";
 import { scaleSize } from "@/utils/scaleSize";
-import { seasonHeading, seasonLabel } from "@/utils/seasonLabel";
-import { adjacentSeasons, replacementSeason } from "@/utils/seasonSelection";
+import { seasonLabel } from "@/utils/seasonLabel";
 import { watchlistEntryOfItem } from "@/utils/seerr/watchlist";
 import { getSeriesPlaybackTarget } from "@/utils/seriesPlaybackTarget";
 
@@ -76,15 +70,12 @@ interface TVSeriesPageProps {
   item: BaseItemDto;
   allEpisodes?: BaseItemDto[];
   isLoading?: boolean;
-  /** Season to open from the ?seasonIndex= deep-link param. */
-  initialSeasonIndex?: number;
 }
 
 export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
   item,
   allEpisodes = [],
   isLoading: _isLoading,
-  initialSeasonIndex,
 }) => {
   const typography = useScaledTVTypography();
   const { t } = useTranslation();
@@ -97,19 +88,12 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
   const { getDownloadedItems, refreshKey } = useDownload();
-  const { showSeasonModal } = useTVSeriesSeasonModal();
   const { showItemActions } = useTVItemActionModal();
   const { startShuffle } = useShuffleQueue();
   const requestMore = useSeerrSeriesRequest(item);
-  const { showOptions } = useTVOptionModal();
-  const seasonModalState = useAtomValue(tvSeriesSeasonModalAtom);
-  const isSeasonModalVisible = seasonModalState !== null;
 
   // Auto-play theme music (handles fade in/out and cleanup)
   useTVThemeMusic(item.Id);
-
-  // Season state (the selected index is resolved below, once seasons load)
-  const [seasonIndexState, setSeasonIndexState] = useAtom(seasonIndexAtom);
 
   // Focus guide refs (using useState to trigger re-renders when refs are set)
   const [playButtonRef, setPlayButtonRef] = useState<ViewInstance | null>(null);
@@ -164,76 +148,34 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
   });
   const { data: seasons = [] } = seasonsQuery;
 
-  // Resolve which season is showing. A series may have no season 1 at all
-  // (specials-only, or seasons starting at 2+), so the default must come from
-  // the seasons the series actually has — otherwise the page shows "Season 1"
-  // and no episodes.
-  const selectedSeasonIndex = useMemo(() => {
-    const remembered = seasonIndexState[item.Id ?? ""];
-    if (remembered !== undefined && remembered !== null) {
-      // A remembered season that is gone (offline: its last downloaded
-      // episode was deleted) would show its name over an empty row.
-      return replacementSeason(seasons, remembered) ?? remembered;
-    }
+  // A series of one season shows its episodes right here; with more, each
+  // season is a cover that opens its own page.
+  const onlySeason = seasons.length === 1 ? seasons[0] : null;
+  const onlySeasonKey = isOffline ? onlySeason?.IndexNumber : onlySeason?.Id;
 
-    if (
-      Number.isFinite(initialSeasonIndex) &&
-      seasons.some((s: BaseItemDto) => s.IndexNumber === initialSeasonIndex)
-    ) {
-      return initialSeasonIndex as number;
-    }
-
-    // Same fallback convention as SeasonDropdown: season 1, then season 0
-    // (specials), then whatever the first season is.
-    const season1 = seasons.find((s: BaseItemDto) => s.IndexNumber === 1);
-    const season0 = seasons.find((s: BaseItemDto) => s.IndexNumber === 0);
-    return (season1 ?? season0 ?? seasons[0])?.IndexNumber ?? 1;
-  }, [seasonIndexState, item.Id, initialSeasonIndex, seasons]);
-
-  // Get selected season ID
-  const selectedSeasonId = useMemo(() => {
-    const season = seasons.find(
-      (s: BaseItemDto) =>
-        s.IndexNumber === selectedSeasonIndex ||
-        s.Name === String(selectedSeasonIndex),
-    );
-    return season?.Id ?? null;
-  }, [seasons, selectedSeasonIndex]);
-
-  // Get selected season number for offline mode
-  const selectedSeasonNumber = useMemo(() => {
-    if (!isOffline) return null;
-    const season = seasons.find(
-      (s: BaseItemDto) =>
-        s.IndexNumber === selectedSeasonIndex ||
-        s.Name === String(selectedSeasonIndex),
-    );
-    return season?.IndexNumber ?? null;
-  }, [isOffline, seasons, selectedSeasonIndex]);
-
-  // Fetch episodes for selected season
   const episodesQuery = useQuery({
     queryKey: [
       "episodes",
       item.Id,
-      isOffline ? selectedSeasonNumber : selectedSeasonId,
+      onlySeasonKey ?? null,
       isOffline,
       downloadsKeyPart(isOffline, refreshKey),
     ],
     queryFn: async () => {
+      if (!onlySeason) return [];
       if (isOffline) {
         return getDownloadedEpisodesForSeason(
           getDownloadedItems(),
           item.Id!,
-          selectedSeasonNumber!,
+          onlySeason.IndexNumber!,
         );
       }
-      if (!api || !user?.Id || !item.Id || !selectedSeasonId) return [];
+      if (!api || !user?.Id || !item.Id || !onlySeason.Id) return [];
 
       const res = await getShowApi(api).getEpisodes({
         seriesId: item.Id,
         userId: user.Id,
-        seasonId: selectedSeasonId,
+        seasonId: onlySeason.Id,
         enableUserData: true,
         fields: ["MediaSources", "MediaStreams", "Overview", "Trickplay"],
       });
@@ -241,9 +183,7 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
     },
     staleTime: isOffline ? Infinity : 60 * 1000,
     refetchInterval: !isOffline ? 60 * 1000 : undefined,
-    enabled: isOffline
-      ? !!item.Id && selectedSeasonNumber !== null
-      : !!api && !!user?.Id && !!item.Id && !!selectedSeasonId,
+    enabled: !!item.Id && onlySeasonKey != null && (isOffline || !!api),
   });
   const episodesForSeason = episodesQuery.data ?? [];
   const episodeRow = episodeRowState(seasonsQuery, episodesQuery);
@@ -254,11 +194,9 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
     [allEpisodes],
   );
 
-  // Get season name for button
-  const selectedSeasonName = useMemo(
-    () => seasonHeading(t, seasonsQuery.data, selectedSeasonIndex),
-    [seasonsQuery.data, selectedSeasonIndex, t],
-  );
+  const onlySeasonName = onlySeason
+    ? seasonLabel(t, onlySeason.Name, onlySeason.IndexNumber ?? undefined)
+    : null;
 
   const handlePersonPress = useCallback(
     (personId: string) => {
@@ -269,146 +207,24 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
     [router],
   );
 
-  // Handle episode press
-  const handleEpisodePress = useCallback(
-    (episode: BaseItemDto) => {
-      const navigation = getItemNavigation(episode, from);
+  // An episode, a season or the next episode: each opens its own page.
+  const openItem = useCallback(
+    (target: BaseItemDto) => {
+      const navigation = getItemNavigation(target, from);
       router.push(navigation as any);
     },
     [from, router],
   );
 
-  // Handle play next episode
   const handlePlayNextEpisode = useCallback(() => {
-    if (nextUnwatchedEpisode) {
-      const navigation = getItemNavigation(nextUnwatchedEpisode, from);
-      router.push(navigation as any);
-    }
-  }, [nextUnwatchedEpisode, from, router]);
+    if (nextUnwatchedEpisode) openItem(nextUnwatchedEpisode);
+  }, [nextUnwatchedEpisode, openItem]);
 
-  // Handle shuffle: let the user pick the pool (current season vs the whole
-  // series) via an option sheet, then build a randomized queue and start
-  // playing the first entry. usePlaybackManager then walks the shuffled order.
+  // A season's own page has its episodes to shuffle; here it is the series.
   const handleShuffle = useCallback(() => {
     if (!item.Id || allEpisodes.length === 0) return;
-
-    // A single-season series has no "season vs series" distinction — shuffle
-    // the whole thing without prompting.
-    if (seasons.length <= 1) {
-      startShuffle(allEpisodes, { isOffline });
-      return;
-    }
-
-    const options: TVOptionItem<"season" | "series">[] = [];
-    if (episodesForSeason.length > 0) {
-      options.push({
-        label: selectedSeasonName ?? "",
-        sublabel: t("player.episode_count", {
-          count: episodesForSeason.length,
-        }),
-        value: "season",
-        selected: false,
-      });
-    }
-    options.push({
-      label: t("player.entire_series"),
-      sublabel: t("player.episode_count", { count: allEpisodes.length }),
-      value: "series",
-      selected: false,
-    });
-
-    showOptions({
-      title: t("player.shuffle"),
-      options,
-      // onSelect navigates to the player, so run it after the sheet dismisses.
-      deferApplyUntilDismissed: true,
-      onSelect: (value: "season" | "series") => {
-        if (!item.Id) return;
-        const pool = value === "season" ? episodesForSeason : allEpisodes;
-        startShuffle(pool, { isOffline });
-      },
-    });
-  }, [
-    item.Id,
-    allEpisodes,
-    episodesForSeason,
-    seasons.length,
-    selectedSeasonName,
-    isOffline,
-    startShuffle,
-    showOptions,
-    t,
-  ]);
-
-  // Handle season selection
-  const handleSeasonSelect = useCallback(
-    (seasonIdx: number) => {
-      if (!item.Id) return;
-      setSeasonIndexState((prev) => ({
-        ...prev,
-        [item.Id!]: seasonIdx,
-      }));
-    },
-    [item.Id, setSeasonIndexState],
-  );
-
-  // The cards at the ends of the episode row step a season back or on. The
-  // card that was pressed stays where it was while the row fills with the new
-  // season, so the focus moves to its first episode once that is drawn.
-  const adjacent = useMemo(
-    () => adjacentSeasons(seasons, selectedSeasonIndex),
-    [seasons, selectedSeasonIndex],
-  );
-  const focusFirstEpisodeOnArrival = useRef(false);
-  const handleSeasonStep = useCallback(
-    (season: BaseItemDto) => {
-      if (!item.Id) return;
-      focusFirstEpisodeOnArrival.current = true;
-      setSeasonIndexState((prev) => ({
-        ...prev,
-        [item.Id!]: season.IndexNumber ?? season.Name,
-      }));
-      episodeListRef.current?.scrollTo({ x: 0, animated: false });
-    },
-    [item.Id, setSeasonIndexState],
-  );
-  useEffect(() => {
-    if (!firstEpisodeRef || !focusFirstEpisodeOnArrival.current) return;
-    focusFirstEpisodeOnArrival.current = false;
-    // The row shows placeholders while the season loads, so the pressed card
-    // is gone and tvOS has put the focus elsewhere; asked for in the same
-    // commit, the new episode is not in the window yet and the ask is lost.
-    const frame = requestAnimationFrame(() => requestTVFocus(firstEpisodeRef));
-    return () => cancelAnimationFrame(frame);
-  }, [firstEpisodeRef]);
-
-  // Season options for the modal
-  const seasonOptions = useMemo(() => {
-    return seasons.map((season: BaseItemDto) => ({
-      label: seasonLabel(t, season.Name, season.IndexNumber),
-      value: season.IndexNumber ?? 0,
-      selected:
-        season.IndexNumber === selectedSeasonIndex ||
-        season.Name === String(selectedSeasonIndex),
-    }));
-  }, [seasons, selectedSeasonIndex, t]);
-
-  // Open season modal
-  const handleOpenSeasonModal = useCallback(() => {
-    if (!item.Id) return;
-    showSeasonModal({
-      seasons: seasonOptions,
-      selectedSeasonIndex,
-      itemId: item.Id,
-      onSeasonSelect: handleSeasonSelect,
-    });
-  }, [
-    item.Id,
-    seasonOptions,
-    selectedSeasonIndex,
-    handleSeasonSelect,
-    showSeasonModal,
-  ]);
+    startShuffle(allEpisodes, { isOffline });
+  }, [item.Id, allEpisodes, isOffline, startShuffle]);
 
   // Get play button text
   const playButtonText = useMemo(() => {
@@ -505,8 +321,7 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
             >
               <TVButton
                 onPress={handlePlayNextEpisode}
-                hasTVPreferredFocus={!isSeasonModalVisible}
-                disabled={isSeasonModalVisible}
+                hasTVPreferredFocus
                 variant='primary'
                 refSetter={setPlayButtonRef}
               >
@@ -529,38 +344,8 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
                 </Text>
               </TVButton>
 
-              {seasons.length > 1 && (
-                <TVButton
-                  onPress={handleOpenSeasonModal}
-                  disabled={isSeasonModalVisible}
-                  variant='glass'
-                >
-                  <Text
-                    numberOfLines={1}
-                    style={{
-                      fontSize: typography.callout,
-                      fontWeight: "bold",
-                      color: "#FFFFFF",
-                      marginRight: scaleSize(10),
-                      maxWidth: ACTION_LABEL_MAX_WIDTH,
-                    }}
-                  >
-                    {selectedSeasonName}
-                  </Text>
-                  <Ionicons
-                    name='chevron-down'
-                    size={scaleSize(28)}
-                    color='#FFFFFF'
-                  />
-                </TVButton>
-              )}
-
               {allEpisodes.length > 1 && (
-                <TVButton
-                  onPress={handleShuffle}
-                  disabled={isSeasonModalVisible}
-                  variant='primary'
-                >
+                <TVButton onPress={handleShuffle} variant='primary'>
                   <Ionicons
                     name='shuffle'
                     size={scaleSize(28)}
@@ -582,11 +367,7 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
               )}
 
               {requestMore && (
-                <TVButton
-                  onPress={requestMore}
-                  disabled={isSeasonModalVisible}
-                  variant='primary'
-                >
+                <TVButton onPress={requestMore} variant='primary'>
                   <SeerrRequestIcon size={scaleSize(28)} color='#000000' />
                   <Text
                     numberOfLines={1}
@@ -603,12 +384,10 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
                 </TVButton>
               )}
 
-              <TVFavoriteButton item={item} disabled={isSeasonModalVisible} />
+              <TVPlayedButton item={item} />
+              <TVFavoriteButton item={item} />
               {!isOffline && (
-                <TVSeerrWatchlistButton
-                  entry={watchlistEntryOfItem(item)}
-                  disabled={isSeasonModalVisible}
-                />
+                <TVSeerrWatchlistButton entry={watchlistEntryOfItem(item)} />
               )}
             </View>
           </View>
@@ -642,7 +421,7 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
           </View>
         </View>
 
-        {/* Episodes section */}
+        {/* Seasons: a cover each, or the episodes of the only one */}
         <View style={{ marginTop: scaleSize(40), overflow: "visible" }}>
           <Text
             style={{
@@ -655,18 +434,20 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
           >
             {/* A blank line while the seasons are unknown, so the row
                 does not move when the name arrives. */}
-            {selectedSeasonName ?? "\u00a0"}
+            {seasonsQuery.isPending
+              ? "\u00a0"
+              : (onlySeasonName ?? t("item_card.seasons"))}
           </Text>
 
           {/* Bidirectional focus guides - stacked together above the list */}
-          {/* Downward: Play button → first episode */}
+          {/* Downward: Play button → first card */}
           {firstEpisodeRef && (
             <TVFocusGuideView
               destinations={[firstEpisodeRef]}
               style={{ height: 1, width: "100%" }}
             />
           )}
-          {/* Upward: episodes → Play button */}
+          {/* Upward: cards → Play button */}
           {playButtonRef && (
             <TVFocusGuideView
               destinations={[playButtonRef]}
@@ -674,59 +455,43 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
             />
           )}
 
-          <TVEpisodeList
-            episodes={episodesForSeason}
-            disabled={isSeasonModalVisible}
-            onEpisodePress={handleEpisodePress}
-            onEpisodeLongPress={showItemActions}
-            onFocus={handleEpisodeFocus}
-            onBlur={handleEpisodeBlur}
-            scrollViewRef={episodeListRef}
-            firstEpisodeRefSetter={setFirstEpisodeRef}
-            emptyText={
-              episodeRow === "failed"
-                ? t("item_card.episodes_load_failed")
-                : t("item_card.no_episodes_for_this_season")
-            }
-            isLoading={episodeRow === "loading"}
-            horizontalPadding={HORIZONTAL_PADDING}
-            leading={
-              adjacent.previous && !isSeasonModalVisible ? (
-                <TVSeasonStepCard
-                  season={adjacent.previous}
-                  direction='previous'
-                  onSelect={handleSeasonStep}
-                  onFocus={handleEpisodeFocus}
-                  onBlur={handleEpisodeBlur}
-                />
-              ) : undefined
-            }
-            trailing={
-              adjacent.next && !isSeasonModalVisible ? (
-                <TVSeasonStepCard
-                  season={adjacent.next}
-                  direction='next'
-                  onSelect={handleSeasonStep}
-                  onFocus={handleEpisodeFocus}
-                  onBlur={handleEpisodeBlur}
-                />
-              ) : undefined
-            }
-          />
+          {seasons.length > 1 ? (
+            <TVSeasonRow
+              seasons={seasons}
+              onSeasonPress={openItem}
+              firstSeasonRefSetter={setFirstEpisodeRef}
+              horizontalPadding={HORIZONTAL_PADDING}
+            />
+          ) : (
+            <TVEpisodeList
+              episodes={episodesForSeason}
+              onEpisodePress={openItem}
+              onEpisodeLongPress={showItemActions}
+              onFocus={handleEpisodeFocus}
+              onBlur={handleEpisodeBlur}
+              scrollViewRef={episodeListRef}
+              firstEpisodeRefSetter={setFirstEpisodeRef}
+              emptyText={
+                episodeRow === "failed"
+                  ? t("item_card.episodes_load_failed")
+                  : t("item_card.no_episodes_for_this_season")
+              }
+              isLoading={episodeRow === "loading"}
+              horizontalPadding={HORIZONTAL_PADDING}
+            />
+          )}
         </View>
 
         {/* Credits lines - creators, directors, writers */}
         <TVCastCrewText
           people={item.People}
           onPersonPress={isOffline ? undefined : handlePersonPress}
-          disabled={isSeasonModalVisible}
           style={{ marginTop: scaleSize(40), marginLeft: SCALE_PADDING }}
         />
 
         {!isOffline && (
           <TVSimilarItems
             item={item}
-            disabled={isSeasonModalVisible}
             horizontalPadding={HORIZONTAL_PADDING}
             titleInset={SCALE_PADDING}
             style={{ marginTop: scaleSize(40), overflow: "visible" }}

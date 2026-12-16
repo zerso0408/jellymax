@@ -1,4 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
+import { Platform } from "react-native";
 import { getItemNavigation, itemRouter } from "./TouchableItemRouter";
 
 // Only the two route resolvers are under test, not the pressable around them.
@@ -70,6 +71,41 @@ describe("a playlist's route on a phone", () => {
     ).toEqual({
       pathname: "/music/playlist/[playlistId]",
       params: { playlistId: "playlist-3" },
+    });
+  });
+});
+
+describe("a season's route", () => {
+  const season: BaseItemDto = {
+    Id: "season-2",
+    Type: "Season",
+    SeriesId: "series-1",
+    IndexNumber: 2,
+  };
+  const setTV = (isTV: boolean) =>
+    Object.defineProperty(Platform, "isTV", {
+      value: isTV,
+      configurable: true,
+    });
+  afterEach(() => setTV(false));
+
+  // The TV series page lists its seasons as covers, each with a page of its
+  // own for its overview and its episodes.
+  test("opens the season's own page on TV", () => {
+    setTV(true);
+    expect(getItemNavigation(season, "(home)")).toEqual({
+      pathname: "/seasons/[seasonId]",
+      params: { seasonId: "season-2" },
+    });
+    expect(itemRouter(season, "(home)")).toBe(
+      "/(auth)/(tabs)/(home)/seasons/season-2",
+    );
+  });
+
+  test("opens its series at that season on a phone", () => {
+    expect(getItemNavigation(season, "(home)")).toEqual({
+      pathname: "/series/[id]",
+      params: { id: "series-1", seasonIndex: "2" },
     });
   });
 });

@@ -672,12 +672,10 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
     }, [router, item?.SeriesId]);
 
     const handleSeasonPress = useCallback(() => {
-      if (item?.SeriesId && item?.ParentIndexNumber) {
-        router.push(
-          `/(auth)/series/${item.SeriesId}?seasonIndex=${item.ParentIndexNumber}`,
-        );
+      if (item?.SeasonId) {
+        router.push(`/(auth)/seasons/${encodeURIComponent(item.SeasonId)}`);
       }
-    }, [router, item?.SeriesId, item?.ParentIndexNumber]);
+    }, [router, item?.SeasonId]);
 
     const handleEpisodePress = useCallback(
       (episode: BaseItemDto) => {

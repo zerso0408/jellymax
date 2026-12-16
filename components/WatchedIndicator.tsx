@@ -7,7 +7,7 @@ import { Colors } from "@/constants/Colors";
 import { scaleSize } from "@/utils/scaleSize";
 
 const isAggregateType = (item: BaseItemDto) =>
-  item.Type === "Series" || item.Type === "BoxSet";
+  item.Type === "Series" || item.Type === "BoxSet" || item.Type === "Season";
 
 // TV sizes are scaled relative to a 1920×1080 reference (see scaleSize).
 const tvBadgeBase: ViewStyle = {
@@ -85,11 +85,27 @@ export const WatchedIndicator: React.FC<{ item: BaseItemDto }> = ({ item }) => {
   const isPlayed = item.UserData?.Played === true;
 
   if (Platform.isTV) {
-    // Fully watched → white checkmark badge (top-right)
+    // Fully watched → the phone's green check, top right, in the softer TV
+    // green.
     if (isPlayed && (isMovieOrEpisode || isAggregate)) {
       return (
-        <View style={[tvBadgeBase, { width: scaleSize(28) }]}>
-          <Ionicons name='checkmark' size={scaleSize(18)} color='black' />
+        <View
+          testID='tv-watched-check'
+          style={[
+            tvBadgeBase,
+            {
+              width: scaleSize(30),
+              height: scaleSize(30),
+              borderRadius: scaleSize(15),
+              backgroundColor: Colors.watchedSoft,
+              shadowColor: "#000",
+              shadowOpacity: 0.35,
+              shadowRadius: scaleSize(4),
+              shadowOffset: { width: 0, height: 1 },
+            },
+          ]}
+        >
+          <Ionicons name='checkmark' size={scaleSize(20)} color='#FFFFFF' />
         </View>
       );
     }

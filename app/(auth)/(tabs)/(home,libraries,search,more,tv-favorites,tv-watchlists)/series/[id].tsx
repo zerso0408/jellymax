@@ -186,7 +186,6 @@ const page: React.FC = () => {
           item={item}
           allEpisodes={allEpisodes}
           isLoading={isLoading}
-          initialSeasonIndex={initialSeasonIndex}
         />
       </OfflineModeProvider>
     );

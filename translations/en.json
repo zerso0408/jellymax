@@ -1069,7 +1069,6 @@
     "auto_subtitles_restart_required": "These subtitles need playback to restart. Enable it in Settings, Audio and subtitles.",
     "auto_subtitles_none": "No subtitles available for this item",
     "shuffle": "Shuffle",
-    "entire_series": "Entire series",
     "episode_count": "{{count}} episodes",
     "menu": {
       "quality": "Quality",
@@ -1190,7 +1189,6 @@
     "more_from_this_season": "More from this season",
     "view_series": "View series",
     "view_season": "View season",
-    "select_season": "Select season",
     "no_episodes_for_this_season": "No episodes for this season",
     "next_season": "Next season",
     "previous_season": "Previous season",

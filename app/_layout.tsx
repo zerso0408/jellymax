@@ -508,14 +508,6 @@ function Layout() {
                                             }}
                                           />
                                           <Stack.Screen
-                                            name='(auth)/tv-series-season-modal'
-                                            options={{
-                                              headerShown: false,
-                                              presentation: "transparentModal",
-                                              animation: "fade",
-                                            }}
-                                          />
-                                          <Stack.Screen
                                             name='tv-account-action-modal'
                                             options={{
                                               headerShown: false,

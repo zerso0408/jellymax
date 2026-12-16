@@ -150,4 +150,6 @@ export const PLAYBACK_PROGRESS_QUERY_KEYS: readonly (readonly string[])[] = [
   // A similar-items row shows each poster's watched state, and its list
   // never goes stale by itself.
   ["similarItems"],
+  // A series page's own item: its Watched button reads the series' state.
+  ["series"],
 ];

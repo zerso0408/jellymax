@@ -30,6 +30,8 @@ export const Colors = {
   // Watched: the check on a watched episode and the lit "Watched" toggle,
   // iOS's own green, as the switches have it.
   watched: "#30D158",
+  // The same check on TV, softer: a full iOS green shouts across a room.
+  watchedSoft: "#7CCB93",
 };
 
 /**
