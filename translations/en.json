@@ -1227,7 +1227,15 @@
     "resume_playback": "Resume playback",
     "resume_playback_description": "Do you want to continue where you left off or start from the beginning?",
     "play_from_start": "Play from start",
-    "continue_from": "Continue from {{time}}"
+    "continue_from": "Continue from {{time}}",
+    "play_runtime": "Play · {{runtime}}",
+    "resume_time_left": "Resume · {{runtime}} left",
+    "actions": {
+      "watchlist": "Watchlist",
+      "favorite": "Favorite",
+      "watched": "Watched",
+      "download": "Download"
+    }
   },
   "live_tv": {
     "title": "Live TV",

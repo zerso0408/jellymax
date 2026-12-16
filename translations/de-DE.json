@@ -181,7 +181,8 @@
         "current": "aktuell"
       },
       "categories": {
-        "title": "Kategorien"
+        "title": "Kategorien",
+        "synced_hint": "Die meisten dieser Einstellungen gelten für dein Konto auf allen Geräten. Player, Qualität, Puffer und Gesten bleiben auf diesem Gerät."
       },
       "playback_controls": {
         "title": "Wiedergabe & Steuerung"
@@ -1170,7 +1171,15 @@
     "resume_playback_description": "Möchtest du dort fortfahren, wo du aufgehört hast oder von Anfang anfangen?",
     "play_from_start": "Von Anfang an abspielen",
     "continue_from": "Weiter ab {{time}}",
-    "season": "Staffel"
+    "season": "Staffel",
+    "play_runtime": "Abspielen · {{runtime}}",
+    "resume_time_left": "Fortsetzen · noch {{runtime}}",
+    "actions": {
+      "watchlist": "Watchlist",
+      "favorite": "Favorit",
+      "watched": "Gesehen",
+      "download": "Download"
+    }
   },
   "live_tv": {
     "title": "Live-TV",

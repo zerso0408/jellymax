@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { View, type ViewProps } from "react-native";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
+import { ItemActionCell } from "@/components/item/ItemActionCell";
 import { RoundButton } from "@/components/RoundButton";
 import {
   useSeerrWatchlistEnabled,
@@ -13,6 +14,8 @@ import { watchlistEntryOfItem } from "@/utils/seerr/watchlist";
 
 interface Props extends ViewProps {
   item: BaseItemDto;
+  /** Shown under the bookmark, as a cell of the item page's action row. */
+  label?: string;
 }
 
 /**
@@ -20,7 +23,7 @@ interface Props extends ViewProps {
  * watchlist, or takes it off. Seerr keys titles by their TMDB id, so an item
  * without one (and a season or an episode) has no bookmark.
  */
-export const AddToWatchlist: FC<Props> = ({ item, ...props }) => {
+export const AddToWatchlist: FC<Props> = ({ item, label, ...props }) => {
   const { t } = useTranslation();
   const enabled = useSeerrWatchlistEnabled();
   const entry = useMemo(() => watchlistEntryOfItem(item), [item]);
@@ -30,7 +33,7 @@ export const AddToWatchlist: FC<Props> = ({ item, ...props }) => {
 
   if (!enabled || !entry || !ready) return null;
 
-  return (
+  const button = (
     <View {...props}>
       <RoundButton
         size='large'
@@ -46,5 +49,10 @@ export const AddToWatchlist: FC<Props> = ({ item, ...props }) => {
         <HeaderIcon name={onList ? "watchlisted" : "watchlist"} />
       </RoundButton>
     </View>
+  );
+  return label ? (
+    <ItemActionCell label={label}>{button}</ItemActionCell>
+  ) : (
+    button
   );
 };
