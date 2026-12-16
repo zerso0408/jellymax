@@ -43,6 +43,16 @@ export const TVCastCrewText: React.FC<TVCastCrewTextProps> = React.memo(
       return null;
     }
 
+    // The cast has its own row of photos above when this shows no cast line,
+    // so a "Cast & crew" heading here read as the same section twice.
+    const heading = showCastLine
+      ? t("item_card.cast_and_crew")
+      : credits.every(
+            (line) => line.kind === "Director" || line.kind === "Writer",
+          )
+        ? t("item_card.directing_and_writing")
+        : t("item_card.crew");
+
     const labelStyle = {
       fontSize: typography.callout,
       color: "#6B7280",
@@ -135,7 +145,7 @@ export const TVCastCrewText: React.FC<TVCastCrewTextProps> = React.memo(
             marginBottom: scaleSize(16),
           }}
         >
-          {t("item_card.cast_and_crew")}
+          {heading}
         </Text>
         {/* The names sit at the left edge, under rows that scroll sideways:
             the guide spans the page so focus coming down from anywhere in

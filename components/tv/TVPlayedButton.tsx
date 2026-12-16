@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Colors } from "@/constants/Colors";
 import { useMarkAsPlayed } from "@/hooks/useMarkAsPlayed";
 import { scaleSize } from "@/utils/scaleSize";
@@ -15,6 +16,7 @@ export const TVPlayedButton: React.FC<TVPlayedButtonProps> = ({
   item,
   disabled,
 }) => {
+  const { t } = useTranslation();
   const serverPlayed = item.UserData?.Played ?? false;
   // The page may hold the item under a key the optimistic update does not
   // reach (a series page's own query): the button follows the press at once
@@ -32,6 +34,7 @@ export const TVPlayedButton: React.FC<TVPlayedButtonProps> = ({
       }}
       variant='glass'
       square
+      label={t("item_card.actions.watched")}
       disabled={disabled}
     >
       <Ionicons

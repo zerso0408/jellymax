@@ -11,12 +11,14 @@ export interface TVMetadataBadgesProps {
   duration?: string | null;
   officialRating?: string | null;
   communityRating?: number | null;
+  /** Resolution, dynamic range and sound, "4K", "Dolby Vision", "Dolby Atmos". */
+  formats?: string[];
   /** Extra badges to sit at the end of the row. */
   trailing?: React.ReactNode;
 }
 
 export const TVMetadataBadges: React.FC<TVMetadataBadgesProps> = React.memo(
-  ({ year, duration, officialRating, communityRating, trailing }) => {
+  ({ year, duration, officialRating, communityRating, formats, trailing }) => {
     const typography = useScaledTVTypography();
 
     return (
@@ -47,6 +49,9 @@ export const TVMetadataBadges: React.FC<TVMetadataBadgesProps> = React.memo(
             iconLeft={<Ionicons name='star' size={16} color='gold' />}
           />
         )}
+        {formats?.map((format) => (
+          <Badge key={format} text={format} variant='gray' />
+        ))}
         {trailing}
       </View>
     );

@@ -1182,6 +1182,8 @@
     "next_up": "Next up",
     "no_items_to_display": "No items to display",
     "cast_and_crew": "Cast & crew",
+    "directing_and_writing": "Directing & writing",
+    "crew": "Crew",
     "series": "Series",
     "seasons": "Seasons",
     "episode_number": "Episode {{episode_number}}",
@@ -1257,7 +1259,6 @@
       "Translator": "Translator",
       "Narrator": "Narrator"
     },
-    "technical_details": "Technical details",
     "movies": "Movies",
     "shows": "Shows",
     "could_not_load_item": "Could not load item",
@@ -1291,7 +1292,9 @@
       "watchlist": "Watchlist",
       "favorite": "Favorite",
       "watched": "Watched",
-      "download": "Download"
+      "download": "Download",
+      "refresh": "Refresh",
+      "watch_together": "Watch together"
     },
     "play_episode": "Play {{episode}}",
     "resume_episode": "Resume {{episode}}"

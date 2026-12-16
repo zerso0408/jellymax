@@ -18,7 +18,7 @@ import React, {
 import { useTranslation } from "react-i18next";
 import {
   Alert,
-  ScrollView,
+  Animated,
   useWindowDimensions,
   View,
   type ViewInstance,
@@ -46,7 +46,6 @@ import {
   TVProgressBar,
   TVRefreshButton,
   TVSeriesNavigation,
-  TVTechnicalDetails,
 } from "@/components/tv";
 import { TVSeerrWatchlistButton } from "@/components/tv/TVSeerrWatchlistButton";
 import { useTVCast } from "@/components/tv/useTVCast";
@@ -85,6 +84,7 @@ import {
 import { isPlayableItem } from "@/utils/jellyfin/media/isPlayableItem";
 import { getPlayingRunTimeTicks } from "@/utils/jellyfin/mediaSourceVersion";
 import { streamLanguageName } from "@/utils/jellyfin/trackLabel";
+import { mediaFormatBadges } from "@/utils/mediaFormatBadges";
 import { scaleSize } from "@/utils/scaleSize";
 import { watchlistEntryOfItem } from "@/utils/seerr/watchlist";
 import { rememberSeriesTrackFromRow } from "@/utils/seriesTrackMemory";
@@ -332,6 +332,25 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
     // below is built from a *freshly fetched* item, so an index looked up
     // against the stale list would resolve to the wrong stream — or to none at
     // all, which is why a just-downloaded subtitle used to remember nothing.
+    const mediaFormats = useMemo(
+      () =>
+        mediaFormatBadges(
+          selectedOptions?.mediaSource?.MediaStreams,
+          selectedOptions?.audioIndex,
+        ),
+      [selectedOptions?.mediaSource?.MediaStreams, selectedOptions?.audioIndex],
+    );
+
+    // Drives the backdrop's dimming as the page scrolls.
+    const scrollY = useRef(new Animated.Value(0)).current;
+    const handleScroll = useMemo(
+      () =>
+        Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+          useNativeDriver: true,
+        }),
+      [scrollY],
+    );
+
     const handleSubtitleChangeRef = useRef<
       ((row: TrackMenuRow) => void) | null
     >(null);
@@ -705,11 +724,13 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
         }}
       >
         {/* Full-screen backdrop */}
-        <TVBackdrop item={item} />
+        <TVBackdrop item={item} scrollY={scrollY} />
 
         {/* Main content area */}
-        <ScrollView
+        <Animated.ScrollView
           style={{ flex: 1 }}
+          onScroll={handleScroll}
+          scrollEventThrottle={16}
           contentContainerStyle={{
             paddingTop: insets.top + scaleSize(140),
             paddingBottom: insets.bottom + scaleSize(60),
@@ -782,6 +803,7 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
                 duration={duration}
                 officialRating={item.OfficialRating}
                 communityRating={item.CommunityRating}
+                formats={mediaFormats}
                 trailing={<AwardsBadge item={item} />}
               />
 
@@ -1115,14 +1137,6 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
               showCast={castInText}
             />
 
-            {/* Technical details */}
-            {selectedOptions.mediaSource?.MediaStreams &&
-              selectedOptions.mediaSource.MediaStreams.length > 0 && (
-                <TVTechnicalDetails
-                  mediaStreams={selectedOptions.mediaSource.MediaStreams}
-                />
-              )}
-
             {/* Similar items - last, as on the phone. Only a movie or a
                 series has any, and the row draws nothing otherwise. */}
             {!isOffline && (
@@ -1132,7 +1146,7 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
               />
             )}
           </View>
-        </ScrollView>
+        </Animated.ScrollView>
       </View>
     );
   },
