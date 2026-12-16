@@ -25,6 +25,7 @@ import {
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
+import { TV_FOCUS_RING } from "@/constants/Colors";
 import { getTVContentTop } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import useRouter from "@/hooks/useAppRouter";
@@ -143,8 +144,8 @@ const TVLibraryRow: React.FC<{
           overflow: "hidden",
           backgroundColor: "#1a1a1a",
           borderWidth: focused ? scaleSize(4) : 0,
-          borderColor: "#FFFFFF",
-          shadowColor: "#FFFFFF",
+          borderColor: TV_FOCUS_RING,
+          shadowColor: TV_FOCUS_RING,
           shadowOffset: { width: 0, height: 0 },
           shadowOpacity: focused ? 0.3 : 0,
           shadowRadius: focused ? scaleSize(30) : 0,

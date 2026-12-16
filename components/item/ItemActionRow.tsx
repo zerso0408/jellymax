@@ -6,13 +6,14 @@ import { AddToFavorites } from "@/components/AddToFavorites";
 import { AddToWatchlist } from "@/components/AddToWatchlist";
 import { DownloadSingleItem } from "@/components/DownloadItem";
 import { ItemActionCell } from "@/components/item/ItemActionCell";
+import { ItemTrailerButton } from "@/components/item/ItemTrailerButton";
 import { PlayedStatus } from "@/components/PlayedStatus";
 import { hasNoSource } from "@/utils/jellyfin/media/isPlayableItem";
 
 /**
  * What a user does with a film or an episode besides playing it, as a row
  * under the Play button rather than icons crowding the header: the
- * watchlist, favorite, watched, download.
+ * trailer, watchlist, favorite, watched, download.
  */
 export const ItemActionRow: React.FC<{
   item: BaseItemDto;
@@ -37,6 +38,7 @@ export const ItemActionRow: React.FC<{
 
   return (
     <View className='flex flex-row items-start mt-2 mb-2'>
+      <ItemTrailerButton item={item} isOffline={isOffline} />
       {/* Seerr's watchlist; the cell hides itself without Seerr, a TMDB id,
           or when the user hid the watchlist. */}
       {!isOffline && (

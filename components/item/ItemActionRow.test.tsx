@@ -20,6 +20,10 @@ jest.mock("@/components/PlayedStatus", () => {
     ),
   };
 });
+jest.mock("@/components/item/ItemTrailerButton", () => {
+  const { Text } = jest.requireActual("react-native");
+  return { ItemTrailerButton: () => <Text>trailer-button</Text> };
+});
 jest.mock("@/components/DownloadItem", () => {
   const { Text } = jest.requireActual("react-native");
   return { DownloadSingleItem: () => <Text>download-button</Text> };
@@ -32,6 +36,16 @@ const movie = {
 } as never;
 
 describe("ItemActionRow", () => {
+  // It floated alone at the right of the badges, apart from every other
+  // action (2026-12-16).
+  it("puts the trailer first among the actions", async () => {
+    await render(
+      <ItemActionRow item={movie} itemWithSources={movie} isOffline={false} />,
+    );
+
+    expect(screen.getByText("trailer-button")).toBeTruthy();
+  });
+
   it("puts the watchlist, favorite, watched and download under Play, each with its word", async () => {
     await render(
       <ItemActionRow item={movie} itemWithSources={movie} isOffline={false} />,

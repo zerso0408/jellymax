@@ -89,6 +89,9 @@ describe("LibraryItemCard", () => {
       recursive: "true",
       limit: "0",
       includeItemTypes: "Movie",
+      // Grouped into collections, the movies in one went uncounted: the TV
+      // header said 9 films for a grid of 11.
+      collapseBoxSetItems: "false",
     });
     expect(errors).toEqual([]);
   });

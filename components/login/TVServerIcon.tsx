@@ -3,6 +3,7 @@ import React, { useMemo } from "react";
 import { Animated, Pressable, View, type ViewInstance } from "react-native";
 import { Text } from "@/components/common/Text";
 import { useTVFocusAnimation } from "@/components/tv/hooks/useTVFocusAnimation";
+import { TV_FOCUS_RING } from "@/constants/Colors";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { scaleSize } from "@/utils/scaleSize";
 
@@ -148,7 +149,7 @@ export const TVServerIcon = React.forwardRef<ViewInstance, TVServerIconProps>(
               overflow: "hidden",
               marginBottom: scaleSize(14),
               borderWidth: focused ? scaleSize(3) : 0,
-              borderColor: "#fff",
+              borderColor: TV_FOCUS_RING,
             }}
           >
             <LinearGradient

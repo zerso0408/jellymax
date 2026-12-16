@@ -6,7 +6,9 @@ import {
   type ViewInstance,
   type ViewStyle,
 } from "react-native";
+import { Text } from "@/components/common/Text";
 import { SeerrIssueColors } from "@/constants/Colors";
+import { useScaledTVTypography } from "@/constants/TVTypography";
 import { scaleSize } from "@/utils/scaleSize";
 import { useTVFocusAnimation } from "./hooks/useTVFocusAnimation";
 
@@ -24,7 +26,16 @@ export interface TVButtonProps {
   onBlur?: () => void;
   nextFocusDown?: number;
   nextFocusUp?: number;
+  /**
+   * What an icon-only button does, read out by VoiceOver and shown under it
+   * while it has the focus, so a row of symbols explains itself. The room
+   * for it is kept whether shown or not, so the page never shifts.
+   */
+  label?: string;
 }
+
+// Wider than any square button, so a label of two words stays on one line.
+const LABEL_WIDTH = scaleSize(320);
 
 const getButtonStyles = (
   variant: "primary" | "secondary" | "glass" | "warning",
@@ -91,9 +102,12 @@ export const TVButton: React.FC<TVButtonProps> = ({
   onBlur,
   nextFocusDown,
   nextFocusUp,
+  label,
 }) => {
   const { focused, handleFocus, handleBlur, animatedStyle } =
     useTVFocusAnimation({ scaleAmount, onFocus, onBlur });
+  const typography = useScaledTVTypography();
+  const labelSize = typography.callout * 0.8;
 
   const buttonStyles = getButtonStyles(variant, focused);
 
@@ -101,6 +115,7 @@ export const TVButton: React.FC<TVButtonProps> = ({
     <Pressable
       ref={refSetter}
       accessibilityRole='button'
+      accessibilityLabel={label}
       onPress={onPress}
       onFocus={handleFocus}
       onBlur={handleBlur}
@@ -137,6 +152,34 @@ export const TVButton: React.FC<TVButtonProps> = ({
           {children}
         </View>
       </Animated.View>
+      {label !== undefined && (
+        <View
+          style={{
+            height: labelSize * 1.3 + scaleSize(10),
+            overflow: "visible",
+          }}
+        >
+          {focused && (
+            <Text
+              testID='tv-button-label'
+              numberOfLines={1}
+              style={{
+                position: "absolute",
+                top: scaleSize(10),
+                left: "50%",
+                width: LABEL_WIDTH,
+                marginLeft: -LABEL_WIDTH / 2,
+                textAlign: "center",
+                fontSize: labelSize,
+                fontWeight: "600",
+                color: "#FFFFFF",
+              }}
+            >
+              {label}
+            </Text>
+          )}
+        </View>
+      )}
     </Pressable>
   );
 };

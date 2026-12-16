@@ -7,8 +7,8 @@ import { Platform, ScrollView, TVFocusGuideView, View } from "react-native";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import { TVButton } from "@/components/tv/TVButton";
+import { TVHorizontalList } from "@/components/tv/TVHorizontalList";
 import { TVSeerrPosterCard } from "@/components/tv/TVSeerrPosterCard";
-import { SEERR_TV_ROW_CARD_GAP } from "@/constants/Seerr";
 import { getTVContentTop, useScaledTVSizes } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import useRouter from "@/hooks/useAppRouter";
@@ -196,46 +196,62 @@ export const TVSeerrWatchlistPage: React.FC = () => {
     );
   }
 
+  // UIKit already applies the safe-area insets to this scroll view on Apple
+  // TV; adding them again left a screen-high gap under the tab bar.
+  const isAppleTV = Platform.OS === "ios";
+  const contentInsets = isAppleTV ? { top: 0, bottom: 0 } : insets;
+
   return (
     <ScrollView
+      contentInsetAdjustmentBehavior={isAppleTV ? "automatic" : undefined}
       contentContainerStyle={{
-        paddingTop: getTVContentTop(insets.top),
-        paddingBottom: insets.bottom + 60,
+        paddingTop: getTVContentTop(contentInsets.top),
+        paddingBottom: contentInsets.bottom + 60,
         paddingHorizontal: sizes.padding.horizontal,
       }}
       style={{ overflow: "visible" }}
     >
+      {/* The menu behind a long press is found nowhere else on the page. */}
+      <Text
+        testID='tv-watchlist-hold-hint'
+        style={{
+          fontSize: typography.callout,
+          color: "#FFFFFF",
+          opacity: 0.5,
+          marginBottom: scaleSize(32),
+        }}
+      >
+        {t("watchlists.hold_hint_tv")}
+      </Text>
       {/* Left and right stay in the grid: from the end of a short row the
           press would otherwise reach the outermost tab
           (.claude/learned-facts/tv-nav-tab-catches-short-grid-edge-press.md).
           Up and down stay free for the tab bar. */}
       <TVFocusGuideView trapFocusLeft trapFocusRight>
         {shelves.map(({ shelf, titles }) => (
-          <View key={shelf} style={{ marginBottom: scaleSize(48) }}>
+          <View key={shelf} style={{ marginBottom: scaleSize(24) }}>
             <Text
               style={{
                 fontSize: typography.heading,
                 fontWeight: "bold",
-                marginBottom: scaleSize(20),
               }}
             >
               {t(`watchlists.shelf_${shelf}`)}
             </Text>
-            <View
-              style={{
-                flexDirection: "row",
-                flexWrap: "wrap",
-                gap: scaleSize(SEERR_TV_ROW_CARD_GAP),
-                overflow: "visible",
-              }}
-            >
-              {titles.map((title) => {
+            {/* A row a shelf, as Home's rows: every shelf in view at once,
+                each scrolling on its own. */}
+            <TVHorizontalList
+              data={titles}
+              keyExtractor={(title) => watchlistKey(title.entry)}
+              horizontalPadding={sizes.padding.horizontal}
+              renderItem={({ item: title }) => {
                 const key = watchlistKey(title.entry);
                 const refocus = focus.key === key;
                 return (
                   <TVSeerrPosterCard
                     key={refocus ? `${key}#${focus.epoch}` : key}
                     hasTVPreferredFocus={refocus}
+                    badges='partial'
                     item={watchlistPosterResult(title.entry, title.details)}
                     onLongPress={() => handleLongPress(title)}
                     onPress={() =>
@@ -249,8 +265,8 @@ export const TVSeerrWatchlistPage: React.FC = () => {
                     }
                   />
                 );
-              })}
-            </View>
+              }}
+            />
           </View>
         ))}
       </TVFocusGuideView>

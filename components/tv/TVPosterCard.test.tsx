@@ -1,8 +1,9 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { getDefaultStore } from "jotai";
 import { StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
+import { TV_FOCUS_RING } from "@/constants/Colors";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { makeApi } from "@/test-utils/jellyfinApi";
 import { TVPosterCard } from "./TVPosterCard";
@@ -194,4 +195,57 @@ test("showProgress={false} hides the progress bar", async () => {
     />,
   );
   expect(bars(hidden.root!)).toHaveLength(0);
+});
+
+// The focused card is ringed in the accent, not white (TV design, 16.12.2026).
+test("the focused card is ringed in the accent", async () => {
+  const { root } = await render(
+    <TVPosterCard
+      item={{ Id: "m1", Name: "Arrival", Type: "Movie" }}
+      imageUrlGetter={() =>
+        "https://jellyfin.example.com/Items/m1/Images/Primary"
+      }
+      onPress={() => {}}
+    />,
+  );
+  const ringed = () =>
+    root!.queryAll(
+      (node) =>
+        typeof node.type === "string" &&
+        StyleSheet.flatten(node.props.style)?.borderColor === TV_FOCUS_RING,
+    );
+  expect(ringed()).toHaveLength(0);
+
+  const [pressable] = root!.queryAll(
+    (node) => typeof node.props.onFocus === "function",
+  );
+  await fireEvent(pressable, "focus");
+  expect(ringed()).not.toHaveLength(0);
+});
+
+// A transparent border around the artwork let the card's dark backing show
+// through as a rim, and left the artwork's corners rounder than the card's.
+test("the artwork reaches the card's edge, with no rim around it", async () => {
+  const { root } = await render(
+    <TVPosterCard
+      item={{ Id: "m1", Name: "Arrival", Type: "Movie" }}
+      imageUrlGetter={() =>
+        "https://jellyfin.example.com/Items/m1/Images/Primary"
+      }
+      onPress={() => {}}
+    />,
+  );
+  const bordered = () =>
+    root!.queryAll(
+      (node) =>
+        typeof node.type === "string" &&
+        (StyleSheet.flatten(node.props.style)?.borderWidth ?? 0) > 0,
+    );
+  expect(bordered()).toHaveLength(0);
+
+  const [pressable] = root!.queryAll(
+    (node) => typeof node.props.onFocus === "function",
+  );
+  await fireEvent(pressable, "focus");
+  expect(screen.getByTestId("tv-poster-focus-ring")).toBeTruthy();
 });

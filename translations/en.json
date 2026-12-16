@@ -268,8 +268,6 @@
         "open_location_settings": "Open Location settings"
       },
       "user_info": {
-        "user_info_title": "User info",
-        "user": "User",
         "server": "Server",
         "token": "Token",
         "app_version": "App version"
@@ -389,6 +387,7 @@
         "subtitle_color": "Subtitle color",
         "unknown_language": "Unknown",
         "preview_load_error": "Failed to load preview",
+        "preview_sample": "This is how your subtitles will look.",
         "color_accessibility_label": "Subtitle color: {{color}}",
         "fonts": {
           "system": "System",
@@ -459,6 +458,7 @@
         "audio_only_when_screen_off_hint": "Stops decoding the video a few seconds after the screen turns off or you leave the app, to save battery. The picture comes back when you return.",
         "still_watching": "Ask \"Are you still watching?\"",
         "still_watching_hint": "Before auto-playing the next episode, check that someone is still watching after a long session.",
+        "still_watching_preset_with_count": "{{preset}} · after {{count}} episodes",
         "still_watching_presets": {
           "short": "Short",
           "default": "Default",
@@ -973,7 +973,8 @@
     "trending_now": "Trending now",
     "my_requests": "My requests",
     "type_movie": "Movie",
-    "type_series": "Series"
+    "type_series": "Series",
+    "top_hit_details": "Details"
   },
   "library": {
     "no_results": "No results",
@@ -1056,7 +1057,8 @@
     "boxsets": "Box sets",
     "playlists": "Playlists",
     "noDataTitle": "No favorites yet",
-    "noData": "Items you mark as favorites show up here."
+    "noData": "Items you mark as favorites show up here.",
+    "noDataHintTV": "Open a film or series and select its heart."
   },
   "custom_links": {
     "could_not_open_link": "Could not open this link",
@@ -1068,7 +1070,6 @@
     "auto_subtitles_restart_required": "These subtitles need playback to restart. Enable it in Settings, Audio and subtitles.",
     "auto_subtitles_none": "No subtitles available for this item",
     "shuffle": "Shuffle",
-    "entire_series": "Entire series",
     "episode_count": "{{count}} episodes",
     "menu": {
       "quality": "Quality",
@@ -1182,6 +1183,8 @@
     "next_up": "Next up",
     "no_items_to_display": "No items to display",
     "cast_and_crew": "Cast & crew",
+    "directing_and_writing": "Directing & writing",
+    "crew": "Crew",
     "series": "Series",
     "seasons": "Seasons",
     "episode_number": "Episode {{episode_number}}",
@@ -1189,7 +1192,6 @@
     "more_from_this_season": "More from this season",
     "view_series": "View series",
     "view_season": "View season",
-    "select_season": "Select season",
     "no_episodes_for_this_season": "No episodes for this season",
     "next_season": "Next season",
     "previous_season": "Previous season",
@@ -1205,7 +1207,6 @@
     "similar_items": "Similar items",
     "collections": "Collections",
     "video": "Video",
-    "more_details": "More details",
     "media_options": "Media options",
     "quality": "Quality",
     "quality_auto": "Auto",
@@ -1258,7 +1259,6 @@
       "Translator": "Translator",
       "Narrator": "Narrator"
     },
-    "technical_details": "Technical details",
     "movies": "Movies",
     "shows": "Shows",
     "could_not_load_item": "Could not load item",
@@ -1292,10 +1292,19 @@
       "watchlist": "Watchlist",
       "favorite": "Favorite",
       "watched": "Watched",
-      "download": "Download"
+      "download": "Download",
+      "refresh": "Refresh",
+      "watch_together": "Watch together",
+      "trailer": "Trailer"
     },
     "play_episode": "Play {{episode}}",
-    "resume_episode": "Resume {{episode}}"
+    "resume_episode": "Resume {{episode}}",
+    "facts": {
+      "studios": "Studio",
+      "released": "Released",
+      "original_title": "Original title",
+      "country": "Country"
+    }
   },
   "live_tv": {
     "title": "Live TV",
@@ -1766,6 +1775,7 @@
     "shelf_available": "Ready to watch",
     "shelf_requested": "Requested",
     "shelf_missing": "Not in the library yet",
+    "hold_hint_tv": "Hold a title to mark it watched or remove it.",
     "seerr_not_configured_title": "Seerr not connected",
     "seerr_not_configured_description": "Sign in to Seerr in the settings to use your watchlist",
     "seerr_empty_title": "Your watchlist is empty",

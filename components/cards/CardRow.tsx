@@ -5,6 +5,7 @@ import { ActivityIndicator, View, type ViewProps } from "react-native";
 import { SectionHeader } from "@/components/common/SectionHeader";
 import { Text } from "@/components/common/Text";
 import { Colors } from "@/constants/Colors";
+import { useLargeWindow } from "@/hooks/useLargeWindow";
 import { Card } from "./Card";
 import {
   CARD_LAYOUTS,
@@ -111,11 +112,17 @@ export const CardRow: React.FC<Props> = ({
   enableActionSheet = false,
   ...props
 }) => {
+  // In a large window (iPad, Mac) the cards grow with it, where the phone's
+  // sizes left a row of small posters under a wide, empty stretch.
+  const { cardScale } = useLargeWindow();
+  const layout = CARD_LAYOUTS[kind];
+  const cardWidth = Math.round(layout.cardWidth * cardScale);
   const { cards, handlePress, handleLongPress, actionSheet } =
     useItemCardBehavior({
       items,
       cards: providedCards,
       kind,
+      cardWidth,
       useEpisodePoster,
       showParentTitle,
       selectedId,
@@ -126,11 +133,10 @@ export const CardRow: React.FC<Props> = ({
       enableActionSheet,
     });
 
-  const layout = CARD_LAYOUTS[kind];
   const listRef = useRef<FlashListRef<CardData>>(null);
   // Every card is the same width, so a card always sits at a multiple of this
   // — both for snapping and for bringing one into view.
-  const stride = layout.cardWidth + layout.spacing;
+  const stride = cardWidth + layout.spacing;
 
   // Scrolling before the list has measured is silently ignored, so the request
   // waits for the first content-size report rather than for a timeout.
@@ -162,13 +168,14 @@ export const CardRow: React.FC<Props> = ({
       <Card
         card={item}
         kind={kind}
+        width={cardWidth}
         textPlacement={textPlacement}
         slots={slots}
         onPress={handlePress}
         onLongPress={handleLongPress}
       />
     ),
-    [kind, textPlacement, slots, handlePress, handleLongPress],
+    [kind, cardWidth, textPlacement, slots, handlePress, handleLongPress],
   );
 
   const isEmpty = cards.length === 0;
@@ -187,7 +194,7 @@ export const CardRow: React.FC<Props> = ({
       )}
 
       {loading ? (
-        <CardRowSkeleton kind={kind} />
+        <CardRowSkeleton kind={kind} cardWidth={cardWidth} />
       ) : isEmpty ? (
         emptyText ? (
           <View className='px-4'>
@@ -195,7 +202,7 @@ export const CardRow: React.FC<Props> = ({
           </View>
         ) : null
       ) : (
-        <View style={{ height: cardRowHeight(kind) + footerHeight }}>
+        <View style={{ height: cardRowHeight(kind, cardWidth) + footerHeight }}>
           <FlashList
             ref={listRef}
             data={cards}

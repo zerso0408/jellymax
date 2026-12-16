@@ -91,6 +91,27 @@ export const customSectionPriorities = (
   });
 };
 
+/**
+ * The Home Screen Sections rows that hold what the TV hero shows (Continue Watching and Next
+ * Up), by the part of the hero they repeat.
+ */
+const HERO_SECTIONS: Record<string, "resume" | "nextUp" | "both"> = {
+  continuewatching: "resume",
+  nextup: "nextUp",
+  continuewatchingnextup: "both",
+};
+
+/** Which part of the TV hero a plugin row repeats, if any. */
+export const heroSourceOfSectionEndpoint = (
+  endpoint: string | undefined,
+): "resume" | "nextUp" | "both" | undefined => {
+  const lower = endpoint?.toLowerCase();
+  const prefix = SECTION_PATH.toLowerCase();
+  if (!lower?.startsWith(prefix)) return undefined;
+  const id = decodeURIComponent(lower.slice(prefix.length).split("?")[0]);
+  return HERO_SECTIONS[id];
+};
+
 /** One row as the plugin describes it (`HomeScreenSectionInfo`). */
 export type HomeScreenSectionInfo = {
   Section?: string | null;

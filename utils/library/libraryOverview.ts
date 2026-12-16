@@ -269,6 +269,37 @@ export const getLibraryOverviewSections = (
   ];
 };
 
+/**
+ * Rows that can end up holding nothing Recently added does not already show:
+ * in a small library each lists the whole of it again, merely sorted
+ * otherwise, and Not watched yet does while nothing is watched.
+ */
+export const REPEAT_CANDIDATE_ROW_IDS: readonly LibraryOverviewRowId[] = [
+  "recentlyReleased",
+  "topRated",
+  "unwatched",
+];
+
+/**
+ * The sections less the rows whose first page shows only titles Recently
+ * added already shows above them. A row whose first page is not known yet
+ * stays, as do all of them while Recently added's is not.
+ */
+export const withoutRepeatedRows = (
+  sections: LibraryOverviewSection[],
+  firstPageIds: Partial<Record<string, string[]>>,
+): LibraryOverviewSection[] => {
+  const shown = firstPageIds.recentlyAdded;
+  if (!shown) return sections;
+  const above = new Set(shown);
+  return sections.filter((section) => {
+    if (!(REPEAT_CANDIDATE_ROW_IDS as readonly string[]).includes(section.id))
+      return true;
+    const ids = firstPageIds[section.id];
+    return !ids || ids.length === 0 || !ids.every((id) => above.has(id));
+  });
+};
+
 const RECOMMENDATION_TITLE_KEYS: Record<
   NonNullable<RecommendationDto["RecommendationType"]>,
   string

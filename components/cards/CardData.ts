@@ -45,7 +45,7 @@ export type CardData = {
   aspectRatio?: number;
 };
 
-export type CardKind = "wide" | "portrait" | "rowWide";
+export type CardKind = "wide" | "portrait" | "rowWide" | "person";
 
 /**
  * Per-item extras a screen hangs on a card. The card never knows what they
@@ -112,11 +112,27 @@ export const CARD_LAYOUTS: Record<
     frostFraction: 0,
     verticalPadding: 0,
   },
+  // A face in a circle, its name and role below: cast and crew.
+  person: {
+    cardWidth: 96,
+    aspectRatio: 1,
+    cornerRadius: 48,
+    spacing: 14,
+    contentInset: 16,
+    frostFraction: 0,
+    verticalPadding: CARD_VERTICAL_PADDING,
+  },
 };
 
+/** Under a person card: two lines of name and one of role. */
+export const PERSON_CARD_TEXT_HEIGHT = 58;
+
 /** Height a row of this kind occupies, shadow padding included. */
-export const cardRowHeight = (kind: CardKind) => {
-  const { cardWidth, aspectRatio, verticalPadding } = CARD_LAYOUTS[kind];
+export const cardRowHeight = (
+  kind: CardKind,
+  cardWidth = CARD_LAYOUTS[kind].cardWidth,
+) => {
+  const { aspectRatio, verticalPadding } = CARD_LAYOUTS[kind];
   return cardWidth / aspectRatio + verticalPadding * 2;
 };
 

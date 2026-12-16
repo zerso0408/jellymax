@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { createStore, Provider as JotaiProvider } from "jotai";
+import { apiAtom } from "@/providers/JellyfinProvider";
+import type { makeApi } from "@/test-utils/jellyfinApi";
 import { QueryWrapper } from "@/test-utils/queryWrapper";
-import { tvSeriesSeasonModalAtom } from "@/utils/atoms/tvSeriesSeasonModal";
+import { appRouter } from "@/test-utils/stubModules";
 import { TVSeriesPage } from "./TVSeriesPage";
 
 let mockRequestMore: (() => void) | undefined;
@@ -16,8 +18,10 @@ jest.mock(
   "@/hooks/useAppRouter",
   () => jest.requireActual("@/test-utils/stubModules").appRouterModule,
 );
-jest.mock("@/providers/JellyfinProvider", () =>
-  jest.requireActual("@/test-utils/jellyfinProvider").makeJellyfinAtomsModule(),
+jest.mock(
+  "@/providers/JellyfinProvider",
+  () =>
+    jest.requireActual("@/test-utils/jellyfinProvider").jellyfinProviderModule,
 );
 jest.mock("@/providers/OfflineModeProvider", () => ({
   useOfflineMode: () => false,
@@ -54,9 +58,33 @@ jest.mock("@/components/tv/hooks/useTVFocusAnimation", () => ({
 jest.mock("@/components/series/TVSeriesHeader", () => ({
   TVSeriesHeader: () => null,
 }));
-jest.mock("@/components/series/TVEpisodeList", () => ({
-  TVEpisodeList: () => null,
-}));
+jest.mock("@/components/series/TVEpisodeList", () => {
+  const { Text } = jest.requireActual("react-native");
+  return {
+    TVEpisodeList: () => <Text>episode-row</Text>,
+  };
+});
+// A season cover is a poster card: its name, pressed with its season.
+jest.mock("@/components/tv/TVPosterCard", () => {
+  const { Pressable, Text } = jest.requireActual("react-native");
+  return {
+    TVPosterCard: ({
+      item,
+      onPress,
+    }: {
+      item: { Name: string };
+      onPress: () => void;
+    }) => (
+      <Pressable onPress={onPress}>
+        <Text>{item.Name}</Text>
+      </Pressable>
+    ),
+  };
+});
+jest.mock("@/components/tv/TVPlayedButton", () => {
+  const { Text } = jest.requireActual("react-native");
+  return { TVPlayedButton: () => <Text>played-button</Text> };
+});
 jest.mock("@/components/TVSimilarItems", () => ({
   TVSimilarItems: () => null,
 }));
@@ -83,6 +111,21 @@ Object.defineProperty(RN, "TVFocusGuideView", {
   value: RN.View,
   configurable: true,
 });
+// A season opens its own page on TV only.
+Object.defineProperty(RN.Platform, "isTV", { value: true, configurable: true });
+
+const api = createStore().get(apiAtom) as ReturnType<typeof makeApi>;
+const season = (index: number) => ({
+  Id: `season-${index}`,
+  Name: `Season ${index}`,
+  Type: "Season",
+  SeriesId: "series-1",
+  IndexNumber: index,
+});
+const serveSeasons = (count: number) =>
+  api.mock.onGet(/\/Shows\/series-1\/Seasons/).reply(200, {
+    Items: Array.from({ length: count }, (_, i) => season(i + 1)),
+  });
 
 const SERIES = {
   Id: "series-1",
@@ -101,6 +144,9 @@ const renderPage = async (store: ReturnType<typeof createStore>) =>
 
 beforeEach(() => {
   mockRequestMore = undefined;
+  api.mock.reset();
+  api.mock.onGet(/\/Shows\/series-1\/Episodes/).reply(200, { Items: [] });
+  serveSeasons(1);
 });
 
 describe("TVSeriesPage Request more", () => {
@@ -121,22 +167,35 @@ describe("TVSeriesPage Request more", () => {
 
     expect(screen.queryByText("seerr.request_more")).toBeNull();
   });
+});
 
-  // A season modal sits on top: pressing anything under it must not reach
-  // the page's buttons.
-  test("is disabled while the season modal is open", async () => {
-    mockRequestMore = jest.fn();
-    const store = createStore();
-    store.set(tvSeriesSeasonModalAtom, {
-      seasons: [],
-      selectedSeasonIndex: 1,
-      itemId: "series-1",
-      onSeasonSelect: () => {},
+describe("TVSeriesPage seasons", () => {
+  test("shows a cover per season, each opening the season's own page", async () => {
+    serveSeasons(3);
+
+    await renderPage(createStore());
+    await fireEvent.press(await screen.findByText("Season 2"));
+
+    expect(screen.getByText("Season 1")).toBeTruthy();
+    expect(screen.getByText("Season 3")).toBeTruthy();
+    expect(screen.getByText("item_card.seasons")).toBeTruthy();
+    expect(screen.queryByText("episode-row")).toBeNull();
+    expect(appRouter.push).toHaveBeenCalledWith({
+      pathname: "/seasons/[seasonId]",
+      params: { seasonId: "season-2" },
     });
+  });
 
-    await renderPage(store);
-    await fireEvent.press(await screen.findByText("seerr.request_more"));
+  test("shows the episodes of a series with one season on its page", async () => {
+    await renderPage(createStore());
 
-    expect(mockRequestMore).not.toHaveBeenCalled();
+    expect(await screen.findByText("Season 1")).toBeTruthy();
+    expect(screen.getByText("episode-row")).toBeTruthy();
+  });
+
+  test("offers the watched toggle for the whole series", async () => {
+    await renderPage(createStore());
+
+    expect(await screen.findByText("played-button")).toBeTruthy();
   });
 });

@@ -1,6 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useAtom } from "jotai";
-import { useMemo } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, ScrollView, TextInput, View } from "react-native";
 import { Text } from "@/components/common/Text";
@@ -9,7 +9,8 @@ import { TV_SKELETON } from "@/constants/Colors";
 import { getTVContentTop, useScaledTVSizes } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
-import { TvSearchView } from "@/modules/tv-search";
+import { useSearchSuggestions } from "@/hooks/useSearchSuggestions";
+import { TvSearchView, tvSearchTextRequest } from "@/modules/tv-search";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { scaleSize } from "@/utils/scaleSize";
@@ -19,11 +20,13 @@ import type {
   PersonResult,
   TvResult,
 } from "@/utils/seerr/types";
+import { TVRecentSearches } from "./TVRecentSearches";
 import { TVSearchSection } from "./TVSearchSection";
 import {
   type TVSearchSortButtons,
   TVSearchTabBadges,
 } from "./TVSearchTabBadges";
+import { TVSearchTopHit } from "./TVSearchTopHit";
 import { TVSeerrSearchResults } from "./TVSeerrSearchResults";
 
 // Height of the native search bar itself. The tvOS grid keyboard presents as
@@ -136,6 +139,11 @@ interface TVSearchPageProps {
   onSeerrPersonPress?: (item: PersonResult) => void;
   // Discover sliders for empty state
   discoverSliders?: DiscoverSlider[];
+  /** The user's last searches, shown while the field is empty. */
+  recentSearches?: string[];
+  onClearRecentSearches?: () => void;
+  /** The best match, large above the result rows. */
+  topHit?: BaseItemDto;
 }
 
 export const TVSearchPage: React.FC<TVSearchPageProps> = ({
@@ -168,12 +176,30 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
   onSeerrTvPress,
   onSeerrPersonPress,
   discoverSliders,
+  recentSearches = [],
+  onClearRecentSearches,
+  topHit,
 }) => {
   const typography = useScaledTVTypography();
   const sizes = useScaledTVSizes();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [api] = useAtom(apiAtom);
+  const isEmptyLibrarySearch =
+    searchType === "Library" && debouncedSearch.length === 0;
+  const suggestions = useSearchSuggestions();
+
+  // A picked recent search goes into the native field, which reports it back as typed text.
+  const textRequestId = useRef(0);
+  const [textRequest, setTextRequest] = useState<string>();
+  const searchAgain = useCallback(
+    (query: string) => {
+      textRequestId.current += 1;
+      setTextRequest(tvSearchTextRequest(textRequestId.current, query));
+      setSearch(query);
+    },
+    [setSearch],
+  );
 
   // Image URL getter for music items, drawn in a poster card
   const getImageUrl = useMemo(() => {
@@ -262,6 +288,7 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
             <TvSearchView
               style={{ width: "100%", height: "100%" }}
               placeholder={t("search.search")}
+              textRequest={textRequest}
               onChangeText={(e) => setSearch(e.nativeEvent.text)}
             />
           </View>
@@ -320,9 +347,36 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
           </View>
         )}
 
+        {/* Empty library search: the last searches, then titles to open. */}
+        {isEmptyLibrarySearch && (
+          <View style={{ gap: SECTION_GAP }}>
+            <TVRecentSearches
+              searches={recentSearches}
+              onPick={searchAgain}
+              onClear={() => onClearRecentSearches?.()}
+            />
+            {suggestions.data && suggestions.data.length > 0 && (
+              <TVSearchSection
+                title={t("search.suggestions")}
+                items={suggestions.data}
+                isFirstSection={false}
+                onItemPress={onItemPress}
+                onItemLongPress={onItemLongPress}
+              />
+            )}
+          </View>
+        )}
+
         {/* Library Search Results */}
         {isLibraryMode && !loading && (
           <View style={{ gap: SECTION_GAP }}>
+            {topHit && debouncedSearch.length > 0 && (
+              <TVSearchTopHit
+                item={topHit}
+                onPress={onItemPress}
+                onLongPress={onItemLongPress}
+              />
+            )}
             {sections.map((section) => (
               <TVSearchSection
                 key={section.key}

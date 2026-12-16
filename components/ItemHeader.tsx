@@ -5,13 +5,21 @@ import { GenreTags } from "./GenreTags";
 import { MoviesTitleHeader } from "./movies/MoviesTitleHeader";
 import { Ratings } from "./Ratings";
 import { EpisodeTitleHeader } from "./series/EpisodeTitleHeader";
-import { ItemActions } from "./series/SeriesActions";
 
 interface Props extends ViewProps {
   item?: BaseItemDto | null;
+  /** The file's resolution, dynamic range and sound, beside the ratings. */
+  formats?: string[];
+  /** "Ends at 22:45", on the year line. */
+  endsAt?: string | null;
 }
 
-export const ItemHeader: React.FC<Props> = ({ item, ...props }) => {
+export const ItemHeader: React.FC<Props> = ({
+  item,
+  formats,
+  endsAt,
+  ...props
+}) => {
   if (!item)
     return (
       <View
@@ -28,19 +36,17 @@ export const ItemHeader: React.FC<Props> = ({ item, ...props }) => {
   return (
     <View className='flex flex-col' {...props}>
       <View className='flex flex-col' {...props}>
-        <View className='flex flex-row items-center justify-between'>
-          <Ratings item={item} className='mb-2' />
-          <ItemActions item={item} />
-        </View>
+        {/* The trailer is one of the actions under Play. */}
+        <Ratings item={item} formats={formats} className='mb-2' />
         {item.Type === "Episode" && (
           <View>
-            <EpisodeTitleHeader item={item} />
+            <EpisodeTitleHeader item={item} endsAt={endsAt} />
             <GenreTags genres={item.Genres!} />
           </View>
         )}
         {item.Type === "Movie" && (
           <View>
-            <MoviesTitleHeader item={item} />
+            <MoviesTitleHeader item={item} endsAt={endsAt} />
             <GenreTags genres={item.Genres!} />
           </View>
         )}

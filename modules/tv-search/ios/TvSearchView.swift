@@ -74,6 +74,23 @@ private let RCTTVEnableGestureHandlersCancelTouchesNotification = Notification.N
       viewModel.placeholder = value
     }
 
+    private var lastTextRequestId: Int?
+
+    /// Puts a text in the field from JS (a recent search picked), as if typed: the change goes
+    /// back to JS through onChangeText like any other.
+    func applyTextRequest(_ json: String?) {
+      guard let data = json?.data(using: .utf8),
+        let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+        let id = object["id"] as? Int,
+        let text = object["text"] as? String,
+        id != lastTextRequestId
+      else { return }
+      lastTextRequestId = id
+      if viewModel.searchText != text {
+        viewModel.searchText = text
+      }
+    }
+
     private func setupView() {
       viewModel.onSearch = { [weak self] query in
         self?.onChangeText(["text": query])
@@ -201,6 +218,7 @@ private let RCTTVEnableGestureHandlersCancelTouchesNotification = Notification.N
   class TvSearchView: ExpoView {
     let onChangeText = EventDispatcher()
     func setPlaceholder(_ value: String) {}
+    func applyTextRequest(_ json: String?) {}
   }
 
 #endif

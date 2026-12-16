@@ -32,22 +32,11 @@ jest.mock("@/utils/atoms/settings", () =>
 // where the focus was sent.
 jest.mock("@/utils/requestTVFocus", () => ({ requestTVFocus: jest.fn() }));
 // The full grid is the route's page, with its own spec: here it shows what it
-// was handed, and the segments it carries above it.
+// was handed.
 jest.mock("@/app/(auth)/(tabs)/(libraries)/[libraryId]", () => ({
-  LibraryPage: ({
-    params,
-    embedded,
-  }: {
-    params: object;
-    embedded?: { header?: React.ReactNode };
-  }) => {
-    const { Text, View } = require("react-native");
-    return (
-      <View>
-        {embedded?.header}
-        <Text testID='library-page'>{JSON.stringify(params)}</Text>
-      </View>
-    );
+  LibraryPage: ({ params }: { params: object }) => {
+    const { Text } = require("react-native");
+    return <Text testID='library-page'>{JSON.stringify(params)}</Text>;
   },
 }));
 // A row is Home's, with its own spec: here it shows its title and See all.
@@ -133,11 +122,15 @@ const focusedLabel = () =>
       | { props?: { accessibilityLabel?: string } }
       | undefined
   )?.props?.accessibilityLabel;
-/** "All" draws its grid once the pane knows its width. */
-const layOutAll = () =>
-  fireEvent(screen.getByTestId("tv-library-all"), "layout", {
-    nativeEvent: { layout: { x: 0, y: 0, width: 1500, height: 900 } },
+/** "All" draws its grid once the pane knows its width and its header's height. */
+const layOutAll = async () => {
+  await fireEvent(screen.getByTestId("tv-library-header"), "layout", {
+    nativeEvent: { layout: { x: 0, y: 0, width: 1500, height: 120 } },
   });
+  await fireEvent(screen.getByTestId("tv-library-all"), "layout", {
+    nativeEvent: { layout: { x: 0, y: 0, width: 1500, height: 780 } },
+  });
+};
 const segment = (name: string) => screen.getByLabelText(name);
 
 beforeEach(() => {

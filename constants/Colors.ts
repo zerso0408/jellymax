@@ -30,6 +30,8 @@ export const Colors = {
   // Watched: the check on a watched episode and the lit "Watched" toggle,
   // iOS's own green, as the switches have it.
   watched: "#30D158",
+  // The same check on TV, softer: a full iOS green shouts across a room.
+  watchedSoft: "#7CCB93",
 };
 
 /**
@@ -146,3 +148,10 @@ export const SeerrMediaBadgeColors = {
     border: "rgba(192, 132, 252, 0.4)",
   },
 } as const;
+
+/**
+ * The ring around the focused card on TV (posters, the hero, seasons, people, libraries,
+ * profiles): the accent, one step brighter than on the phone so it carries across a room.
+ * Buttons keep the system's white focused fill.
+ */
+export const TV_FOCUS_RING = Accent[500];

@@ -6,6 +6,7 @@ import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { useTVFocusAnimation } from "@/components/tv/hooks/useTVFocusAnimation";
 import { TVSeerrPosterCard } from "@/components/tv/TVSeerrPosterCard";
+import { TV_FOCUS_RING } from "@/constants/Colors";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { useSeerr } from "@/hooks/useSeerr";
@@ -54,7 +55,7 @@ const TVSeerrPersonPoster: React.FC<TVSeerrPersonPosterProps> = ({
             overflow: "hidden",
             backgroundColor: "rgba(255,255,255,0.1)",
             borderWidth: focused ? 3 : 0,
-            borderColor: "#fff",
+            borderColor: TV_FOCUS_RING,
           }}
         >
           {posterUrl ? (

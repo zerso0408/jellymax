@@ -6,19 +6,21 @@ import {
   useInfiniteQuery,
 } from "@tanstack/react-query";
 import { useSegments } from "expo-router";
-import React, { useCallback, useMemo, useRef } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   FlatList,
   useWindowDimensions,
   View,
+  type ViewInstance,
   type ViewProps,
 } from "react-native";
 import { Text } from "@/components/common/Text";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
 import { TVFocusablePoster } from "@/components/tv/TVFocusablePoster";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
+import { TVRowEndFocusGuide } from "@/components/tv/TVRowEndFocusGuide";
 import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
@@ -52,6 +54,8 @@ interface Props extends ViewProps {
   onItemFocus?: (item: BaseItemDto) => void;
   parentId?: string;
   collectionType?: BaseItemDto["CollectionType"];
+  /** The row's inset on both sides; the screen's standard one by default. */
+  horizontalPadding?: number;
 }
 
 type Typography = ReturnType<typeof useScaledTVTypography>;
@@ -66,6 +70,7 @@ const TVSeeAllCard: React.FC<{
   onBlur?: () => void;
   typography: Typography;
   posterSizes: PosterSizes;
+  refSetter?: (ref: ViewInstance | null) => void;
 }> = ({
   onPress,
   orientation,
@@ -74,6 +79,7 @@ const TVSeeAllCard: React.FC<{
   onBlur,
   typography,
   posterSizes,
+  refSetter,
 }) => {
   const { t } = useTranslation();
   const width =
@@ -83,6 +89,7 @@ const TVSeeAllCard: React.FC<{
   return (
     <View style={{ width }}>
       <TVFocusablePoster
+        refSetter={refSetter}
         onPress={onPress}
         disabled={disabled}
         onFocus={onFocus}
@@ -137,10 +144,12 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
   onItemFocus,
   parentId,
   collectionType,
+  horizontalPadding: horizontalPaddingProp,
   ...props
 }) => {
   const typography = useScaledTVTypography();
   const sizes = useScaledTVSizes();
+  const horizontalPadding = horizontalPaddingProp ?? sizes.padding.horizontal;
   const posterSizes = sizes.posters;
   const ITEM_GAP = sizes.gaps.item;
   const effectivePageSize = Math.max(1, pageSize);
@@ -203,16 +212,16 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
   const stride = itemWidth + ITEM_GAP;
   const visibleCardCount = Math.max(
     4,
-    Math.ceil((windowWidth - sizes.padding.horizontal) / stride) + 1,
+    Math.ceil((windowWidth - horizontalPadding) / stride) + 1,
   );
 
   const getItemLayout = useCallback(
     (_data: ArrayLike<BaseItemDto> | null | undefined, index: number) => ({
       length: stride,
-      offset: sizes.padding.horizontal + stride * index,
+      offset: horizontalPadding + stride * index,
       index,
     }),
-    [sizes.padding.horizontal, stride],
+    [horizontalPadding, stride],
   );
 
   const handleItemPress = useCallback(
@@ -252,6 +261,12 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
 
   const preferEpisodeImage = settings?.useEpisodeImagesForNextUp;
 
+  // The row's end, where a press past it from a longer row lands: the "See
+  // all" card where there is one, else the last card.
+  const showSeeAll = !!(onPressSeeAll || parentId) && allItems.length > 0;
+  const [lastCard, setLastCard] = useState<ViewInstance | null>(null);
+  const [seeAllCard, setSeeAllCard] = useState<ViewInstance | null>(null);
+
   const renderItem = useCallback(
     ({ item, index }: { item: BaseItemDto; index: number }) => {
       const isFirstItem = isFirstSection && index === 0;
@@ -259,6 +274,7 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
       return (
         <View style={{ marginRight: ITEM_GAP }}>
           <TVPosterCard
+            refSetter={index === allItems.length - 1 ? setLastCard : undefined}
             item={item}
             orientation={orientation}
             onPress={handleItemPress}
@@ -284,6 +300,7 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
       ITEM_GAP,
       preferEpisodeImage,
       displayShowName,
+      allItems.length,
     ],
   );
 
@@ -300,7 +317,7 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
           fontWeight: "700",
           color: "#FFFFFF",
           marginBottom: scaleSize(20),
-          marginLeft: sizes.padding.horizontal,
+          marginLeft: horizontalPadding,
           letterSpacing: 0.5,
         }}
       >
@@ -312,7 +329,7 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
           style={{
             color: "#737373",
             fontSize: typography.callout,
-            marginLeft: sizes.padding.horizontal,
+            marginLeft: horizontalPadding,
           }}
         >
           {t("home.no_items")}
@@ -324,8 +341,8 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
           style={{
             flexDirection: "row",
             gap: ITEM_GAP,
-            paddingLeft: sizes.padding.horizontal,
-            paddingRight: sizes.padding.horizontal,
+            paddingLeft: horizontalPadding,
+            paddingRight: horizontalPadding,
             paddingVertical: sizes.gaps.small,
           }}
         >
@@ -383,18 +400,22 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
           style={{ overflow: "visible" }}
           contentContainerStyle={{
             paddingVertical: sizes.gaps.small,
-            paddingLeft: sizes.padding.horizontal,
-            paddingRight: sizes.padding.horizontal,
+            paddingLeft: horizontalPadding,
+            paddingRight: horizontalPadding,
+            // Stretched across the row, so the end guide in the footer can
+            // take the room after a short row's last card.
+            flexGrow: 1,
           }}
+          ListFooterComponentStyle={{ flexGrow: 1 }}
           // Below is a work around with the contentInset, same in TVHeroCarousel, if okay on apple remove
           // ListHeaderComponent={
-          //   <View style={{ width: sizes.padding.horizontal }} />
+          //   <View style={{ width: horizontalPadding }} />
           // }
           // contentInset={{
-          //   left: sizes.padding.horizontal,
-          //   right: sizes.padding.horizontal,
+          //   left: horizontalPadding,
+          //   right: horizontalPadding,
           // }}
-          // contentOffset={{ x: -sizes.padding.horizontal, y: 0 }}
+          // contentOffset={{ x: -horizontalPadding, y: 0 }}
           // contentContainerStyle={{ paddingVertical: SCALE_PADDING }}
           ListFooterComponent={
             // No fixed width: the footer must size to the "See All" card so the
@@ -405,6 +426,7 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
               style={{
                 flexDirection: "row",
                 alignItems: "center",
+                flexGrow: 1,
               }}
             >
               {isFetchingNextPage && (
@@ -422,15 +444,19 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
                   <ActivityIndicator size='small' color='white' />
                 </View>
               )}
-              {(onPressSeeAll || parentId) && allItems.length > 0 && (
+              {showSeeAll && (
                 <TVSeeAllCard
                   onPress={handleSeeAllPress}
                   orientation={orientation}
                   disabled={disabled}
                   typography={typography}
                   posterSizes={posterSizes}
+                  refSetter={setSeeAllCard}
                 />
               )}
+              <TVRowEndFocusGuide
+                destination={showSeeAll ? seeAllCard : lastCard}
+              />
             </View>
           }
         />

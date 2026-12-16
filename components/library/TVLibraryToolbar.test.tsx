@@ -167,3 +167,12 @@ describe("TVLibraryToolbar", () => {
     expect(asked).toHaveBeenCalledTimes(1);
   });
 });
+
+test("shows the name only when it is given one", async () => {
+  const view = await render(<TVLibraryToolbar title='Movies' actions={[]} />);
+  expect(screen.getByText("Movies")).toBeTruthy();
+
+  // In the Libraries pane the header above names the library already.
+  await view.rerender(<TVLibraryToolbar actions={[]} />);
+  expect(screen.queryByText("Movies")).toBeNull();
+});

@@ -34,6 +34,10 @@ export const itemRouter = (item: BaseItemDto, from: string) => {
     return `/(auth)/(tabs)/${from}/series/${item.Id}`;
   }
 
+  if (item.Type === "Season" && Platform.isTV) {
+    return `/(auth)/(tabs)/${from}/seasons/${item.Id}`;
+  }
+
   if (item.Type === "Person") {
     return `/(auth)/(tabs)/${from}/persons/${item.Id}`;
   }
@@ -94,6 +98,14 @@ export const getItemNavigation = (item: BaseItemDto, _from: string) => {
     return {
       pathname: "/series/[id]" as const,
       params: { id: item.Id! },
+    };
+  }
+
+  // On TV a season has a page of its own, with its overview and episodes.
+  if (item.Type === "Season" && item.Id && Platform.isTV) {
+    return {
+      pathname: "/seasons/[seasonId]" as const,
+      params: { seasonId: item.Id },
     };
   }
 

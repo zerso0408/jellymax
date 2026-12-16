@@ -1,11 +1,16 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useState } from "react";
 import {
   FlatList,
   ScrollView,
   type ScrollViewInstance,
   View,
+  type ViewInstance,
 } from "react-native";
 import { Text } from "@/components/common/Text";
+import {
+  TVRowEndFocusGuide,
+  TVRowEndTarget,
+} from "@/components/tv/TVRowEndFocusGuide";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { scaleSize } from "@/utils/scaleSize";
@@ -74,6 +79,9 @@ export function TVHorizontalList<T>({
 }: TVHorizontalListProps<T>) {
   const sizes = useScaledTVSizes();
   const typography = useScaledTVTypography();
+  // The callers draw the cards, so the end guide cannot reach the last one;
+  // it aims at a guide around it, which hands the focus on to the card.
+  const [lastItem, setLastItem] = useState<ViewInstance | null>(null);
 
   // Use custom horizontal padding if provided, otherwise use default scale padding
   const effectiveHorizontalPadding = horizontalPadding ?? sizes.padding.scale;
@@ -86,7 +94,13 @@ export function TVHorizontalList<T>({
       const isLast = index === data.length - 1;
       return (
         <View style={{ marginRight: isLast ? 0 : sizes.gaps.item }}>
-          {renderItem({ item, index })}
+          {isLast ? (
+            <TVRowEndTarget onTarget={setLastItem}>
+              {renderItem({ item, index })}
+            </TVRowEndTarget>
+          ) : (
+            renderItem({ item, index })
+          )}
         </View>
       );
     },
@@ -164,7 +178,11 @@ export function TVHorizontalList<T>({
   const contentContainerStyle = {
     paddingHorizontal: effectiveHorizontalPadding,
     paddingVertical: sizes.padding.scale,
+    // Stretched across the row, so the end guide takes the room after a
+    // short row's last card.
+    flexGrow: 1,
   };
+  const endGuide = <TVRowEndFocusGuide destination={lastItem} />;
 
   const listStyle = {
     overflow: "visible" as const,
@@ -205,7 +223,13 @@ export function TVHorizontalList<T>({
           maxToRenderPerBatch={3}
           windowSize={5}
           maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
-          ListFooterComponent={ListFooterComponent}
+          ListFooterComponent={
+            <View style={{ flexDirection: "row", flexGrow: 1 }}>
+              {ListFooterComponent}
+              {endGuide}
+            </View>
+          }
+          ListFooterComponentStyle={{ flexGrow: 1 }}
           ListHeaderComponent={ListHeaderComponent}
         />
       ) : (
@@ -218,16 +242,12 @@ export function TVHorizontalList<T>({
         >
           {ListHeaderComponent}
           {data.map((item, index) => (
-            <View
-              key={keyExtractor(item, index)}
-              style={{
-                marginRight: index === data.length - 1 ? 0 : sizes.gaps.item,
-              }}
-            >
-              {renderItem({ item, index })}
-            </View>
+            <React.Fragment key={keyExtractor(item, index)}>
+              {renderItemWithGap({ item, index })}
+            </React.Fragment>
           ))}
           {ListFooterComponent}
+          {endGuide}
         </ScrollView>
       )}
     </View>

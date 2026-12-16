@@ -47,8 +47,9 @@ and friends) which carry the focus handling.
 
 ## Design
 
-- No purple accent on TV. Focused states are white, backgrounds and overlays use
-  `expo-blur` (`BlurView`).
+- The focused card (poster, hero, season, person, library, profile) is ringed in
+  `TV_FOCUS_RING` from `@/constants/Colors`, the accent. Buttons keep their white
+  focused fill. Backgrounds and overlays use `expo-blur` (`BlurView`).
 - Buttons sitting next to each other must have the same size. Uneven neighbours read as
   a rendering bug on a 10 foot screen.
 

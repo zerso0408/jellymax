@@ -1,11 +1,10 @@
+import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemKind } from "@jellyfin/sdk/lib/generated-client";
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { useAtom } from "jotai";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, ScrollView, View } from "react-native";
-import heart from "@/assets/icons/heart.fill.png";
-import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { InfiniteScrollingCollectionList } from "@/components/home/InfiniteScrollingCollectionList.tv";
 import { Colors } from "@/constants/Colors";
@@ -13,6 +12,7 @@ import { getTVContentTop } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
+import { scaleSize } from "@/utils/scaleSize";
 
 const HORIZONTAL_PADDING = 60;
 const SECTION_GAP = 10;
@@ -136,49 +136,64 @@ export const Favorites = () => {
     [fetchFavoritesByType, pageSize],
   );
 
-  if (areAllEmpty()) {
-    return (
-      <View
+  // The rows stay mounted under the empty state: a heart set on a detail page
+  // invalidates them, and only a mounted row fetches again.
+  // Over the whole page rather than in the room under the tab bar's padding,
+  // which drew it below the middle of the screen.
+  const emptyNotice = areAllEmpty() ? (
+    <View
+      pointerEvents='none'
+      style={{
+        position: "absolute",
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: HORIZONTAL_PADDING,
+      }}
+    >
+      {/* A vector heart: the bundled PNG drew nothing on Apple TV. */}
+      <Ionicons
+        name='heart'
+        size={scaleSize(96)}
+        color={Colors.primary}
+        style={{ marginBottom: 24 }}
+      />
+      <Text
         style={{
-          flex: 1,
-          alignItems: "center",
-          justifyContent: "center",
-          paddingHorizontal: HORIZONTAL_PADDING,
+          fontSize: typography.title,
+          fontWeight: "bold",
+          marginBottom: 12,
+          color: "#FFFFFF",
         }}
       >
-        <Image
-          style={{
-            width: 64,
-            height: 64,
-            marginBottom: 16,
-            tintColor: Colors.primary,
-          }}
-          contentFit='contain'
-          source={heart}
-        />
-        <Text
-          style={{
-            fontSize: typography.heading,
-            fontWeight: "bold",
-            marginBottom: 8,
-            color: "#FFFFFF",
-          }}
-        >
-          {t("favorites.noDataTitle")}
-        </Text>
-        <Text
-          style={{
-            textAlign: "center",
-            opacity: 0.7,
-            fontSize: typography.body,
-            color: "#FFFFFF",
-          }}
-        >
-          {t("favorites.noData")}
-        </Text>
-      </View>
-    );
-  }
+        {t("favorites.noDataTitle")}
+      </Text>
+      <Text
+        style={{
+          textAlign: "center",
+          opacity: 0.7,
+          fontSize: typography.body,
+          color: "#FFFFFF",
+        }}
+      >
+        {t("favorites.noData")}
+      </Text>
+      <Text
+        style={{
+          textAlign: "center",
+          opacity: 0.5,
+          fontSize: typography.callout,
+          color: "#FFFFFF",
+          marginTop: 16,
+        }}
+      >
+        {t("favorites.noDataHintTV")}
+      </Text>
+    </View>
+  ) : null;
 
   // UIKit already applies the safe-area insets to this scroll view on Apple TV.
   const contentInsets = isAppleTV ? { top: 0, bottom: 0 } : insets;
@@ -189,10 +204,12 @@ export const Favorites = () => {
       nestedScrollEnabled
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{
+        flexGrow: 1,
         paddingTop: getTVContentTop(contentInsets.top),
         paddingBottom: contentInsets.bottom + 60,
       }}
     >
+      {emptyNotice}
       <View style={{ gap: SECTION_GAP }}>
         <InfiniteScrollingCollectionList
           queryFn={fetchFavoriteSeries}

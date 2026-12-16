@@ -179,7 +179,7 @@ test.each([37, 42, 43])(
     const movie = await screen.findByText("Movie 36");
     const row = movie.parent?.parent;
     expect(movie.parent).toHaveStyle({ marginRight: 16, marginBottom: 16 });
-    expect(row?.props.autoFocus).toBe(false);
+    expect(row?.props.autoFocus).toBeFalsy();
     expect(screen.queryByText("Movie 37")).toBeNull();
 
     await fireEvent.scroll(scrollView, {
@@ -195,8 +195,11 @@ test.each([37, 42, 43])(
     expect(screen.getByText("Movie 36")).toBe(movie);
     expect(screen.getByText("Movie 36").parent?.parent).toBe(row);
     expect(screen.getByText("Movie 37").parent?.parent).toBe(row);
-    expect(row?.props.autoFocus).toBe(total === 37);
-    expect(lastRow?.props.autoFocus).toBe(total !== 42);
+    // A short last row no longer takes the focus as a whole: its autoFocus
+    // sent a press down past its end to its first card, over the guide that
+    // sends it to the last one (seen on the Apple TV, 2026-12-16).
+    expect(row?.props.autoFocus).toBeFalsy();
+    expect(lastRow?.props.autoFocus).toBeFalsy();
     expect(lastRow).toHaveStyle({ width: "100%" });
   },
 );
@@ -207,7 +210,7 @@ test("counts the trailing margin when wrapping the last Apple TV poster", async 
   const sixth = screen.getByText("Movie 6").parent?.parent;
   const seventh = screen.getByText("Movie 7").parent?.parent;
   expect(seventh).not.toBe(sixth);
-  expect(seventh?.props.autoFocus).toBe(true);
+  expect(seventh?.props.autoFocus).toBeFalsy();
 });
 
 test("keeps Android TV row navigation native and traps horizontal exits", async () => {

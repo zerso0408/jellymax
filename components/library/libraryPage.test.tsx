@@ -361,6 +361,9 @@ test.each([20, scaleSize(TVOS_TAB_BAR_TOP_INSET)])(
   },
 );
 
+// A short last row no longer takes the focus as a whole: its autoFocus sent
+// a press down past its end to its first card, over the guide that sends it
+// to the last one (seen on the Apple TV library pane, 2026-12-16).
 test("fits square playlists and posters exactly across an Apple TV row", async () => {
   stubReactNative({ OS: "ios", isTV: true });
   // Five 224pt posters, three 180pt playlists and seven 20pt gaps fill 1800pt.
@@ -376,9 +379,12 @@ test("fits square playlists and posters exactly across an Apple TV row", async (
   const first = await screen.findByText("Show 4");
   const last = await screen.findByText("Show 9");
   expect(screen.getByText("Show 8").parent).toBe(first.parent);
-  expect(first.parent).toHaveStyle({ justifyContent: "center", gap: 20 });
+  expect(first.parent).toHaveStyle({
+    justifyContent: "flex-start",
+    gap: 20,
+  });
   expect(last.parent).not.toBe(first.parent);
-  expect(last.parent?.props.autoFocus).toBe(true);
+  expect(last.parent?.props.autoFocus).toBe(false);
   expect(last.parent).toHaveStyle({ width: "100%" });
 });
 
@@ -419,8 +425,8 @@ test.each([37, 42, 43])(
     expect(screen.getByText("Show 36")).toBe(poster);
     expect(screen.getByText("Show 36").parent).toBe(row);
     expect(screen.getByText("Show 37").parent).toBe(row);
-    expect(row?.props.autoFocus).toBe(total === 37);
-    expect(last.parent?.props.autoFocus).toBe(total !== 42);
+    expect(row?.props.autoFocus).toBe(false);
+    expect(last.parent?.props.autoFocus).toBe(false);
     expect(scrollToOffset).not.toHaveBeenCalled();
   },
 );

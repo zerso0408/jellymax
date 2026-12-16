@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import {
   useSeerrWatchlistEnabled,
   useSeerrWatchlistToggle,
@@ -21,6 +22,7 @@ export const TVSeerrWatchlistButton: React.FC<TVSeerrWatchlistButtonProps> = ({
   entry,
   disabled,
 }) => {
+  const { t } = useTranslation();
   const enabled = useSeerrWatchlistEnabled();
   const { onList, toggle, ready } = useSeerrWatchlistToggle(
     enabled ? entry : undefined,
@@ -29,7 +31,13 @@ export const TVSeerrWatchlistButton: React.FC<TVSeerrWatchlistButtonProps> = ({
   if (!enabled || !ready) return null;
 
   return (
-    <TVButton onPress={toggle} variant='glass' square disabled={disabled}>
+    <TVButton
+      onPress={toggle}
+      variant='glass'
+      square
+      disabled={disabled}
+      label={t("item_card.actions.watchlist")}
+    >
       <Ionicons
         name={onList ? "bookmark" : "bookmark-outline"}
         size={scaleSize(28)}

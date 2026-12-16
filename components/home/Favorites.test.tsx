@@ -205,6 +205,71 @@ describe("Favorites on TV", () => {
     });
   });
 
+  it("tells where favorites are set when there are none", async () => {
+    const api = makeApi();
+    api.mock.onGet(/\/Items\?/).reply(200, { Items: [] });
+    const store = createStore();
+    store.set(apiAtom, api);
+    store.set(userAtom, USER);
+
+    await render(
+      <QueryClientProvider
+        client={
+          new QueryClient({
+            defaultOptions: {
+              queries: { gcTime: Number.POSITIVE_INFINITY, retry: false },
+            },
+          })
+        }
+      >
+        <JotaiProvider store={store}>
+          <TVFavorites />
+        </JotaiProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText("favorites.noDataTitle")).toBeTruthy();
+    expect(screen.getByText("favorites.noData")).toBeTruthy();
+    expect(screen.getByText("favorites.noDataHintTV")).toBeTruthy();
+    await flushQueryUpdates();
+  });
+
+  // The heart on a detail page invalidates the favorites; with every row
+  // unmounted behind the empty state, nothing fetched them again.
+  it("shows a favorite set while the page is empty", async () => {
+    const api = makeApi();
+    let favorites: BaseItemDto[] = [];
+    api.mock.onGet(/\/Items\?/).reply(() => [200, { Items: favorites }]);
+    const store = createStore();
+    store.set(apiAtom, api);
+    store.set(userAtom, USER);
+    const client = new QueryClient({
+      defaultOptions: {
+        queries: { gcTime: Number.POSITIVE_INFINITY, retry: false },
+      },
+    });
+
+    await render(
+      <QueryClientProvider client={client}>
+        <JotaiProvider store={store}>
+          <TVFavorites />
+        </JotaiProvider>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("favorites.noDataTitle")).toBeTruthy();
+
+    favorites = [ALIEN];
+    await act(() =>
+      client.invalidateQueries({ queryKey: ["home", "favorites"] }),
+    );
+
+    await waitFor(() =>
+      expect(screen.getAllByText("Alien").length).toBeGreaterThan(0),
+    );
+    expect(screen.queryByText("favorites.noDataTitle")).toBeNull();
+    await flushQueryUpdates();
+  });
+
   // A tab root that sets hasTVPreferredFocus pulls the focus off the tvOS tab
   // bar the moment the tab first mounts. The series row is the first one, so
   // a favorite series is what armed it. See docs/conventions/tv.md.

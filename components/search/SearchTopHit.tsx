@@ -6,20 +6,15 @@ import { View } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { TouchableItemRouter } from "@/components/common/TouchableItemRouter";
+import { useLargeWindow } from "@/hooks/useLargeWindow";
 import { apiAtom } from "@/utils/atoms/api";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
+import { topHitDetail } from "@/utils/searchResults";
+import { SearchTopHitWide } from "./SearchTopHitWide";
 
 const POSTER_WIDTH = 92;
 const POSTER_HEIGHT = 138;
 const PORTRAIT_SIZE = 96;
-
-/** The kinds a top hit can be, as the line under its name names them. */
-const KIND_KEYS: Partial<Record<NonNullable<BaseItemDto["Type"]>, string>> = {
-  Movie: "search.kind.movie",
-  Series: "search.kind.series",
-  Person: "search.kind.person",
-  BoxSet: "search.kind.collection",
-};
 
 /**
  * The best match, large above the result rows as the Apple TV app shows it:
@@ -27,6 +22,13 @@ const KIND_KEYS: Partial<Record<NonNullable<BaseItemDto["Type"]>, string>> = {
  * A tap opens it as its card in a row would.
  */
 export const SearchTopHit: React.FC<{ item: BaseItemDto }> = ({ item }) => {
+  const { isLarge } = useLargeWindow();
+  if (isLarge && item.Type !== "Person")
+    return <SearchTopHitWide item={item} />;
+  return <SearchTopHitCard item={item} />;
+};
+
+const SearchTopHitCard: React.FC<{ item: BaseItemDto }> = ({ item }) => {
   const { t } = useTranslation();
   const api = useAtomValue(apiAtom);
   const isPerson = item.Type === "Person";
@@ -38,10 +40,7 @@ export const SearchTopHit: React.FC<{ item: BaseItemDto }> = ({ item }) => {
       }),
     [api, item, isPerson],
   );
-  const kindKey = item.Type ? KIND_KEYS[item.Type] : undefined;
-  const detail = [kindKey ? t(kindKey) : null, item.ProductionYear]
-    .filter(Boolean)
-    .join(" · ");
+  const detail = topHitDetail(item, t);
 
   return (
     <View className='px-4 mb-6'>

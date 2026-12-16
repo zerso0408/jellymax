@@ -3,6 +3,7 @@ import {
   availableFilters,
   showsSection,
   topHit,
+  topHitDetail,
   withRecentSearch,
 } from "./searchResults";
 
@@ -88,5 +89,18 @@ describe("withRecentSearch", () => {
 
   test("an empty search changes nothing", () => {
     expect(withRecentSearch(["A"], "   ", 3)).toEqual(["A"]);
+  });
+});
+
+describe("topHitDetail", () => {
+  const t = (key: string) => key;
+  test("names the kind and the year", () => {
+    expect(topHitDetail({ Type: "Series", ProductionYear: 2018 }, t)).toBe(
+      "search.kind.series · 2018",
+    );
+  });
+  test("leaves out what it does not know", () => {
+    expect(topHitDetail({ Type: "Episode" }, t)).toBe("");
+    expect(topHitDetail({ Type: "Person" }, t)).toBe("search.kind.person");
   });
 });

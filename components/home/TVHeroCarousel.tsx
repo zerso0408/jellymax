@@ -21,6 +21,7 @@ import { ProgressBar } from "@/components/common/ProgressBar";
 import { Image, prefetchServerImage } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
+import { TV_FOCUS_RING } from "@/constants/Colors";
 import {
   type ScaledTVSizes,
   TV_BACKDROP_CROSSFADE_MS,
@@ -123,8 +124,8 @@ const HeroCard: React.FC<HeroCardProps> = React.memo(
             overflow: "hidden",
             transform: [{ scale }],
             borderWidth: scaleSize(2),
-            borderColor: focused ? "#FFFFFF" : "transparent",
-            shadowColor: "#FFFFFF",
+            borderColor: focused ? TV_FOCUS_RING : "transparent",
+            shadowColor: TV_FOCUS_RING,
             shadowOffset: { width: 0, height: 0 },
             shadowOpacity: focused ? 0.6 : 0,
             shadowRadius: focused ? scaleSize(20) : 0,

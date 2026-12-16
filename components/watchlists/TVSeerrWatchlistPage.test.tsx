@@ -46,8 +46,9 @@ jest.mock("@/hooks/useSeerrWatchlistMenu", () => ({
 }));
 
 // The card as the page hands it over: its title, whether it asks for the
-// focus, and its long press.
+// focus, its badges and its long press.
 const mockLongPresses = new Map<number, () => void>();
+const mockBadges = new Map<number, string | undefined>();
 jest.mock("@/components/tv/TVSeerrPosterCard", () => {
   const { Text } = jest.requireActual("react-native");
   return {
@@ -55,8 +56,10 @@ jest.mock("@/components/tv/TVSeerrPosterCard", () => {
       item: { id: number };
       hasTVPreferredFocus?: boolean;
       onLongPress?: () => void;
+      badges?: string;
     }) => {
       mockLongPresses.set(props.item.id, props.onLongPress!);
+      mockBadges.set(props.item.id, props.badges);
       return (
         <Text testID={`card-${props.item.id}`}>
           {props.hasTVPreferredFocus ? "focused" : "idle"}
@@ -103,6 +106,7 @@ beforeEach(() => {
   mockFocused = true;
   mockTitles = [title(1), title(2), title(3)];
   mockLongPresses.clear();
+  mockBadges.clear();
 });
 
 afterEach(() => {
@@ -175,4 +179,21 @@ test("tvOS: no card asks for the focus on mount nor after the menu", async () =>
 
   await openMenuOn(store, rerender, 1);
   expect(pendingIdleCallbacks()).toBe(0);
+});
+
+// The headings already say the status, and the type badge covered the
+// title printed on the poster.
+test("the cards keep only the partly-available badge", async () => {
+  stubReactNative({ OS: "ios", isTV: true });
+  await renderPage(createStore());
+  expect([...mockBadges.values()]).toEqual(["partial", "partial", "partial"]);
+});
+
+// The menu behind a long press is the only way to remove a title.
+test("tells how to reach the menu", async () => {
+  stubReactNative({ OS: "ios", isTV: true });
+  await renderPage(createStore());
+  expect(screen.getByTestId("tv-watchlist-hold-hint")).toHaveTextContent(
+    "watchlists.hold_hint_tv",
+  );
 });

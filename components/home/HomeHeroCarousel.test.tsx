@@ -1,12 +1,19 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { onlineManager } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
 import { getDefaultStore } from "jotai";
 import { Dimensions } from "react-native";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { makeItems } from "@/test-utils/baseItems";
 import type { makeApi } from "@/test-utils/jellyfinApi";
 import { QueryWrapper } from "@/test-utils/queryWrapper";
+import { appRouter } from "@/test-utils/stubModules";
 import { HomeHeroCarousel } from "./HomeHeroCarousel";
 
 let mockHeroCarouselAvailable = true;
@@ -24,6 +31,12 @@ jest.mock(
   () =>
     jest.requireActual("@/test-utils/jellyfinProvider").jellyfinProviderModule,
 );
+
+// The filter menu opens a sheet through the global modal; the wide hero's
+// test only presses a slide.
+jest.mock("@/components/PlatformDropdown", () => ({
+  PlatformDropdown: () => null,
+}));
 
 jest.mock(
   "@/hooks/useAppRouter",
@@ -112,6 +125,16 @@ const stubServer = ({
     ];
   });
 };
+
+// The test window (750 by 1334) counts as large; the native card is the
+// phone's, so the spec runs in a phone-sized one unless a test says otherwise.
+const testWindow = Dimensions.get("window");
+beforeAll(() => {
+  Dimensions.set({ window: { ...testWindow, width: 402, height: 874 } });
+});
+afterAll(() => {
+  Dimensions.set({ window: testWindow });
+});
 
 describe("HomeHeroCarousel", () => {
   beforeEach(() => {
@@ -338,8 +361,9 @@ describe("HomeHeroCarousel", () => {
       expect(beforeUrls.every((url: string | null) => Boolean(url))).toBe(true);
 
       await act(async () => {
+        // Short, a phone on its side: a large window gets the wide hero.
         Dimensions.set({
-          window: { ...initialWindow, width: 800 },
+          window: { ...initialWindow, width: 800, height: 400 },
         });
       });
 
@@ -374,7 +398,10 @@ describe("HomeHeroCarousel", () => {
     });
 
     try {
-      Dimensions.set({ window: { ...initialWindow, width: 1280, scale: 1 } });
+      // Short, so the window keeps the native card rather than the wide hero.
+      Dimensions.set({
+        window: { ...initialWindow, width: 1280, height: 500, scale: 1 },
+      });
 
       await render(<HomeHeroCarousel />, { wrapper: QueryWrapper });
 
@@ -384,6 +411,36 @@ describe("HomeHeroCarousel", () => {
 
       const [{ backdropUrl }] = screen.getByTestId("hero-carousel").props.items;
       expect(new URL(backdropUrl).searchParams.get("fillWidth")).toBe("2000");
+    } finally {
+      await act(async () => {
+        Dimensions.set({ window: initialWindow });
+      });
+    }
+  });
+
+  it("draws the wide hero in a large window and opens the title pressed", async () => {
+    const initialWindow = Dimensions.get("window");
+    stubServer({
+      resume: makeItems(2, "Resume", "Movie"),
+      nextUp: [],
+      latestMovies: [],
+      latestTv: [],
+    });
+    appRouter.push.mockClear();
+
+    try {
+      Dimensions.set({
+        window: { ...initialWindow, width: 820, height: 1180 },
+      });
+
+      await render(<HomeHeroCarousel />, { wrapper: QueryWrapper });
+
+      // The slide first; the page dot under it carries the title too.
+      const [slide] = await screen.findAllByLabelText("Resume 0");
+      expect(screen.queryByTestId("hero-carousel")).toBeNull();
+
+      fireEvent.press(slide);
+      expect(appRouter.push).toHaveBeenCalledTimes(1);
     } finally {
       await act(async () => {
         Dimensions.set({ window: initialWindow });

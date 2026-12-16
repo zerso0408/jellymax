@@ -81,4 +81,34 @@ describe("TVCastCrewText", () => {
 
     expect(screen.toJSON()).toBeNull();
   });
+
+  // The cast has its photo row above: a "Cast & crew" heading over the
+  // director and writers read as the same section twice.
+  test("names a film's credits for what they are", async () => {
+    await render(
+      <TVCastCrewText
+        people={[
+          { Id: "d", Name: "Derek Cianfrance", Type: "Director" },
+          { Id: "w", Name: "Ben Coccio", Type: "Writer" },
+        ]}
+      />,
+    );
+    expect(screen.getByText("item_card.directing_and_writing")).toBeTruthy();
+    expect(screen.queryByText("item_card.cast_and_crew")).toBeNull();
+  });
+
+  test("calls other credits the crew", async () => {
+    await render(<TVCastCrewText people={PEOPLE} />);
+    expect(screen.getByText("item_card.crew")).toBeTruthy();
+  });
+
+  test("keeps cast and crew when the cast is listed here too", async () => {
+    await render(
+      <TVCastCrewText
+        showCast
+        people={[...PEOPLE, { Id: "a", Name: "Bob Odenkirk", Type: "Actor" }]}
+      />,
+    );
+    expect(screen.getByText("item_card.cast_and_crew")).toBeTruthy();
+  });
 });

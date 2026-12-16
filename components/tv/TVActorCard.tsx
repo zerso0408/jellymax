@@ -5,6 +5,7 @@ import React from "react";
 import { Animated, Pressable, View, type ViewInstance } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
+import { TV_FOCUS_RING } from "@/constants/Colors";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
@@ -59,8 +60,6 @@ export const TVActorCard = React.forwardRef<ViewInstance, TVActorCardProps>(
               overflow: "hidden",
               backgroundColor: "rgba(255,255,255,0.1)",
               marginBottom: scaleSize(14),
-              borderWidth: scaleSize(2),
-              borderColor: focused ? "#FFFFFF" : "transparent",
             }}
           >
             {imageUrl ? (
@@ -83,6 +82,23 @@ export const TVActorCard = React.forwardRef<ViewInstance, TVActorCardProps>(
                   color='rgba(255,255,255,0.4)'
                 />
               </View>
+            )}
+            {/* Over the photo, as on the poster cards: a transparent border
+                around it showed the backing as a rim. */}
+            {focused && (
+              <View
+                pointerEvents='none'
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  borderRadius: scaleSize(70),
+                  borderWidth: scaleSize(2),
+                  borderColor: TV_FOCUS_RING,
+                }}
+              />
             )}
           </View>
 

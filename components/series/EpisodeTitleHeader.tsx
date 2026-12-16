@@ -8,10 +8,16 @@ import useRouter from "@/hooks/useAppRouter";
 import { episodeNumberLabel } from "@/utils/episodeLabel";
 
 interface Props extends ViewProps {
+  /** "Ends at 22:45", after the year. */
+  endsAt?: string | null;
   item: BaseItemDto;
 }
 
-export const EpisodeTitleHeader: React.FC<Props> = ({ item, ...props }) => {
+export const EpisodeTitleHeader: React.FC<Props> = ({
+  item,
+  endsAt,
+  ...props
+}) => {
   const router = useRouter();
   const { t } = useTranslation();
 
@@ -52,7 +58,9 @@ export const EpisodeTitleHeader: React.FC<Props> = ({ item, ...props }) => {
           style={{ marginLeft: 4 }}
         />
       </TouchableOpacity>
-      <Text className='opacity-50'>{item?.ProductionYear}</Text>
+      <Text className='opacity-50'>
+        {[item?.ProductionYear, endsAt].filter(Boolean).join(" · ")}
+      </Text>
     </View>
   );
 };

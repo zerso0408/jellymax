@@ -5,7 +5,10 @@ import type React from "react";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { ViewProps } from "react-native";
-import { CARD_LAYOUTS } from "@/components/cards/CardData";
+import {
+  CARD_LAYOUTS,
+  PERSON_CARD_TEXT_HEIGHT,
+} from "@/components/cards/CardData";
 import { CardRow } from "@/components/cards/CardRow";
 import useRouter from "@/hooks/useAppRouter";
 import { useCastCrew } from "@/hooks/useCastCrew";
@@ -35,7 +38,7 @@ export const CastAndCrew: React.FC<Props> = ({ item, loading, ...props }) => {
         title: person.Name ?? "",
         subtitle: person.Role ?? null,
         imageUrl: getItemImageUrl(api, person, "primary", {
-          width: CARD_LAYOUTS.portrait.cardWidth,
+          width: CARD_LAYOUTS.person.cardWidth,
         }),
       })),
     [api, distinctPeople],
@@ -57,7 +60,9 @@ export const CastAndCrew: React.FC<Props> = ({ item, loading, ...props }) => {
     <CardRow
       {...props}
       title={t("item_card.cast_and_crew")}
-      kind='portrait'
+      kind='person'
+      textPlacement='below'
+      footerHeight={PERSON_CARD_TEXT_HEIGHT}
       cards={cards}
       loading={loading}
       onPressId={openPerson}

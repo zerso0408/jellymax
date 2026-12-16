@@ -18,7 +18,7 @@ import React, {
 import { useTranslation } from "react-i18next";
 import {
   Alert,
-  ScrollView,
+  Animated,
   useWindowDimensions,
   View,
   type ViewInstance,
@@ -46,9 +46,9 @@ import {
   TVProgressBar,
   TVRefreshButton,
   TVSeriesNavigation,
-  TVTechnicalDetails,
 } from "@/components/tv";
 import { TVSeerrWatchlistButton } from "@/components/tv/TVSeerrWatchlistButton";
+import { TVTrailerButton } from "@/components/tv/TVTrailerButton";
 import { useTVCast } from "@/components/tv/useTVCast";
 import type { Track } from "@/components/video-player/controls/types";
 import { LOGO_HEIGHT } from "@/constants/Images";
@@ -62,6 +62,7 @@ import { useScaledTVSizes } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import useRouter from "@/hooks/useAppRouter";
 import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
+import { useEndsAt } from "@/hooks/useEndsAt";
 import { useImageColorsReturn } from "@/hooks/useImageColorsReturn";
 import { useItemCollections } from "@/hooks/useItemCollections";
 import { usePlayMedia } from "@/hooks/usePlayMedia";
@@ -85,6 +86,7 @@ import {
 import { isPlayableItem } from "@/utils/jellyfin/media/isPlayableItem";
 import { getPlayingRunTimeTicks } from "@/utils/jellyfin/mediaSourceVersion";
 import { streamLanguageName } from "@/utils/jellyfin/trackLabel";
+import { mediaFormatBadges } from "@/utils/mediaFormatBadges";
 import { scaleSize } from "@/utils/scaleSize";
 import { watchlistEntryOfItem } from "@/utils/seerr/watchlist";
 import { rememberSeriesTrackFromRow } from "@/utils/seriesTrackMemory";
@@ -332,6 +334,25 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
     // below is built from a *freshly fetched* item, so an index looked up
     // against the stale list would resolve to the wrong stream — or to none at
     // all, which is why a just-downloaded subtitle used to remember nothing.
+    const mediaFormats = useMemo(
+      () =>
+        mediaFormatBadges(
+          selectedOptions?.mediaSource?.MediaStreams,
+          selectedOptions?.audioIndex,
+        ),
+      [selectedOptions?.mediaSource?.MediaStreams, selectedOptions?.audioIndex],
+    );
+
+    // Drives the backdrop's dimming as the page scrolls.
+    const scrollY = useRef(new Animated.Value(0)).current;
+    const handleScroll = useMemo(
+      () =>
+        Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+          useNativeDriver: true,
+        }),
+      [scrollY],
+    );
+
     const handleSubtitleChangeRef = useRef<
       ((row: TrackMenuRow) => void) | null
     >(null);
@@ -604,6 +625,7 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
     const year = item?.ProductionYear;
     const duration = runTimeTicks ? runtimeTicksToMinutes(runTimeTicks) : null;
     const hasProgress = (userData?.PlaybackPositionTicks ?? 0) > 0;
+    const endsAt = useEndsAt(runTimeTicks, userData?.PlaybackPositionTicks);
     const remainingTime = hasProgress
       ? runtimeTicksToMinutes(
           (runTimeTicks || 0) - (userData?.PlaybackPositionTicks || 0),
@@ -672,12 +694,10 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
     }, [router, item?.SeriesId]);
 
     const handleSeasonPress = useCallback(() => {
-      if (item?.SeriesId && item?.ParentIndexNumber) {
-        router.push(
-          `/(auth)/series/${item.SeriesId}?seasonIndex=${item.ParentIndexNumber}`,
-        );
+      if (item?.SeasonId) {
+        router.push(`/(auth)/seasons/${encodeURIComponent(item.SeasonId)}`);
       }
-    }, [router, item?.SeriesId, item?.ParentIndexNumber]);
+    }, [router, item?.SeasonId]);
 
     const handleEpisodePress = useCallback(
       (episode: BaseItemDto) => {
@@ -707,11 +727,13 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
         }}
       >
         {/* Full-screen backdrop */}
-        <TVBackdrop item={item} />
+        <TVBackdrop item={item} scrollY={scrollY} />
 
         {/* Main content area */}
-        <ScrollView
+        <Animated.ScrollView
           style={{ flex: 1 }}
+          onScroll={handleScroll}
+          scrollEventThrottle={16}
           contentContainerStyle={{
             paddingTop: insets.top + scaleSize(140),
             paddingBottom: insets.bottom + scaleSize(60),
@@ -782,8 +804,10 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
               <TVMetadataBadges
                 year={year}
                 duration={duration}
+                endsAt={endsAt}
                 officialRating={item.OfficialRating}
                 communityRating={item.CommunityRating}
+                formats={mediaFormats}
                 trailing={<AwardsBadge item={item} />}
               />
 
@@ -883,6 +907,7 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
                     )}
                   </TVButton>
                 )}
+                <TVTrailerButton item={item} isOffline={isOffline} />
                 {/* Exactly one element asks for the initial focus: Play when
                     it is there, otherwise the first button left in the row. */}
                 <TVFavoriteButton item={item} hasTVPreferredFocus={!playable} />
@@ -1117,14 +1142,6 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
               showCast={castInText}
             />
 
-            {/* Technical details */}
-            {selectedOptions.mediaSource?.MediaStreams &&
-              selectedOptions.mediaSource.MediaStreams.length > 0 && (
-                <TVTechnicalDetails
-                  mediaStreams={selectedOptions.mediaSource.MediaStreams}
-                />
-              )}
-
             {/* Similar items - last, as on the phone. Only a movie or a
                 series has any, and the row draws nothing otherwise. */}
             {!isOffline && (
@@ -1134,7 +1151,7 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
               />
             )}
           </View>
-        </ScrollView>
+        </Animated.ScrollView>
       </View>
     );
   },
