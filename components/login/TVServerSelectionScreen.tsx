@@ -3,6 +3,7 @@ import { t } from "i18next";
 import React, { useMemo } from "react";
 import { Alert, ScrollView, View } from "react-native";
 import { useMMKVString } from "react-native-mmkv";
+import QRCode from "react-native-qrcode-svg";
 import { Text } from "@/components/common/Text";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { scaleSize } from "@/utils/scaleSize";
@@ -11,6 +12,8 @@ import { TVAddIcon } from "./TVAddIcon";
 import { TVServerIcon } from "./TVServerIcon";
 
 interface TVServerSelectionScreenProps {
+  /** The link of the set-up-from-the-phone QR code, while the TV listens for it. */
+  setupLink?: string | null;
   onServerSelect: (server: SavedServer) => void;
   onAddServer: () => void;
   onDeleteServer: (server: SavedServer) => void;
@@ -19,7 +22,13 @@ interface TVServerSelectionScreenProps {
 
 export const TVServerSelectionScreen: React.FC<
   TVServerSelectionScreenProps
-> = ({ onServerSelect, onAddServer, onDeleteServer, disabled = false }) => {
+> = ({
+  setupLink,
+  onServerSelect,
+  onAddServer,
+  onDeleteServer,
+  disabled = false,
+}) => {
   const typography = useScaledTVTypography();
   const [_previousServers] = useMMKVString("previousServers");
 
@@ -87,7 +96,7 @@ export const TVServerSelectionScreen: React.FC<
             marginBottom: scaleSize(8),
           }}
         >
-          Streamyfin
+          JellyMax
         </Text>
         <Text
           style={{
@@ -132,6 +141,49 @@ export const TVServerSelectionScreen: React.FC<
             disabled={disabled}
           />
         </ScrollView>
+
+        {setupLink ? (
+          <View
+            testID='tv-setup-qr'
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              marginTop: scaleSize(48),
+              gap: scaleSize(32),
+              maxWidth: scaleSize(900),
+            }}
+          >
+            <View
+              style={{
+                padding: scaleSize(12),
+                borderRadius: scaleSize(12),
+                backgroundColor: "#FFFFFF",
+              }}
+            >
+              <QRCode
+                value={setupLink}
+                size={scaleSize(180)}
+                color='#000000'
+                backgroundColor='#FFFFFF'
+              />
+            </View>
+            <View style={{ flexShrink: 1 }}>
+              <Text
+                style={{
+                  fontSize: typography.heading,
+                  fontWeight: "bold",
+                  color: "#FFFFFF",
+                  marginBottom: scaleSize(8),
+                }}
+              >
+                {t("pairing.setup_with_phone_title")}
+              </Text>
+              <Text style={{ fontSize: typography.body, color: "#9CA3AF" }}>
+                {t("pairing.setup_with_phone")}
+              </Text>
+            </View>
+          </View>
+        ) : null}
       </View>
     </ScrollView>
   );

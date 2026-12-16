@@ -16,6 +16,23 @@ Stand: 16.12.2026, Basis `upstream/develop` @ `c81cfdd0`.
 | 5 | Seerr | 4 Watchlist, 6 Benachrichtigungen | Braucht die Ergebnisse aus Phase 1 und eigene Push-Zugänge aus Phase 0. |
 | ∞ | Laufend | 9 Performance | Bei jeder Änderung mitmessen. |
 
+## Wo es weitergeht (Stand 16.12.2026)
+
+**Erledigt:** 5 Umbenennen, 1 Logo, Akzentfarbe Orange, 3 Home über Home Screen Sections mit Editor pro Nutzer, 10 Profile (Handy und TV, Kindermodus, Profil beim Start), TV mit dem Handy einrichten (QR-Code).
+
+**Offen aus der letzten Sitzung:**
+- TV-Profile im Apple-TV-Simulator noch nicht angeschaut (TV-Einstellungen → „Profil wechseln“, „Beim Start“, Fokus zurück auf die Zeile).
+- TV-Einrichtung per Handy auf einem echten iPhone mit Kamera testen (Scan in der App und mit der Kamera-App).
+- Lokal ist `ios/` gerade für tvOS gebaut. Für das Handy: `bun run prebuild`, dann `cd ios && LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 pod install`. Für den TV: `bun run prebuild:tv`, dann `pod install` mit `EXPO_TV=1` und demselben Locale.
+
+**Als Nächstes (in dieser Reihenfolge vorgeschlagen):**
+1. 8 Bibliothek wie bei Plex.
+2. 2 Design Seite für Seite weiter durchgehen.
+3. 4 Watchlist und 6 Benachrichtigungen mit Seerr.
+4. 9 Performance messen.
+5. Reste vom Umbenennen: sichtbare Texte, die noch „Streamyfin“ sagen.
+6. Am Ende die gesammelten Plugin-Änderungen (Tabelle unten) bauen.
+
 **Grundregel für den Fork:** Je weniger wir an bestehenden Dateien ändern und je mehr in neuen Dateien passiert, desto leichter lassen sich Updates von Streamyfin übernehmen (`git fetch upstream && git merge upstream/develop`).
 
 ---
@@ -214,6 +231,7 @@ Hinweis: Das Streamyfin-Plugin im Clone ist unverändert (nur Zeilenenden). Was 
 1. ✅ Profilauswahl „Wer schaut?“ (Mehr → oberste Zeile): Avatar aus Jellyfin, PIN/Passwort für geschützte Profile, „Profil hinzufügen“, Entfernen per Gedrückthalten. ✅ Auswahl beim App-Start und Avatar-Knopf in der Kopfzeile der Startseite; pro Server wählbar „Profilauswahl zeigen / Zuletzt genutztes / Immer <Profil>“. ✅ TV: eigene Profilauswahl (Karten, PIN/Passwort, Profil hinzufügen), Auswahl beim Start, „Profil wechseln“ und „Beim Start“ in den TV-Einstellungen.
 2. ✅ Kindermodus (Handy): keine Einstellungen und damit kein Abmelden, kein Seerr, kein Profil hinzufügen/entfernen; Wechsel nur in Profile mit PIN oder Passwort. Erwachsenenprofile lassen sich in der Profilauswahl schützen. ✅ TV: Einstellungen im Kindermodus gesperrt, mit „Profil wechseln“.
 3. ✅ Erkennung ohne Plugin: Kinderprofil = Jellyfin-Nutzer mit maximaler Altersfreigabe, kein Admin.
+4. ✅ TV mit dem Handy einrichten: Der erste TV-Bildschirm zeigt einen QR-Code (TV-Adresse im Heimnetz + Einmal-Schlüssel). Handy-App oder Handy-Kamera scannen ihn, die App schickt nur die Serveradresse, der TV antwortet mit einem Quick-Connect-Code, das Handy bestätigt. Konto wird auf dem TV ohne Schutz gespeichert (`utils/tvSetupPairing.ts`, `utils/tvSetupSocket.ts`, `hooks/useTVSetupListener.ts`). Offen: auf einem echten iPhone mit Kamera testen.
 
 ---
 

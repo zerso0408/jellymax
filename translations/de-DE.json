@@ -1648,7 +1648,10 @@
     "error_permission_denied": "Kameraberechtigung erforderlich zum Scannen von QR-Codes.",
     "login_as": "Als {{username}} anmelden?",
     "on_server": "auf {{server}}",
-    "open_settings": "Einstellungen öffnen"
+    "open_settings": "Einstellungen öffnen",
+    "setup_connecting": "Der TV verbindet sich mit {{server}} …",
+    "error_tv_not_answering": "Der TV antwortet nicht. Prüfe, ob Handy und TV im selben Netzwerk sind, und versuche es erneut.",
+    "error_tv_cannot_reach_server": "Der TV erreicht {{server}} nicht. Prüfe, ob der TV in einem Netzwerk ist, in dem der Server erreichbar ist."
   },
   "pairing": {
     "pair_with_phone": "Mit Telefon koppeln",
@@ -1659,7 +1662,9 @@
     "scan_with_app": "Scanne den QR-Code mit der JellyMax-App auf deinem Telefon.",
     "account_that_approves": "Das Konto, das den Code bestätigt",
     "logging_in": "Anmeldung...",
-    "logging_in_description": "Verbinde mit deinem Server"
+    "logging_in_description": "Verbinde mit deinem Server",
+    "setup_with_phone_title": "Mit dem Handy einrichten",
+    "setup_with_phone": "Scanne diesen Code mit der Kamera deines Handys oder in der JellyMax-App unter Einstellungen → Mit TV koppeln. Der TV übernimmt Server und Konto."
   },
   "custom_headers": {
     "title": "Benutzerdefinierte Header",

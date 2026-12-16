@@ -7,6 +7,13 @@
 const MUSIC_PLAYER_LINK = /^trackplayer:/i;
 
 /**
+ * A TV's setup QR code (utils/tvSetupPairing.ts), opened by the phone's
+ * camera: the pairing screen takes it from there. Left alone, Expo Router
+ * would read "tv-setup" as a library id.
+ */
+const TV_SETUP_LINK = /^(?:jellymax:\/\/|\/)tv-setup\?/i;
+
+/**
  * What Expo Router does with a link the system opens the app with
  * (app/+native-intent.ts). A falsy answer leaves the app where it was, or
  * starts it where the launcher would. Covered by utils/nativeIntent.test.ts,
@@ -21,5 +28,8 @@ export const redirectSystemPath = ({
   // The notification only brings the app back: the player it stands for is
   // the mini player's to open.
   if (MUSIC_PLAYER_LINK.test(path)) return null;
+  if (TV_SETUP_LINK.test(path)) {
+    return `/companion-login?setup=${encodeURIComponent(path)}`;
+  }
   return path;
 };

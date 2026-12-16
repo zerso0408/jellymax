@@ -124,6 +124,30 @@ jest.mock("@/components/login/TVAddServerForm", () => ({
   TVAddServerForm: () => null,
 }));
 
+// The phone setup's listener: the spec plays the phone through onRequest.
+type SetupRequest = { key: string; serverUrl: string };
+let mockSetupRequest: ((request: SetupRequest) => void) | null = null;
+const mockSetupAnswer = jest.fn();
+jest.mock("@/hooks/useTVSetupListener", () => ({
+  useTVSetupListener: (
+    enabled: boolean,
+    onRequest: (request: SetupRequest) => void,
+  ) => {
+    mockSetupRequest = enabled ? onRequest : null;
+    return { link: null, answer: mockSetupAnswer, renew: jest.fn() };
+  },
+}));
+const mockCheckServer = jest.fn();
+jest.mock("@/utils/jellyfin/checkServer", () => ({
+  ...jest.requireActual("@/utils/jellyfin/checkServer"),
+  checkJellyfinServer: (...args: unknown[]) => mockCheckServer(...args),
+}));
+jest.mock("@/utils/secureCredentials", () => ({
+  getPreviousServers: () => [
+    { address: "http://192.168.1.2:8096", name: "Home" },
+  ],
+}));
+
 describe("TVLogin", () => {
   beforeEach(() => {
     mockInitiateQuickConnect.mockImplementation(async () => "123456");
@@ -142,6 +166,91 @@ describe("TVLogin", () => {
     );
     mockSaveAccount = false;
     getDefaultStore().set(userAtom as never, null as never);
+  });
+
+  // The phone sends its server: the TV connects, starts Quick Connect, hands
+  // the phone the code, and saves the account it signs in with, unprotected.
+  describe("set up from the phone", () => {
+    const sendFromPhone = async () => {
+      getDefaultStore().set(apiAtom as never, null as never);
+      mockJellyfin.setServer.mockImplementation(
+        async ({ address }: { address: string }) => {
+          getDefaultStore().set(
+            apiAtom as never,
+            { basePath: address } as never,
+          );
+        },
+      );
+      await render(<TVLogin />);
+      await act(async () => {
+        mockSetupRequest?.({ key: "k", serverUrl: "http://192.168.1.2:8096/" });
+      });
+    };
+
+    beforeEach(() => {
+      mockSetupAnswer.mockReset();
+      mockCheckServer.mockReset();
+      mockCheckServer.mockResolvedValue({
+        url: "http://192.168.1.2:8096",
+        name: "Home",
+      });
+    });
+
+    test("connects to the phone's server and answers with the code", async () => {
+      await sendFromPhone();
+
+      expect(mockCheckServer).toHaveBeenCalledWith("http://192.168.1.2:8096");
+      expect(mockJellyfin.setServer).toHaveBeenCalledWith({
+        address: "http://192.168.1.2:8096",
+      });
+      expect(mockSetupAnswer).toHaveBeenCalledWith({ code: "123456" });
+      expect(screen.getByText("123456")).toBeTruthy();
+
+      await act(async () => {
+        getDefaultStore().set(userAtom as never, { Id: "user-1" } as never);
+      });
+      expect(mockSaveCurrentAccount).toHaveBeenCalledWith({
+        securityType: "none",
+        serverName: "Home",
+      });
+    });
+
+    test("tells the phone when the server cannot be reached", async () => {
+      mockCheckServer.mockResolvedValue(null);
+      jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      await sendFromPhone();
+
+      expect(mockSetupAnswer).toHaveBeenCalledWith({ error: "unreachable" });
+      expect(mockJellyfin.setServer).not.toHaveBeenCalled();
+    });
+
+    test("tells the phone when Quick Connect is off", async () => {
+      mockInitiateQuickConnect.mockImplementation(async () => {
+        throw new AxiosError(
+          "refused",
+          "ERR_BAD_REQUEST",
+          undefined,
+          undefined,
+          {
+            status: 401,
+          } as AxiosResponse,
+        );
+      });
+      jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      await sendFromPhone();
+
+      expect(mockSetupAnswer).toHaveBeenCalledWith({
+        error: "quick-connect-off",
+      });
+      expect(screen.getByText("add user form")).toBeTruthy();
+    });
+
+    test("answers nothing for a Quick Connect started on the TV", async () => {
+      await render(<TVLogin />);
+      await startQuickConnect();
+
+      expect(mockSetupAnswer).not.toHaveBeenCalled();
+    });
   });
 
   afterEach(() => {

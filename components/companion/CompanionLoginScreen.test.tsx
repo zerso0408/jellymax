@@ -36,6 +36,15 @@ jest.mock("@/providers/JellyfinProvider", () => {
     userAtom: atom({ Id: "user-1", Name: "Ada", ServerId: "server-1" }),
   };
 });
+/** The route's params: a setup link the camera app opened the app with. */
+let mockParams: { setup?: string } = {};
+jest.mock("expo-router", () => ({
+  useLocalSearchParams: () => mockParams,
+}));
+const mockSendTVSetup = jest.fn();
+jest.mock("@/utils/tvSetupSocket", () => ({
+  sendTVSetup: (...args: unknown[]) => mockSendTVSetup(...args),
+}));
 const mockRouter = { back: jest.fn() };
 jest.mock("@/hooks/useAppRouter", () => ({
   __esModule: true,
@@ -78,6 +87,9 @@ jest.mock("expo-camera", () => ({
   }) => MockCamera(props),
 }));
 
+const TV_SETUP_KEY = "0123456789abcdef0123456789abcdef";
+const TV_SETUP_LINK = `jellymax://tv-setup?host=192.168.1.20&port=50000&key=${TV_SETUP_KEY}`;
+
 const httpError = (status?: number) =>
   new AxiosError(
     "request failed",
@@ -106,6 +118,65 @@ describe("CompanionLoginScreen", () => {
     mockPermission = { granted: true, canAskAgain: true };
     mockPermissionCheckFails = false;
     mockPermissionPrompt = null;
+    mockParams = {};
+    mockSendTVSetup.mockReset();
+  });
+
+  // A TV that knows no server yet: the phone hands it its own server, and
+  // approves the code the TV answers with.
+  test("sets up a TV from its setup code with the phone's server", async () => {
+    mockSendTVSetup.mockResolvedValue({ key: "k", code: "654321" });
+    await render(<CompanionLoginScreen />);
+    await act(async () => {
+      await scan(TV_SETUP_LINK);
+    });
+
+    expect(mockSendTVSetup).toHaveBeenCalledWith(
+      { host: "192.168.1.20", port: 50000, key: TV_SETUP_KEY },
+      "https://media.example.com",
+      expect.anything(),
+    );
+    expect(await screen.findByText("654321")).toBeTruthy();
+    await pressAuthorize();
+    expect(mockAuthorize).toHaveBeenCalledWith(
+      expect.objectContaining({ code: "654321" }),
+    );
+    expect(screen.getByText("companion_login.success_title")).toBeTruthy();
+  });
+
+  test("starts the setup from the link the camera app opened", async () => {
+    mockSendTVSetup.mockResolvedValue({ key: "k", code: "111222" });
+    mockParams = { setup: TV_SETUP_LINK };
+    await render(<CompanionLoginScreen />);
+
+    expect(await screen.findByText("111222")).toBeTruthy();
+  });
+
+  test("says so when the TV does not answer", async () => {
+    mockSendTVSetup.mockRejectedValue(new Error("timeout"));
+    await render(<CompanionLoginScreen />);
+    await act(async () => {
+      await scan(TV_SETUP_LINK);
+    });
+
+    expect(
+      await screen.findByText("companion_login.error_tv_not_answering"),
+    ).toBeTruthy();
+    expect(mockAuthorize).not.toHaveBeenCalled();
+  });
+
+  test("passes on that the TV cannot reach the server", async () => {
+    mockSendTVSetup.mockResolvedValue({ key: "k", error: "unreachable" });
+    await render(<CompanionLoginScreen />);
+    await act(async () => {
+      await scan(TV_SETUP_LINK);
+    });
+
+    expect(
+      await screen.findByText(
+        'companion_login.error_tv_cannot_reach_server {"server":"media.example.com"}',
+      ),
+    ).toBeTruthy();
   });
 
   // The TV shows a Quick Connect code; the phone approves it with its own

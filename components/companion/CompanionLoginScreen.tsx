@@ -1,4 +1,5 @@
 import axios from "axios";
+import { useLocalSearchParams } from "expo-router";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import { useAtomValue } from "jotai";
 import type React from "react";
@@ -34,12 +35,15 @@ import {
   parsePairingCode,
   stripUrlCredentials,
 } from "@/utils/quickConnectPairing";
+import { parseTVSetupLink, type TVSetupTarget } from "@/utils/tvSetupPairing";
+import { sendTVSetup } from "@/utils/tvSetupSocket";
 
 type ScreenState =
   | "scanning"
   | "no-permission"
   | "manual"
   | "confirm"
+  | "connecting"
   | "authorizing"
   | "success"
   | "error";
@@ -63,6 +67,10 @@ const sameServerId = (a: string, b: string) =>
  * and a QR code that carries it; this screen reads the code, or takes it
  * typed, and approves it on the phone's own server. No password leaves the
  * phone.
+ *
+ * A TV that knows no server yet shows a setup code instead: this screen sends
+ * it the phone's server address, and the TV answers with a Quick Connect code
+ * to approve here (utils/tvSetupPairing.ts).
  */
 export const CompanionLoginScreen: React.FC = () => {
   const { t } = useTranslation();
@@ -85,6 +93,10 @@ export const CompanionLoginScreen: React.FC = () => {
   const headerInset = Platform.OS === "ios" ? headerHeight : 0;
 
   const server = serverLabel(api?.basePath ?? "");
+  // The setup link the camera app opened the app with (utils/nativeIntent.ts).
+  const { setup } = useLocalSearchParams<{ setup?: string }>();
+  const setupAbortRef = useRef<AbortController | null>(null);
+  useEffect(() => () => setupAbortRef.current?.abort(), []);
 
   // Asks only when the system still can: a refused permission answers false
   // without showing anything.
@@ -119,9 +131,62 @@ export const CompanionLoginScreen: React.FC = () => {
     setScreenState("error");
   }, []);
 
+  // Tells the TV which server to use and waits for the code it then shows.
+  const startTVSetup = useCallback(
+    async (target: TVSetupTarget) => {
+      if (!api?.basePath) {
+        showError(t("companion_login.error_generic"));
+        return;
+      }
+      setupAbortRef.current?.abort();
+      const abort = new AbortController();
+      setupAbortRef.current = abort;
+      setScreenState("connecting");
+      try {
+        const answer = await sendTVSetup(
+          target,
+          stripUrlCredentials(api.basePath),
+          abort.signal,
+        );
+        if ("code" in answer) {
+          setCode(answer.code);
+          setScreenState("confirm");
+          return;
+        }
+        showError(
+          answer.error === "quick-connect-off"
+            ? t("companion_login.error_quick_connect_disabled", { server })
+            : t("companion_login.error_tv_cannot_reach_server", { server }),
+        );
+      } catch (error) {
+        if (abort.signal.aborted) return;
+        writeErrorLog(
+          `TV setup failed: ${error instanceof Error ? error.message : error}`,
+        );
+        showError(t("companion_login.error_tv_not_answering"));
+      }
+    },
+    [api?.basePath, server, showError, t],
+  );
+
+  const setupHandledRef = useRef(false);
+  useEffect(() => {
+    if (!setup || setupHandledRef.current) return;
+    setupHandledRef.current = true;
+    const target = parseTVSetupLink(setup);
+    if (target) void startTVSetup(target);
+    else showError(t("companion_login.error_invalid_qr"));
+  }, [setup, startTVSetup, showError, t]);
+
   const handleBarCodeScanned = useCallback(
     ({ data }: { data: string }) => {
       if (screenState !== "scanning") return;
+
+      const setupTarget = parseTVSetupLink(data);
+      if (setupTarget) {
+        void startTVSetup(setupTarget);
+        return;
+      }
 
       const scanned = parsePairingCode(data);
       if (!scanned) {
@@ -152,7 +217,7 @@ export const CompanionLoginScreen: React.FC = () => {
       setCode(scanned.code);
       setScreenState("confirm");
     },
-    [screenState, showError, t, user?.ServerId],
+    [screenState, showError, startTVSetup, t, user?.ServerId],
   );
 
   const handleAuthorize = useCallback(async () => {
@@ -322,12 +387,14 @@ export const CompanionLoginScreen: React.FC = () => {
     );
   }
 
-  if (screenState === "authorizing") {
+  if (screenState === "authorizing" || screenState === "connecting") {
     return (
       <View className='flex-1 bg-black'>
         <View className='flex-1 items-center justify-center p-8'>
-          <Text className='text-xl text-white'>
-            {t("companion_login.authorizing")}
+          <Text className='text-center text-xl text-white'>
+            {screenState === "connecting"
+              ? t("companion_login.setup_connecting", { server })
+              : t("companion_login.authorizing")}
           </Text>
         </View>
       </View>

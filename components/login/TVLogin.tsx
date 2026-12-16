@@ -11,6 +11,7 @@ import { Text } from "@/components/common/Text";
 import { QUICK_CONNECT_REQUEST_TIMEOUT_MS } from "@/constants/QuickConnect";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { useTVMenuKeyInterception } from "@/hooks/useTVBackPress";
+import { useTVSetupListener } from "@/hooks/useTVSetupListener";
 import { apiAtom, useJellyfin, userAtom } from "@/providers/JellyfinProvider";
 import { selectedTVServerAtom } from "@/utils/atoms/selectedTVServer";
 import type { CustomHeader } from "@/utils/customHeaders";
@@ -26,6 +27,7 @@ import {
   type SavedServer,
   type SavedServerAccount,
 } from "@/utils/secureCredentials";
+import type { TVSetupRequest } from "@/utils/tvSetupPairing";
 import { TVAddServerForm } from "./TVAddServerForm";
 import { TVAddUserForm } from "./TVAddUserForm";
 import { TVPasswordEntryModal } from "./TVPasswordEntryModal";
@@ -129,6 +131,11 @@ export const TVLogin: React.FC = () => {
     securityType: AccountSecurityType;
     pinCode?: string;
   } | null>(null);
+
+  // Set up from the phone: the phone sent the server, and the Quick Connect
+  // code it waits for is to start once the server is set.
+  const [phoneSetupStart, setPhoneSetupStart] = useState(false);
+  const phoneSetupRef = useRef(false);
 
   // Refresh servers list helper
   const refreshServers = () => {
@@ -496,8 +503,12 @@ export const TVLogin: React.FC = () => {
       }
       if (!code) {
         setQuickConnectSave(null);
+        // From the phone the TV waited on the loading screen: the sign-in
+        // form is what is left.
+        if (answerPhone({ error: "unreachable" })) setCurrentScreen("add-user");
         return;
       }
+      answerPhone({ code });
       setQuickConnectServerId(undefined);
       setQuickConnectServerIdPending(true);
       setQuickConnectCode(code);
@@ -520,10 +531,19 @@ export const TVLogin: React.FC = () => {
         });
     } catch (error) {
       if (start !== startRef.current) return;
+      const quickConnectOff =
+        axios.isAxiosError(error) && error.response?.status === 401;
+      if (
+        answerPhone({
+          error: quickConnectOff ? "quick-connect-off" : "unreachable",
+        })
+      ) {
+        setCurrentScreen("add-user");
+      }
       // Jellyfin refuses to start one with a 401 while it is turned off.
       Alert.alert(
         t("login.error_title"),
-        axios.isAxiosError(error) && error.response?.status === 401
+        quickConnectOff
           ? t("companion_login.error_quick_connect_disabled", {
               server: serverName || api?.basePath,
             })
@@ -545,6 +565,96 @@ export const TVLogin: React.FC = () => {
     setQuickConnectSave(null);
     await startQuickConnect();
   };
+
+  // The phone sent the server it is signed in to: connect as with a typed
+  // address, then hand it a Quick Connect code to approve. The account is
+  // saved unprotected, so it shows among the profiles; a PIN can be added
+  // from the phone.
+  const handlePhoneSetup = useCallback(
+    async ({ serverUrl }: TVSetupRequest) => {
+      phoneSetupRef.current = true;
+      setCurrentScreen("loading");
+      const fail = (title: string, message: string) => {
+        answerPhone({ error: "unreachable" });
+        Alert.alert(title, message);
+        setCurrentScreen("server-selection");
+      };
+      try {
+        const result = await checkJellyfinServer(serverUrl.replace(/\/$/, ""));
+        if (!result) {
+          fail(
+            t("login.connection_failed"),
+            t("login.could_not_connect_to_server"),
+          );
+          return;
+        }
+        setServerName(result.name);
+        await setServer({ address: result.url });
+        refreshServers();
+        const server = getPreviousServers().find(
+          (s) => s.address === result.url,
+        );
+        if (server) setCurrentServer(server);
+        setSelectedTVServer({ address: result.url, name: result.name });
+        setQuickConnectSave({ securityType: "none" });
+        setPhoneSetupStart(true);
+      } catch (error) {
+        if (error instanceof ServerTooOldError) {
+          fail(
+            t("login.too_old_server_text"),
+            t("login.too_old_server_description"),
+          );
+          return;
+        }
+        fail(
+          t("login.connection_failed"),
+          t("login.could_not_connect_to_server"),
+        );
+      }
+    },
+    [setServer, setSelectedTVServer],
+  );
+
+  const {
+    link: phoneSetupLink,
+    answer: answerPhoneSetup,
+    renew: renewPhoneSetup,
+  } = useTVSetupListener(
+    !user &&
+      (currentScreen === "server-selection" ||
+        currentScreen === "loading" ||
+        currentScreen === "qr-code-display"),
+    handlePhoneSetup,
+  );
+
+  // Only the code or failure of a phone's setup goes back to it, once.
+  function answerPhone(
+    answer: { code: string } | { error: "unreachable" | "quick-connect-off" },
+  ) {
+    if (!phoneSetupRef.current) return false;
+    phoneSetupRef.current = false;
+    answerPhoneSetup(answer);
+    return true;
+  }
+
+  // The server is set once the provider has its api, which Quick Connect
+  // needs.
+  useEffect(() => {
+    if (!phoneSetupStart || !api?.basePath) return;
+    setPhoneSetupStart(false);
+    void startQuickConnect();
+  }, [phoneSetupStart, api?.basePath]);
+
+  // The listener takes one phone: back on the first screen after one, the
+  // QR code starts over with a new key.
+  const phoneSetupUsedRef = useRef(false);
+  useEffect(() => {
+    if (currentScreen === "loading") phoneSetupUsedRef.current = true;
+    if (currentScreen === "server-selection" && phoneSetupUsedRef.current) {
+      phoneSetupUsedRef.current = false;
+      renewPhoneSetup();
+    }
+  }, [currentScreen, renewPhoneSetup]);
 
   // Render current screen
   const renderScreen = () => {
@@ -574,6 +684,7 @@ export const TVLogin: React.FC = () => {
       case "server-selection":
         return (
           <TVServerSelectionScreen
+            setupLink={phoneSetupLink}
             onServerSelect={handleServerSelect}
             onAddServer={() => setCurrentScreen("add-server")}
             onDeleteServer={handleDeleteServer}

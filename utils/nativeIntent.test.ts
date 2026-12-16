@@ -32,6 +32,16 @@ describe("redirectSystemPath", () => {
     ).toBeNull();
   });
 
+  // A TV's setup QR code, opened by the phone's camera, goes to the pairing
+  // screen instead of the library route.
+  test("opens the pairing screen for a TV's setup code", () => {
+    const link =
+      "jellymax://tv-setup?host=192.168.1.20&port=50000&key=0123456789abcdef0123456789abcdef";
+    expect(redirectSystemPath({ path: link, initial: true })).toBe(
+      `/companion-login?setup=${encodeURIComponent(link)}`,
+    );
+  });
+
   test("passes the app's own links through untouched", () => {
     for (const path of [
       "streamyfin:///",
