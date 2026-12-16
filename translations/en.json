@@ -907,6 +907,24 @@
       "CommunityRating": "Rating",
       "ProductionYear": "Year",
       "DateCreated": "Date added"
+    },
+    "recent_searches": "Recent searches",
+    "clear_recent": "Clear",
+    "suggestions": "From your library",
+    "top_hit": "Top hit",
+    "filters": {
+      "all": "All",
+      "movies": "Movies",
+      "series": "Series",
+      "episodes": "Episodes",
+      "people": "People",
+      "music": "Music"
+    },
+    "kind": {
+      "movie": "Movie",
+      "series": "Series",
+      "person": "Person",
+      "collection": "Collection"
     }
   },
   "library": {

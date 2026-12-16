@@ -16,13 +16,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Platform,
-  RefreshControl,
-  ScrollView,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Platform, RefreshControl, ScrollView, View } from "react-native";
 import { CardRow } from "@/components/cards/CardRow";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
@@ -31,9 +25,13 @@ import {
   TouchableItemRouter,
 } from "@/components/common/TouchableItemRouter";
 import { LoadingSkeleton } from "@/components/search/LoadingSkeleton";
+import { RecentSearches } from "@/components/search/RecentSearches";
 import { SearchItemWrapper } from "@/components/search/SearchItemWrapper";
+import { SearchResultFilters } from "@/components/search/SearchResultFilters";
 import { SearchSortMenu } from "@/components/search/SearchSortMenu";
+import { SearchSuggestions } from "@/components/search/SearchSuggestions";
 import { SearchTabButtons } from "@/components/search/SearchTabButtons";
+import { SearchTopHit } from "@/components/search/SearchTopHit";
 import {
   type SearchType,
   showSearchSort,
@@ -52,6 +50,7 @@ import {
 } from "@/components/seerr/SeerrIndexPage";
 import { SEARCH_RESULT_LIMIT } from "@/constants/Search";
 import useRouter from "@/hooks/useAppRouter";
+import { useRecentSearches } from "@/hooks/useRecentSearches";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useSeerr } from "@/hooks/useSeerr";
 import { useServerVersion } from "@/hooks/useServerVersion";
@@ -65,21 +64,19 @@ import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { searchPeople, searchStudios } from "@/utils/jellyfin/search";
 import { logAndCaptureError } from "@/utils/log";
 import { activeSearchEngine } from "@/utils/searchEngine";
+import {
+  availableFilters,
+  type SearchResultFilter,
+  type SearchResultGroups,
+  showsSection,
+  topHit,
+} from "@/utils/searchResults";
 import { isSeerrQuery } from "@/utils/seerr/queries";
 import { searchSeerr } from "@/utils/seerr/search";
 import { loadDiscoverSliders } from "@/utils/seerr/sliders";
 import type { MovieResult, PersonResult, TvResult } from "@/utils/seerr/types";
 import { MediaType } from "@/utils/seerr/types";
 import { createStreamystatsApi } from "@/utils/streamystats";
-
-const exampleSearches = [
-  "Lord of the rings",
-  "Avengers",
-  "Game of Thrones",
-  "Breaking Bad",
-  "Stranger Things",
-  "The Mandalorian",
-];
 
 // The people and studio requests are covered by utils/jellyfin/search.test.ts,
 // the TV's studio section by components/search/TVSearchPage.test.tsx.
@@ -538,6 +535,55 @@ export default function SearchPage() {
     return l1 || l2 || l3 || l7 || l8 || l9 || l10 || l11 || l12 || l13;
   }, [l1, l2, l3, l7, l8, l9, l10, l11, l12, l13]);
 
+  // The phone's results: the best match large on top, and chips that narrow
+  // the rows to one kind. A new search starts on all of them again.
+  const resultGroups = useMemo(
+    () => ({
+      movies,
+      series,
+      episodes,
+      collections,
+      actors,
+      studios,
+      artists,
+      albums,
+      songs,
+      playlists,
+    }),
+    [
+      movies,
+      series,
+      episodes,
+      collections,
+      actors,
+      studios,
+      artists,
+      albums,
+      songs,
+      playlists,
+    ],
+  );
+  const [resultFilter, setResultFilter] = useState<SearchResultFilter>("all");
+  useEffect(() => setResultFilter("all"), [debouncedSearch]);
+  const filters = useMemo(() => availableFilters(resultGroups), [resultGroups]);
+  const shownFilter = filters.includes(resultFilter) ? resultFilter : "all";
+  const shows = (section: keyof SearchResultGroups) =>
+    showsSection(shownFilter, section);
+  const bestMatch = useMemo(
+    () => topHit(debouncedSearch, resultGroups),
+    [debouncedSearch, resultGroups],
+  );
+
+  // A search that stood a moment and found something is kept as a recent one.
+  const { recent, clear: clearRecent } = useRecentSearches({
+    query: debouncedSearch,
+    found: !loading && !noResults,
+  });
+  const searchFor = useCallback((query: string) => {
+    setSearch(query);
+    searchBarRef.current?.setText(query);
+  }, []);
+
   // TV item press handler
   const handleItemPress = useCallback(
     (item: BaseItemDto) => {
@@ -825,50 +871,60 @@ export default function SearchPage() {
 
         {searchType === "Library" ? (
           <View className={l1 || l2 ? "opacity-0" : "opacity-100"}>
+            {debouncedSearch.length > 0 && !loading && (
+              <SearchResultFilters
+                filters={filters}
+                value={shownFilter}
+                onChange={setResultFilter}
+              />
+            )}
+            {shownFilter === "all" && bestMatch && !loading && (
+              <SearchTopHit item={bestMatch} />
+            )}
             <CardRow
               enableActionSheet
               title={t("search.movies")}
-              items={movies ?? []}
+              items={shows("movies") ? (movies ?? []) : []}
               kind='portrait'
               hideIfEmpty
             />
             <CardRow
               enableActionSheet
               title={t("search.series")}
-              items={series ?? []}
+              items={shows("series") ? (series ?? []) : []}
               kind='portrait'
               hideIfEmpty
             />
             <CardRow
               enableActionSheet
               title={t("search.episodes")}
-              items={episodes ?? []}
+              items={shows("episodes") ? (episodes ?? []) : []}
               kind='wide'
               hideIfEmpty
             />
             <CardRow
               enableActionSheet
               title={t("search.collections")}
-              items={collections ?? []}
+              items={shows("collections") ? (collections ?? []) : []}
               kind='portrait'
               hideIfEmpty
             />
             <CardRow
               enableActionSheet
               title={t("search.actors")}
-              items={actors ?? []}
+              items={shows("actors") ? (actors ?? []) : []}
               kind='portrait'
               hideIfEmpty
             />
             <CardRow
               title={t("search.studios")}
-              items={studios ?? []}
+              items={shows("studios") ? (studios ?? []) : []}
               kind='wide'
               hideIfEmpty
             />
             {/* Music search results */}
             <SearchItemWrapper
-              items={artists}
+              items={shows("artists") ? artists : []}
               header={t("search.artists")}
               renderItem={(item: BaseItemDto) => {
                 const imageUrl = getItemImageUrl(api, item, "primary", {
@@ -909,7 +965,7 @@ export default function SearchPage() {
               }}
             />
             <SearchItemWrapper
-              items={albums}
+              items={shows("albums") ? albums : []}
               header={t("search.albums")}
               renderItem={(item: BaseItemDto) => {
                 const imageUrl = getItemImageUrl(api, item, "primary", {
@@ -953,7 +1009,7 @@ export default function SearchPage() {
               }}
             />
             <SearchItemWrapper
-              items={songs}
+              items={shows("songs") ? songs : []}
               header={t("search.songs")}
               renderItem={(item: BaseItemDto) => {
                 const imageUrl = getItemImageUrl(api, item, "primary", {
@@ -997,7 +1053,7 @@ export default function SearchPage() {
               }}
             />
             <SearchItemWrapper
-              items={playlists}
+              items={shows("playlists") ? playlists : []}
               header={t("search.playlists")}
               renderItem={(item: BaseItemDto) => {
                 const imageUrl = getItemImageUrl(api, item, "primary", {
@@ -1060,19 +1116,15 @@ export default function SearchPage() {
               </Text>
             </View>
           ) : debouncedSearch.length === 0 ? (
-            <View className='mt-2 flex flex-col items-center space-y-2'>
-              {exampleSearches.map((e) => (
-                <TouchableOpacity
-                  onPress={() => {
-                    setSearch(e);
-                    searchBarRef.current?.setText(e);
-                  }}
-                  key={e}
-                  className='mb-2'
-                >
-                  <Text className='text-accent-600'>{e}</Text>
-                </TouchableOpacity>
-              ))}
+            // Nothing typed: the user's own last searches, then titles from
+            // their library to start from.
+            <View className='mt-2 flex flex-col'>
+              <RecentSearches
+                searches={recent}
+                onPick={searchFor}
+                onClear={clearRecent}
+              />
+              <SearchSuggestions />
             </View>
           ) : null)}
       </View>

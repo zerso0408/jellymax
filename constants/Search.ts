@@ -36,3 +36,19 @@ export const SEARCH_EXCLUDED_PERSON_TYPES: PersonKind[] = [
  */
 export const STUDIO_PAGE_SIZE = 18;
 export const STUDIO_TV_PAGE_SIZE = 36;
+
+/** How many of the user's own searches the empty search screen lists. */
+export const RECENT_SEARCHES_LIMIT = 8;
+
+/**
+ * How long a search must stand, with results, before it is kept as a recent
+ * one. Typing pauses shorter than this: "aven" on the way to "avengers" is
+ * never kept.
+ */
+export const RECENT_SEARCH_SETTLE_MS = 1500;
+
+/** Where the recent searches are kept, per Jellyfin user. */
+export const RECENT_SEARCHES_STORAGE_PREFIX = "search.recent.";
+
+/** How many titles the empty search screen suggests from the library. */
+export const SEARCH_SUGGESTIONS_LIMIT = 12;
