@@ -233,6 +233,7 @@ describe("the native player's item length", () => {
       originalLabel: "Original",
       qualityLabel: (bitrate: { key: string }) =>
         bitrate.key === "Auto" ? "Auto" : bitrate.key,
+      burnedInLabel: (subtitle: string) => subtitle,
       item: { ...item, RunTimeTicks: runTimeTicks },
     });
     return built?.config.metadata;
