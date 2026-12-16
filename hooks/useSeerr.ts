@@ -14,6 +14,7 @@ import "@/augmentations";
 import { t } from "i18next";
 import { useCallback, useMemo } from "react";
 import { toast } from "sonner-native";
+import { useKidsMode } from "@/hooks/useKidsMode";
 import { useNetworkAwareQueryClient } from "@/hooks/useNetworkAwareQueryClient";
 import { useSettings } from "@/utils/atoms/settings";
 import {
@@ -730,7 +731,12 @@ export const useSeerr = () => {
   const customHeadersVersion = useAtomValue(customHeadersVersionAtom);
   const queryClient = useNetworkAwareQueryClient();
 
+  const kidsMode = useKidsMode();
+
+  // No client for a kids profile: every Seerr screen, row and button waits for
+  // one, so none of them shows, and nothing can be requested.
   const client = useMemo(() => {
+    if (kidsMode) return undefined;
     const cookies = storage.get<string[]>(SEERR_COOKIES_STORAGE_KEY);
     const apiKey = settings?.seerrApiKey;
     if (settings?.seerrServerUrl && seerrUser && (cookies || apiKey)) {
@@ -745,6 +751,7 @@ export const useSeerr = () => {
     return undefined;
     // customHeadersVersion: rebuild the client when the headers change.
   }, [
+    kidsMode,
     settings?.seerrServerUrl,
     settings?.seerrApiKey,
     seerrUser,

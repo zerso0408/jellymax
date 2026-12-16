@@ -7,7 +7,9 @@ import { Alert, Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/components/common/Text";
 import { PasswordEntryModal } from "@/components/PasswordEntryModal";
 import { PINEntryModal } from "@/components/PINEntryModal";
+import { SaveAccountModal } from "@/components/SaveAccountModal";
 import useRouter from "@/hooks/useAppRouter";
+import { useKidsMode } from "@/hooks/useKidsMode";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useJellyfin } from "@/providers/JellyfinProvider";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
@@ -22,6 +24,10 @@ const AVATAR_SIZE = 104;
  * server, switched to without signing out, behind their PIN or password when
  * they were saved with one. Long press removes a saved profile from the
  * device; the user stays on the server.
+ *
+ * In kids mode it is the only way out, so only through a protected profile:
+ * one with no PIN or password would let the child leave, and nothing can be
+ * added or removed. A grown-up profile can be protected from here.
  */
 export const ProfilePicker = () => {
   const { t } = useTranslation();
@@ -36,6 +42,7 @@ export const ProfilePicker = () => {
     saveCurrentAccount,
   } = useJellyfin();
   const serverUrl = api?.basePath ?? "";
+  const kidsMode = useKidsMode();
 
   const [server, setServer] = useState(() =>
     findSavedServer(getPreviousServers(), serverUrl),
@@ -50,6 +57,8 @@ export const ProfilePicker = () => {
 
   const [prompt, setPrompt] = useState<Profile | null>(null);
   const [switching, setSwitching] = useState(false);
+  const [protecting, setProtecting] = useState(false);
+  const current = profiles.find((profile) => profile.current);
 
   const goHome = () => router.replace("/(auth)/(tabs)/(home)");
 
@@ -76,6 +85,13 @@ export const ProfilePicker = () => {
   };
 
   const open = (profile: Profile) => {
+    if (kidsMode && profile.security === "none") {
+      Alert.alert(
+        t("profiles.kids_mode_locked_title"),
+        t("profiles.kids_mode_needs_pin", { name: profile.name }),
+      );
+      return;
+    }
     if (profile.security === "none") {
       void switchTo(() => loginWithSavedCredential(serverUrl, profile.userId));
     } else {
@@ -90,7 +106,6 @@ export const ProfilePicker = () => {
       goHome();
       return;
     }
-    const current = profiles.find((other) => other.current);
     if (!current || current.saved) {
       open(profile);
       return;
@@ -118,7 +133,7 @@ export const ProfilePicker = () => {
   };
 
   const remove = (profile: Profile) => {
-    if (profile.current || !profile.saved) return;
+    if (kidsMode || profile.current || !profile.saved) return;
     Alert.alert(
       t("server.remove_saved_login"),
       t("server.remove_account_description", { username: profile.name }),
@@ -159,7 +174,7 @@ export const ProfilePicker = () => {
               busy: switching,
             }}
             accessibilityHint={
-              profile.saved && !profile.current
+              !kidsMode && profile.saved && !profile.current
                 ? t("profiles.long_press_to_remove")
                 : undefined
             }
@@ -190,34 +205,70 @@ export const ProfilePicker = () => {
             )}
           </Pressable>
         ))}
-        <Pressable
-          accessibilityRole='button'
-          accessibilityLabel={t("profiles.add")}
-          onPress={() => router.push("/(auth)/(tabs)/(more)/add-profile")}
-          className='items-center mb-8'
-          style={({ pressed }) => ({
-            width: AVATAR_SIZE + 48,
-            opacity: pressed ? 0.6 : 1,
-          })}
-        >
-          <View
-            className='items-center justify-center bg-neutral-900 border border-neutral-700'
-            style={{
-              width: AVATAR_SIZE,
-              height: AVATAR_SIZE,
-              borderRadius: AVATAR_SIZE / 2,
-            }}
+        {!kidsMode && (
+          <Pressable
+            accessibilityRole='button'
+            accessibilityLabel={t("profiles.add")}
+            onPress={() => router.push("/(auth)/(tabs)/(more)/add-profile")}
+            className='items-center mb-8'
+            style={({ pressed }) => ({
+              width: AVATAR_SIZE + 48,
+              opacity: pressed ? 0.6 : 1,
+            })}
           >
-            <Ionicons name='add' size={44} color='#a3a3a3' />
-          </View>
-          <Text className='mt-3 text-base text-neutral-400'>
-            {t("profiles.add")}
-          </Text>
-        </Pressable>
+            <View
+              className='items-center justify-center bg-neutral-900 border border-neutral-700'
+              style={{
+                width: AVATAR_SIZE,
+                height: AVATAR_SIZE,
+                borderRadius: AVATAR_SIZE / 2,
+              }}
+            >
+              <Ionicons name='add' size={44} color='#a3a3a3' />
+            </View>
+            <Text className='mt-3 text-base text-neutral-400'>
+              {t("profiles.add")}
+            </Text>
+          </Pressable>
+        )}
       </View>
-      <Text className='text-xs text-neutral-500 text-center mt-2 px-6'>
-        {t("profiles.description")}
-      </Text>
+      {kidsMode ? (
+        <View className='items-center mt-2 px-6'>
+          <Text className='text-base font-semibold text-accent-500'>
+            {t("profiles.kids_mode")}
+          </Text>
+          <Text className='text-xs text-neutral-500 text-center mt-1'>
+            {t("profiles.kids_mode_description")}
+          </Text>
+        </View>
+      ) : (
+        <>
+          {current && (
+            <Pressable
+              accessibilityRole='button'
+              onPress={() => setProtecting(true)}
+              className='flex flex-row items-center justify-center self-center rounded-full bg-neutral-900 px-4 py-2 mb-4'
+            >
+              <Ionicons
+                name={current.security === "none" ? "lock-open" : "lock-closed"}
+                size={16}
+                color='#a3a3a3'
+              />
+              <Text className='ml-2 text-sm text-neutral-300'>
+                {current.security === "none"
+                  ? t("profiles.protect", { name: current.name })
+                  : t("profiles.change_protection", { name: current.name })}
+              </Text>
+            </Pressable>
+          )}
+          <Text className='text-xs text-neutral-500 text-center mt-2 px-6'>
+            {t("profiles.description")}
+          </Text>
+          <Text className='text-xs text-neutral-500 text-center mt-2 px-6'>
+            {t("profiles.protect_hint")}
+          </Text>
+        </>
+      )}
 
       <PINEntryModal
         visible={prompt?.security === "pin"}
@@ -246,6 +297,20 @@ export const ProfilePicker = () => {
           goHome();
         }}
         username={prompt?.name ?? ""}
+      />
+      <SaveAccountModal
+        visible={protecting}
+        onClose={() => setProtecting(false)}
+        onSave={async (securityType, pinCode) => {
+          setProtecting(false);
+          await saveCurrentAccount({
+            securityType,
+            pinCode,
+            serverName: server?.name,
+          });
+          setServer(findSavedServer(getPreviousServers(), serverUrl));
+        }}
+        username={current?.name ?? ""}
       />
     </ScrollView>
   );

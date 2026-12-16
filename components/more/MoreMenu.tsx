@@ -6,6 +6,7 @@ import { ListItem } from "@/components/list/ListItem";
 import { CustomLinksGroup } from "@/components/more/CustomLinksGroup";
 import { ProfileAvatar } from "@/components/profiles/ProfileAvatar";
 import useRouter from "@/hooks/useAppRouter";
+import { useKidsMode } from "@/hooks/useKidsMode";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useSettings } from "@/utils/atoms/settings";
@@ -21,6 +22,8 @@ export const MoreMenu: React.FC = () => {
   const { settings } = useSettings();
   const user = useAtomValue(userAtom);
   const api = useAtomValue(apiAtom);
+  // Kids mode: settings (and sign out with them) are for grown-up profiles.
+  const kidsMode = useKidsMode();
 
   const showWatchlists =
     Boolean(settings?.streamyStatsServerUrl) && !settings?.hideWatchlistsTab;
@@ -41,7 +44,11 @@ export const MoreMenu: React.FC = () => {
           <ListGroup>
             <ListItem
               title={user.Name}
-              subtitle={t("profiles.switch")}
+              subtitle={
+                kidsMode
+                  ? `${t("profiles.kids_mode")} · ${t("profiles.switch")}`
+                  : t("profiles.switch")
+              }
               showArrow
               onPress={() => router.push("/(auth)/(tabs)/(more)/profiles")}
             >
@@ -77,22 +84,24 @@ export const MoreMenu: React.FC = () => {
 
         {settings?.showCustomMenuLinks && <CustomLinksGroup />}
 
-        <ListGroup>
-          {user?.Policy?.IsAdministrator && (
+        {!kidsMode && (
+          <ListGroup>
+            {user?.Policy?.IsAdministrator && (
+              <ListItem
+                icon='play-circle'
+                title={t("home.sessions.title")}
+                showArrow
+                onPress={() => router.push("/(auth)/(tabs)/(more)/sessions")}
+              />
+            )}
             <ListItem
-              icon='play-circle'
-              title={t("home.sessions.title")}
+              icon='settings'
+              title={t("tabs.settings")}
               showArrow
-              onPress={() => router.push("/(auth)/(tabs)/(more)/sessions")}
+              onPress={() => router.push("/(auth)/(tabs)/(more)/settings")}
             />
-          )}
-          <ListItem
-            icon='settings'
-            title={t("tabs.settings")}
-            showArrow
-            onPress={() => router.push("/(auth)/(tabs)/(more)/settings")}
-          />
-        </ListGroup>
+          </ListGroup>
+        )}
       </View>
     </ScrollView>
   );

@@ -212,8 +212,8 @@ Hinweis: Das Streamyfin-Plugin im Clone ist unverändert (nur Zeilenenden). Was 
 
 **Was fehlt:**
 1. ✅ Profilauswahl „Wer schaut?“ (Mehr → oberste Zeile): Avatar aus Jellyfin, PIN/Passwort für geschützte Profile, „Profil hinzufügen“, Entfernen per Gedrückthalten. Offen: Auswahl beim App-Start, Wechsel aus der Kopfzeile der Startseite, TV.
-2. Kindermodus in der App für Kinderprofile: kein Abmelden, keine Einstellungen, kein Seerr; Ausstieg nur mit PIN eines Erwachsenenprofils.
-3. Erkennen, welches Profil ein Kinderprofil ist (z. B. Jellyfin-Kindersicherung gesetzt, oder Markierung über ein Plugin).
+2. ✅ Kindermodus (Handy): keine Einstellungen und damit kein Abmelden, kein Seerr, kein Profil hinzufügen/entfernen; Wechsel nur in Profile mit PIN oder Passwort. Erwachsenenprofile lassen sich in der Profilauswahl schützen. Offen: TV (dort hängt der Nutzerwechsel an den Einstellungen).
+3. ✅ Erkennung ohne Plugin: Kinderprofil = Jellyfin-Nutzer mit maximaler Altersfreigabe, kein Admin.
 
 ---
 

@@ -8,6 +8,7 @@ import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { Text } from "@/components/common/Text";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
+import { KidsModeLocked } from "@/components/profiles/KidsModeLocked";
 import { AppLanguageSelector } from "@/components/settings/AppLanguageSelector";
 import { QuickConnect } from "@/components/settings/QuickConnect";
 import { StorageSettings } from "@/components/settings/StorageSettings";
@@ -15,6 +16,7 @@ import { UserInfo } from "@/components/settings/UserInfo";
 import { NOTIFICATIONS_SETTINGS_ROUTE } from "@/constants/Notifications";
 import useRouter from "@/hooks/useAppRouter";
 import { useHomeScreenSections } from "@/hooks/useHomeScreenSections";
+import { useKidsMode } from "@/hooks/useKidsMode";
 import { useMyNotifications } from "@/hooks/useMyNotifications";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useJellyfin, userAtom } from "@/providers/JellyfinProvider";
@@ -184,11 +186,14 @@ function SettingsMobile() {
   );
 }
 
-export default function settings() {
+export default function SettingsScreen() {
+  const kidsMode = useKidsMode();
   // Use TV settings component on TV platforms
   if (Platform.isTV && SettingsTV) {
     return <SettingsTV />;
   }
+  // Sign out is in here too: a kids profile leaves only through the picker.
+  if (kidsMode) return <KidsModeLocked />;
 
   return <SettingsMobile />;
 }

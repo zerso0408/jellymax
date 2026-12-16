@@ -106,7 +106,15 @@
     "keep_and_switch": "Speichern und wechseln",
     "switch_without_saving": "Ohne Speichern wechseln",
     "add_description": "Melde dich mit einem anderen Nutzer dieses Servers an. Er wird auf diesem Gerät gespeichert, damit du jederzeit wechseln kannst.",
-    "kids_hint": "Für ein Kinderprofil legst du im Jellyfin-Dashboard einen Nutzer mit Kindersicherung an (maximale Altersfreigabe, erlaubte Bibliotheken) und fügst ihn dann hier hinzu."
+    "kids_hint": "Für ein Kinderprofil legst du im Jellyfin-Dashboard einen Nutzer mit Kindersicherung an (maximale Altersfreigabe, erlaubte Bibliotheken) und fügst ihn dann hier hinzu.",
+    "kids_mode": "Kindermodus",
+    "kids_mode_description": "Einstellungen, Abmelden und Anfragen sind aus. Zum Wechseln in ein anderes Profil gibst du dessen PIN oder Passwort ein.",
+    "kids_mode_locked_title": "Im Kindermodus gesperrt",
+    "kids_mode_locked_description": "Diese Seite ist für Erwachsenenprofile. Wechsle mit dessen PIN oder Passwort in eines.",
+    "kids_mode_needs_pin": "{{name}} hat keine PIN und kein Passwort und lässt sich deshalb aus dem Kindermodus nicht öffnen. Schütze es zuerst in diesem Profil.",
+    "protect": "{{name}} mit PIN schützen",
+    "change_protection": "Schutz von {{name}} ändern",
+    "protect_hint": "Ein Profil wird zum Kinderprofil, wenn sein Jellyfin-Nutzer eine maximale Altersfreigabe hat. Schütze die Erwachsenenprofile, damit Kinder den Kindermodus nicht verlassen können."
   },
   "password": {
     "enter_password": "Passwort eingeben",

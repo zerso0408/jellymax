@@ -4,6 +4,7 @@ import { MoreMenu } from "@/components/more/MoreMenu";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 
 const mockPush = jest.fn();
+let mockKidsMode = false;
 let mockSettings: Record<string, unknown> = {};
 
 jest.mock("@/hooks/useAppRouter", () => ({
@@ -14,6 +15,9 @@ jest.mock("@/providers/JellyfinProvider", () => {
   const { atom } = jest.requireActual("jotai");
   return { userAtom: atom({ Id: "user-1" }), apiAtom: atom(null) };
 });
+jest.mock("@/hooks/useKidsMode", () => ({
+  useKidsMode: () => mockKidsMode,
+}));
 jest.mock("@/utils/atoms/settings", () => ({
   useSettings: () => ({ settings: mockSettings }),
 }));
@@ -50,11 +54,20 @@ const STREAMYSTATS = { streamyStatsServerUrl: "https://stats.example.com" };
 beforeEach(() => {
   mockPush.mockReset();
   mockSettings = {};
+  mockKidsMode = false;
   getDefaultStore().set(userAtom, { Id: "user-1" } as never);
   getDefaultStore().set(apiAtom, null as never);
 });
 
 describe("More menu, phone", () => {
+  test("offers no settings to a kids profile", async () => {
+    mockKidsMode = true;
+    await render(<MoreMenu />);
+
+    expect(screen.queryByText("tabs.settings")).toBeNull();
+    expect(screen.getByText("tabs.favorites")).toBeTruthy();
+  });
+
   test("opens the profiles from the signed in user's row", async () => {
     getDefaultStore().set(userAtom, { Id: "user-1", Name: "Max" } as never);
     getDefaultStore().set(apiAtom, {

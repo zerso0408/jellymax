@@ -20,6 +20,7 @@ const mockLoginWithPassword = jest.fn();
 const mockRemoveSavedCredential = jest.fn();
 const mockSaveCurrentAccount = jest.fn();
 let mockAccounts: SavedServerAccount[] = [];
+let mockKidsMode = false;
 
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -79,6 +80,26 @@ jest.mock("@/components/PINEntryModal", () => {
       ) : null,
   };
 });
+jest.mock("@/hooks/useKidsMode", () => ({
+  useKidsMode: () => mockKidsMode,
+}));
+jest.mock("@/components/SaveAccountModal", () => {
+  const { Pressable, Text } = jest.requireActual("react-native");
+  return {
+    SaveAccountModal: ({
+      visible,
+      onSave,
+    }: {
+      visible: boolean;
+      onSave: (type: string, pin?: string) => void;
+    }) =>
+      visible ? (
+        <Pressable onPress={() => onSave("pin", "1234")}>
+          <Text>pick PIN</Text>
+        </Pressable>
+      ) : null,
+  };
+});
 jest.mock("@/components/PasswordEntryModal", () => ({
   PasswordEntryModal: () => null,
 }));
@@ -92,6 +113,7 @@ const account = (
 describe("ProfilePicker", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockKidsMode = false;
     mockLoginWithSavedCredential.mockResolvedValue(undefined);
     mockAccounts = [
       account(MAX, "Max"),
@@ -177,5 +199,70 @@ describe("ProfilePicker", () => {
     await fireEvent(screen.getByLabelText("Max"), "longPress");
 
     expect(alert).not.toHaveBeenCalled();
+  });
+
+  it("protects the grown-up profile signed in now with a PIN", async () => {
+    await render(<ProfilePicker />);
+
+    await fireEvent.press(screen.getByText("profiles.protect: Max"));
+    await fireEvent.press(await screen.findByText("pick PIN"));
+
+    await waitFor(() =>
+      expect(mockSaveCurrentAccount).toHaveBeenCalledWith({
+        securityType: "pin",
+        pinCode: "1234",
+        serverName: "Home",
+      }),
+    );
+  });
+
+  describe("in kids mode", () => {
+    beforeEach(() => {
+      mockKidsMode = true;
+      mockAccounts = [
+        account(MAX, "Max"),
+        account(KIDS, "Kinder"),
+        account(GUEST, "Gast", "pin"),
+      ];
+    });
+
+    it("leaves only through a protected profile, behind its PIN", async () => {
+      await render(<ProfilePicker />);
+
+      await fireEvent.press(screen.getByLabelText("Gast"));
+      await fireEvent.press(await screen.findByText("PIN for Gast"));
+
+      await waitFor(() =>
+        expect(mockLoginWithSavedCredential).toHaveBeenCalledWith(
+          SERVER,
+          GUEST,
+        ),
+      );
+    });
+
+    it("opens no unprotected profile and says why", async () => {
+      const alert = jest.spyOn(Alert, "alert");
+      await render(<ProfilePicker />);
+
+      await fireEvent.press(screen.getByLabelText("Kinder"));
+
+      expect(alert).toHaveBeenCalledWith(
+        "profiles.kids_mode_locked_title",
+        "profiles.kids_mode_needs_pin: Kinder",
+      );
+      expect(mockLoginWithSavedCredential).not.toHaveBeenCalled();
+    });
+
+    it("offers no adding, removing or protecting", async () => {
+      const alert = jest.spyOn(Alert, "alert");
+      await render(<ProfilePicker />);
+
+      await fireEvent(screen.getByLabelText("Gast"), "longPress");
+
+      expect(alert).not.toHaveBeenCalled();
+      expect(screen.queryByLabelText("profiles.add")).toBeNull();
+      expect(screen.queryByText(/profiles\.protect/)).toBeNull();
+      expect(screen.getByText("profiles.kids_mode")).toBeTruthy();
+    });
   });
 });
