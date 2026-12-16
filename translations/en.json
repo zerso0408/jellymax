@@ -973,7 +973,8 @@
     "trending_now": "Trending now",
     "my_requests": "My requests",
     "type_movie": "Movie",
-    "type_series": "Series"
+    "type_series": "Series",
+    "top_hit_details": "Details"
   },
   "library": {
     "no_results": "No results",

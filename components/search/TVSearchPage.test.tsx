@@ -57,6 +57,14 @@ jest.mock("./TVSeerrSearchResults", () => ({
   TVSeerrSearchResults: () => null,
 }));
 jest.mock("./TVSearchTabBadges", () => ({ TVSearchTabBadges: () => null }));
+// The top hit loads its overview and can start playback.
+jest.mock("@/hooks/useItemQuery", () => ({
+  useItemQuery: () => ({ data: undefined }),
+}));
+const mockPlayMedia = jest.fn();
+jest.mock("@/hooks/usePlayMedia", () => ({
+  usePlayMedia: () => mockPlayMedia,
+}));
 
 const studio: BaseItemDto = { Id: "studio-1", Type: "Studio", Name: "Pixar" };
 const actor: BaseItemDto = { Id: "person-1", Type: "Person", Name: "Tom" };
@@ -220,6 +228,40 @@ test("puts the best match above the rows and opens it", async () => {
 
   expect(screen.getByTestId("tv-search-top-hit")).toBeTruthy();
   expect(screen.getByText("search.top_hit")).toBeTruthy();
-  await fireEvent.press(screen.getAllByText("The Rookie")[0]);
+  // A series has no Play of its own there; Details opens it.
+  expect(screen.queryByText("common.play")).toBeNull();
+  await fireEvent.press(screen.getByText("search.top_hit_details"));
   expect(onItemPress).toHaveBeenCalledWith(best);
+});
+
+test("plays a film from the best match where it left off", async () => {
+  const best: BaseItemDto = {
+    Id: "m1",
+    Type: "Movie",
+    Name: "Lift",
+    UserData: { PlaybackPositionTicks: 1234, Key: "m1" },
+  };
+  mockPlayMedia.mockClear();
+  await render(
+    <TVSearchPage
+      search='lift'
+      setSearch={() => {}}
+      debouncedSearch='lift'
+      movies={[best]}
+      topHit={best}
+      loading={false}
+      noResults={false}
+      onItemPress={() => {}}
+      searchType='Library'
+      setSearchType={() => {}}
+      showDiscover={false}
+    />,
+    { wrapper: UnderNativeTabs },
+  );
+
+  await fireEvent.press(screen.getByText("common.play"));
+  expect(mockPlayMedia).toHaveBeenCalledWith(
+    { itemId: "m1", offline: false, playbackPositionTicks: 1234 },
+    { item: best },
+  );
 });
