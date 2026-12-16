@@ -114,7 +114,14 @@ function SettingsMobile() {
         </View>
 
         <View className='mb-4'>
-          <ListGroup title={t("home.settings.categories.title")}>
+          <ListGroup
+            title={t("home.settings.categories.title")}
+            description={
+              <Text className='text-[#8E8D91] text-xs'>
+                {t("home.settings.categories.synced_hint")}
+              </Text>
+            }
+          >
             <ListItem
               onPress={() => router.push("/settings/playback-controls/page")}
               showArrow

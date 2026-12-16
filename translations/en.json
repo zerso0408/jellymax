@@ -180,7 +180,8 @@
         "current": "current"
       },
       "categories": {
-        "title": "Categories"
+        "title": "Categories",
+        "synced_hint": "Most of these settings follow your account to all your devices. The player, quality, buffering and gestures stay with this device."
       },
       "playback_controls": {
         "title": "Playback & controls"

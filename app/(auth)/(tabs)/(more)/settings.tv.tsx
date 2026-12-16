@@ -811,6 +811,15 @@ function SettingsTVContent() {
           >
             {t("home.settings.settings_title")}
           </Text>
+          <Text
+            style={{
+              fontSize: typography.callout,
+              color: "#A3A3A3",
+              marginBottom: 8,
+            }}
+          >
+            {t("home.settings.categories.synced_hint")}
+          </Text>
 
           {/* Account Section */}
           <TVSectionHeader title={t("home.settings.switch_user.account")} />

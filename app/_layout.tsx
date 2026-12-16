@@ -22,6 +22,7 @@ import { SeerrAutoLogin } from "@/components/seerr/SeerrAutoLogin";
 import { SyncPlayPlaybackBridge } from "@/components/syncplay/SyncPlayPlaybackBridge";
 import { TV_LAUNCH_BACKGROUND_COLOR } from "@/constants/TVLaunch";
 import { ActionSheetInsets } from "@/hooks/useActionSheet";
+import { useSettingsSync } from "@/hooks/useSettingsSync";
 import { enableTVMenuKeyInterception } from "@/hooks/useTVBackHandler";
 import i18n from "@/i18n";
 import { AudiobookPlayerProvider } from "@/providers/AudiobookPlayerProvider";
@@ -345,6 +346,8 @@ function Layout() {
   const expoPushToken = useNotificationRegistration();
 
   usePushRegistration(expoPushToken?.data, language);
+
+  useSettingsSync();
 
   return (
     <PersistQueryClientProvider
