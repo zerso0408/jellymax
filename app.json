@@ -43,6 +43,7 @@
         ]
       },
       "bundleIdentifier": "com.zerso0408.jellymax",
+      "appleTeamId": "CSY4VJXHYW",
       "icon": "./assets/images/icon-ios-liquid-glass.icon"
     },
     "android": {
@@ -199,15 +200,15 @@
         "origin": false
       },
       "eas": {
-        "projectId": "e79219d1-797f-4fbe-9fa1-cfd360690a68"
+        "projectId": "8a9cb5fc-98e1-41ed-9f38-b9449e5adf61"
       }
     },
-    "owner": "streamyfin",
+    "owner": "maxrubs-team",
     "runtimeVersion": {
       "policy": "appVersion"
     },
     "updates": {
-      "url": "https://u.expo.dev/e79219d1-797f-4fbe-9fa1-cfd360690a68"
+      "url": "https://u.expo.dev/8a9cb5fc-98e1-41ed-9f38-b9449e5adf61"
     }
   }
 }

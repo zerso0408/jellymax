@@ -110,8 +110,8 @@
   "submit": {
     "production": {
       "ios": {
-        "appleTeamId": "MWD5K362T8",
-        "ascAppId": "6593660679"
+        "appleTeamId": "CSY4VJXHYW",
+        "ascAppId": "6848250435"
       },
       "android": {
         "serviceAccountKeyPath": "./google-service-account.json",
@@ -121,8 +121,8 @@
     },
     "production_tv": {
       "ios": {
-        "appleTeamId": "MWD5K362T8",
-        "ascAppId": "6593660679"
+        "appleTeamId": "CSY4VJXHYW",
+        "ascAppId": "6848250435"
       }
     }
   }

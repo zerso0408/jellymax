@@ -45,7 +45,7 @@ Zuerst, weil vieles am Bundle-Identifier hängt.
 **Wo:**
 - `app.json`: `name` („Streamyfin“), `slug`, `scheme` (`streamyfin`, Deep Links), `ios.bundleIdentifier` und `android.package` (`com.fredrikburmester.streamyfin`).
 - `app.json`: `ios.appleTeamId` (`MWD5K362T8`) gehört dem Original-Team. Hier kommt deine eigene Team-ID hin.
-- `app.json`: `extra.eas.projectId` und `owner: "streamyfin"` gehören dem EAS-Projekt des Originals. Du brauchst ein eigenes, kostenlos unter expo.dev, mit `bunx eas init`. Für Push-Benachrichtigungen ist das Pflicht (siehe Punkt 6).
+- `app.json`: `extra.eas.projectId` und `owner: "streamyfin"` gehören dem EAS-Projekt des Originals. Du brauchst ein eigenes, kostenlos unter expo.dev, mit `bunx eas-cli init`. Für Push-Benachrichtigungen ist das Pflicht (siehe Punkt 6).
 - `google-services.json` ist das Firebase-Projekt des Originals, gebraucht für Android-Push. Du brauchst ein eigenes Firebase-Projekt mit deinem Paketnamen.
 - `plugins/withTVOSTopShelf.ts` leitet die App-Group aus der Bundle-ID ab. Prüfen, ob nach dem Umbenennen alles stimmt.
 - `translations/en.json`: 11 Texte nennen „Streamyfin“. Nur `en.json` ändern; die anderen Sprachen kommen von Crowdin. Für einen Fork lohnt sich eine kurze Überlegung, ob wir eigene Übersetzungen pflegen oder die Texte neutral halten.
@@ -61,7 +61,7 @@ Zuerst, weil vieles am Bundle-Identifier hängt.
 - **Bewusst unverändert:** Jellyfin-Clientname `"Streamyfin"` (`providers/JellyfinProvider.tsx`, `utils/atoms/api.ts`). Server und Plugins erkennen die App daran. Ändern wir erst, wenn geklärt ist, dass nichts daran hängt.
 
 **Noch offen** (sobald du den bezahlten Apple-Account hast):
-- Eigenes **EAS-Projekt** (`bunx eas login`, dann `bunx eas init`). Danach `extra.eas.projectId`, `owner` und `updates.url` in `app.json` und `EXPO_PROJECT_ID` in `constants/Notifications.ts` ersetzen. Bis dahin zeigen sie noch auf das Projekt des Originals; Push-Tokens gibt es ohnehin nur auf echten Geräten.
+- Eigenes **EAS-Projekt** (`bunx eas-cli login`, dann `bunx eas-cli init`). Danach `extra.eas.projectId`, `owner` und `updates.url` in `app.json` und `EXPO_PROJECT_ID` in `constants/Notifications.ts` ersetzen. Bis dahin zeigen sie noch auf das Projekt des Originals; Push-Tokens gibt es ohnehin nur auf echten Geräten.
 - Team-ID in `app.json` (`ios.appleTeamId`), APNs-Schlüssel im EAS-Projekt hinterlegen.
 - Eigenes Firebase-Projekt für Android-Push, `google-services.json` ersetzen und wieder eintragen.
 - Andere Sprachen als Englisch und Deutsch nennen noch „Streamyfin“.
