@@ -8,11 +8,11 @@ import Animated, {
 import { TouchableSeerrRouter } from "@/components/common/SeerrItemRouter";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
-import SeerrMediaIcon from "@/components/seerr/SeerrMediaIcon";
-import SeerrStatusIcon from "@/components/seerr/SeerrStatusIcon";
+import { SeerrPosterBadgeView } from "@/components/seerr/SeerrPosterBadgeView";
 import { SEERR_BACKDROP_SIZE } from "@/constants/Seerr";
 import { useSeerr } from "@/hooks/useSeerr";
 import { useSeerrCanRequest } from "@/hooks/useSeerrCanRequest";
+import { useSeerrQuickRequest } from "@/hooks/useSeerrQuickRequest";
 import type {
   MovieDetails,
   MovieResult,
@@ -60,6 +60,7 @@ const SeerrPoster: React.FC<Props> = ({ item, horizontal, onLongPress }) => {
   const ratio = useMemo(() => (horizontal ? "15/10" : "10/15"), [horizontal]);
 
   const [canRequest] = useSeerrCanRequest(item);
+  const quickRequest = useSeerrQuickRequest();
 
   return (
     <TouchableSeerrRouter
@@ -69,7 +70,21 @@ const SeerrPoster: React.FC<Props> = ({ item, horizontal, onLongPress }) => {
       canRequest={canRequest}
       posterSrc={posterSrc!}
       mediaType={mediaType}
-      onLongPress={onLongPress}
+      // A page's own menu wins; elsewhere a long press requests without the page.
+      onLongPress={
+        onLongPress ??
+        (item
+          ? () =>
+              quickRequest.showMenu({
+                item,
+                title: title ?? "",
+                year: releaseYear,
+                posterSrc: posterSrc ?? "",
+                mediaType,
+                canRequest,
+              })
+          : undefined)
+      }
     >
       <View className={"flex flex-col mr-2 h-auto"}>
         <View
@@ -90,22 +105,10 @@ const SeerrPoster: React.FC<Props> = ({ item, horizontal, onLongPress }) => {
               onLoad={handleImageLoad}
             />
           </Animated.View>
-          {/* Placed by a wrapper: the icon hands its className to the view
-              inside its button, which left the button below the image, where
-              the card cut the icon off. Both badges sit on top, as on Seerr's
-              title cards. */}
-          <View className='absolute top-1 right-1'>
-            <SeerrStatusIcon
-              small
-              showRequestIcon={canRequest}
-              mediaStatus={item?.mediaInfo?.status}
-            />
-          </View>
-          <SeerrMediaIcon
-            small
-            className='absolute top-1 left-1'
-            mediaType={mediaType}
-          />
+          {/* One quiet mark, as the library's posters have: whether it is
+              a movie or a series, and that it can be requested, the row and
+              a long press say. */}
+          <SeerrPosterBadgeView status={item?.mediaInfo?.status} />
         </View>
       </View>
       <View className={`mt-2 flex flex-col ${horizontal ? "w-44" : "w-28"}`}>

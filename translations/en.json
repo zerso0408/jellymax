@@ -964,7 +964,11 @@
       "series": "Series",
       "person": "Person",
       "collection": "Collection"
-    }
+    },
+    "trending_now": "Trending now",
+    "my_requests": "My requests",
+    "type_movie": "Movie",
+    "type_series": "Series"
   },
   "library": {
     "no_results": "No results",

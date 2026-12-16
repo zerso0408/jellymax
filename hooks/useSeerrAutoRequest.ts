@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 type SeerrAutoRequestParams = {
-  /** Only a series opened with `autoRequest` ever opens on its own. */
+  /** Only a title opened with `autoRequest` ever opens on its own. */
   enabled: boolean;
   /** Whether this screen is visible. The sheet must never open under a pushed screen. */
   isFocused: boolean;

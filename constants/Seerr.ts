@@ -154,3 +154,6 @@ export const LEGACY_SEERR_PASSWORD_KEY_PREFIX = "jellyseerrpw_";
 
 /** The name Seerr's custom headers were filed under, in MMKV and SecureStore. */
 export const LEGACY_SEERR_HEADERS_NAME = "jellyseerr";
+
+/** How many of the person's own requests the Discover page's first row shows. */
+export const SEERR_MY_REQUESTS_LIMIT = 20;

@@ -967,7 +967,11 @@
       "series": "Serie",
       "person": "Person",
       "collection": "Sammlung"
-    }
+    },
+    "trending_now": "Gerade im Trend",
+    "my_requests": "Meine Anfragen",
+    "type_movie": "Film",
+    "type_series": "Serie"
   },
   "library": {
     "no_results": "Keine Ergebnisse",
