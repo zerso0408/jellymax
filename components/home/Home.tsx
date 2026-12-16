@@ -39,6 +39,7 @@ import { useRefreshLibraryOnFocus } from "@/hooks/useRefreshLibraryOnFocus";
 import { useRemapHiddenLibraries } from "@/hooks/useRemapHiddenLibraries";
 import { useInvalidatePlaybackProgressCache } from "@/hooks/useRevalidatePlaybackProgressCache";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { useStartProfile } from "@/hooks/useStartProfile";
 import { fetchUpcomingEpisodes } from "@/hooks/useUpcomingEpisodes";
 import { useDownload } from "@/providers/DownloadProvider";
 import { useIntroSheet } from "@/providers/IntroSheetProvider";
@@ -114,6 +115,8 @@ const HomeMobile = () => {
   const invalidateCache = useInvalidatePlaybackProgressCache();
   const [loadedSections, setLoadedSections] = useState<Set<string>>(new Set());
   const { showIntro } = useIntroSheet();
+  // The picker over the home as the app launches, by the start profile choice.
+  useStartProfile();
   // Gate the intro so it can't steal presentation from the post-login
   // save-account sheet (both are BottomSheetModals): wait until no save is pending.
   const pendingAccountSave = useAtomValue(pendingAccountSaveAtom);

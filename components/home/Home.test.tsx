@@ -14,6 +14,8 @@ import { eventBus } from "@/utils/eventBus";
 import { storage } from "@/utils/mmkv";
 import { Home } from "./Home";
 
+// Its own spec is hooks/useStartProfile.test.tsx.
+jest.mock("@/hooks/useStartProfile", () => ({ useStartProfile: () => {} }));
 jest.mock("expo-router", () => ({
   ...jest.requireActual("@/test-utils/expoRouterModule"),
   useSegments: () => ["(auth)", "(tabs)", "(home)"],

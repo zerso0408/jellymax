@@ -15,6 +15,7 @@ const GUEST = "9d7ad6afe9afa2dab1a2f6e00ad28fa6";
 
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
+const mockBack = jest.fn();
 const mockLoginWithSavedCredential = jest.fn();
 const mockLoginWithPassword = jest.fn();
 const mockRemoveSavedCredential = jest.fn();
@@ -36,7 +37,7 @@ jest.mock("expo-router", () => ({
 }));
 jest.mock("@/hooks/useAppRouter", () => ({
   __esModule: true,
-  default: () => ({ replace: mockReplace, push: mockPush }),
+  default: () => ({ replace: mockReplace, push: mockPush, back: mockBack }),
 }));
 jest.mock("@/utils/atoms/api", () => {
   const { atom } = jest.requireActual("jotai");
@@ -264,5 +265,39 @@ describe("ProfilePicker", () => {
       expect(screen.queryByText(/profiles\.protect/)).toBeNull();
       expect(screen.getByText("profiles.kids_mode")).toBeTruthy();
     });
+  });
+
+  describe("over the home (at launch, from the header)", () => {
+    it("closes once the profile is switched, rather than opening the home", async () => {
+      await render(<ProfilePicker modal />);
+
+      await fireEvent.press(screen.getByLabelText("Kinder"));
+
+      await waitFor(() => expect(mockBack).toHaveBeenCalled());
+      expect(mockLoginWithSavedCredential).toHaveBeenCalledWith(SERVER, KIDS);
+      expect(mockReplace).not.toHaveBeenCalled();
+    });
+
+    it("closes on the profile used now, and keeps it", async () => {
+      await render(<ProfilePicker modal />);
+
+      await fireEvent.press(screen.getByLabelText("profiles.close"));
+
+      expect(mockBack).toHaveBeenCalled();
+      expect(mockLoginWithSavedCredential).not.toHaveBeenCalled();
+    });
+
+    it("is only the picking: no adding, protecting or start choice", async () => {
+      await render(<ProfilePicker modal />);
+
+      expect(screen.queryByLabelText("profiles.add")).toBeNull();
+      expect(screen.queryByText(/profiles\.protect/)).toBeNull();
+      expect(screen.queryByText("profiles.start_title")).toBeNull();
+    });
+  });
+
+  it("offers the start choice on the profiles page", async () => {
+    await render(<ProfilePicker />);
+    expect(screen.getByText("profiles.start_title")).toBeTruthy();
   });
 });

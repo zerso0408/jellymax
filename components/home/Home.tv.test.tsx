@@ -36,6 +36,8 @@ import { updateTVDiscovery } from "@/utils/tvDiscovery/sync";
 import { Home } from "./Home.tv";
 import { resetHomeInitialFocus } from "./useHomeInitialFocus";
 
+// Its own spec is hooks/useStartProfile.test.tsx.
+jest.mock("@/hooks/useStartProfile", () => ({ useStartProfile: () => {} }));
 jest.mock(
   "@/hooks/useNetworkStatus",
   () => jest.requireActual("@/test-utils/appProviders").networkStatusModule,

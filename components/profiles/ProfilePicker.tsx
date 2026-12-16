@@ -16,6 +16,7 @@ import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { findSavedServer, type Profile, toProfiles } from "@/utils/profiles";
 import { getPreviousServers } from "@/utils/secureCredentials";
 import { ProfileAvatar } from "./ProfileAvatar";
+import { StartProfileSettings } from "./StartProfileSettings";
 
 const AVATAR_SIZE = 104;
 
@@ -29,7 +30,15 @@ const AVATAR_SIZE = 104;
  * one with no PIN or password would let the child leave, and nothing can be
  * added or removed. A grown-up profile can be protected from here.
  */
-export const ProfilePicker = () => {
+export const ProfilePicker = ({
+  modal = false,
+}: {
+  /**
+   * Over the home, as the app launches or from its header: closed when one is
+   * picked, or with the close button on the profile used now.
+   */
+  modal?: boolean;
+} = {}) => {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -60,7 +69,8 @@ export const ProfilePicker = () => {
   const [protecting, setProtecting] = useState(false);
   const current = profiles.find((profile) => profile.current);
 
-  const goHome = () => router.replace("/(auth)/(tabs)/(home)");
+  const goHome = () =>
+    modal ? router.back() : router.replace("/(auth)/(tabs)/(home)");
 
   const tellWhy = (error: unknown) => {
     const message =
@@ -157,9 +167,22 @@ export const ProfilePicker = () => {
       contentContainerStyle={{
         paddingLeft: insets.left + 16,
         paddingRight: insets.right + 16,
+        paddingTop: modal ? insets.top + 48 : 0,
         paddingBottom: insets.bottom + 120,
       }}
     >
+      {modal && (
+        <Pressable
+          accessibilityRole='button'
+          accessibilityLabel={t("profiles.close")}
+          onPress={() => router.back()}
+          hitSlop={12}
+          className='absolute h-10 w-10 items-center justify-center rounded-full bg-neutral-900'
+          style={{ top: insets.top + 8, right: insets.right + 16 }}
+        >
+          <Ionicons name='close' size={22} color='white' />
+        </Pressable>
+      )}
       <Text className='text-3xl font-bold text-center mt-6 mb-10'>
         {t("profiles.who_is_watching")}
       </Text>
@@ -205,7 +228,7 @@ export const ProfilePicker = () => {
             )}
           </Pressable>
         ))}
-        {!kidsMode && (
+        {!kidsMode && !modal && (
           <Pressable
             accessibilityRole='button'
             accessibilityLabel={t("profiles.add")}
@@ -241,7 +264,7 @@ export const ProfilePicker = () => {
             {t("profiles.kids_mode_description")}
           </Text>
         </View>
-      ) : (
+      ) : modal ? null : (
         <>
           {current && (
             <Pressable
@@ -267,6 +290,9 @@ export const ProfilePicker = () => {
           <Text className='text-xs text-neutral-500 text-center mt-2 px-6'>
             {t("profiles.protect_hint")}
           </Text>
+          <View className='mt-8'>
+            <StartProfileSettings serverUrl={serverUrl} profiles={profiles} />
+          </View>
         </>
       )}
 

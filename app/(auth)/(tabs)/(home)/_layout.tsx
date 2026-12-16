@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 import { OutputButton } from "@/components/cast/OutputButton";
 import { HeaderButtonGroup } from "@/components/common/HeaderButton";
+import { ProfileHeaderButton } from "@/components/profiles/ProfileHeaderButton";
 import {
   nestedTabPageScreenOptions,
   stackScreenOptions,
@@ -52,6 +53,7 @@ export default function IndexLayout() {
               <HeaderButtonGroup>
                 <OutputButton />
                 <SyncPlayButton />
+                <ProfileHeaderButton />
               </HeaderButtonGroup>
             ),
         }}

@@ -51,3 +51,11 @@ const initialUser = (() => {
 
 export const apiAtom = atom<Api | null>(initialApi);
 export const userAtom = atom<UserDto | null>(initialUser);
+
+/**
+ * The user whose session the app restored as it launched, or null when it
+ * launched signed out. The start profile choice applies to that session only:
+ * a sign in during the run is a profile picked already.
+ */
+export const userIdRestoredAtLaunch: string | null =
+  (initialApi && initialUser?.Id) || null;

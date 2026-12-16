@@ -113,7 +113,14 @@
     "kids_mode_needs_pin": "{{name}} has no PIN or password, so it cannot be opened from kids mode. Protect it from that profile first.",
     "protect": "Protect {{name}} with a PIN",
     "change_protection": "Change protection of {{name}}",
-    "protect_hint": "A profile becomes a kids profile when its Jellyfin user has a maximum parental rating. Protect the grown-up profiles, so children cannot leave kids mode."
+    "protect_hint": "A profile becomes a kids profile when its Jellyfin user has a maximum parental rating. Protect the grown-up profiles, so children cannot leave kids mode.",
+    "close": "Close",
+    "start_title": "At start",
+    "start_description": "What the app opens with on this server.",
+    "start_ask": "Show the profile picker",
+    "start_last": "Profile used last",
+    "start_always": "Always {{name}}",
+    "start_selected": "Selected"
   },
   "password": {
     "enter_password": "Enter password",

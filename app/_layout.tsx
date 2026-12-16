@@ -417,6 +417,17 @@ function Layout() {
                                             }}
                                           />
                                           <Stack.Screen
+                                            name='(auth)/profile-select'
+                                            options={{
+                                              headerShown: false,
+                                              presentation: "fullScreenModal",
+                                              // Picked, not swiped away: the
+                                              // home under it belongs to the
+                                              // profile used last.
+                                              gestureEnabled: false,
+                                            }}
+                                          />
+                                          <Stack.Screen
                                             name='(auth)/audiobook-player'
                                             options={{
                                               headerShown: false,

@@ -211,7 +211,7 @@ Hinweis: Das Streamyfin-Plugin im Clone ist unverändert (nur Zeilenenden). Was 
 **Schon da:** gespeicherte Konten pro Server mit Schutz „keiner / PIN / Passwort“ (`utils/secureCredentials.ts`, `AccountsSheet`, `PINEntryModal`), auf dem TV ein Nutzerwechsel (`tv-user-switch-modal`).
 
 **Was fehlt:**
-1. ✅ Profilauswahl „Wer schaut?“ (Mehr → oberste Zeile): Avatar aus Jellyfin, PIN/Passwort für geschützte Profile, „Profil hinzufügen“, Entfernen per Gedrückthalten. Offen: Auswahl beim App-Start, Wechsel aus der Kopfzeile der Startseite, TV.
+1. ✅ Profilauswahl „Wer schaut?“ (Mehr → oberste Zeile): Avatar aus Jellyfin, PIN/Passwort für geschützte Profile, „Profil hinzufügen“, Entfernen per Gedrückthalten. ✅ Auswahl beim App-Start und Avatar-Knopf in der Kopfzeile der Startseite; pro Server wählbar „Profilauswahl zeigen / Zuletzt genutztes / Immer <Profil>“. Offen: TV.
 2. ✅ Kindermodus (Handy): keine Einstellungen und damit kein Abmelden, kein Seerr, kein Profil hinzufügen/entfernen; Wechsel nur in Profile mit PIN oder Passwort. Erwachsenenprofile lassen sich in der Profilauswahl schützen. Offen: TV (dort hängt der Nutzerwechsel an den Einstellungen).
 3. ✅ Erkennung ohne Plugin: Kinderprofil = Jellyfin-Nutzer mit maximaler Altersfreigabe, kein Admin.
 
