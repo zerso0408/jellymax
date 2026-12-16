@@ -268,8 +268,6 @@
         "open_location_settings": "Open Location settings"
       },
       "user_info": {
-        "user_info_title": "User info",
-        "user": "User",
         "server": "Server",
         "token": "Token",
         "app_version": "App version"
@@ -389,6 +387,7 @@
         "subtitle_color": "Subtitle color",
         "unknown_language": "Unknown",
         "preview_load_error": "Failed to load preview",
+        "preview_sample": "This is how your subtitles will look.",
         "color_accessibility_label": "Subtitle color: {{color}}",
         "fonts": {
           "system": "System",
@@ -459,6 +458,7 @@
         "audio_only_when_screen_off_hint": "Stops decoding the video a few seconds after the screen turns off or you leave the app, to save battery. The picture comes back when you return.",
         "still_watching": "Ask \"Are you still watching?\"",
         "still_watching_hint": "Before auto-playing the next episode, check that someone is still watching after a long session.",
+        "still_watching_preset_with_count": "{{preset}} · after {{count}} episodes",
         "still_watching_presets": {
           "short": "Short",
           "default": "Default",

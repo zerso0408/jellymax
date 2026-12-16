@@ -164,7 +164,8 @@ describe("TV settings tab", () => {
       wrapper: QueryWrapper,
     });
 
-    getByText("syncplay.ignore_wait");
+    // The account section, which the sidebar opens on.
+    getByText("profiles.switch");
     getByText("home.settings.security.inactivity_timeout.title");
 
     expect(preferredFocusNodes(container)).toHaveLength(0);
