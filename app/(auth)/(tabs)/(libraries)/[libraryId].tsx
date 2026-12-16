@@ -575,6 +575,7 @@ export const LibraryPage = ({
       ownFilters && {
         userId: user?.Id,
         libraryId,
+        libraryType: library?.Type,
         collectionType: library?.CollectionType,
         isPlaylist: library?.Type === "Playlist",
         sortBy: ownFilters.sortBy[0],
