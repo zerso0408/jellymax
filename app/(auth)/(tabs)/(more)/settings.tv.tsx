@@ -5,8 +5,9 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { Directory, Paths } from "expo-file-system";
 import { Image } from "expo-image";
+import { useFocusEffect } from "expo-router";
 import { useAtom } from "jotai";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Alert,
@@ -17,8 +18,7 @@ import {
 } from "react-native";
 import { bitrateOptions } from "@/components/BitrateSelector";
 import { Text } from "@/components/common/Text";
-import { TVPasswordEntryModal } from "@/components/login/TVPasswordEntryModal";
-import { TVPINEntryModal } from "@/components/login/TVPINEntryModal";
+import { TVKidsModeLocked } from "@/components/profiles/TVKidsModeLocked";
 import { stillWatchingPresetLabel } from "@/components/settings/stillWatchingPresetLabel";
 import { TVAutoQualitySettings } from "@/components/settings/TVAutoQualitySettings";
 import type { TVOptionItem } from "@/components/tv";
@@ -39,15 +39,17 @@ import {
   SAVED_SUBTITLES_CACHE_DIR,
   SUBTITLE_PREFETCH_CACHE_DIR,
 } from "@/constants/Playback";
+import { PROFILE_SELECT_ROUTE } from "@/constants/Profiles";
 import {
   STILL_WATCHING_PRESET_ORDER,
   type StillWatchingPreset,
 } from "@/constants/StillWatching";
 import { useScaledTVTypography } from "@/constants/TVTypography";
+import useRouter from "@/hooks/useAppRouter";
+import { useKidsMode } from "@/hooks/useKidsMode";
 import { useMediaPreferences } from "@/hooks/useMediaPreferences";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useTVOptionModal } from "@/hooks/useTVOptionModal";
-import { useTVUserSwitchModal } from "@/hooks/useTVUserSwitchModal";
 import { APP_LANGUAGES } from "@/i18n";
 import { clearCache as clearAudioCache } from "@/providers/AudioStorage";
 import {
@@ -75,13 +77,15 @@ import { bitrateLabel } from "@/utils/bitrate";
 import { INTEGRATION_CONFIG_KEY_PREFIX } from "@/utils/customHeaders";
 import { ORIGINAL_LANGUAGE } from "@/utils/jellyfin/serverVersion";
 import { storage } from "@/utils/mmkv";
+import { findSavedServer, toProfiles } from "@/utils/profiles";
 import { requestTVFocus } from "@/utils/requestTVFocus";
 import { scaleSize } from "@/utils/scaleSize";
+import { getPreviousServers } from "@/utils/secureCredentials";
 import {
-  getPreviousServers,
-  type SavedServer,
-  type SavedServerAccount,
-} from "@/utils/secureCredentials";
+  getStartProfileChoice,
+  type StartProfileChoice,
+  setStartProfileChoice,
+} from "@/utils/startProfile";
 import { coerceStillWatchingPreset } from "@/utils/stillWatching";
 import { clearTopShelfCacheSafely } from "@/utils/topshelf/cache";
 import { shouldShowMpvVoDriverSetting } from "@/utils/tv/settingsVisibility";
@@ -105,13 +109,22 @@ const SEGMENT_SKIP_ROWS: {
 // Covered by components/tv/settings/settingsTabRoot.test.tsx: a spec under app/
 // would become a route.
 export default function SettingsTV() {
+  // Kids mode keeps the settings closed, sign out among them; the tab stays
+  // for its way to the profiles.
+  const kidsMode = useKidsMode();
+  if (kidsMode) return <TVKidsModeLocked />;
+  return <SettingsTVContent />;
+}
+
+function SettingsTVContent() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   // The title rests where it did, whether or not the area starts below a tab bar.
   const contentTop = useTVBelowTabBarContentTop(120);
   const { settings, updateSettings, pluginSettings } = useSettings();
   const { available: syncPlayAvailable } = useSyncPlay();
-  const { logout, loginWithSavedCredential, loginWithPassword } = useJellyfin();
+  const { logout } = useJellyfin();
+  const router = useRouter();
   const [user] = useAtom(userAtom);
   const [api] = useAtom(apiAtom);
   const [, setCacheVersion] = useAtom(cacheVersionAtom);
@@ -122,7 +135,6 @@ export default function SettingsTV() {
     supportsOriginalAudioLanguage,
     isReady,
   } = useMediaPreferences();
-  const { showUserSwitchModal } = useTVUserSwitchModal();
   const typography = useScaledTVTypography();
   const queryClient = useQueryClient();
 
@@ -131,128 +143,60 @@ export default function SettingsTV() {
     settings.openSubtitlesApiKey || "",
   );
 
-  // PIN/Password modal state for user switching
-  const [pinModalVisible, setPinModalVisible] = useState(false);
-  const [passwordModalVisible, setPasswordModalVisible] = useState(false);
-  const [selectedServer, setSelectedServer] = useState<SavedServer | null>(
-    null,
-  );
-  const [selectedAccount, setSelectedAccount] =
-    useState<SavedServerAccount | null>(null);
-
-  // Track if any modal is open to disable background focus
-  const isAnyModalOpen = pinModalVisible || passwordModalVisible;
-
-  // The PIN and password prompts are overlays in this page: closed, they
-  // leave the focus nowhere. Hand it back to the row that opened them. The
-  // row used hasTVPreferredFocus for this, which a tab root must not set.
+  // The profile picker is a page of its own: back from it, Android TV leaves
+  // the focus nowhere, so it goes back to the row that opened it. The row
+  // must not use hasTVPreferredFocus for this, which a tab root must not set.
   const switchUserRowRef = useRef<ViewInstance>(null);
-  const promptWasOpen = useRef(false);
-  useEffect(() => {
-    if (promptWasOpen.current && !isAnyModalOpen) {
+  const pickerOpened = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!pickerOpened.current) return;
+      pickerOpened.current = false;
       requestTVFocus(switchUserRowRef.current);
-    }
-    promptWasOpen.current = isAnyModalOpen;
-  }, [isAnyModalOpen]);
-
-  // Get current server and other accounts
-  const currentServer = useMemo(() => {
-    if (!api?.basePath) return null;
-    const servers = getPreviousServers();
-    return servers.find((s) => s.address === api.basePath) || null;
-  }, [api?.basePath]);
-
-  const otherAccounts = useMemo(() => {
-    if (!currentServer || !user?.Id) return [];
-    return currentServer.accounts.filter(
-      (account) => account.userId !== user.Id,
-    );
-  }, [currentServer, user?.Id]);
-
-  const hasOtherAccounts = otherAccounts.length > 0;
-
-  // Handle account selection from modal
-  const handleAccountSelect = async (account: SavedServerAccount) => {
-    if (!currentServer) return;
-
-    if (account.securityType === "none") {
-      // Direct login with saved credential
-      try {
-        await loginWithSavedCredential(currentServer.address, account.userId);
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : t("server.session_expired");
-        const isSessionExpired = errorMessage.includes(
-          t("server.session_expired"),
-        );
-        Alert.alert(
-          isSessionExpired
-            ? t("server.session_expired")
-            : t("login.connection_failed"),
-          isSessionExpired ? t("server.please_login_again") : errorMessage,
-        );
-      }
-    } else if (account.securityType === "pin") {
-      // Show PIN modal
-      setSelectedServer(currentServer);
-      setSelectedAccount(account);
-      setPinModalVisible(true);
-    } else if (account.securityType === "password") {
-      // Show password modal
-      setSelectedServer(currentServer);
-      setSelectedAccount(account);
-      setPasswordModalVisible(true);
-    }
-  };
-
-  // Handle successful PIN entry
-  const handlePinSuccess = async () => {
-    setPinModalVisible(false);
-    if (selectedServer && selectedAccount) {
-      try {
-        await loginWithSavedCredential(
-          selectedServer.address,
-          selectedAccount.userId,
-        );
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : t("server.session_expired");
-        const isSessionExpired = errorMessage.includes(
-          t("server.session_expired"),
-        );
-        Alert.alert(
-          isSessionExpired
-            ? t("server.session_expired")
-            : t("login.connection_failed"),
-          isSessionExpired ? t("server.please_login_again") : errorMessage,
-        );
-      }
-    }
-    setSelectedServer(null);
-    setSelectedAccount(null);
-  };
-
-  // Handle password submission
-  const handlePasswordSubmit = async (password: string) => {
-    if (selectedServer && selectedAccount) {
-      await loginWithPassword(
-        selectedServer.address,
-        selectedAccount.username,
-        password,
-      );
-    }
-    setPasswordModalVisible(false);
-    setSelectedServer(null);
-    setSelectedAccount(null);
-  };
-
-  // Handle switch user button press
+    }, []),
+  );
   const handleSwitchUser = () => {
-    if (!currentServer || !user?.Id) return;
-    showUserSwitchModal(currentServer, user.Id, {
-      onAccountSelect: handleAccountSelect,
-    });
+    pickerOpened.current = true;
+    router.push(PROFILE_SELECT_ROUTE);
   };
+
+  // What the app starts with on this server, as on the phone's profiles page.
+  const serverUrl = api?.basePath ?? "";
+  const [startChoice, setStartChoice] = useState(() =>
+    getStartProfileChoice(serverUrl),
+  );
+  const savedProfiles = useMemo(
+    () =>
+      toProfiles(
+        findSavedServer(getPreviousServers(), serverUrl)?.accounts ?? [],
+        user,
+      ).filter((profile) => profile.saved),
+    [serverUrl, user],
+  );
+  const startChoiceKey = (choice: StartProfileChoice) =>
+    choice.mode === "profile" ? `profile:${choice.userId}` : choice.mode;
+  const startOptions: TVOptionItem<StartProfileChoice>[] = [
+    { mode: "ask" } as const,
+    { mode: "last" } as const,
+    ...savedProfiles.map(
+      (profile) => ({ mode: "profile", userId: profile.userId }) as const,
+    ),
+  ].map((choice) => ({
+    value: choice,
+    selected: startChoiceKey(choice) === startChoiceKey(startChoice),
+    label:
+      choice.mode === "ask"
+        ? t("profiles.start_ask")
+        : choice.mode === "last"
+          ? t("profiles.start_last")
+          : t("profiles.start_always", {
+              name:
+                savedProfiles.find((p) => p.userId === choice.userId)?.name ??
+                "",
+            }),
+  }));
+  const startChoiceLabel =
+    startOptions.find((option) => option.selected)?.label ?? "";
 
   // Handle clearing all cache in the entire app
   const handleClearCache = async () => {
@@ -872,10 +816,23 @@ export default function SettingsTV() {
           <TVSectionHeader title={t("home.settings.switch_user.account")} />
           <TVSettingsOptionButton
             ref={switchUserRowRef}
-            label={t("home.settings.switch_user.switch_user")}
+            label={t("profiles.switch")}
             value={user?.Name || "-"}
             onPress={handleSwitchUser}
-            disabled={!hasOtherAccounts || isAnyModalOpen}
+          />
+          <TVSettingsOptionButton
+            label={t("profiles.start_title")}
+            value={startChoiceLabel}
+            onPress={() =>
+              showOptions({
+                title: t("profiles.start_title"),
+                options: startOptions,
+                onSelect: (choice) => {
+                  setStartProfileChoice(serverUrl, choice);
+                  setStartChoice(choice);
+                },
+              })
+            }
           />
 
           {syncPlayAvailable && (
@@ -1604,37 +1561,6 @@ export default function SettingsTV() {
           </View>
         </ScrollView>
       </TVBelowTabBar>
-
-      {/* PIN Entry Modal */}
-      <TVPINEntryModal
-        visible={pinModalVisible}
-        onClose={() => {
-          setPinModalVisible(false);
-          setSelectedAccount(null);
-          setSelectedServer(null);
-        }}
-        onSuccess={handlePinSuccess}
-        onForgotPIN={() => {
-          setPinModalVisible(false);
-          setSelectedAccount(null);
-          setSelectedServer(null);
-        }}
-        serverUrl={selectedServer?.address || ""}
-        userId={selectedAccount?.userId || ""}
-        username={selectedAccount?.username || ""}
-      />
-
-      {/* Password Entry Modal */}
-      <TVPasswordEntryModal
-        visible={passwordModalVisible}
-        onClose={() => {
-          setPasswordModalVisible(false);
-          setSelectedAccount(null);
-          setSelectedServer(null);
-        }}
-        onSubmit={handlePasswordSubmit}
-        username={selectedAccount?.username || ""}
-      />
     </View>
   );
 }

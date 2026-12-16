@@ -177,9 +177,7 @@
       "disabled_by_admin": "Vom Administrator deaktiviert",
       "log_out_button": "Abmelden",
       "switch_user": {
-        "title": "Benutzer wechseln",
         "account": "Benutzerkonto",
-        "switch_user": "Benutzer auf diesem Server wechseln",
         "current": "aktuell"
       },
       "categories": {

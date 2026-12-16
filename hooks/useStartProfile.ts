@@ -1,6 +1,5 @@
 import { useAtomValue } from "jotai";
 import { useEffect } from "react";
-import { Platform } from "react-native";
 import { PROFILE_SELECT_ROUTE } from "@/constants/Profiles";
 import useRouter from "@/hooks/useAppRouter";
 import { useKidsMode } from "@/hooks/useKidsMode";
@@ -23,9 +22,8 @@ export const resetStartProfileForTests = () => {
 /**
  * Applies the start profile choice to the session restored at launch: shows
  * the picker over the home, or opens the profile chosen to start with. Not
- * for a session signed in during the run, whose profile was just picked, nor
- * on TV, which has no picker yet. Mounted in the phone home, which every
- * launch opens.
+ * for a session signed in during the run, whose profile was just picked.
+ * Mounted in the home, phone and TV, which every launch opens.
  */
 export const useStartProfile = () => {
   const router = useRouter();
@@ -35,7 +33,7 @@ export const useStartProfile = () => {
   const { loginWithSavedCredential } = useJellyfin();
 
   useEffect(() => {
-    if (handled || Platform.isTV) return;
+    if (handled) return;
     if (!userIdRestoredAtLaunch || !api?.basePath || !user?.Id) return;
     handled = true;
     if (user.Id !== userIdRestoredAtLaunch) return;

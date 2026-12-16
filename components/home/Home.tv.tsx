@@ -40,6 +40,7 @@ import { useRefreshLibraryOnFocus } from "@/hooks/useRefreshLibraryOnFocus";
 import { useRemapHiddenLibraries } from "@/hooks/useRemapHiddenLibraries";
 import { useInvalidatePlaybackProgressCache } from "@/hooks/useRevalidatePlaybackProgressCache";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { useStartProfile } from "@/hooks/useStartProfile";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
 import { fetchUpcomingEpisodes } from "@/hooks/useUpcomingEpisodes";
 import {
@@ -192,6 +193,8 @@ export const Home = () => {
   // Fallback refresh for newly added content when returning to the home screen
   // (primary path is the LibraryChanged WebSocket event).
   useRefreshLibraryOnFocus();
+  // The picker over the home as the app launches, by the start profile choice.
+  useStartProfile();
 
   const {
     data,

@@ -176,9 +176,7 @@
       "disabled_by_admin": "Disabled by admin",
       "log_out_button": "Log out",
       "switch_user": {
-        "title": "Switch user",
         "account": "Account",
-        "switch_user": "Switch user on this server",
         "current": "current"
       },
       "categories": {

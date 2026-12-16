@@ -208,11 +208,11 @@ Hinweis: Das Streamyfin-Plugin im Clone ist unverändert (nur Zeilenenden). Was 
 
 **Entschieden am 16.12.2026:** Ein Profil ist ein **eigener Jellyfin-Benutzer**. Der Server sperrt Inhalte über die Kindersicherung (Altersfreigabe, erlaubte Bibliotheken); Fortschritt, Favoriten und Startseite (Punkt 3) sind pro Profil getrennt.
 
-**Schon da:** gespeicherte Konten pro Server mit Schutz „keiner / PIN / Passwort“ (`utils/secureCredentials.ts`, `AccountsSheet`, `PINEntryModal`), auf dem TV ein Nutzerwechsel (`tv-user-switch-modal`).
+**Schon da:** gespeicherte Konten pro Server mit Schutz „keiner / PIN / Passwort“ (`utils/secureCredentials.ts`, `AccountsSheet`, `PINEntryModal`), auf dem TV ein Nutzerwechsel (inzwischen durch die TV-Profilauswahl ersetzt).
 
 **Was fehlt:**
-1. ✅ Profilauswahl „Wer schaut?“ (Mehr → oberste Zeile): Avatar aus Jellyfin, PIN/Passwort für geschützte Profile, „Profil hinzufügen“, Entfernen per Gedrückthalten. ✅ Auswahl beim App-Start und Avatar-Knopf in der Kopfzeile der Startseite; pro Server wählbar „Profilauswahl zeigen / Zuletzt genutztes / Immer <Profil>“. Offen: TV.
-2. ✅ Kindermodus (Handy): keine Einstellungen und damit kein Abmelden, kein Seerr, kein Profil hinzufügen/entfernen; Wechsel nur in Profile mit PIN oder Passwort. Erwachsenenprofile lassen sich in der Profilauswahl schützen. Offen: TV (dort hängt der Nutzerwechsel an den Einstellungen).
+1. ✅ Profilauswahl „Wer schaut?“ (Mehr → oberste Zeile): Avatar aus Jellyfin, PIN/Passwort für geschützte Profile, „Profil hinzufügen“, Entfernen per Gedrückthalten. ✅ Auswahl beim App-Start und Avatar-Knopf in der Kopfzeile der Startseite; pro Server wählbar „Profilauswahl zeigen / Zuletzt genutztes / Immer <Profil>“. ✅ TV: eigene Profilauswahl (Karten, PIN/Passwort, Profil hinzufügen), Auswahl beim Start, „Profil wechseln“ und „Beim Start“ in den TV-Einstellungen.
+2. ✅ Kindermodus (Handy): keine Einstellungen und damit kein Abmelden, kein Seerr, kein Profil hinzufügen/entfernen; Wechsel nur in Profile mit PIN oder Passwort. Erwachsenenprofile lassen sich in der Profilauswahl schützen. ✅ TV: Einstellungen im Kindermodus gesperrt, mit „Profil wechseln“.
 3. ✅ Erkennung ohne Plugin: Kinderprofil = Jellyfin-Nutzer mit maximaler Altersfreigabe, kein Admin.
 
 ---

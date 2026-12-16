@@ -137,8 +137,9 @@ the initial focus, at launch, before the user touches the bar. Later Homes, on A
 TV's presses or after a cache clear remounts it, ask for nothing. Content a page shows
 after the user acted inside it (Search's Discover cards), pushed screens and modals keep
 their preferred focus, because the user has already left the bar. A prompt drawn as an
-overlay in a tab root hands the focus back with `requestTVFocus` when it closes (the
-Switch user row in `settings.tv.tsx`). The learned fact
+overlay in a tab root hands the focus back with `requestTVFocus` when it closes, and so
+does a tab root a pushed page returns to (the Switch profile row in `settings.tv.tsx`,
+back from the profile picker). The learned fact
 `.claude/learned-facts/tv-preferred-focus-grabs-on-mount.md` explains why the prop
 behaves this way.
 

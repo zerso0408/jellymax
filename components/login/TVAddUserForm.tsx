@@ -17,8 +17,16 @@ interface TVAddUserFormProps {
     password: string,
     saveAccount: boolean,
   ) => Promise<void>;
-  /** Gets the "save account" switch, so the account can be saved once signed in. */
-  onQuickConnect: (saveAccount: boolean) => Promise<void>;
+  /**
+   * Gets the "save account" switch, so the account can be saved once signed
+   * in. Without it the form offers no Quick Connect.
+   */
+  onQuickConnect?: (saveAccount: boolean) => Promise<void>;
+  /**
+   * Always saved, as a profile is: the form shows no "save account" switch and
+   * signs in with it on.
+   */
+  alwaysSave?: boolean;
   onBack: () => void;
   loading?: boolean;
   disabled?: boolean;
@@ -29,6 +37,7 @@ export const TVAddUserForm: React.FC<TVAddUserFormProps> = ({
   serverAddress,
   onLogin,
   onQuickConnect,
+  alwaysSave = false,
   onBack,
   loading = false,
   disabled = false,
@@ -38,7 +47,7 @@ export const TVAddUserForm: React.FC<TVAddUserFormProps> = ({
     username: "",
     password: "",
   });
-  const [saveAccount, setSaveAccount] = useState(false);
+  const [saveAccount, setSaveAccount] = useState(alwaysSave);
 
   const handleLogin = async () => {
     if (credentials.username.trim()) {
@@ -151,12 +160,14 @@ export const TVAddUserForm: React.FC<TVAddUserFormProps> = ({
             paddingHorizontal: scaleSize(8),
           }}
         >
-          <TVSaveAccountToggle
-            value={saveAccount}
-            onValueChange={setSaveAccount}
-            label={t("save_account.save_for_later")}
-            disabled={isDisabled}
-          />
+          {!alwaysSave && (
+            <TVSaveAccountToggle
+              value={saveAccount}
+              onValueChange={setSaveAccount}
+              label={t("save_account.save_for_later")}
+              disabled={isDisabled}
+            />
+          )}
         </View>
 
         {/* Login Button */}
@@ -172,13 +183,15 @@ export const TVAddUserForm: React.FC<TVAddUserFormProps> = ({
         </View>
 
         {/* Quick Connect Button */}
-        <Button
-          onPress={() => onQuickConnect(saveAccount)}
-          color='black'
-          className='bg-neutral-800 border border-neutral-700'
-        >
-          {t("login.quick_connect")}
-        </Button>
+        {onQuickConnect && (
+          <Button
+            onPress={() => onQuickConnect(saveAccount)}
+            color='black'
+            className='bg-neutral-800 border border-neutral-700'
+          >
+            {t("login.quick_connect")}
+          </Button>
+        )}
       </View>
     </ScrollView>
   );

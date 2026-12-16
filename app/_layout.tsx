@@ -420,7 +420,11 @@ function Layout() {
                                             name='(auth)/profile-select'
                                             options={{
                                               headerShown: false,
-                                              presentation: "fullScreenModal",
+                                              // A page of its own on TV,
+                                              // which the back button closes.
+                                              presentation: Platform.isTV
+                                                ? undefined
+                                                : "fullScreenModal",
                                               // Picked, not swiped away: the
                                               // home under it belongs to the
                                               // profile used last.
@@ -519,14 +523,6 @@ function Layout() {
                                           />
                                           <Stack.Screen
                                             name='tv-account-select-modal'
-                                            options={{
-                                              headerShown: false,
-                                              presentation: "transparentModal",
-                                              animation: "fade",
-                                            }}
-                                          />
-                                          <Stack.Screen
-                                            name='(auth)/tv-user-switch-modal'
                                             options={{
                                               headerShown: false,
                                               presentation: "transparentModal",

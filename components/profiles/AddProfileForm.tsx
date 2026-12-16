@@ -1,5 +1,3 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { useAtomValue } from "jotai";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
@@ -7,32 +5,20 @@ import { Button } from "@/components/Button";
 import { Input } from "@/components/common/Input";
 import { Text } from "@/components/common/Text";
 import { SaveAccountModal } from "@/components/SaveAccountModal";
+import { useAddProfile } from "@/hooks/useAddProfile";
 import useRouter from "@/hooks/useAppRouter";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
-import { useJellyfin } from "@/providers/JellyfinProvider";
-import { apiAtom, userAtom } from "@/utils/atoms/api";
-import { storage } from "@/utils/mmkv";
-import { findSavedServer, toProfiles } from "@/utils/profiles";
-import {
-  type AccountSecurityType,
-  getPreviousServers,
-} from "@/utils/secureCredentials";
+import type { AccountSecurityType } from "@/utils/secureCredentials";
 
 /**
- * Adds a profile: signs in another Jellyfin user of this server and saves it
- * on the device, with the protection picked for it. A kids profile is a user
- * the server admin gave parental controls. The profile signed in until now is
- * saved too, unprotected, when it was not: without that, switching back would
- * need its password.
+ * Adds a profile on the phone, see useAddProfile. A kids profile is a user
+ * the server admin gave parental controls.
  */
 export const AddProfileForm = () => {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const queryClient = useQueryClient();
-  const api = useAtomValue(apiAtom);
-  const user = useAtomValue(userAtom);
-  const { login, saveCurrentAccount } = useJellyfin();
+  const { serverUrl, addProfile } = useAddProfile();
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -40,28 +26,12 @@ export const AddProfileForm = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const server = findSavedServer(getPreviousServers(), api?.basePath);
-
   const add = async (securityType: AccountSecurityType, pinCode?: string) => {
     setAskProtection(false);
     setBusy(true);
     setError(null);
     try {
-      const [current] = toProfiles(server?.accounts ?? [], user).filter(
-        (profile) => profile.current,
-      );
-      if (current && !current.saved) {
-        await saveCurrentAccount({ serverName: server?.name });
-      }
-      // As a switch between saved profiles does: nothing of the previous
-      // profile's may show in the new one's screens.
-      queryClient.clear();
-      storage.remove("REACT_QUERY_OFFLINE_CACHE");
-      await login(username.trim(), password, server?.name, {
-        saveAccount: true,
-        securityType,
-        pinCode,
-      });
+      await addProfile(username, password, securityType, pinCode);
       router.replace("/(auth)/(tabs)/(home)");
     } catch (e) {
       setError(e instanceof Error ? e.message : t("login.connection_failed"));
@@ -84,7 +54,7 @@ export const AddProfileForm = () => {
         <Text className='text-neutral-400'>
           {t("profiles.add_description")}
         </Text>
-        <Text className='text-xs text-neutral-500'>{api?.basePath}</Text>
+        <Text className='text-xs text-neutral-500'>{serverUrl}</Text>
         <Input
           testID='add-profile-username'
           placeholder={t("login.username_placeholder")}

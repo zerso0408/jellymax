@@ -1,4 +1,4 @@
-import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render } from "@testing-library/react-native";
 import { QueryWrapper } from "@/test-utils/queryWrapper";
 import type { SavedServer } from "@/utils/secureCredentials";
 
@@ -31,23 +31,31 @@ jest.mock("@/components/tv", () => ({
   ).TVSettingsToggle,
   useTVBelowTabBarContentTop: () => 0,
 }));
-jest.mock("@/components/login/TVPasswordEntryModal", () => ({
-  TVPasswordEntryModal: () => null,
-}));
 /** Saved servers the screen reads; the current one lists other accounts. */
 let mockServers: SavedServer[] = [];
 let mockSyncPlayAvailable = true;
-/** What the PIN prompt was last rendered with. */
-let mockPinPrompt: { visible: boolean; onClose: () => void } | null = null;
-const mockShowUserSwitchModal = jest.fn();
 const mockRequestTVFocus = jest.fn();
+const mockPush = jest.fn();
+let mockKidsMode = false;
+/** The screen's focus effect, run again as a test brings the page back. */
+let mockFocusEffect: (() => void) | null = null;
 
-jest.mock("@/components/login/TVPINEntryModal", () => ({
-  TVPINEntryModal: (props: { visible: boolean; onClose: () => void }) => {
-    mockPinPrompt = props;
-    return null;
+jest.mock("expo-router", () => ({
+  useFocusEffect: (effect: () => void) => {
+    mockFocusEffect = effect;
   },
 }));
+jest.mock("@/hooks/useAppRouter", () => ({
+  __esModule: true,
+  default: () => ({ push: mockPush }),
+}));
+jest.mock("@/hooks/useKidsMode", () => ({
+  useKidsMode: () => mockKidsMode,
+}));
+jest.mock("@/components/profiles/TVKidsModeLocked", () => {
+  const { Text } = jest.requireActual("react-native");
+  return { TVKidsModeLocked: () => <Text>kids mode locked</Text> };
+});
 jest.mock("@/utils/requestTVFocus", () => ({
   requestTVFocus: (view: unknown) => mockRequestTVFocus(view),
 }));
@@ -86,11 +94,6 @@ jest.mock("@/hooks/useMediaPreferences", () => ({
 }));
 jest.mock("@/hooks/useTVOptionModal", () => ({
   useTVOptionModal: () => ({ showOptions: jest.fn() }),
-}));
-jest.mock("@/hooks/useTVUserSwitchModal", () => ({
-  useTVUserSwitchModal: () => ({
-    showUserSwitchModal: mockShowUserSwitchModal,
-  }),
 }));
 jest.mock("@/i18n", () => ({ APP_LANGUAGES: [] }));
 jest.mock("@/utils/secureCredentials", () => ({
@@ -145,9 +148,10 @@ const textsOf = (node: unknown): string[] => {
 beforeEach(() => {
   mockServers = [];
   mockSyncPlayAvailable = true;
-  mockPinPrompt = null;
-  mockShowUserSwitchModal.mockReset();
   mockRequestTVFocus.mockReset();
+  mockPush.mockReset();
+  mockKidsMode = false;
+  mockFocusEffect = null;
 });
 
 describe("TV settings tab", () => {
@@ -176,38 +180,58 @@ describe("TV settings tab", () => {
       wrapper: QueryWrapper,
     });
 
-    getByText("home.settings.switch_user.switch_user");
+    getByText("profiles.switch");
     getByText("home.settings.security.inactivity_timeout.title");
 
     expect(preferredFocusNodes(container)).toHaveLength(0);
   });
 
-  // The PIN prompt is an overlay in this page. The row's hasTVPreferredFocus
-  // turned true again as it closed, which handed the focus back; without it
-  // the focus stayed nowhere once the prompt went away.
-  test("gives the focus back to Switch user when the PIN prompt closes", async () => {
-    mockServers = [serverWithTwoAccounts()];
+  test("opens the profile picker from Switch profile", async () => {
     const { getByText } = await render(<SettingsTV />, {
       wrapper: QueryWrapper,
     });
 
-    await fireEvent.press(getByText("home.settings.switch_user.switch_user"));
-    const { onAccountSelect } = mockShowUserSwitchModal.mock.calls[0][2];
-    await act(async () => {
-      await onAccountSelect(mockServers[0].accounts[1]);
+    await fireEvent.press(getByText("profiles.switch"));
+
+    expect(mockPush).toHaveBeenCalledWith("/(auth)/profile-select");
+  });
+
+  // The picker is a page of its own. Back from it, Android TV leaves the focus
+  // nowhere; the row's hasTVPreferredFocus, which handed it back once, is not
+  // for a tab root.
+  test("gives the focus back to Switch profile when back from the picker", async () => {
+    const { getByText } = await render(<SettingsTV />, {
+      wrapper: QueryWrapper,
     });
-    expect(mockPinPrompt?.visible).toBe(true);
+    // The page showing for the first time asks for nothing.
+    await act(async () => mockFocusEffect?.());
     expect(mockRequestTVFocus).not.toHaveBeenCalled();
 
-    await act(async () => {
-      mockPinPrompt?.onClose();
-    });
+    await fireEvent.press(getByText("profiles.switch"));
+    await act(async () => mockFocusEffect?.());
 
-    await waitFor(() => expect(mockPinPrompt?.visible).toBe(false));
     expect(mockRequestTVFocus).toHaveBeenCalledTimes(1);
-    // The row that opened the prompt, not just any view.
+    // The row that opened the picker, not just any view.
     expect(
       textsOf(mockRequestTVFocus.mock.calls[0][0]?.props?.children),
-    ).toContain("home.settings.switch_user.switch_user");
+    ).toContain("profiles.switch");
+  });
+
+  test("offers what the app starts with", async () => {
+    const { getByText } = await render(<SettingsTV />, {
+      wrapper: QueryWrapper,
+    });
+    getByText("profiles.start_title");
+  });
+
+  test("keeps the settings closed to a kids profile, sign out among them", async () => {
+    mockKidsMode = true;
+    const { getByText, queryByText } = await render(<SettingsTV />, {
+      wrapper: QueryWrapper,
+    });
+
+    getByText("kids mode locked");
+    expect(queryByText("profiles.switch")).toBeNull();
+    expect(queryByText("syncplay.ignore_wait")).toBeNull();
   });
 });
