@@ -69,6 +69,15 @@ export default function IndexLayout() {
           title: t("home.downloads.downloads_title"),
         }}
       />
+      <Stack.Screen
+        name='notifications'
+        options={{
+          headerShown: !Platform.isTV,
+          headerBlurEffect: "none",
+          headerTransparent: Platform.OS === "ios",
+          title: t("notification_center.title"),
+        }}
+      />
       {Object.entries(nestedTabPageScreenOptions).map(([name, options]) => (
         <Stack.Screen key={name} name={name} options={options} />
       ))}

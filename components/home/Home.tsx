@@ -20,7 +20,10 @@ import {
   View,
 } from "react-native";
 import { Button } from "@/components/Button";
-import { HeaderButton } from "@/components/common/HeaderButton";
+import {
+  HeaderButton,
+  HeaderButtonGroup,
+} from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Text } from "@/components/common/Text";
 import { HomeGreeting } from "@/components/home/HomeGreeting";
@@ -30,12 +33,14 @@ import { StreamystatsPromotedWatchlists } from "@/components/home/StreamystatsPr
 import { StreamystatsRecommendations } from "@/components/home/StreamystatsRecommendations";
 import { Loader } from "@/components/Loader";
 import { MediaListSection } from "@/components/medialists/MediaListSection";
+import { NotificationCenterButton } from "@/components/notifications/NotificationCenterButton";
 import { Colors } from "@/constants/Colors";
 import { HOME_ROW_SPACING } from "@/constants/HomeLayout";
 import { UPCOMING_HOME_PAGE_SIZE } from "@/constants/Upcoming";
 import useRouter from "@/hooks/useAppRouter";
 import { useHomeScreenSections } from "@/hooks/useHomeScreenSections";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { useNotificationHistory } from "@/hooks/useNotificationHistory";
 import { useRefreshLibraryOnFocus } from "@/hooks/useRefreshLibraryOnFocus";
 import { useRemapHiddenLibraries } from "@/hooks/useRemapHiddenLibraries";
 import { useInvalidatePlaybackProgressCache } from "@/hooks/useRevalidatePlaybackProgressCache";
@@ -149,6 +154,9 @@ const HomeMobile = () => {
     prevIsConnected.current = isConnected;
   }, [isConnected, invalidateCache]);
 
+  // A group of one would pad the lone downloads button, so the bell is left out, not empty.
+  const { available: hasNotificationCenter } = useNotificationHistory();
+
   const hasDownloads = useMemo(() => {
     if (Platform.isTV) return false;
     return downloadedItems.length > 0;
@@ -163,20 +171,24 @@ const HomeMobile = () => {
     }
     navigation.setOptions({
       headerLeft: () => (
-        <HeaderButton
-          placement='left'
-          onPress={() => {
-            router.push("/(auth)/downloads");
-          }}
-        >
-          <HeaderIcon
-            name='downloads'
-            tintColor={hasDownloads ? Colors.primary : "white"}
-          />
-        </HeaderButton>
+        <HeaderButtonGroup>
+          <HeaderButton
+            // On Android the gap before the title follows the last button.
+            placement={hasNotificationCenter ? "right" : "left"}
+            onPress={() => {
+              router.push("/(auth)/downloads");
+            }}
+          >
+            <HeaderIcon
+              name='downloads'
+              tintColor={hasDownloads ? Colors.primary : "white"}
+            />
+          </HeaderButton>
+          {hasNotificationCenter && <NotificationCenterButton />}
+        </HeaderButtonGroup>
       ),
     });
-  }, [navigation, router, hasDownloads]);
+  }, [navigation, router, hasDownloads, hasNotificationCenter]);
 
   useEffect(() => {
     cleanCacheDirectory().catch((_e) =>

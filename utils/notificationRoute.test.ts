@@ -23,6 +23,21 @@ describe("where a notification takes the app", () => {
     );
   });
 
+  test("a Seerr request opens its Seerr page", () => {
+    expect(
+      notificationRoute({ type: "Seerr", mediaType: "tv", tmdbId: "1399" }),
+    ).toBe("/(auth)/(tabs)/(home)/seerr/page?id=1399&mediaType=tv");
+  });
+
+  test("a Seerr request without a usable title opens nothing", () => {
+    expect(
+      notificationRoute({ type: "Seerr", mediaType: "person", tmdbId: "1" }),
+    ).toBeNull();
+    expect(
+      notificationRoute({ type: "Seerr", mediaType: "movie", tmdbId: "1&x=2" }),
+    ).toBeNull();
+  });
+
   test("one episode opens its page", () => {
     expect(
       notificationRoute({ type: "Episode", id: "ep1", seriesId: "s1" }),

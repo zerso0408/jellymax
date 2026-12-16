@@ -1,0 +1,111 @@
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import type { PushNotificationEntry } from "@/utils/notificationHistory";
+import { NotificationCenter } from "./NotificationCenter";
+import { NotificationCenterButton } from "./NotificationCenterButton";
+
+const mockPush = jest.fn();
+const mockMarkSeen = jest.fn();
+let mockHistory: {
+  entries?: PushNotificationEntry[];
+  available: boolean;
+  isLoading: boolean;
+  unread: number;
+  lastSeen?: number;
+};
+
+jest.mock("@/hooks/useAppRouter", () => ({
+  __esModule: true,
+  default: () => ({ push: mockPush }),
+}));
+jest.mock("expo-router", () => ({
+  useNavigation: () => ({ setOptions: () => {} }),
+}));
+jest.mock("@/hooks/useSafeAreaInsets", () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock("@/hooks/useNotificationHistory", () => ({
+  useNotificationHistory: () => ({
+    ...mockHistory,
+    isRefetching: false,
+    refetch: jest.fn(),
+    markSeen: mockMarkSeen,
+  }),
+}));
+
+const NOW = Date.now();
+const entry = (
+  key: string,
+  time: number,
+  data: Record<string, string>,
+): PushNotificationEntry => ({
+  key,
+  time,
+  kind: "Watchlist",
+  title: `title ${key}`,
+  body: `body ${key}`,
+  data,
+});
+
+beforeEach(() => {
+  mockPush.mockReset();
+  mockMarkSeen.mockReset();
+  mockHistory = { entries: [], available: true, isLoading: false, unread: 0 };
+});
+
+describe("the notification center", () => {
+  test("says what will show up while there is nothing yet", async () => {
+    await render(<NotificationCenter />);
+    expect(screen.getByTestId("notification-center-empty")).toBeTruthy();
+  });
+
+  test("marks what arrived since the last visit, and the list as seen", async () => {
+    mockHistory = {
+      ...mockHistory,
+      lastSeen: NOW - 60_000,
+      entries: [
+        entry("new", NOW - 1_000, { type: "Movie", id: "m1" }),
+        entry("old", NOW - 120_000, { type: "Movie", id: "m2" }),
+      ],
+    };
+    await render(<NotificationCenter />);
+    expect(screen.getAllByTestId("notification-unread")).toHaveLength(1);
+    expect(mockMarkSeen).toHaveBeenCalled();
+  });
+
+  test("a tap opens what the notification would have", async () => {
+    mockHistory = {
+      ...mockHistory,
+      entries: [
+        entry("seerr", NOW, {
+          type: "Seerr",
+          mediaType: "movie",
+          tmdbId: "603",
+        }),
+      ],
+    };
+    await render(<NotificationCenter />);
+    await fireEvent.press(screen.getByTestId("notification-seerr"));
+    expect(mockPush).toHaveBeenCalledWith(
+      "/(auth)/(tabs)/(home)/seerr/page?id=603&mediaType=movie",
+    );
+  });
+});
+
+describe("the bell on Home", () => {
+  test("is not there on a server without the plugin's list", async () => {
+    mockHistory = { ...mockHistory, entries: undefined, available: false };
+    await render(<NotificationCenterButton />);
+    expect(screen.queryByTestId("notification-center-button")).toBeNull();
+  });
+
+  test("names what is new and opens the list", async () => {
+    mockHistory = { ...mockHistory, unread: 2 };
+    await render(<NotificationCenterButton />);
+    const bell = screen.getByTestId("notification-center-button");
+    expect(bell.props.accessibilityLabel).toBe("notification_center.unread");
+    await fireEvent.press(bell);
+    expect(mockPush).toHaveBeenCalledWith(
+      "/(auth)/(tabs)/(home)/notifications",
+    );
+  });
+});

@@ -720,7 +720,11 @@
           "episodes": "Neue Folgen",
           "episodes_help": "Wenn eine neue Folge einer Serie kommt, die du schaust.",
           "requests": "Deine Anfragen",
-          "requests_help": "Wenn ein Film oder eine Staffel, die du angefragt hast, verfügbar ist."
+          "requests_help": "Wenn eine Anfrage von dir genehmigt, abgelehnt oder verfügbar wird.",
+          "watchlist": "Deine Watchlist",
+          "watchlist_help": "Wenn ein Titel von deiner Seerr-Watchlist ankommt.",
+          "new_requests": "Neue Anfragen",
+          "new_requests_help": "Wenn jemand etwas in Seerr anfragt. Nur für Administratoren."
         }
       },
       "downloads": {
@@ -1937,5 +1941,16 @@
     "died": "Gestorben",
     "birthplace": "Geburtsort",
     "date_with_age": "{{date}} ({{age}} Jahre)"
+  },
+  "notification_center": {
+    "title": "Mitteilungen",
+    "unread_one": "{{count}} neue Mitteilung",
+    "unread_other": "{{count}} neue Mitteilungen",
+    "unread": "{{count}} neue Mitteilungen",
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "settings": "Einstellungen für Mitteilungen",
+    "empty_title": "Noch keine Mitteilungen",
+    "empty_hint": "Hier erscheinen neue Folgen, Antworten auf deine Anfragen und Titel von deiner Watchlist."
   }
 }

@@ -11,11 +11,16 @@ export type PushPreferences = {
   requestsAvailable: boolean;
   episodes: boolean;
   requests: boolean;
+  /** Only for administrators: someone asked for something in Seerr. */
+  newRequestsAvailable: boolean;
+  newRequests: boolean;
+  watchlistAvailable: boolean;
+  watchlist: boolean;
 };
 
 /** A change; what it leaves out stays as it is. */
 export type PushPreferencesUpdate = Partial<
-  Pick<PushPreferences, "episodes" | "requests">
+  Pick<PushPreferences, "episodes" | "requests" | "newRequests" | "watchlist">
 >;
 
 // ASP.NET answers in camelCase, but a server configured otherwise sends PascalCase.
@@ -29,6 +34,11 @@ export const toPushPreferences = (
   requestsAvailable: read(data, "requestsAvailable"),
   episodes: read(data, "episodes"),
   requests: read(data, "requests"),
+  // A plugin from before these answers neither, and both stay hidden.
+  newRequestsAvailable: read(data, "newRequestsAvailable"),
+  newRequests: read(data, "newRequests"),
+  watchlistAvailable: read(data, "watchlistAvailable"),
+  watchlist: read(data, "watchlist"),
 });
 
 export const getPushPreferences = async (api: Api): Promise<PushPreferences> =>

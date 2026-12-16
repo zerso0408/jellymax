@@ -49,6 +49,9 @@ const HEADER_ICONS = {
   favorite: { ios: "heart", android: "favorite_border" },
   watchlisted: { ios: "bookmark.fill", android: "bookmark" },
   watchlist: { ios: "bookmark", android: "bookmark_border" },
+  // The notification center: `notificationsUnread` is the bell with its dot.
+  notifications: { ios: "bell", android: "notifications" },
+  notificationsUnread: { ios: "bell.badge", android: "notifications_unread" },
   more: { ios: "ellipsis", android: "more_horiz" },
   add: { ios: "plus", android: "add" },
   edit: { ios: "pencil", android: "edit" },

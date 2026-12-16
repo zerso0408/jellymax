@@ -42,6 +42,7 @@ for (const [payload, expectedScreen, expectedId] of [
     "series",
   ],
   [{ type: "Episode", seriesId: "series" }, "series/[id]", "series"],
+  [{ type: "Seerr", mediaType: "movie", tmdbId: "123" }, "seerr/page", "123"],
 ] as const) {
   const path = notificationRoute(payload);
   assert.ok(path);
