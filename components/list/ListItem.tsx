@@ -14,7 +14,7 @@ interface Props extends ViewProps {
   iconAfter?: ReactNode;
   icon?: keyof typeof Ionicons.glyphMap;
   showArrow?: boolean;
-  textColor?: "default" | "blue" | "red";
+  textColor?: "default" | "accent" | "red";
   onPress?: () => void;
   disabled?: boolean;
   disabledByAdmin?: boolean;
@@ -115,8 +115,8 @@ const ListItemContent = ({
         <View className='shrink'>
           <Text
             className={
-              textColor === "blue"
-                ? "text-[#0584FE]"
+              textColor === "accent"
+                ? "text-accent-600"
                 : textColor === "red"
                   ? "text-red-600"
                   : "text-white"

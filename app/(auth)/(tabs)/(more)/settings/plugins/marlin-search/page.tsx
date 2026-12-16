@@ -62,7 +62,7 @@ export default function MarlinSearchPage() {
       navigation.setOptions({
         headerRight: () => (
           <HeaderButton variant='text' onPress={() => onSave(value)}>
-            <Text className='text-blue-500'>
+            <Text className='text-accent-600'>
               {t("home.settings.plugins.marlin_search.save_button")}
             </Text>
           </HeaderButton>
@@ -145,7 +145,7 @@ export default function MarlinSearchPage() {
 
         <Text className='px-4 text-xs text-neutral-500 mt-1'>
           {t("home.settings.plugins.marlin_search.marlin_search_hint")}{" "}
-          <Text className='text-blue-500' onPress={handleOpenLink}>
+          <Text className='text-accent-600' onPress={handleOpenLink}>
             {t("home.settings.plugins.marlin_search.read_more_about_marlin")}
           </Text>
         </Text>

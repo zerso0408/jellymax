@@ -196,7 +196,22 @@ Die Zeilen-Komponenten vom Home (`components/home/ScrollingCollectionList.tsx`, 
 
 ---
 
+## Befunde aus dem ersten Test mit dem Server (16.12.2026)
+
+iPhone-18-Pro-Simulator, Jellyfin 12 auf `192.168.1.2`, angesehen: Home, Bibliotheken, Filme, Detailseite, More, Einstellungen. Keine Fehler im Metro-Log.
+
+| Befund | Gehört zu | Ansatz |
+| --- | --- | --- |
+| Home-Zeilen „Continue Watching“ und „Latest“ englisch, „Empfohlene Filme/Serien“ deutsch | 3 | Die Titel kommen vom HSS-Override (`DisplayText` der Sektion). Die App schickt `Accept-Language`; vermutlich fehlt die deutsche Übersetzung der eingebauten HSS-Sektionen im Plugin. Im Plugin prüfen. |
+| ✅ erledigt: 209 Texte ohne deutsche Übersetzung, z. B. „More“, „YOUR MEDIA“ | – | Upstream übersetzt über Crowdin und hängt hinterher. Fehlende Schlüssel in `translations/de-DE.json` selbst ergänzen (Skript, das die Lücken auflistet). Konflikte mit Upstream-Updates in Kauf nehmen oder später bei Crowdin beitragen. |
+| ✅ erledigt: Links „Quick Connect autorisieren“ und „Mit Telefon koppeln“ in iOS-Blau | 2 | Auf `Colors.primary` umstellen; `text-blue-*` steht noch in 8 Stellen (Plugin-Seiten, Logs, lokales Netz). |
+| Bibliotheks-Kacheln zeigen den Namen doppelt (Label der App und Text im Server-Bild) | 2 / 8 | Deine Bibliotheksbilder enthalten den Namen. Entweder Bilder ohne Text, oder die App blendet ihr Label aus. |
+| Sammlungen (Netflix, Disney+, Comedy …) stehen zwischen den Filmen, mit Jahreszahlen wie „Paramount+ 1980“ | 8 | Kommt aus Jellyfins „Filme in Sammlungen gruppieren“. Die Plex-artige Seite zeigt Sammlungen als eigene Zeile. |
+| Einstellungen zeigen das Zugangs-Token im Klartext | – | Upstream-Verhalten; ausblenden oder kürzen überlegen. |
+
 ## Arbeitsweise
+
+- Design: Seite für Seite gemeinsam durchgehen. Pro Seite Screenshot, Wünsche sammeln, umsetzen, im Simulator zeigen, dann die nächste.
 
 - Pro Punkt ein eigener Branch und PR in deinem Fork, Commit-Titel nach Conventional Commits (`feat(library): …`).
 - Vor jedem PR `bun run test` und `bun run check`.

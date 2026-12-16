@@ -44,7 +44,7 @@ export default function PluginsPage() {
           onPress={handleRefreshFromServer}
           className='py-3 rounded-xl bg-neutral-800'
         >
-          <Text className='text-center text-blue-500'>
+          <Text className='text-center text-accent-600'>
             {t("home.settings.plugins.streamystats.refresh_from_server")}
           </Text>
         </TouchableOpacity>

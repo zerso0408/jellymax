@@ -86,7 +86,7 @@ export const PluginSettings = () => {
       {__DEV__ && sentryDebugInDev && settings.sentryEnabled && (
         <ListItem
           title='Send test error to Sentry'
-          textColor='blue'
+          textColor='accent'
           onPress={() => {
             Sentry.captureException(
               new Error("Sentry test error — safe to ignore"),

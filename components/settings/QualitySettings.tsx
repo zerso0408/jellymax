@@ -194,7 +194,7 @@ export const QualitySettings: React.FC = () => {
             ? t("home.settings.quality.measuring")
             : t("home.settings.quality.measure_now")
         }
-        textColor='blue'
+        textColor='accent'
         disabled={measuring}
         onPress={measure}
       />

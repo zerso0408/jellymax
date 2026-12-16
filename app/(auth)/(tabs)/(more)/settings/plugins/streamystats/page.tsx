@@ -112,7 +112,7 @@ export default function StreamystatsPage() {
     navigation.setOptions({
       headerRight: () => (
         <HeaderButton variant='text' onPress={onSave}>
-          <Text className='text-blue-500 font-medium'>
+          <Text className='text-accent-600 font-medium'>
             {t("home.settings.plugins.streamystats.save")}
           </Text>
         </HeaderButton>
@@ -193,7 +193,7 @@ export default function StreamystatsPage() {
 
         <Text className='px-4 text-xs text-neutral-500 mt-1'>
           {t("home.settings.plugins.streamystats.streamystats_search_hint")}{" "}
-          <Text className='text-blue-500' onPress={handleOpenLink}>
+          <Text className='text-accent-600' onPress={handleOpenLink}>
             {t(
               "home.settings.plugins.streamystats.read_more_about_streamystats",
             )}

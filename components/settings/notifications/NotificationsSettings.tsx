@@ -68,7 +68,7 @@ export const NotificationsSettings: React.FC = () => {
         <ListGroup>
           <ListItem
             title={t("home.settings.notifications.try_again")}
-            textColor='blue'
+            textColor='accent'
             onPress={() => void refetch()}
           />
         </ListGroup>

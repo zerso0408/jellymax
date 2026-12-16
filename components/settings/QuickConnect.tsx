@@ -301,7 +301,7 @@ export const QuickConnect: React.FC<Props> = ({ ...props }) => {
         <ListItem
           onPress={openSheet}
           title={t("home.settings.quick_connect.authorize_button")}
-          textColor='blue'
+          textColor='accent'
         />
       </ListGroup>
 

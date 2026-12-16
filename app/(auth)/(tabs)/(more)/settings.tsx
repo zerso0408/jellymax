@@ -99,7 +99,7 @@ function SettingsMobile() {
                 router.push("/(auth)/(tabs)/(more)/companion-login")
               }
               title={t("pairing.pair_with_phone")}
-              textColor='blue'
+              textColor='accent'
             />
           </ListGroup>
         </View>
