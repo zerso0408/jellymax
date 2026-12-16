@@ -10,7 +10,7 @@ Stand: 16.12.2026, Basis `upstream/develop` @ `c81cfdd0`.
 | --- | --- | --- | --- |
 | 0 | Fundament | 5 Umbenennen + Bundle-ID | Hängt an allem anderen (Push, Keychain, App-Group, Sentry). Später umbenennen heißt alles doppelt machen. |
 | 1 | Bestandsaufnahme | 7 Plugins (erledigt, siehe unten), 9 Performance-Messung | Entscheidet, was wir bei 3, 4, 6 selbst bauen oder nur anbinden. Ohne Messung vorher keine Aussage „schneller“ hinterher. |
-| 2 | Aussehen | 1 Logo, 2 Design | Unabhängig von Server und Plugins, gut zum Reinkommen in den Code. |
+| 2 | Aussehen | 1 Logo, 2 Design (Handy, TV, iPad: Punkt 13) | Unabhängig von Server und Plugins, gut zum Reinkommen in den Code. |
 | 3 | Bibliothek | 8 Plex-artige Bibliotheksseite | Größter sichtbarer Gewinn, nur App-Code, kein Server nötig. |
 | 4 | Home | 3 Home pro Nutzer, geräteübergreifend | Baut auf den Zeilen aus Phase 3 auf. |
 | 5 | Seerr | 4 Watchlist, 6 Benachrichtigungen | Braucht die Ergebnisse aus Phase 1 und eigene Push-Zugänge aus Phase 0. |
@@ -18,7 +18,7 @@ Stand: 16.12.2026, Basis `upstream/develop` @ `c81cfdd0`.
 
 ## Wo es weitergeht (Stand 16.12.2026)
 
-**Erledigt:** 5 Umbenennen, 1 Logo, Akzentfarbe Orange, 3 Home über Home Screen Sections mit Editor pro Nutzer, 10 Profile (Handy und TV, Kindermodus, Profil beim Start), TV mit dem Handy einrichten (QR-Code).
+**Erledigt:** 5 Umbenennen, 1 Logo, Akzentfarbe Orange, 3 Home über Home Screen Sections mit Editor pro Nutzer, 10 Profile (Handy und TV, Kindermodus, Profil beim Start), TV mit dem Handy einrichten (QR-Code), 2 Design Seite für Seite auf Handy, TV und iPad (Punkt 13), 4 Watchlist mit Seerr, 6 Mitteilungszentrale, 11 Einstellungen pro Nutzer, 12 Serienseite und Schnellmenü.
 
 **Offen aus der letzten Sitzung:**
 - ✅ TV-Profile im Apple-TV-Simulator angeschaut: „Profil wechseln“ und „Beim Start“ öffnen und schließen sauber, der Fokus kommt auf die Zeile zurück. Mit nur einem Profil kommt beim Start bewusst keine Auswahl (`utils/startProfile.ts`). Der TV-Metro läuft mit `EXPO_TV=1 bunx expo start --port 8082`, der Handy-Metro auf 8081.
@@ -27,12 +27,13 @@ Stand: 16.12.2026, Basis `upstream/develop` @ `c81cfdd0`.
 
 **Als Nächstes (in dieser Reihenfolge vorgeschlagen):**
 1. ✅ 8 Bibliothek wie bei Plex (TV und Handy, Reste siehe Punkt 8).
-2. ✅ 2 Design Seite für Seite (Handy): Film, Serie, Folge, Person, Suche, Bibliothek, Startseite, Downloads, Mehr/Einstellungen, Entdecken. Gemergt am 16.12.2026. Der TV ist nicht umgestaltet.
-3. ✅ 4 Watchlist mit Seerr (noch nicht committet). Offen: 6 Benachrichtigungen.
+2. ✅ 2 Design Seite für Seite (Handy): Film, Serie, Folge, Person, Suche, Bibliothek, Startseite, Downloads, Mehr/Einstellungen, Entdecken. Gemergt am 16.12.2026. ✅ TV und iPad/Mac ebenfalls, gemergt am 16.12.2026 (`55e2d275d`, Punkt 13).
+3. ✅ 4 Watchlist mit Seerr. ✅ 6 Mitteilungszentrale (Glocke, Liste, Schalter pro Art; braucht `push-notifications` 2.1.0.0 auf dem Server).
 4. 9 Performance messen.
 5. ✅ Reste vom Umbenennen: Absturzbericht-Texte heißen JellyMax, und der Schalter ist ausgeblendet, solange die Berichte nirgends ankommen (kein eigenes Sentry); Android-Wiedergabe zeigt ohne Titel den App-Namen; Top Shelf und Download-Live-Activity heißen „JellyMax …“. Interne Namen (`StreamyfinCast`, App-Group-Schlüssel, Targets) und der Jellyfin-Clientname bleiben bewusst.
 6. ✅ 11 Einstellungen pro Nutzer auf dem Server.
-7. Gesammelte Plugin-Änderungen (Tabelle unten): ✅ gebaut am 16.12.2026. Offen: auf dem Server installieren (Ordner nach `plugins/` kopieren, alte Version entfernen, Jellyfin neu starten), dann mit dem echten Server testen.
+7. Gesammelte Plugin-Änderungen (Tabelle unten): ✅ gebaut am 16.12.2026. HSS 3.0.4.11 und Home Sections Plus 1.4.3.0 sind installiert und geprüft. Offen: `push-notifications` 2.1.0.0 installieren (Ordner nach `plugins/` kopieren, alte Version entfernen, Jellyfin neu starten), dann Mitteilungszentrale und Schalter mit dem echten Server testen.
+8. Offene Punkte aus dem TV- und iPad-Design (Punkt 13): TV-Builds für die Sprachsuche neu bauen, langes Drücken und Trailer auf echten Geräten ausprobieren.
 
 **Grundregel für den Fork:** Je weniger wir an bestehenden Dateien ändern und je mehr in neuen Dateien passiert, desto leichter lassen sich Updates von Streamyfin übernehmen (`git fetch upstream && git merge upstream/develop`).
 
@@ -146,7 +147,7 @@ Zuerst, weil vieles am Bundle-Identifier hängt.
 1. **Erst zentralisieren, dann umfärben.** Eigene Farben in `tailwind.config.js` anlegen (`accent`, `surface` …), alle `purple-*`-Klassen und Hex-Werte darauf umstellen. Danach ist ein neues Farbschema eine Zeile. Das ist eine mechanische Änderung über viele Dateien, deshalb als eigener PR mit Screenshots vorher/nachher.
 2. **Dann das eigentliche Design:** Am besten zuerst ein Entwurf (Mockup) der wichtigsten Bildschirme (Home, Bibliothek, Detailseite, Player), bevor wir Code anfassen.
 
-**Offen:** Wohin soll die Reise gehen? Farben, Vorbilder (Plex, Infuse, Netflix …), hell/dunkel?
+**Entschieden:** dunkel, Akzent Orange, Seite für Seite gemeinsam umgestaltet; Handy, TV und iPad/Mac siehe Punkt 13. Schalter bleiben auf dem Handy iOS-grün, auf dem TV weiß.
 
 ---
 
@@ -236,7 +237,7 @@ Hinweis: Das Streamyfin-Plugin im Clone ist unverändert (nur Zeilenenden). Was 
 **Plan:**
 1. Nach Phase 0, also mit eigenem EAS-Projekt, eigenem APNs-Schlüssel und eigenem Firebase, prüfen, ob die Nachrichten von `push-notifications` auf dem iPhone ankommen und der Tipp richtig öffnet.
 2. Fehlende Ereignisse im Plugin ergänzen: Anfrage genehmigt/abgelehnt, neue Anfragen (für Admins), Titel von der Watchlist verfügbar (Punkt 4).
-3. ✅ In der App: **Mitteilungszentrale** (Glocke auf der Startseite, Liste nach Tagen, Tipp öffnet Titel oder Seerr-Seite). ✅ Plugin: Anfrage genehmigt/abgelehnt, neue Anfragen für Admins, Watchlist-Titel verfügbar (siehe Plugin-Tabelle, noch nicht gebaut). ✅ Einstellungen pro Art („Neue Folgen“, „Deine Anfragen“) sind in der App, über `/PushNotifications/Me` (Plugin-Änderung, noch nicht gebaut).
+3. ✅ In der App: **Mitteilungszentrale** (Glocke auf der Startseite, Liste nach Tagen, Tipp öffnet Titel oder Seerr-Seite). ✅ Plugin: Anfrage genehmigt/abgelehnt, neue Anfragen für Admins, Watchlist-Titel verfügbar (siehe Plugin-Tabelle, gebaut als 2.1.0.0, noch nicht installiert). ✅ Einstellungen pro Art („Neue Folgen“, „Deine Anfragen“) sind in der App, über `/PushNotifications/Me` (ebenfalls in 2.1.0.0). Bis zur Installation blendet die App Glocke und Schalter aus.
 
 ---
 
@@ -321,6 +322,35 @@ Schon über das Benutzerprofil synchron und hier nicht doppelt: die `SERVER_BACK
 **Offen:**
 - Langes Drücken auf TV ließ sich im Simulator nicht auslösen (kein Langdruck per Tastatur), nur in Tests geprüft. Auf dem echten Apple TV / Android TV ausprobieren.
 - Löschen wurde im Simulator bewusst nicht ausgeführt (echte Daten), nur in Tests.
+
+---
+
+## 13. Design auf TV und iPad/Mac (Seite für Seite)
+
+Gemergt am 16.12.2026 (`55e2d275d`, Branch `feat/tv-design`). Jede Seite im Simulator gezeigt und nach deinen Wünschen umgesetzt.
+
+**TV:**
+- Startseite ohne doppelte „Weiter ansehen“-Reihe, Fokusrahmen in Orange; Suche mit letzten Suchen, Vorschlägen und großem Top-Treffer (Hintergrundbild, Logo, Beschreibung, „Abspielen“ und „Details“); Favoriten mit Hinweis, wo man Herzen setzt.
+- Serie: Staffel-Cover mit eigener Seite pro Staffel, leicht grüner Gesehen-Haken überall. Filmseite: Knöpfe mit Namen, Bild- und Tonformat neben der Bewertung, Trailer-Knopf neben „Abspielen“, „Endet um …“ neben der Laufzeit.
+- Watchlist als Reihen, Bibliothek mit schmaler, einklappbarer Seitenleiste und fester Kopfzeile; am Ende einer kurzen Reihe geht „nach oben“ zum letzten Titel der Reihe darüber. Fortschrittsbalken als Kapsel im Cover wie auf dem Handy.
+- Einstellungen in einer Seitenleiste (Profil, Wiedergabe, Audio, Untertitel, Aussehen, Plugins, Info), Profilkarte oben, Kinderschutz/PIN wie auf dem Handy, Untertitel-Vorschau; neue Einstellung, nach wie vielen Folgen „Schaust du noch?“ kommt.
+- „11 Filme“ zählt Filme in Sammlungen mit (`collapseBoxSetItems: false`).
+
+**Handy (iPhone), dabei mitgekommen:** Trailer-Zelle als erste Aktion unter „Abspielen“, 1080p/HDR/Ton als Abzeichen statt „Technische Details“, runde Bilder bei der Besetzung, „Endet um …“ unter dem Titel.
+
+**iPad und Mac** (ab 600 pt kürzester Fensterseite, also auch das Mac-Fenster und ein aufgeklappter Faltbarer; ein schmales Split-View-Fenster und ein gedrehtes iPhone bleiben beim Handy-Layout; `hooks/useLargeWindow.ts`):
+- Suche ist ein normaler Tab mit Suchfeld auf der Seite; vorher blendete iOS bei laufender Suche alle anderen Tabs aus (`utils/largeApple.ts`). Top-Treffer groß mit Hintergrundbild und „Abspielen“.
+- Startseite: Karussell wie auf dem TV, Karten etwas größer (6 pro Reihe auf 11", 7 auf 13").
+- Film- und Folgenseite wie auf dem TV: breites Bild mit Logo links, „Abspielen“ und Aktionen in einer Zeile, ganze Beschreibung, darunter Regie, Studio, Erscheinungsdatum, Originaltitel, Land.
+- Serie: Staffel-Cover statt Staffel-Knöpfen, Infos und Besetzung; eigene Staffelseite mit den Folgen als Raster (2 pro Reihe, 3 im Querformat/13").
+- Bibliothek bleibt wie auf dem Handy (deine Entscheidung).
+
+**Offen:**
+- TV-Sprachsuche (`textRequest`) braucht einen neuen nativen tvOS-Build.
+- Langes Drücken auf dem TV (auch das Menü am Top-Treffer gibt es dort nicht mehr) und der Trailer-Knopf (YouTube bzw. lokaler Trailer) nur in Tests geprüft, auf echten Geräten ausprobieren.
+- Neue englische Texte (z. B. „Released“, „Country“, „Details“) bis Crowdin übersetzt.
+- Nicht angesehen: der mittige Hinweis bei leeren TV-Favoriten.
+- Beobachtet, nicht geändert: Serienseite „S4:E11 abspielen“, während „Als Nächstes“ S8:E6 zeigt (vermutlich ist S4:E11 noch ungesehen); auf der iPad-Folgenseite steht „Mehr aus dieser Staffel“ unter den Infos.
 
 ---
 
