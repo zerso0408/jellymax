@@ -60,6 +60,14 @@ jest.mock("@/components/series/SeasonPicker", () => ({
   seasonIndexAtom: jest.requireActual("jotai").atom({}),
 }));
 jest.mock("@/components/SimilarItems", () => ({ SimilarItems: () => null }));
+// The large-window parts (the test window counts as large).
+jest.mock("@/components/series/SeasonCovers", () => ({
+  SeasonCovers: () => null,
+}));
+jest.mock("@/components/item/ItemPeopleSections", () => ({
+  ItemPeopleSections: () => null,
+}));
+jest.mock("@/components/item/ItemFacts", () => ({ ItemFacts: () => null }));
 jest.mock("@/components/series/TVSeriesPage", () => ({
   TVSeriesPage: () => null,
 }));

@@ -17,9 +17,12 @@ import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Image } from "@/components/common/ServerImage";
 import { DownloadItems } from "@/components/DownloadItem";
 import { ItemActionRow } from "@/components/item/ItemActionRow";
+import { ItemFacts } from "@/components/item/ItemFacts";
+import { ItemPeopleSections } from "@/components/item/ItemPeopleSections";
 import { ParallaxScrollView } from "@/components/ParallaxPage";
 import { SimilarItems } from "@/components/SimilarItems";
 import { NextUp } from "@/components/series/NextUp";
+import { SeasonCovers } from "@/components/series/SeasonCovers";
 import {
   SeasonPicker,
   seasonIndexAtom,
@@ -30,6 +33,7 @@ import { TVSeriesPage } from "@/components/series/TVSeriesPage";
 import { useSeriesQueries } from "@/components/series/useSeriesQueries";
 import { SyncPlayButton } from "@/components/syncplay/SyncPlayButton";
 import { LOGO_HEIGHT } from "@/constants/Images";
+import { useLargeWindow } from "@/hooks/useLargeWindow";
 import { useLeaveWhenGone } from "@/hooks/useLeaveWhenGone";
 import { playableQueueItems, useShuffleQueue } from "@/hooks/useShuffleQueue";
 import { apiAtom } from "@/providers/JellyfinProvider";
@@ -66,6 +70,7 @@ const page: React.FC = () => {
   }, [seasonIndex]);
 
   const [api] = useAtom(apiAtom);
+  const { isLarge } = useLargeWindow();
   const { startShuffle } = useShuffleQueue();
 
   // The series and its episodes, from the server or, offline, from the
@@ -267,8 +272,21 @@ const page: React.FC = () => {
               <NextUp seriesId={seriesId} />
             </View>
           )}
-          {allEpisodes !== undefined && (
-            <SeasonPicker item={item} initialSeasonIndex={initialSeasonIndex} />
+          {/* A large window shows the seasons as covers, each opening its
+              own page, as on TV; offline there is no season page to open. */}
+          {isLarge && !isOffline ? (
+            <>
+              <SeasonCovers series={item} className='mb-4' />
+              <ItemFacts item={item} className='px-4 mb-4' />
+              <ItemPeopleSections item={item} />
+            </>
+          ) : (
+            allEpisodes !== undefined && (
+              <SeasonPicker
+                item={item}
+                initialSeasonIndex={initialSeasonIndex}
+              />
+            )
           )}
           {!isOffline && <SimilarItems item={item} className='mt-4' />}
         </View>

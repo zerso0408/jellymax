@@ -54,6 +54,8 @@ const routes = [
   "studios/[studioId]",
   "items/page",
   "series/[id]",
+  // A season's own page, on TV and in a large window.
+  "seasons/[seasonId]",
   "music/album/[albumId]",
   "music/artist/[artistId]",
   "music/playlist/[playlistId]",
