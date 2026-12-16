@@ -496,8 +496,6 @@ const TVPosterCardContentComponent: React.FC<
           borderRadius: scaleSize(24),
           overflow: "hidden",
           backgroundColor: "#1a1a1a",
-          borderWidth: scaleSize(2),
-          borderColor: focused ? TV_FOCUS_RING : "transparent",
         }}
       >
         <TVPosterArtwork
@@ -511,6 +509,25 @@ const TVPosterCardContentComponent: React.FC<
         {overlay}
         {showWatchedIndicator && <WatchedIndicator item={item} />}
         {showProgress && <ProgressBar item={item} />}
+        {/* The ring lies over the artwork, drawn only while focused: a
+            transparent border around it let the dark backing show through
+            as a rim, with the artwork's corners rounder than the card's. */}
+        {focused && (
+          <View
+            testID='tv-poster-focus-ring'
+            pointerEvents='none'
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              borderRadius: scaleSize(24),
+              borderWidth: scaleSize(2),
+              borderColor: TV_FOCUS_RING,
+            }}
+          />
+        )}
       </View>
     );
   };

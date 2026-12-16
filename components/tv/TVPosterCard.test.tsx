@@ -222,3 +222,30 @@ test("the focused card is ringed in the accent", async () => {
   await fireEvent(pressable, "focus");
   expect(ringed()).not.toHaveLength(0);
 });
+
+// A transparent border around the artwork let the card's dark backing show
+// through as a rim, and left the artwork's corners rounder than the card's.
+test("the artwork reaches the card's edge, with no rim around it", async () => {
+  const { root } = await render(
+    <TVPosterCard
+      item={{ Id: "m1", Name: "Arrival", Type: "Movie" }}
+      imageUrlGetter={() =>
+        "https://jellyfin.example.com/Items/m1/Images/Primary"
+      }
+      onPress={() => {}}
+    />,
+  );
+  const bordered = () =>
+    root!.queryAll(
+      (node) =>
+        typeof node.type === "string" &&
+        (StyleSheet.flatten(node.props.style)?.borderWidth ?? 0) > 0,
+    );
+  expect(bordered()).toHaveLength(0);
+
+  const [pressable] = root!.queryAll(
+    (node) => typeof node.props.onFocus === "function",
+  );
+  await fireEvent(pressable, "focus");
+  expect(screen.getByTestId("tv-poster-focus-ring")).toBeTruthy();
+});
