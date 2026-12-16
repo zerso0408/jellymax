@@ -643,7 +643,7 @@ describe("a completed download that is not all there", () => {
     fakeFiles.setContent(VIDEO, transcodedMp4({ mediaSeconds: 3600 }));
     jest.useFakeTimers();
 
-    const listener = await listenerFor("complete");
+    const { listener } = await listenerFor("complete");
     await Promise.all([listener(completed), listener(completed)]);
     jest.runOnlyPendingTimers();
     jest.useRealTimers();

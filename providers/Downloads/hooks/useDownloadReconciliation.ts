@@ -359,7 +359,7 @@ export function useDownloadReconciliation({
           console.log(
             `[RECONCILE] Completed while app was dead: ${record.item.Name}`,
           );
-          finalizePendingDownload(record, finishedSize);
+          finalizePendingDownload(record, file.size ?? 0);
           onDataChange?.();
           continue;
         }

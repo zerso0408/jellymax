@@ -810,6 +810,7 @@ describe("the native player's audio only mode", () => {
       originalLabel: "Original",
       qualityLabel: (bitrate: { key: string }) =>
         bitrate.key === "Auto" ? "Auto" : bitrate.key,
+      burnedInLabel: (subtitle: string) => subtitle,
       item,
     });
     return built?.config.stream.audioOnlyWhenHidden;
