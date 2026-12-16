@@ -165,6 +165,7 @@ Zuerst, weil vieles am Bundle-Identifier hängt.
 - Filme-Bibliothek mit den Empfehlungszeilen und „Sammlungen“ (Öffnen) im Simulator ansehen.
 - Komponenten-Tests für Seitenleiste und Vorschau; `components/library/TVLibraries.tsx` wird vom Tab nicht mehr benutzt (behalten oder löschen, Upstream-Regel beachten).
 - Genres-Zeile (es gibt noch keine Genre-Seite). Zurück-Taste: aus „Alle“ zurück zur Übersicht, aus der Vorschau in die Seitenleiste.
+- Musik-, Hörbuch- und Buchbibliotheken (Hörbücher, Bücher, Comics, Musik, Manga) bleiben auf TV ausgeblendet, weil TV sie weder abspielen noch öffnen kann. Erst einblenden, wenn Musik oder Hörbücher auf TV abspielbar sind.
 - Danach die Handy-Version.
 
 --- | --- |
