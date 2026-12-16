@@ -227,36 +227,40 @@ export const TVLibraryOverview: React.FC<Props> = ({
     (library.CollectionType && COUNT_LABEL_KEYS[library.CollectionType]) ||
     "library.item_types.items";
 
-  // Centred above the title, as tvOS places a page's segments.
+  const segmentControl = hasOverview ? (
+    <TVSegmentedControl
+      segments={[
+        { key: "overview", label: t("library.overview.title") },
+        { key: "all", label: t("library.overview.all") },
+      ]}
+      selected={mode.kind}
+      selectedRef={selectedRef}
+      onFocusChange={setSegmentFocused}
+      onSelect={(key) => {
+        if (key === mode.kind) return;
+        if (key === "all") openLibrary();
+        else showMode({ kind: "overview" });
+      }}
+    />
+  ) : (
+    <TVSegmentedControl
+      segments={[{ key: "open", label: t("library.overview.open") }]}
+      selected='open'
+      selectedRef={selectedRef}
+      onFocusChange={setSegmentFocused}
+      onSelect={() => openLibrary()}
+    />
+  );
+
+  // Centred above the grid's toolbar in "All", as tvOS places a page's segments.
   const segments = (
     <View style={{ alignItems: "center", marginBottom: sizes.gaps.large }}>
-      {hasOverview ? (
-        <TVSegmentedControl
-          segments={[
-            { key: "overview", label: t("library.overview.title") },
-            { key: "all", label: t("library.overview.all") },
-          ]}
-          selected={mode.kind}
-          selectedRef={selectedRef}
-          onFocusChange={setSegmentFocused}
-          onSelect={(key) => {
-            if (key === mode.kind) return;
-            if (key === "all") openLibrary();
-            else showMode({ kind: "overview" });
-          }}
-        />
-      ) : (
-        <TVSegmentedControl
-          segments={[{ key: "open", label: t("library.overview.open") }]}
-          selected='open'
-          selectedRef={selectedRef}
-          onFocusChange={setSegmentFocused}
-          onSelect={() => openLibrary()}
-        />
-      )}
+      {segmentControl}
     </View>
   );
 
+  // The name sits beside the segments, on their line: the side columns share
+  // the room left and right of them, so the segments stay centred.
   const header = (
     <View
       style={{
@@ -264,28 +268,40 @@ export const TVLibraryOverview: React.FC<Props> = ({
         marginBottom: sizes.gaps.large,
       }}
     >
-      {segments}
-      <Text
-        numberOfLines={1}
+      <View
         style={{
-          fontSize: typography.title,
-          fontWeight: "700",
-          color: "#FFFFFF",
+          flexDirection: "row",
+          alignItems: "center",
+          marginBottom: sizes.gaps.large,
         }}
       >
-        {library.Name}
-      </Text>
-      <Text
-        style={{
-          fontSize: typography.callout,
-          color: "rgba(255,255,255,0.6)",
-          marginTop: scaleSize(4),
-          // Keeps the rows where they are while the count loads.
-          opacity: count === undefined ? 0 : 1,
-        }}
-      >
-        {count ?? 0} {t(countLabelKey)}
-      </Text>
+        <View style={{ flex: 1, paddingRight: sizes.gaps.large }}>
+          <Text
+            numberOfLines={1}
+            style={{
+              fontSize: typography.title,
+              fontWeight: "700",
+              color: "#FFFFFF",
+            }}
+          >
+            {library.Name}
+          </Text>
+          <Text
+            numberOfLines={1}
+            style={{
+              fontSize: typography.callout,
+              color: "rgba(255,255,255,0.6)",
+              marginTop: scaleSize(4),
+              // Keeps the line's height while the count loads.
+              opacity: count === undefined ? 0 : 1,
+            }}
+          >
+            {count ?? 0} {t(countLabelKey)}
+          </Text>
+        </View>
+        {segmentControl}
+        <View style={{ flex: 1 }} />
+      </View>
       {/* Off while the segments hold the focus, or down would lead back. */}
       {segmentRef && (
         <TVFocusGuideView
