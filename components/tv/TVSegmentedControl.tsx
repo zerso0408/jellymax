@@ -40,6 +40,8 @@ const Segment: React.FC<SegmentProps> = ({
       onPress={onPress}
       onFocus={handleFocus}
       onBlur={handleBlur}
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
     >
       <Animated.View
         style={[

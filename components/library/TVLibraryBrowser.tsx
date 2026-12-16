@@ -5,6 +5,7 @@ import type {
 } from "@jellyfin/sdk/lib/generated-client/models";
 import { getUserViewApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
+import { useIsFocused } from "expo-router";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -25,11 +26,15 @@ import { TV_LIBRARY_PREVIEW_DELAY_MS } from "@/constants/LibraryOverview";
 import { getTVContentTop, useScaledTVSizes } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { useTVBackPress } from "@/hooks/useTVBackPress";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { useSettings } from "@/utils/atoms/settings";
 import { requestTVFocus } from "@/utils/requestTVFocus";
 import { scaleSize } from "@/utils/scaleSize";
-import { TVLibraryOverview } from "./TVLibraryOverview";
+import {
+  TVLibraryOverview,
+  type TVLibraryOverviewBack,
+} from "./TVLibraryOverview";
 
 /** The sidebar's width while the focus is on it, beside the preview. */
 const SIDEBAR_WIDTH = scaleSize(380);
@@ -69,14 +74,23 @@ const TVLibrarySidebarItem: React.FC<{
   onFocus: () => void;
   onBlur: () => void;
   onPress: () => void;
-}> = ({ library, selected, folded, onFocus, onBlur, onPress }) => {
+  itemRef?: React.Ref<ViewInstance>;
+}> = ({ library, selected, folded, onFocus, onBlur, onPress, itemRef }) => {
   const typography = useScaledTVTypography();
   const { focused, handleFocus, handleBlur, animatedStyle } =
     useTVFocusAnimation({ scaleAmount: 1.04, duration: 120, onFocus, onBlur });
   const color = focused ? "#000000" : selected ? "#FFFFFF" : "#A3A3A3";
 
   return (
-    <Pressable onPress={onPress} onFocus={handleFocus} onBlur={handleBlur}>
+    <Pressable
+      ref={itemRef}
+      onPress={onPress}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+      accessibilityRole='button'
+      accessibilityLabel={library.Name ?? undefined}
+      accessibilityState={{ selected }}
+    >
       <Animated.View
         style={[
           animatedStyle,
@@ -197,6 +211,31 @@ export const TVLibraryBrowser: React.FC = () => {
     requestTVFocus(entryRef.current);
   }, [pendingEntry]);
 
+  // Back steps out one level: from a library's full grid to its rows, from
+  // the pane to the library it shows in the sidebar. Only the sidebar lets the
+  // press through, to the tab's own back. Android TV only in practice: on
+  // tvOS the native tab bar takes the menu press first and moves the focus up
+  // to itself, as every tvOS app does. The focus enters the pane on its
+  // segments, so their focus says the pane holds it. One subscription for the
+  // screen's life, reading refs: re-subscribing would put it ahead of a sheet
+  // the grid opens later, which must close first.
+  const paneFocused = useRef(false);
+  const overviewBack = useRef<TVLibraryOverviewBack | null>(null);
+  const selectedItemRef = useRef<ViewInstance | null>(null);
+  const isFocused = useIsFocused();
+  const screenFocused = useRef(isFocused);
+  screenFocused.current = isFocused;
+  const onPaneFocus = useCallback(() => {
+    paneFocused.current = true;
+  }, []);
+  useTVBackPress(() => {
+    if (!screenFocused.current || !paneFocused.current) return false;
+    if (overviewBack.current?.()) return true;
+    paneFocused.current = false;
+    requestTVFocus(selectedItemRef.current);
+    return true;
+  }, []);
+
   // The sidebar folds to its icons once the focus leaves it, so the preview
   // gets the room, and opens again when the focus comes back.
   const [folded, setFolded] = useState(false);
@@ -204,6 +243,7 @@ export const TVLibraryBrowser: React.FC = () => {
   useEffect(() => () => clearTimeout(foldTimer.current), []);
   const onItemFocus = useCallback(
     (id: string) => {
+      paneFocused.current = false;
       clearTimeout(foldTimer.current);
       setFolded(false);
       followFocus(id);
@@ -284,6 +324,13 @@ export const TVLibraryBrowser: React.FC = () => {
                 onFocus={() => onItemFocus(library.Id!)}
                 onBlur={onItemBlur}
                 onPress={() => enter(library.Id!)}
+                itemRef={
+                  library.Id === preview.Id
+                    ? (node: ViewInstance | null) => {
+                        selectedItemRef.current = node;
+                      }
+                    : undefined
+                }
               />
             ))}
           </ScrollView>
@@ -300,6 +347,8 @@ export const TVLibraryBrowser: React.FC = () => {
           key={preview.Id}
           library={preview}
           entryRef={setEntry}
+          backRef={overviewBack}
+          onFocusEnter={onPaneFocus}
           width={windowWidth - SIDEBAR_WIDTH}
           height={windowHeight - contentTop}
         />

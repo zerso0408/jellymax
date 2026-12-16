@@ -38,6 +38,8 @@ export const expoRouterModule = {
   useFocusEffect: (callback: () => undefined | (() => void)) => {
     useEffect(() => callback?.(), [callback]);
   },
+  // A screen rendered on its own is the one on screen.
+  useIsFocused: () => true,
 };
 
 /** `expo-router/react-navigation`, with no navigator, so no navigation context. */

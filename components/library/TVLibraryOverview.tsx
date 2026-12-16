@@ -37,6 +37,9 @@ import { scaleSize } from "@/utils/scaleSize";
 
 type SeeAll = { sortBy: SortByOption; sortOrder: SortOrderOption };
 
+/** Steps the pane back one level; false when it is at its top already. */
+export type TVLibraryOverviewBack = () => boolean;
+
 interface Props {
   library: BaseItemDto;
   /** The pane's first button, where the sidebar's select moves the focus. */
@@ -48,6 +51,10 @@ interface Props {
    * guide a flexed list measures nothing and never scrolls to the focus.
    */
   height: number;
+  /** Where the pane leaves its back step, for the browser's back press. */
+  backRef?: React.RefObject<TVLibraryOverviewBack | null>;
+  /** The focus came into the pane, on its segments. */
+  onFocusEnter?: () => void;
 }
 
 const COUNT_LABEL_KEYS: Partial<
@@ -154,6 +161,8 @@ export const TVLibraryOverview: React.FC<Props> = ({
   entryRef,
   width,
   height,
+  backRef,
+  onFocusEnter,
 }) => {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
@@ -205,6 +214,27 @@ export const TVLibraryOverview: React.FC<Props> = ({
     setPendingSegmentFocus(true);
   }, []);
 
+  // From the full grid back to the rows, the focus on the segments again.
+  useEffect(() => {
+    if (!backRef) return;
+    backRef.current = () => {
+      if (mode.kind !== "all") return false;
+      showMode({ kind: "overview" });
+      return true;
+    };
+    return () => {
+      backRef.current = null;
+    };
+  }, [backRef, mode.kind, showMode]);
+
+  const onSegmentFocusChange = useCallback(
+    (focused: boolean) => {
+      setSegmentFocused(focused);
+      if (focused) onFocusEnter?.();
+    },
+    [onFocusEnter],
+  );
+
   const openLibrary = useCallback(
     (seeAll?: SeeAll) => {
       if (library.CollectionType === "livetv") {
@@ -235,7 +265,7 @@ export const TVLibraryOverview: React.FC<Props> = ({
       ]}
       selected={mode.kind}
       selectedRef={selectedRef}
-      onFocusChange={setSegmentFocused}
+      onFocusChange={onSegmentFocusChange}
       onSelect={(key) => {
         if (key === mode.kind) return;
         if (key === "all") openLibrary();
@@ -247,7 +277,7 @@ export const TVLibraryOverview: React.FC<Props> = ({
       segments={[{ key: "open", label: t("library.overview.open") }]}
       selected='open'
       selectedRef={selectedRef}
-      onFocusChange={setSegmentFocused}
+      onFocusChange={onSegmentFocusChange}
       onSelect={() => openLibrary()}
     />
   );
@@ -372,6 +402,7 @@ export const TVLibraryOverview: React.FC<Props> = ({
     return (
       // The pane is as wide as the sidebar leaves it, folded or not.
       <View
+        testID='tv-library-all'
         style={{ height }}
         onLayout={({ nativeEvent: { layout } }) => setAllWidth(layout.width)}
       >

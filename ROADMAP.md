@@ -26,12 +26,13 @@ Stand: 16.12.2026, Basis `upstream/develop` @ `c81cfdd0`.
 - Lokal ist `ios/` gerade für tvOS gebaut. Für das Handy: `bun run prebuild`, dann `cd ios && LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 pod install`. Für den TV: `bun run prebuild:tv`, dann `pod install` mit `EXPO_TV=1` und demselben Locale.
 
 **Als Nächstes (in dieser Reihenfolge vorgeschlagen):**
-1. 8 Bibliothek wie bei Plex.
+1. ✅ 8 Bibliothek wie bei Plex (TV und Handy, Reste siehe Punkt 8).
 2. 2 Design Seite für Seite weiter durchgehen.
-3. 4 Watchlist und 6 Benachrichtigungen mit Seerr.
+3. ✅ 4 Watchlist mit Seerr (noch nicht committet). Offen: 6 Benachrichtigungen.
 4. 9 Performance messen.
 5. Reste vom Umbenennen: sichtbare Texte, die noch „Streamyfin“ sagen.
-6. Am Ende die gesammelten Plugin-Änderungen (Tabelle unten) bauen.
+6. 11 Einstellungen pro Nutzer auf dem Server (Liste und Speicherort entschieden, bereit zum Bauen).
+7. Am Ende die gesammelten Plugin-Änderungen (Tabelle unten) bauen.
 
 **Grundregel für den Fork:** Je weniger wir an bestehenden Dateien ändern und je mehr in neuen Dateien passiert, desto leichter lassen sich Updates von Streamyfin übernehmen (`git fetch upstream && git merge upstream/develop`).
 
@@ -154,7 +155,7 @@ Zuerst, weil vieles am Bundle-Identifier hängt.
 
 **Entschieden (16.12.2026):** Erst TV, das Handy folgt danach. Kein „Empfohlen“-Tab und kein Hero: die Bibliothek beginnt direkt mit Zeilen, eine feste Auswahl, nicht konfigurierbar. Musik, Bücher und gemischte Bibliotheken behalten das Raster.
 
-**TV, umgesetzt auf `feat/library-recommended` (noch nicht committet):**
+**✅ Umgesetzt auf `feat/library-recommended`, TV und Handy committet:**
 - Tab „Bibliothek“ (`components/library/TVLibraryBrowser.tsx`): links eine Seitenleiste mit den Bibliotheken (Symbol + Name, ganz am linken Rand), rechts die Vorschau der fokussierten Bibliothek. Geht der Fokus nach rechts, klappt die Leiste auf die Symbole zusammen; zurück nach links klappt sie wieder auf. OK auf einer Bibliothek setzt den Fokus in die Vorschau.
 - Vorschau (`components/library/TVLibraryOverview.tsx`): oben mittig ein Apple-artiger Umschalter „Übersicht / Alle“ (`components/tv/TVSegmentedControl.tsx`), darunter Name und Anzahl, dann die Zeilen. „Alle“ zeigt das ganze Raster mit Filter und Sortierung direkt in der Vorschau, die Seitenleiste bleibt; „Alle anzeigen“ einer Zeile öffnet es dort mit der Sortierung der Zeile. Dafür nimmt `LibraryPage` in `app/(auth)/(tabs)/(libraries)/[libraryId].tsx` seine Parameter auch als Props. Jeder Weg in die Vorschau (von der Seitenleiste, von der Tab-Leiste, aus der ersten Zeile nach oben) landet auf dem Umschalter. Bibliotheken ohne Übersicht zeigen „Öffnen“ und ein Hintergrundbild und öffnen das Raster weiterhin als eigene Seite.
 - Handy (`components/library/LibraryBrowser.tsx`): der Bibliothek-Tab zeigt oben eine waagerechte Leiste mit allen Bibliotheken statt der Kartenliste, darunter den System-Umschalter „Übersicht / Alle“ (`components/library/LibraryModeSwitch.tsx`) und die Zeilen wie auf TV. „Alle“ und „Alle anzeigen“ zeigen das Raster mit Filtern und A–Z-Leiste unter der Leiste (`LibraryPage` nimmt dafür `listHeader`). Musik, Hörbücher und Live TV öffnen wie bisher ihren eigenen Bildschirm; Bibliotheken ohne Übersicht zeigen gleich ihr Raster. Das Menü „Darstellung“ der alten Kartenliste entfällt dort.
@@ -163,11 +164,12 @@ Zuerst, weil vieles am Bundle-Identifier hängt.
 - Zeilen (`utils/library/libraryOverview.ts`): Filme: Weiterschauen, Kürzlich hinzugefügt, Zuletzt erschienen, bis zu 2 × „Weil du … gesehen hast“ (`/Movies/Recommendations`), Bestbewertet, Noch nicht gesehen (zufällig), Sammlungen. Serien: Weiterschauen, Als nächstes, Kürzlich hinzugefügt (Serien nach „zuletzt Inhalt hinzugefügt“), Neueste Folgen, Bestbewertet. Die Filmzeilen zeigen Filme, nie die Sammlungen, auch wenn der Server Filme zu Sammlungen gruppiert (`collapseBoxSetItems: false`). „Alle anzeigen“ öffnet das Raster mit derselben Sortierung.
 
 **Offen:**
-- Filme-Bibliothek mit den Empfehlungszeilen und „Sammlungen“ (Öffnen) im Simulator ansehen.
-- Komponenten-Tests für Seitenleiste und Vorschau; `components/library/TVLibraries.tsx` wird vom Tab nicht mehr benutzt (behalten oder löschen, Upstream-Regel beachten).
-- Genres-Zeile (es gibt noch keine Genre-Seite). Zurück-Taste: aus „Alle“ zurück zur Übersicht, aus der Vorschau in die Seitenleiste.
+- ✅ Zurück-Taste (`TVLibraryBrowser`): aus „Alle“ zurück zur Übersicht (Fokus auf dem Umschalter), aus der Vorschau in die Seitenleiste auf die gezeigte Bibliothek; in der Seitenleiste bleibt Zurück beim Tab. Greift auf **Android TV**. Auf **tvOS** nimmt die native Tab-Leiste die Menü-Taste vorher und holt den Fokus zu sich, wie in jeder tvOS-App (im Simulator geprüft); das lassen wir so. Auf einem Android-TV-Gerät noch ausprobieren.
+- ✅ Komponenten-Tests für Seitenleiste und Vorschau (`components/library/TVLibraryBrowser.test.tsx`).
+- ✅ `components/library/TVLibraries.tsx` bleibt: Upstream-Datei, Löschen gäbe bei jedem Merge Konflikte; ihr Test läuft weiter.
+- ✅ Filme-Bibliothek mit den Zeilen im Simulator angesehen.
+- Genres-Zeile (es gibt noch keine Genre-Seite).
 - Musik-, Hörbuch- und Buchbibliotheken (Hörbücher, Bücher, Comics, Musik, Manga) bleiben auf TV ausgeblendet, weil TV sie weder abspielen noch öffnen kann. Erst einblenden, wenn Musik oder Hörbücher auf TV abspielbar sind.
-- Danach die Handy-Version.
 
 --- | --- |
 | Weiterschauen (nur diese Bibliothek) | `getItemsApi.getResumeItems` mit `parentId` |
@@ -209,6 +211,8 @@ Hinweis: Das Streamyfin-Plugin im Clone ist unverändert (nur Zeilenenden). Was 
 
 ## 4. Richtige Watchlist, am besten mit Seerr
 
+**✅ Umgesetzt (16.12.2026, noch nicht committet):** Watchlist aus Seerr (`utils/seerr/watchlist.ts`, `hooks/useSeerrWatchlist.ts`), Knopf auf den Detailseiten (`components/watchlists/SeerrWatchlistButton.tsx`, TV `components/tv/TVSeerrWatchlistButton.tsx`), eigene Watchlist-Seite auf Handy und TV (`components/watchlists/SeerrWatchlistPage.tsx`, `TVSeerrWatchlistPage.tsx`). Die Streamystats-Watchlists bleiben als eigene Seite (`components/watchlists/StreamystatsWatchlistsPage.tsx`).
+
 **Ist-Zustand:** Die Watchlists der App kommen aus **Streamystats**, einem externen Dienst (`app/(auth)/(tabs)/(more)/watchlists/`, `components/AddToWatchlist.tsx`). Ohne Streamystats gibt es keine Watchlist. Seerrs Datenmodell kennt schon eine Nutzer-Watchlist: Das Feld `onUserWatchlist` und das Recht `WATCHLIST_VIEW` stehen in `utils/seerr/`.
 
 **Plan:**
@@ -246,6 +250,50 @@ Hinweis: Das Streamyfin-Plugin im Clone ist unverändert (nur Zeilenenden). Was 
 2. ✅ Kindermodus (Handy): keine Einstellungen und damit kein Abmelden, kein Seerr, kein Profil hinzufügen/entfernen; Wechsel nur in Profile mit PIN oder Passwort. Erwachsenenprofile lassen sich in der Profilauswahl schützen. ✅ TV: Einstellungen im Kindermodus gesperrt, mit „Profil wechseln“.
 3. ✅ Erkennung ohne Plugin: Kinderprofil = Jellyfin-Nutzer mit maximaler Altersfreigabe, kein Admin.
 4. ✅ TV mit dem Handy einrichten: Der erste TV-Bildschirm zeigt einen QR-Code (TV-Adresse im Heimnetz + Einmal-Schlüssel). Handy-App oder Handy-Kamera scannen ihn, die App schickt nur die Serveradresse, der TV antwortet mit einem Quick-Connect-Code, das Handy bestätigt. Konto wird auf dem TV ohne Schutz gespeichert (`utils/tvSetupPairing.ts`, `utils/tvSetupSocket.ts`, `hooks/useTVSetupListener.ts`). Offen: auf einem echten iPhone mit Kamera testen.
+
+---
+
+## 11. Einstellungen pro Nutzer auf dem Server (einmal einstellen, überall gleich)
+
+**Ziel:** Wer sich auf einem neuen Handy, nach einer Neuinstallation oder auf dem TV anmeldet, findet seine Einstellungen schon vor. Passt zu Punkt 10: Ein Profil ist ein Jellyfin-Nutzer, also hängen die Einstellungen am Nutzer und nicht am Gerät.
+
+**Bestandsaufnahme (16.12.2026):**
+
+| Was | Wo gespeichert | Richtung |
+| --- | --- | --- |
+| Audio-/Untertitelsprache, Untertitelmodus, „Auswahl merken“ | Jellyfin-Benutzerprofil (`hooks/useMediaPreferences.ts`, `SERVER_BACKED_KEYS`) | ✅ App ↔ Server, schon geräteübergreifend |
+| Startseiten-Reihen ein/aus (Reihenfolge nach dem HSS-Build) | `/ModularHomeViews/UserSettings` (Punkt 3) | ✅ App ↔ Server |
+| Bibliotheksreihenfolge | Plugin Server Defaults → `UserConfiguration.OrderedViews` | nur Server → Nutzer |
+| Standardwerte und Sperren des Admins | Streamyfin-Plugin `/Streamyfin/config` (`utils/pluginSettingsSource.ts`) | nur Admin → App |
+| **Alles andere** aus `settingsAtom` | ein MMKV-Eintrag `settings` (`utils/storedSettings.ts`) | ❌ nur dieses Gerät |
+
+Backend: Das Streamyfin-Plugin (Klon auf dem Share) kennt nur `GET config` und das Admin-`POST config/yaml`. Es gibt keinen Endpunkt, über den ein Nutzer seine eigenen Werte speichert, und `v1/config/resolved` (Stufen für alle, Gruppen und Nutzer) fehlt in unserem Klon noch. Die TV-Einrichtung per QR-Code überträgt nur die Anmeldung.
+
+**Speicherort (Vorschlag): Jellyfins DisplayPreferences**, `client=streamyfin`, Werte in `CustomPrefs` (`getDisplayPreferencesApi`). Pro Nutzer, ohne Plugin-Build, funktioniert auf jedem Server. `CustomPrefs` ist eine Map von Text zu Text: die synchronisierten Einstellungen als ein JSON-Wert (z. B. Schlüssel `settings.v1`) mit Zeitstempel ablegen. Alternative, falls das zu eng wird: eigener Endpunkt `GET`/`PUT /Streamyfin/v1/user-settings` im Plugin; der käme dann in die Liste der offenen Plugin-Änderungen.
+
+**Entschieden am 16.12.2026:** Speicherort sind die **DisplayPreferences**. Alle vier Gruppen links in der Tabelle gehen mit dem Konto: Überspringen und Wiedergabe, Startseite und Bibliothek, Untertitel-Aussehen (auch wenn TV und Handy oft andere Größen wollen) und die Adressen der Dienste. Rechts bleibt pro Gerät, Schlüssel nie.
+
+**Was synchronisiert wird und was am Gerät bleibt:**
+
+| Synchronisieren (gehört zum Nutzer) | Am Gerät lassen (gehört zum Gerät) |
+| --- | --- |
+| Sprache `preferedLanguage` | Player-Engine `videoPlayer`, `nativeVideoPlayerTV`, `nativeVideoPlayerAndroidTV`, `mpvVoDriver` |
+| Untertitel-Aussehen: `subtitleSize`, `subtitleBackground*`, `subtitleFont`, `subtitleColor`, `subtitleMarginY`, `subtitleAlign*`, `subtitlesOnMute*` | Qualität und Netz: `defaultBitrate`, `autoBitrate*`, `downloadQuality`, `remotePlaybackQuality`, `deviceProfile`, `audioTranscodeMode` |
+| Überspringen: `skipIntro`, `skipOutro`, `skipRecap`, `skipCommercial`, `skipPreview`, `forwardSkipTime`, `rewindSkipTime` | Puffer und Cache: `mpvCache*`, `mpvDemuxer*`, `audioLookahead*`, `audioMaxCacheSizeMB`, `audiobookCacheNextPart` |
+| Wiedergabe: `autoPlayNextEpisode`, `stillWatchingPreset`, `showResumeDialog`, `confirmBeforeStoppingPlayback`, `defaultPlaybackSpeed`, `playbackSpeedPerMedia`, `playbackSpeedPerShow`, `syncPlayIgnoreWait` | TV-Anzeige: `matchRefreshRate`, `tvTypographyScale`, `tvThemeMusicEnabled` |
+| Startseite und Bibliothek: `hiddenLibraries`, `libraryOptions`, `mergeNextUpAndContinueWatching`, `showUpcomingOnHome`, `hiddenHomeHero*`, `useEpisodeImagesForNextUp`, `showHomeTitles`, `showHomeBackdrop`, `showHeroCarousel`, `showSeriesPosterOnEpisode`, `hideWatchlistsTab`, `hideRemoteSessionButton`, `showCustomMenuLinks` | Handy-Gesten und Bildschirm: `enable*Swipe`, `enableHoldToSpeed`, `holdToSpeedRate`, `enablePinchToZoom`, `enableDoubleTapToSeek`, `hideVolumeSlider`, `hideBrightnessSlider`, `disableHapticFeedback`, `defaultVideoOrientation`, `safeAreaInControlsEnabled` |
+| Musik und Hörbücher: `musicNormalizationMode`, `preferLocalAudio`, `audiobookSkip*`, `audiobookPlaybackRate`, `audiobookAutoRewind` | Gerätedienste: `showDownloadLiveActivity`, `inactivityTimeout`, `sentryEnabled` |
+| Dienste ohne Geheimnis: `searchEngine`, `marlinServerUrl`, `streamyStatsServerUrl`, `streamyStats*`, `seerrServerUrl`, `autoLoginSeerr`, `useKefinTweaks`, `usePopularPlugin`, `wikidataAwardsEnabled`, `openSubtitlesEnabled` | **Geheimnisse nie:** `seerrApiKey`, `openSubtitlesApiKey` (DisplayPreferences sind kein sicherer Speicher) |
+
+Schon über das Benutzerprofil synchron und hier nicht doppelt: die `SERVER_BACKED_KEYS`. `home` und `mediaListCollectionIds` kommen vom Plugin bzw. von HSS.
+
+**Plan:**
+1. Schlüsselliste als Konstante festlegen (`constants/`), mit Test, dass jede Einstellung genau einer Seite zugeordnet ist. Eine neue Einstellung ohne Zuordnung lässt den Test fehlschlagen.
+2. Laden: nach Anmeldung und Profilwechsel die DisplayPreferences lesen und über die lokalen Werte legen. Admin-Sperren aus dem Plugin gelten weiter vorrangig (`resolveEffectiveSettings`).
+3. Schreiben: Änderungen an synchronisierten Schlüsseln gebündelt (Debounce) zurückschreiben. Offline in eine Warteschlange, beim nächsten Netz senden. Bei Konflikt gewinnt der neuere Zeitstempel.
+4. Erste Anmeldung auf einem Server, auf dem noch nichts liegt: die lokalen Werte einmal hochladen, damit nichts verloren geht.
+5. Kindermodus: Kinderprofile ändern keine Einstellungen, lesen sie aber; der Admin kann sie für das Kinderkonto in Jellyfin vorgeben.
+6. In den Einstellungen ein Hinweis „Wird mit deinem Konto synchronisiert“ bzw. „Nur auf diesem Gerät“.
 
 ---
 
