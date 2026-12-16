@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert } from "react-native";
+import { useDeleteItem } from "@/hooks/useDeleteItem";
 import { usePlaybackManager } from "@/hooks/usePlaybackManager";
 import { useInvalidatePlaybackProgressCache } from "@/hooks/useRevalidatePlaybackProgressCache";
 import { logAndCaptureError } from "@/utils/log";
@@ -12,6 +13,7 @@ export const useTVItemActionModal = () => {
   const queryClient = useQueryClient();
   const { markItemPlayed, markItemUnplayed } = usePlaybackManager();
   const invalidatePlaybackProgressCache = useInvalidatePlaybackProgressCache();
+  const { canDelete, confirmDelete } = useDeleteItem();
 
   // usePlaybackManager and useInvalidatePlaybackProgressCache return new
   // functions on every render. Read through a ref, they leave showItemActions
@@ -21,12 +23,16 @@ export const useTVItemActionModal = () => {
     markItemPlayed,
     markItemUnplayed,
     invalidatePlaybackProgressCache,
+    canDelete,
+    confirmDelete,
   });
   useEffect(() => {
     latest.current = {
       markItemPlayed,
       markItemUnplayed,
       invalidatePlaybackProgressCache,
+      canDelete,
+      confirmDelete,
     };
   });
 
@@ -36,6 +42,8 @@ export const useTVItemActionModal = () => {
         markItemPlayed,
         markItemUnplayed,
         invalidatePlaybackProgressCache,
+        canDelete,
+        confirmDelete,
       } = latest.current;
       const isPlayed = item.UserData?.Played ?? false;
       const itemTitle =
@@ -95,6 +103,19 @@ export const useTVItemActionModal = () => {
             }
           },
         },
+        // For an administrator, deleting from the server; it asks again
+        // before anything is removed.
+        ...(canDelete(item)
+          ? [
+              {
+                text: t("item_card.delete_from_server"),
+                style: "destructive" as const,
+                onPress: () => {
+                  confirmDelete(item);
+                },
+              },
+            ]
+          : []),
       ]);
     },
     [t, queryClient],

@@ -22,6 +22,14 @@ jest.mock("@/hooks/useMarkAsPlayed", () => ({
 jest.mock("@/hooks/useFavorite", () => ({
   useFavorite: () => ({ isFavorite: false, toggleFavorite: () => {} }),
 }));
+const mockCanDelete = jest.fn((_item: BaseItemDto) => false);
+const mockConfirmDelete = jest.fn(async (_item: BaseItemDto) => true);
+jest.mock("@/hooks/useDeleteItem", () => ({
+  useDeleteItem: () => ({
+    canDelete: mockCanDelete,
+    confirmDelete: mockConfirmDelete,
+  }),
+}));
 jest.mock("@/providers/DownloadProvider", () => ({
   useDownload: () => ({ deleteFile: () => {} }),
 }));
@@ -92,5 +100,37 @@ describe("useItemActionSheet", () => {
     await closed;
 
     expect(mockMarkAsPlayed).toHaveBeenCalledWith(false);
+  });
+
+  // Deleting from the server is for administrators, who the hook names.
+  test("offers an administrator the deletion, last before cancel, and asks first", async () => {
+    mockCanDelete.mockReturnValueOnce(true);
+    const { closed } = await present("Movie");
+    const [{ options, destructiveButtonIndex }] = mockShowActionSheet.mock
+      .calls[0] as unknown as [
+      { options: string[]; destructiveButtonIndex?: number },
+    ];
+
+    expect(options).toEqual([
+      "common.mark_as_played",
+      "common.mark_as_not_played",
+      "music.track_options.add_to_favorites",
+      "item_card.delete_from_server",
+      "common.cancel",
+    ]);
+    expect(destructiveButtonIndex).toBe(3);
+
+    await mockShowActionSheet.mock.calls[0][1](3);
+    await closed;
+    expect(mockConfirmDelete).toHaveBeenCalledWith(
+      expect.objectContaining({ Id: "item-1" }),
+    );
+  });
+
+  test("offers no deletion to everyone else", async () => {
+    await present("Movie");
+    expect(mockShowActionSheet.mock.calls[0][0].options).not.toContain(
+      "item_card.delete_from_server",
+    );
   });
 });

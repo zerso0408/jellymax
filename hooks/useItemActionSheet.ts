@@ -5,6 +5,7 @@ import type {
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useActionSheet } from "@/hooks/useActionSheet";
+import { useDeleteItem } from "@/hooks/useDeleteItem";
 import { useFavorite } from "@/hooks/useFavorite";
 import { useMarkAsPlayed } from "@/hooks/useMarkAsPlayed";
 import { useDownload } from "@/providers/DownloadProvider";
@@ -25,7 +26,8 @@ const ACTION_SHEET_ITEM_TYPES: ReadonlySet<BaseItemKind> = new Set([
 
 /**
  * The long-press action sheet for a media item: played state, favorite, and —
- * offline — deleting the download.
+ * offline — deleting the download, or — online, for an administrator —
+ * deleting the item from the server, after a confirmation.
  *
  * Returns a function that presents the sheet and resolves once it closes, so a
  * caller that mounts it on demand knows when to unmount again. Unsupported item
@@ -38,23 +40,48 @@ export function useItemActionSheet(item: BaseItemDto) {
   const { isFavorite, toggleFavorite } = useFavorite(item);
   const isOffline = useOfflineMode();
   const { deleteFile } = useDownload();
+  const { canDelete, confirmDelete } = useDeleteItem();
 
   return useCallback((): Promise<void> => {
     if (!item.Type || !ACTION_SHEET_ITEM_TYPES.has(item.Type)) {
       return Promise.resolve();
     }
 
-    const options: string[] = [
-      t("common.mark_as_played"),
-      t("common.mark_as_not_played"),
-      isFavorite
-        ? t("music.track_options.remove_from_favorites")
-        : t("music.track_options.add_to_favorites"),
-      ...(isOffline ? [t("home.downloads.delete_download")] : []),
-      t("common.cancel"),
+    const actions: { label: string; run: () => unknown }[] = [
+      {
+        label: t("common.mark_as_played"),
+        run: () => markAsPlayedStatus(true),
+      },
+      {
+        label: t("common.mark_as_not_played"),
+        run: () => markAsPlayedStatus(false),
+      },
+      {
+        label: isFavorite
+          ? t("music.track_options.remove_from_favorites")
+          : t("music.track_options.add_to_favorites"),
+        run: toggleFavorite,
+      },
     ];
+    // At most one destructive action: the download offline, the item online.
+    let destructive: { label: string; run: () => unknown } | undefined;
+    if (isOffline && item.Id) {
+      const id = item.Id;
+      destructive = {
+        label: t("home.downloads.delete_download"),
+        run: () => deleteFile(id),
+      };
+    } else if (!isOffline && canDelete(item)) {
+      destructive = {
+        label: t("item_card.delete_from_server"),
+        run: () => confirmDelete(item),
+      };
+    }
+    if (destructive) actions.push(destructive);
+
+    const options = [...actions.map((a) => a.label), t("common.cancel")];
     const cancelButtonIndex = options.length - 1;
-    const destructiveButtonIndex = isOffline
+    const destructiveButtonIndex = destructive
       ? cancelButtonIndex - 1
       : undefined;
 
@@ -66,15 +93,9 @@ export function useItemActionSheet(item: BaseItemDto) {
           destructiveButtonIndex,
         },
         async (selectedIndex) => {
-          if (selectedIndex === 0) {
-            await markAsPlayedStatus(true);
-          } else if (selectedIndex === 1) {
-            await markAsPlayedStatus(false);
-          } else if (selectedIndex === 2) {
-            toggleFavorite();
-          } else if (isOffline && selectedIndex === 3 && item.Id) {
-            deleteFile(item.Id);
-          }
+          const action =
+            selectedIndex === undefined ? undefined : actions[selectedIndex];
+          await action?.run();
           resolve();
         },
       );
@@ -86,8 +107,9 @@ export function useItemActionSheet(item: BaseItemDto) {
     toggleFavorite,
     isOffline,
     deleteFile,
-    item.Id,
-    item.Type,
+    canDelete,
+    confirmDelete,
+    item,
     t,
   ]);
 }

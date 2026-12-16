@@ -249,6 +249,22 @@ Hinweis: Das Streamyfin-Plugin im Clone ist unverändert (nur Zeilenenden). Was 
 
 ---
 
+## 12. Serien-Detailseite und Schnellmenü (Handy und TV)
+
+**Gewünscht:** Die Staffelauswahl merkt sich die Staffel, am Anfang und Ende einer Staffel geht es per Pfeil zur vorigen oder nächsten, langes Drücken öffnet überall ein Schnellmenü (gesehen usw.), Admins können dort löschen, mit Extra-Bestätigung.
+
+**Umgesetzt (16.12.2026):**
+- Die gewählte Staffel bleibt je Serie gespeichert, auch nach einem Neustart der App (`utils/atoms/seasonMemory.ts`, MMKV-Schlüssel in `constants/Series.ts`). Handy und TV teilen sie.
+- Handy: unter der letzten Folge „‹ Staffel 1“ und „Nächste Staffel ›“ (`components/series/SeasonStepButtons.tsx`); nach dem Wechsel scrollt die Seite zur ersten Folge hoch (`components/series/useScrollSectionIntoView.ts`).
+- TV: Kachel „Vorherige Staffel“ vor der ersten und „Nächste Staffel“ nach der letzten Folge (`components/series/TVSeasonStepCard.tsx`); der Fokus springt danach auf die erste Folge der neuen Staffel.
+- Schnellmenü: „Vom Server löschen“ für Admins auf Handy (Action Sheet) und TV (langes Drücken), mit Bestätigung, die den Titel nennt und sagt, dass es endgültig ist (`hooks/useDeleteItem.ts`). Langes Drücken jetzt auch bei Sammlungen (Handy und TV) und in der Folgenreihe auf der Episodenseite (Handy).
+
+**Offen:**
+- Langes Drücken auf TV ließ sich im Simulator nicht auslösen (kein Langdruck per Tastatur), nur in Tests geprüft. Auf dem echten Apple TV / Android TV ausprobieren.
+- Löschen wurde im Simulator bewusst nicht ausgeführt (echte Daten), nur in Tests.
+
+---
+
 ## Offene Plugin-Änderungen (werden am Ende gesammelt gebaut)
 
 Entschieden am 16.12.2026: Plugin-Änderungen sammeln wir und baut der Nutzer erst am Ende, damit alles in einem Rutsch auf den Server kommt. Bis dahin muss die App ohne sie funktionieren.

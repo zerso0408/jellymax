@@ -16,6 +16,9 @@ import { createPerfWrapper } from "@/test-utils/queryWrapper";
 const mockDownloaded = atom<DownloadedItem[]>([]);
 // The provider moves refreshKey on every refresh, as each episode finishes.
 const mockRefreshKey = atom(0);
+// The season steps scroll the page on the UI thread, which needs the native
+// worklets runtime; nothing here presses them.
+jest.mock("react-native-worklets", () => ({ scheduleOnUI: () => {} }));
 jest.mock("@/providers/DownloadProvider", () => {
   const { useAtomValue } = jest.requireActual("jotai");
   return {

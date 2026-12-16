@@ -1100,6 +1100,7 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
               <TVCollectionsSection
                 collections={collections}
                 onCollectionPress={handleCollectionPress}
+                onCollectionLongPress={showItemActions}
                 horizontalPadding={insets.left + scaleSize(80)}
               />
             )}

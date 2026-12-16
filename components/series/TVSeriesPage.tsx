@@ -26,8 +26,8 @@ import { Text } from "@/components/common/Text";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
 import { SeerrRequestIcon } from "@/components/seerr/SeerrRequestIcon";
 import { episodeRowState } from "@/components/series/episodeRowState";
-import { seasonIndexAtom } from "@/components/series/SeasonPicker";
 import { TVEpisodeList } from "@/components/series/TVEpisodeList";
+import { TVSeasonStepCard } from "@/components/series/TVSeasonStepCard";
 import { TVSeriesHeader } from "@/components/series/TVSeriesHeader";
 import { TVSimilarItems } from "@/components/TVSimilarItems";
 import { TVButton } from "@/components/tv/TVButton";
@@ -49,6 +49,7 @@ import { useTVThemeMusic } from "@/hooks/useTVThemeMusic";
 import { useDownload } from "@/providers/DownloadProvider";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
+import { seasonIndexAtom } from "@/utils/atoms/seasonMemory";
 import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
 import { tvSeriesSeasonModalAtom } from "@/utils/atoms/tvSeriesSeasonModal";
 import {
@@ -56,9 +57,10 @@ import {
   downloadsKeyPart,
   getDownloadedEpisodesForSeason,
 } from "@/utils/downloads/offline-series";
+import { requestTVFocus } from "@/utils/requestTVFocus";
 import { scaleSize } from "@/utils/scaleSize";
 import { seasonHeading, seasonLabel } from "@/utils/seasonLabel";
-import { replacementSeason } from "@/utils/seasonSelection";
+import { adjacentSeasons, replacementSeason } from "@/utils/seasonSelection";
 import { getSeriesPlaybackTarget } from "@/utils/seriesPlaybackTarget";
 
 const HORIZONTAL_PADDING = scaleSize(80);
@@ -347,6 +349,36 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
     },
     [item.Id, setSeasonIndexState],
   );
+
+  // The cards at the ends of the episode row step a season back or on. The
+  // card that was pressed stays where it was while the row fills with the new
+  // season, so the focus moves to its first episode once that is drawn.
+  const adjacent = useMemo(
+    () => adjacentSeasons(seasons, selectedSeasonIndex),
+    [seasons, selectedSeasonIndex],
+  );
+  const focusFirstEpisodeOnArrival = useRef(false);
+  const handleSeasonStep = useCallback(
+    (season: BaseItemDto) => {
+      if (!item.Id) return;
+      focusFirstEpisodeOnArrival.current = true;
+      setSeasonIndexState((prev) => ({
+        ...prev,
+        [item.Id!]: season.IndexNumber ?? season.Name,
+      }));
+      episodeListRef.current?.scrollTo({ x: 0, animated: false });
+    },
+    [item.Id, setSeasonIndexState],
+  );
+  useEffect(() => {
+    if (!firstEpisodeRef || !focusFirstEpisodeOnArrival.current) return;
+    focusFirstEpisodeOnArrival.current = false;
+    // The row shows placeholders while the season loads, so the pressed card
+    // is gone and tvOS has put the focus elsewhere; asked for in the same
+    // commit, the new episode is not in the window yet and the ask is lost.
+    const frame = requestAnimationFrame(() => requestTVFocus(firstEpisodeRef));
+    return () => cancelAnimationFrame(frame);
+  }, [firstEpisodeRef]);
 
   // Season options for the modal
   const seasonOptions = useMemo(() => {
@@ -650,6 +682,28 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
             }
             isLoading={episodeRow === "loading"}
             horizontalPadding={HORIZONTAL_PADDING}
+            leading={
+              adjacent.previous && !isSeasonModalVisible ? (
+                <TVSeasonStepCard
+                  season={adjacent.previous}
+                  direction='previous'
+                  onSelect={handleSeasonStep}
+                  onFocus={handleEpisodeFocus}
+                  onBlur={handleEpisodeBlur}
+                />
+              ) : undefined
+            }
+            trailing={
+              adjacent.next && !isSeasonModalVisible ? (
+                <TVSeasonStepCard
+                  season={adjacent.next}
+                  direction='next'
+                  onSelect={handleSeasonStep}
+                  onFocus={handleEpisodeFocus}
+                  onBlur={handleEpisodeBlur}
+                />
+              ) : undefined
+            }
           />
         </View>
 

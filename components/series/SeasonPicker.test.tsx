@@ -26,6 +26,16 @@ const mockShowApi = {
   getEpisodes: jest.fn(),
 };
 
+// Stepping a season scrolls the page on the UI thread; there is no page here.
+jest.mock("react-native-reanimated", () => ({
+  ...jest.requireActual("@/test-utils/reanimated").reanimatedModule,
+  measure: () => null,
+  scrollTo: () => {},
+}));
+jest.mock("react-native-worklets", () => ({
+  scheduleOnUI: (worklet: () => void) => worklet(),
+}));
+
 jest.mock("@jellyfin/sdk/lib/utils/api", () => ({
   getShowApi: () => mockShowApi,
 }));
@@ -434,5 +444,70 @@ describe("SeasonPicker online", () => {
     expect(
       screen.queryByText("item_card.no_episodes_for_this_season"),
     ).toBeNull();
+  });
+});
+
+describe("SeasonPicker season steps", () => {
+  beforeEach(() => {
+    mockOffline = false;
+    mockShowApi.getSeasons.mockResolvedValue({
+      data: {
+        Items: [
+          { Id: "season-1", IndexNumber: 1, Name: "Season 1" },
+          { Id: "season-2", IndexNumber: 2, Name: "Season 2" },
+          { Id: "season-3", IndexNumber: 3, Name: "Season 3" },
+        ],
+      },
+    });
+    mockShowApi.getEpisodes.mockImplementation(
+      ({ seasonId }: { seasonId: string }) =>
+        Promise.resolve({
+          data: {
+            Items: [
+              { Id: `${seasonId}-e1`, Type: "Episode", Name: `${seasonId} e1` },
+            ],
+            TotalRecordCount: 1,
+          },
+        }),
+    );
+  });
+  afterEach(() => {
+    mockOffline = true;
+  });
+
+  const NEXT = "item_card.next_season: Season 3";
+  const PREVIOUS = "item_card.previous_season: Season 1";
+
+  test("the end of a season steps to the next one and remembers it", async () => {
+    const store = createStore();
+    store.set(userAtom, { Id: "user" });
+    store.set(seasonIndexAtom, { [SERIES.Id!]: 2 });
+
+    await renderPicker(store);
+    await screen.findByText("season-2 e1");
+    expect(screen.getByLabelText(PREVIOUS)).toBeTruthy();
+
+    fireEvent.press(screen.getByLabelText(NEXT));
+
+    await screen.findByText("season-3 e1");
+    expect(store.get(seasonIndexAtom)[SERIES.Id!]).toBe(3);
+    // The last season has nothing after it.
+    expect(screen.queryByLabelText(/item_card.next_season/)).toBeNull();
+    expect(
+      screen.getByLabelText("item_card.previous_season: Season 2"),
+    ).toBeTruthy();
+  });
+
+  test("the first season has no step back", async () => {
+    const store = createStore();
+    store.set(userAtom, { Id: "user" });
+    store.set(seasonIndexAtom, { [SERIES.Id!]: 1 });
+
+    await renderPicker(store);
+    await screen.findByText("season-1 e1");
+    expect(screen.queryByLabelText(/item_card.previous_season/)).toBeNull();
+    expect(
+      screen.getByLabelText("item_card.next_season: Season 2"),
+    ).toBeTruthy();
   });
 });

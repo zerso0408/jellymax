@@ -21,6 +21,14 @@ jest.mock("@/hooks/useRevalidatePlaybackProgressCache", () => ({
     return invalidate;
   },
 }));
+let mockCanDelete = false;
+const mockConfirmDelete = jest.fn();
+jest.mock("@/hooks/useDeleteItem", () => ({
+  useDeleteItem: () => ({
+    canDelete: () => mockCanDelete,
+    confirmDelete: mockConfirmDelete,
+  }),
+}));
 jest.mock("@tanstack/react-query", () => {
   const client = { setQueriesData: jest.fn(), invalidateQueries: jest.fn() };
   return { useQueryClient: () => client };
@@ -49,6 +57,27 @@ describe("useTVItemActionModal", () => {
     expect(mockMarkItemPlayedByRender.at(-1)).toHaveBeenCalledWith("m1");
     expect(mockInvalidateByRender[0]).not.toHaveBeenCalled();
     expect(mockInvalidateByRender.at(-1)).toHaveBeenCalled();
+    alert.mockRestore();
+  });
+
+  it("offers an administrator the deletion, which asks again", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const { result } = await renderHook(() => useTVItemActionModal());
+
+    mockCanDelete = false;
+    result.current.showItemActions({ Id: "m1", Name: "Movie" });
+    expect(alert.mock.calls[0][2]?.map((b) => b.text)).not.toContain(
+      "item_card.delete_from_server",
+    );
+
+    mockCanDelete = true;
+    result.current.showItemActions({ Id: "m1", Name: "Movie" });
+    const remove = alert.mock.calls[1][2]?.find(
+      (b) => b.text === "item_card.delete_from_server",
+    );
+    expect(remove?.style).toBe("destructive");
+    remove?.onPress?.();
+    expect(mockConfirmDelete).toHaveBeenCalledWith({ Id: "m1", Name: "Movie" });
     alert.mockRestore();
   });
 });

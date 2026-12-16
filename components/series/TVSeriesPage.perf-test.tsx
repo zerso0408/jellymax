@@ -2,12 +2,12 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { getDefaultStore } from "jotai";
 import { measureRenders } from "reassure";
-import { seasonIndexAtom } from "@/components/series/SeasonPicker";
 import { TVSeriesPage } from "@/components/series/TVSeriesPage";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import type { makeApi } from "@/test-utils/jellyfinApi";
 import { resetPerfRunState } from "@/test-utils/perfRun";
 import { createPerfWrapper } from "@/test-utils/queryWrapper";
+import { seasonIndexAtom } from "@/utils/atoms/seasonMemory";
 
 // Decoding is native; the element stays so its renders count.
 jest.mock(

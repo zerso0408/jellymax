@@ -60,3 +60,23 @@ export const replacementSeason = (
 
   return replacement.IndexNumber ?? replacement.Name ?? undefined;
 };
+
+/**
+ * The seasons either side of the one on screen, in season order, for the
+ * arrows at the ends of its episode list. Seasons without a number go last,
+ * as the season menu lists them.
+ */
+export const adjacentSeasons = <S extends BaseItemDto>(
+  seasons: S[] | undefined,
+  current: RememberedSeason,
+): { previous?: S; next?: S } => {
+  const ordered = [...(seasons ?? [])].sort(
+    (a, b) =>
+      (a.IndexNumber ?? Number.POSITIVE_INFINITY) -
+      (b.IndexNumber ?? Number.POSITIVE_INFINITY),
+  );
+  const shown = findRememberedSeason(ordered, current);
+  if (!shown) return {};
+  const at = ordered.indexOf(shown);
+  return { previous: ordered[at - 1], next: ordered[at + 1] };
+};

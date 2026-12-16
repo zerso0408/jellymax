@@ -89,6 +89,7 @@ export const SeasonEpisodesCarousel: React.FC<Props> = ({
         items={episodes ?? []}
         slots={slots}
         useEpisodePoster
+        enableActionSheet
         loading={loading || isPending}
         // Everything but the episode being viewed is faded back.
         selectedId={item?.Id}

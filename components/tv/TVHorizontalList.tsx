@@ -27,8 +27,10 @@ interface TVHorizontalListProps<T> {
   onEndReached?: () => void;
   /** Ref for the scroll view */
   scrollViewRef?: React.RefObject<ScrollViewInstance | FlatList<T> | null>;
-  /** Footer component (only for FlatList) */
+  /** Footer component, after the last item */
   ListFooterComponent?: React.ReactElement;
+  /** Header component, before the first item */
+  ListHeaderComponent?: React.ReactElement;
   /** Whether this is the first section (for initial focus) */
   isFirstSection?: boolean;
   /** Loading state */
@@ -64,6 +66,7 @@ export function TVHorizontalList<T>({
   onEndReached,
   scrollViewRef,
   ListFooterComponent,
+  ListHeaderComponent,
   isLoading = false,
   skeletonCount = 5,
   renderSkeleton,
@@ -203,6 +206,7 @@ export function TVHorizontalList<T>({
           windowSize={5}
           maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
           ListFooterComponent={ListFooterComponent}
+          ListHeaderComponent={ListHeaderComponent}
         />
       ) : (
         <ScrollView
@@ -212,6 +216,7 @@ export function TVHorizontalList<T>({
           style={listStyle}
           contentContainerStyle={contentContainerStyle}
         >
+          {ListHeaderComponent}
           {data.map((item, index) => (
             <View
               key={keyExtractor(item, index)}

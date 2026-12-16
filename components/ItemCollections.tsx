@@ -24,6 +24,7 @@ export const ItemCollections: React.FC<ItemCollectionsProps> = ({
       kind='portrait'
       items={collections}
       hideIfEmpty
+      enableActionSheet
     />
   );
 };

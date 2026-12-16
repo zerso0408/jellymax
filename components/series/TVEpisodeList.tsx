@@ -35,6 +35,10 @@ interface TVEpisodeListProps {
   isLoading?: boolean;
   /** Horizontal padding for the list content */
   horizontalPadding?: number;
+  /** Shown before the first episode, e.g. the step to the previous season */
+  leading?: React.ReactElement;
+  /** Shown after the last episode, e.g. the step to the next season */
+  trailing?: React.ReactElement;
 }
 
 export const TVEpisodeList: React.FC<TVEpisodeListProps> = ({
@@ -50,6 +54,8 @@ export const TVEpisodeList: React.FC<TVEpisodeListProps> = ({
   emptyText,
   isLoading = false,
   horizontalPadding,
+  leading,
+  trailing,
 }) => {
   const { availabilityLabel } = useEpisodeAirLabels();
 
@@ -153,6 +159,8 @@ export const TVEpisodeList: React.FC<TVEpisodeListProps> = ({
       renderSkeleton={renderSkeleton}
       scrollViewRef={scrollViewRef}
       horizontalPadding={horizontalPadding}
+      ListHeaderComponent={isLoading ? undefined : leading}
+      ListFooterComponent={isLoading ? undefined : trailing}
     />
   );
 };

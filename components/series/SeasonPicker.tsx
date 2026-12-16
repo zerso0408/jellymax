@@ -2,20 +2,21 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { getShowApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import { atom, useAtom } from "jotai";
+import { useAtom } from "jotai";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TouchableOpacity, View } from "react-native";
-import {
-  SeasonDropdown,
-  type SeasonIndexState,
-} from "@/components/series/SeasonDropdown";
+import Animated from "react-native-reanimated";
+import { SeasonDropdown } from "@/components/series/SeasonDropdown";
+import { SeasonStepButtons } from "@/components/series/SeasonStepButtons";
+import { useScrollSectionIntoView } from "@/components/series/useScrollSectionIntoView";
 import { SyncPlayQueueButton } from "@/components/syncplay/SyncPlayQueueButton";
 import { useEpisodeAirLabels } from "@/hooks/useEpisodeAirLabels";
 import { useSeerrSeriesRequest } from "@/hooks/useSeerrSeriesRequest";
 import { useDownload } from "@/providers/DownloadProvider";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
+import { seasonIndexAtom } from "@/utils/atoms/seasonMemory";
 import {
   buildOfflineSeasons,
   downloadsKeyPart,
@@ -23,6 +24,7 @@ import {
   keepThroughDownloadRefresh,
 } from "@/utils/downloads/offline-series";
 import {
+  adjacentSeasons,
   findRememberedSeason,
   replacementSeason,
 } from "@/utils/seasonSelection";
@@ -46,7 +48,8 @@ type Props = {
   initialSeasonIndex?: number;
 };
 
-export const seasonIndexAtom = atom<SeasonIndexState>({});
+// Kept here too, where the series pages have always imported it from.
+export { seasonIndexAtom };
 
 export const SeasonPicker: React.FC<Props> = ({ item, initialSeasonIndex }) => {
   const [api] = useAtom(apiAtom);
@@ -173,6 +176,24 @@ export const SeasonPicker: React.FC<Props> = ({ item, initialSeasonIndex }) => {
     awaitingSeason,
   );
 
+  const selectSeason = (season: BaseItemDto) => {
+    if (!item.Id) return;
+    setSeasonIndexState((prev) => ({
+      ...prev,
+      [item.Id!]: season.IndexNumber ?? season.Name,
+    }));
+  };
+  // Stepping from the end of a season starts the next one at its top.
+  const { sectionRef, scrollIntoView } = useScrollSectionIntoView();
+  const stepSeason = (season: BaseItemDto) => {
+    selectSeason(season);
+    scrollIntoView();
+  };
+  const adjacent = useMemo(
+    () => adjacentSeasons(seasons, seasonIndex),
+    [seasons, seasonIndex],
+  );
+
   // Used for height calculation
   const [nrOfEpisodes, setNrOfEpisodes] = useState(0);
   useEffect(() => {
@@ -242,7 +263,9 @@ export const SeasonPicker: React.FC<Props> = ({ item, initialSeasonIndex }) => {
         minHeight: 144 * nrOfEpisodes,
       }}
     >
-      <View
+      <Animated.View
+        ref={sectionRef}
+        collapsable={false}
         className='flex flex-row flex-wrap justify-start items-center px-4'
         style={{ gap: 8 }}
       >
@@ -251,13 +274,7 @@ export const SeasonPicker: React.FC<Props> = ({ item, initialSeasonIndex }) => {
           seasons={seasons}
           initialSeasonIndex={initialSeasonIndex}
           state={seasonIndexState}
-          onSelect={(season) => {
-            if (!item.Id) return;
-            setSeasonIndexState((prev) => ({
-              ...prev,
-              [item.Id!]: season.IndexNumber ?? season.Name,
-            }));
-          }}
+          onSelect={selectSeason}
         />
         {episodes?.length && !isOffline ? (
           <View className='flex flex-row items-center' style={{ gap: 8 }}>
@@ -289,7 +306,7 @@ export const SeasonPicker: React.FC<Props> = ({ item, initialSeasonIndex }) => {
             </Text>
           </TouchableOpacity>
         )}
-      </View>
+      </Animated.View>
       <View className='px-4 flex flex-col mt-4'>
         {episodeRow === "loading" ? (
           <View
@@ -314,6 +331,13 @@ export const SeasonPicker: React.FC<Props> = ({ item, initialSeasonIndex }) => {
               />
             </View>
           ))
+        )}
+        {episodeRow !== "loading" && (
+          <SeasonStepButtons
+            previous={adjacent.previous}
+            next={adjacent.next}
+            onSelect={stepSeason}
+          />
         )}
         {episodeRow !== "loading" && (episodes?.length || 0) === 0 ? (
           <View className='flex flex-col'>

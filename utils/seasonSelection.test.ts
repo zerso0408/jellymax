@@ -1,5 +1,9 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { findRememberedSeason, replacementSeason } from "./seasonSelection";
+import {
+  adjacentSeasons,
+  findRememberedSeason,
+  replacementSeason,
+} from "./seasonSelection";
 
 const season = (index: number): BaseItemDto => ({
   Id: `season-${index}`,
@@ -67,5 +71,33 @@ describe("findRememberedSeason", () => {
     expect(findRememberedSeason(seasons, 1)?.Id).toBe("a");
     expect(findRememberedSeason(seasons, "Extras")?.Id).toBe("b");
     expect(findRememberedSeason(seasons, 3)).toBeUndefined();
+  });
+});
+
+describe("adjacentSeasons", () => {
+  test("names the seasons before and after the one on screen, in order", () => {
+    const { previous, next } = adjacentSeasons(
+      [season(3), season(1), season(2)],
+      2,
+    );
+    expect(previous?.Id).toBe("season-1");
+    expect(next?.Id).toBe("season-3");
+  });
+
+  test("has no season before the first nor after the last", () => {
+    expect(adjacentSeasons([season(1), season(2)], 1).previous).toBeUndefined();
+    expect(adjacentSeasons([season(1), season(2)], 2).next).toBeUndefined();
+  });
+
+  test("puts seasons without a number last, as the season menu does", () => {
+    const extras: BaseItemDto = { Id: "extras", Name: "Extras" };
+    expect(adjacentSeasons([extras, season(1)], 1).next?.Id).toBe("extras");
+    expect(adjacentSeasons([extras, season(1)], "Extras").previous?.Id).toBe(
+      "season-1",
+    );
+  });
+
+  test("names nothing while no season is on screen", () => {
+    expect(adjacentSeasons([season(1), season(2)], undefined)).toEqual({});
   });
 });
