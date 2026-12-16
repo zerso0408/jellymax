@@ -49,7 +49,7 @@ jest.mock("@/constants/TVTypography", () => ({
   useScaledTVTypography: () => ({ title: 40 }),
 }));
 
-const STREAMYSTATS = { streamyStatsServerUrl: "https://stats.example.com" };
+const SEERR = { seerrServerUrl: "https://seerr.example.com" };
 
 beforeEach(() => {
   mockPush.mockReset();
@@ -85,7 +85,7 @@ describe("More menu, phone", () => {
       Id: "admin",
       Policy: { IsAdministrator: true },
     } as never);
-    mockSettings = STREAMYSTATS;
+    mockSettings = SEERR;
     await render(<MoreMenu />);
 
     for (const [label, href] of [
@@ -100,17 +100,17 @@ describe("More menu, phone", () => {
   });
 
   // The rows that used to be tabs keep the settings that hid those tabs.
-  test("shows watchlists with a Streamystats server, unless they are hidden", async () => {
+  test("shows the watchlist with a Seerr server, unless it is hidden", async () => {
     const view = await render(<MoreMenu />);
     expect(screen.queryByText("watchlists.title")).toBeNull();
     await view.unmount();
 
-    mockSettings = STREAMYSTATS;
+    mockSettings = SEERR;
     const shown = await render(<MoreMenu />);
     expect(screen.getByText("watchlists.title")).toBeTruthy();
     await shown.unmount();
 
-    mockSettings = { ...STREAMYSTATS, hideWatchlistsTab: true };
+    mockSettings = { ...SEERR, hideWatchlistsTab: true };
     await render(<MoreMenu />);
     expect(screen.queryByText("watchlists.title")).toBeNull();
   });

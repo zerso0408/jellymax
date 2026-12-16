@@ -26,18 +26,16 @@ describe("tvTabGroups", () => {
 });
 
 describe("showsWatchlists", () => {
-  test("needs a Streamystats server", () => {
-    expect(showsWatchlists({ streamyStatsServerUrl: "https://stats" })).toBe(
-      true,
-    );
-    expect(showsWatchlists({ streamyStatsServerUrl: "" })).toBe(false);
+  test("needs a Seerr server", () => {
+    expect(showsWatchlists({ seerrServerUrl: "https://seerr" })).toBe(true);
+    expect(showsWatchlists({ seerrServerUrl: "" })).toBe(false);
     expect(showsWatchlists(undefined)).toBe(false);
   });
 
   test("respects the setting that hides them", () => {
     expect(
       showsWatchlists({
-        streamyStatsServerUrl: "https://stats",
+        seerrServerUrl: "https://seerr",
         hideWatchlistsTab: true,
       }),
     ).toBe(false);

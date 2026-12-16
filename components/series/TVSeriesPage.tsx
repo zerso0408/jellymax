@@ -33,6 +33,7 @@ import { TVSimilarItems } from "@/components/TVSimilarItems";
 import { TVButton } from "@/components/tv/TVButton";
 import { TVCastCrewText } from "@/components/tv/TVCastCrewText";
 import { TVFavoriteButton } from "@/components/tv/TVFavoriteButton";
+import { TVSeerrWatchlistButton } from "@/components/tv/TVSeerrWatchlistButton";
 import {
   TV_DETAIL_HEADER_MIN_HEIGHT_RATIO,
   TV_DETAIL_POSTER_WIDTH_RATIO,
@@ -61,6 +62,7 @@ import { requestTVFocus } from "@/utils/requestTVFocus";
 import { scaleSize } from "@/utils/scaleSize";
 import { seasonHeading, seasonLabel } from "@/utils/seasonLabel";
 import { adjacentSeasons, replacementSeason } from "@/utils/seasonSelection";
+import { watchlistEntryOfItem } from "@/utils/seerr/watchlist";
 import { getSeriesPlaybackTarget } from "@/utils/seriesPlaybackTarget";
 
 const HORIZONTAL_PADDING = scaleSize(80);
@@ -602,6 +604,12 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
               )}
 
               <TVFavoriteButton item={item} disabled={isSeasonModalVisible} />
+              {!isOffline && (
+                <TVSeerrWatchlistButton
+                  entry={watchlistEntryOfItem(item)}
+                  disabled={isSeasonModalVisible}
+                />
+              )}
             </View>
           </View>
 

@@ -209,10 +209,9 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
                     pointerEvents={isVersionPending ? "none" : "auto"}
                   />
                   <AddToFavorites item={item} />
-                  {settings.streamyStatsServerUrl &&
-                    !settings.hideWatchlistsTab && (
-                      <AddToWatchlist item={item} />
-                    )}
+                  {/* Seerr's watchlist; the button hides itself without
+                      Seerr, a TMDB id, or when the user hid the watchlist. */}
+                  {!isOffline && <AddToWatchlist item={item} />}
                 </>
               )}
             </HeaderButtonGroup>
@@ -228,8 +227,6 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
     itemWithSources,
     isOffline,
     settings.hideRemoteSessionButton,
-    settings.streamyStatsServerUrl,
-    settings.hideWatchlistsTab,
   ]);
 
   useEffect(() => {

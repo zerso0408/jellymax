@@ -10,6 +10,7 @@ import { useKidsMode } from "@/hooks/useKidsMode";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useSettings } from "@/utils/atoms/settings";
+import { showsWatchlists } from "@/utils/tvTabs";
 
 /**
  * The More tab on a phone: what does not fit in the tab bar, as a grouped
@@ -25,8 +26,8 @@ export const MoreMenu: React.FC = () => {
   // Kids mode: settings (and sign out with them) are for grown-up profiles.
   const kidsMode = useKidsMode();
 
-  const showWatchlists =
-    Boolean(settings?.streamyStatsServerUrl) && !settings?.hideWatchlistsTab;
+  // The Seerr watchlist; a kids profile has no Seerr (useSeerr).
+  const showWatchlists = showsWatchlists(settings) && !kidsMode;
 
   return (
     <ScrollView

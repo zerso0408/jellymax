@@ -1,42 +1,50 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import type { FC } from "react";
-import { useCallback, useRef } from "react";
+import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { View, type ViewProps } from "react-native";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { RoundButton } from "@/components/RoundButton";
 import {
-  WatchlistSheet,
-  type WatchlistSheetRef,
-} from "@/components/watchlists/WatchlistSheet";
-import {
-  useItemInWatchlists,
-  useStreamystatsEnabled,
-} from "@/hooks/useWatchlists";
+  useSeerrWatchlistEnabled,
+  useSeerrWatchlistToggle,
+} from "@/hooks/useSeerrWatchlist";
+import { watchlistEntryOfItem } from "@/utils/seerr/watchlist";
 
 interface Props extends ViewProps {
   item: BaseItemDto;
 }
 
+/**
+ * The bookmark in a film's or series' header: puts it on the user's Seerr
+ * watchlist, or takes it off. Seerr keys titles by their TMDB id, so an item
+ * without one (and a season or an episode) has no bookmark.
+ */
 export const AddToWatchlist: FC<Props> = ({ item, ...props }) => {
-  const streamystatsEnabled = useStreamystatsEnabled();
-  const sheetRef = useRef<WatchlistSheetRef>(null);
+  const { t } = useTranslation();
+  const enabled = useSeerrWatchlistEnabled();
+  const entry = useMemo(() => watchlistEntryOfItem(item), [item]);
+  const { onList, toggle, ready } = useSeerrWatchlistToggle(
+    enabled ? entry : undefined,
+  );
 
-  const { data: watchlistsContainingItem } = useItemInWatchlists(item.Id);
-  const isInAnyWatchlist = (watchlistsContainingItem?.length ?? 0) > 0;
-
-  const handlePress = useCallback(() => {
-    sheetRef.current?.open(item);
-  }, [item]);
-
-  // Don't render if Streamystats is not enabled
-  if (!streamystatsEnabled) return null;
+  if (!enabled || !entry || !ready) return null;
 
   return (
     <View {...props}>
-      <RoundButton size='large' onPress={handlePress}>
-        <HeaderIcon name={isInAnyWatchlist ? "watchlisted" : "watchlist"} />
+      <RoundButton
+        size='large'
+        onPress={toggle}
+        accessibilityRole='button'
+        accessibilityLabel={t(
+          onList
+            ? "watchlists.remove_from_watchlist"
+            : "watchlists.add_to_watchlist",
+        )}
+        accessibilityState={{ selected: onList }}
+      >
+        <HeaderIcon name={onList ? "watchlisted" : "watchlist"} />
       </RoundButton>
-      <WatchlistSheet ref={sheetRef} />
     </View>
   );
 };

@@ -48,6 +48,7 @@ import {
   TVSeriesNavigation,
   TVTechnicalDetails,
 } from "@/components/tv";
+import { TVSeerrWatchlistButton } from "@/components/tv/TVSeerrWatchlistButton";
 import { useTVCast } from "@/components/tv/useTVCast";
 import type { Track } from "@/components/video-player/controls/types";
 import { LOGO_HEIGHT } from "@/constants/Images";
@@ -85,6 +86,7 @@ import { isPlayableItem } from "@/utils/jellyfin/media/isPlayableItem";
 import { getPlayingRunTimeTicks } from "@/utils/jellyfin/mediaSourceVersion";
 import { streamLanguageName } from "@/utils/jellyfin/trackLabel";
 import { scaleSize } from "@/utils/scaleSize";
+import { watchlistEntryOfItem } from "@/utils/seerr/watchlist";
 import { rememberSeriesTrackFromRow } from "@/utils/seriesTrackMemory";
 import { savedSubtitleFiles } from "@/utils/subtitles/savedSubtitles";
 import { SUBTITLES_OFF } from "@/utils/subtitles/subtitleIndex";
@@ -884,6 +886,9 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
                 {/* Exactly one element asks for the initial focus: Play when
                     it is there, otherwise the first button left in the row. */}
                 <TVFavoriteButton item={item} hasTVPreferredFocus={!playable} />
+                {!isOffline && (
+                  <TVSeerrWatchlistButton entry={watchlistEntryOfItem(item)} />
+                )}
                 <TVPlayedButton
                   item={versionItem ?? item}
                   disabled={isVersionPending}

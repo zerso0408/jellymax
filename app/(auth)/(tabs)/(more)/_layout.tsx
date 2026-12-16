@@ -1,15 +1,11 @@
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
-import { HeaderButton } from "@/components/common/HeaderButton";
-import { HeaderIcon } from "@/components/common/HeaderIcon";
 import {
   nestedTabPageScreenOptions,
   stackScreenOptions,
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
-import useRouter from "@/hooks/useAppRouter";
-import { useStreamystatsEnabled } from "@/hooks/useWatchlists";
 
 // The menu sits under every page of this tab, whichever way it was reached: a
 // page pushed from another tab (the intro sheet's Settings button, the link to
@@ -20,8 +16,6 @@ export const unstable_settings = { anchor: "index" };
 
 export default function MoreLayout() {
   const { t } = useTranslation();
-  const router = useRouter();
-  const streamystatsEnabled = useStreamystatsEnabled();
 
   return (
     <Stack screenOptions={stackScreenOptions}>
@@ -53,13 +47,6 @@ export default function MoreLayout() {
           headerBlurEffect: "none",
           headerTransparent: Platform.OS === "ios",
           headerShadowVisible: false,
-          headerRight: streamystatsEnabled
-            ? () => (
-                <HeaderButton onPress={() => router.push("/watchlists/create")}>
-                  <HeaderIcon name='add' />
-                </HeaderButton>
-              )
-            : undefined,
         }}
       />
       <Stack.Screen

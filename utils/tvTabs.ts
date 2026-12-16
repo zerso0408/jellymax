@@ -1,12 +1,12 @@
 import type { Settings } from "@/utils/atoms/settings";
 
 type WatchlistSettings = Partial<
-  Pick<Settings, "streamyStatsServerUrl" | "hideWatchlistsTab">
+  Pick<Settings, "seerrServerUrl" | "hideWatchlistsTab">
 >;
 
-/** Watchlists come from Streamystats, and the user can hide them. */
+/** The watchlist is the user's Seerr watchlist, and the user can hide it. */
 export const showsWatchlists = (settings?: WatchlistSettings | null) =>
-  Boolean(settings?.streamyStatsServerUrl) && !settings?.hideWatchlistsTab;
+  Boolean(settings?.seerrServerUrl) && !settings?.hideWatchlistsTab;
 
 // The phone bar has room for four tabs and gathers the rest in More. The TV
 // bar runs along the top of the screen with room for every section, where More

@@ -35,6 +35,7 @@ import { SeerrRequestIcon } from "@/components/seerr/SeerrRequestIcon";
 import { TVSeerrPage } from "@/components/seerr/tv";
 import SeerrSeasons from "@/components/series/SeerrSeasons";
 import { ItemActions } from "@/components/series/SeriesActions";
+import { SeerrWatchlistButton } from "@/components/watchlists/SeerrWatchlistButton";
 import { SeerrIssueColors, SheetColors } from "@/constants/Colors";
 import { SEERR_BACKDROP_SIZE } from "@/constants/Seerr";
 import {
@@ -66,6 +67,7 @@ import {
   MediaRequestStatus,
   MediaType,
 } from "@/utils/seerr/types";
+import { watchlistEntryOfTitle } from "@/utils/seerr/watchlist";
 import { createSubmission } from "@/utils/submission";
 
 // Mobile page component
@@ -487,6 +489,16 @@ const MobilePage: React.FC = () => {
                   mediaType={mediaType}
                   seerrUserId={seerrUser?.id}
                   className={jellyfinMediaId || offersRequest ? "mt-2" : "mt-4"}
+                />
+              )}
+              {!isLoading && (
+                <SeerrWatchlistButton
+                  entry={watchlistEntryOfTitle(
+                    result.id,
+                    mediaType,
+                    mediaTitle,
+                  )}
+                  className='mt-2'
                 />
               )}
               {canManageRequests && pendingRequest && (

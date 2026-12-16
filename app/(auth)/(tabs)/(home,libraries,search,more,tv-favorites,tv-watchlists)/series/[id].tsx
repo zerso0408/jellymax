@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { AddToFavorites } from "@/components/AddToFavorites";
+import { AddToWatchlist } from "@/components/AddToWatchlist";
 import { OutputButton } from "@/components/cast/OutputButton";
 import {
   SingleItemDownloadedIcon,
@@ -171,6 +172,8 @@ const page: React.FC = () => {
               <SyncPlayButton items={allEpisodes} title={item.Name} />
             )}
             <AddToFavorites item={item} />
+            {/* The Seerr watchlist; hides itself without Seerr. */}
+            {!isOffline && <AddToWatchlist item={item} />}
             {!Platform.isTV && (
               <DownloadItems
                 size='large'

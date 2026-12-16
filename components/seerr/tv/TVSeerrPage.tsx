@@ -32,6 +32,7 @@ import { SeerrRequestIcon } from "@/components/seerr/SeerrRequestIcon";
 import { TVSeerrSeasons } from "@/components/seerr/tv/TVSeerrSeasons";
 import { TVButton } from "@/components/tv";
 import { useTVFocusAnimation } from "@/components/tv/hooks/useTVFocusAnimation";
+import { TVSeerrWatchlistButton } from "@/components/tv/TVSeerrWatchlistButton";
 import { SEERR_BACKDROP_SIZE } from "@/constants/Seerr";
 import {
   TV_DETAIL_HEADER_MIN_HEIGHT_RATIO,
@@ -63,6 +64,7 @@ import type {
   TvResult,
 } from "@/utils/seerr/types";
 import { MediaRequestStatus, MediaType } from "@/utils/seerr/types";
+import { watchlistEntryOfTitle } from "@/utils/seerr/watchlist";
 
 // Cast card component
 interface TVCastCardProps {
@@ -729,6 +731,11 @@ export const TVSeerrPage: React.FC = () => {
                   </Text>
                 </TVButton>
               )}
+
+              {/* The watchlist bookmark, the item page's square. */}
+              <TVSeerrWatchlistButton
+                entry={watchlistEntryOfTitle(result.id, mediaType, mediaTitle)}
+              />
 
               {/* Report an issue in Seerr's yellow, as on the phone, shaped
                   like the buttons beside it. */}

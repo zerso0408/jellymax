@@ -24,9 +24,11 @@ import type {
 interface Props extends ViewProps {
   item?: MovieResult | TvResult | MovieDetails | TvDetails | PersonCreditCast;
   horizontal?: boolean;
+  /** A menu of the page's own, such as the watchlist's. */
+  onLongPress?: () => void;
 }
 
-const SeerrPoster: React.FC<Props> = ({ item, horizontal }) => {
+const SeerrPoster: React.FC<Props> = ({ item, horizontal, onLongPress }) => {
   const { seerrApi, getTitle, getYear, getMediaType } = useSeerr();
   const loadingOpacity = useSharedValue(1);
   const imageOpacity = useSharedValue(0);
@@ -67,6 +69,7 @@ const SeerrPoster: React.FC<Props> = ({ item, horizontal }) => {
       canRequest={canRequest}
       posterSrc={posterSrc!}
       mediaType={mediaType}
+      onLongPress={onLongPress}
     >
       <View className={"flex flex-col mr-2 h-auto"}>
         <View

@@ -1559,7 +1559,7 @@
     }
   },
   "watchlists": {
-    "title": "Watchlists",
+    "title": "Watchlist",
     "my_watchlists": "My watchlists",
     "public_watchlists": "Public watchlists",
     "create_title": "Create watchlist",
@@ -1592,7 +1592,7 @@
     "not_configured_title": "Streamystats not configured",
     "not_configured_description": "Configure Streamystats in settings to use watchlists",
     "go_to_settings": "Go to Settings",
-    "load_failed_title": "Couldn't load your watchlists",
+    "load_failed_title": "Couldn't load your watchlist",
     "load_failed_description": "The Streamystats server couldn't be reached or answered with an error. Try again.",
     "add_to_watchlist": "Add to watchlist",
     "remove_from_watchlist": "Remove from watchlist",
@@ -1625,8 +1625,21 @@
       "update_failed": "Could not save the watchlist",
       "delete_failed": "Could not delete the watchlist",
       "add_failed": "Could not add it to the watchlist",
-      "remove_failed": "Could not remove it from the watchlist"
-    }
+      "remove_failed": "Could not remove it from the watchlist",
+      "marked_watched": "Marked as watched and removed from the watchlist",
+      "mark_watched_failed": "Could not mark it as watched"
+    },
+    "on_watchlist": "On your watchlist",
+    "shelf_available": "Ready to watch",
+    "shelf_requested": "Requested",
+    "shelf_missing": "Not in the library yet",
+    "seerr_not_configured_title": "Seerr not connected",
+    "seerr_not_configured_description": "Sign in to Seerr in the settings to use your watchlist",
+    "seerr_empty_title": "Your watchlist is empty",
+    "seerr_empty_description": "Tap the bookmark on a film or series to keep it here",
+    "seerr_empty_description_tv": "Select the bookmark on a film or series to keep it here",
+    "seerr_load_failed_description": "Seerr couldn't be reached or answered with an error. Try again.",
+    "menu_watched": "Already watched"
   },
   "playback_speed": {
     "title": "Playback speed",

@@ -20,6 +20,8 @@ export interface TVSeerrPosterCardProps {
     | PersonCreditCast
     | ((MovieDetails | TvDetails) & { mediaType: "movie" | "tv" });
   onPress: () => void;
+  /** A menu of the page's own, such as the watchlist's. */
+  onLongPress?: () => void;
   hasTVPreferredFocus?: boolean;
 }
 
@@ -33,6 +35,7 @@ export interface TVSeerrPosterCardProps {
 export const TVSeerrPosterCard: React.FC<TVSeerrPosterCardProps> = ({
   item,
   onPress,
+  onLongPress,
   hasTVPreferredFocus = false,
 }) => {
   // One useSeerr for the card, each building its own client: a TV grid
@@ -60,6 +63,7 @@ export const TVSeerrPosterCard: React.FC<TVSeerrPosterCardProps> = ({
     <TVPosterCard
       item={dtoItem}
       onPress={onPress}
+      onLongPress={onLongPress}
       hasTVPreferredFocus={hasTVPreferredFocus}
       imageUrlGetter={() => posterUrl}
       showProgress={false}
