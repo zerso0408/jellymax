@@ -39,6 +39,8 @@ interface Props extends ViewProps {
   queryFn: QueryFunction<BaseItemDto[], QueryKey, number>;
   displayShowName?: boolean;
   hideIfEmpty?: boolean;
+  /** Nothing, not even a placeholder, until the row knows it has items. */
+  hideWhileLoading?: boolean;
   pageSize?: number;
   onPressSeeAll?: () => void;
   enabled?: boolean;
@@ -123,6 +125,7 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
   queryKey,
   displayShowName,
   hideIfEmpty = false,
+  hideWhileLoading = false,
   pageSize = 10,
   enabled = true,
   isFirstSection = false,
@@ -276,6 +279,7 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
   );
 
   if (hideIfEmpty === true && allItems.length === 0 && !isLoading) return null;
+  if (hideWhileLoading && (isLoading || allItems.length === 0)) return null;
   if (disabled || !title) return null;
 
   return (

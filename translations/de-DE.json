@@ -191,6 +191,19 @@
         "display_size_large": "Groß",
         "display_size_extra_large": "Sehr groß"
       },
+      "home_screen": {
+        "title": "Startseite",
+        "rows": "Reihen",
+        "locked": "Vom Server-Admin festgelegt",
+        "move_up": "{{name}} nach oben",
+        "move_down": "{{name}} nach unten",
+        "description": "Schalte Reihen ein oder aus und ändere ihre Reihenfolge. Deine Startseite wird auf dem Server gespeichert und sieht deshalb auf jedem Gerät gleich aus, auf dem du angemeldet bist.",
+        "reset": "Auf Server-Standard zurücksetzen",
+        "save_failed": "Deine Startseite konnte nicht gespeichert werden",
+        "load_failed": "Die Einstellungen deiner Startseite konnten nicht geladen werden",
+        "events": "Events",
+        "events_hint": "Saisonale Reihen wie Halloween oder Weihnachten, nur in ihrer Saison zu sehen"
+      },
       "network": {
         "title": "Netzwerk",
         "local_network": "Lokales Netzwerk",

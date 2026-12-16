@@ -30,6 +30,7 @@ import { StreamystatsRecommendations } from "@/components/home/StreamystatsRecom
 import { Loader } from "@/components/Loader";
 import { MediaListSection } from "@/components/medialists/MediaListSection";
 import { Colors } from "@/constants/Colors";
+import { HOME_ROW_SPACING } from "@/constants/HomeLayout";
 import { UPCOMING_HOME_PAGE_SIZE } from "@/constants/Upcoming";
 import useRouter from "@/hooks/useAppRouter";
 import { useHomeScreenSections } from "@/hooks/useHomeScreenSections";
@@ -49,6 +50,7 @@ import {
 import { useSettings } from "@/utils/atoms/settings";
 import { fetchCustomHomeSection } from "@/utils/customHomeSection";
 import { eventBus } from "@/utils/eventBus";
+import { isEventHomeSection } from "@/utils/homeScreenSections";
 import { recentlyAddedSeeAllParams } from "@/utils/library/seeAll";
 import { storage } from "@/utils/mmkv";
 
@@ -66,6 +68,8 @@ type InfiniteScrollingCollectionListSection = {
   parentId?: string; // Library ID for "See All" navigation
   collectionType?: BaseItemDto["CollectionType"]; // Decides the "See All" sort
   showParentTitle?: boolean;
+  /** A seasonal row: out of sight until it has items. */
+  hideWhileLoading?: boolean;
 };
 
 type MediaListSectionType = {
@@ -471,6 +475,7 @@ const HomeMobile = () => {
         type: "InfiniteScrollingCollectionList",
         orientation: section?.orientation || "vertical",
         pageSize,
+        hideWhileLoading: isEventHomeSection(section),
         // First 2 custom sections are high priority
         priority: index < 2 ? 1 : 2,
       });
@@ -601,7 +606,7 @@ const HomeMobile = () => {
       }}
     >
       <View
-        className='flex flex-col space-y-4'
+        className='flex flex-col'
         style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}
       >
         <HomeHeroCarousel />
@@ -622,6 +627,7 @@ const HomeMobile = () => {
               <View
                 key='streamystats-sections'
                 className='flex flex-col space-y-4'
+                style={{ marginTop: HOME_ROW_SPACING }}
               >
                 {settings.streamyStatsMovieRecommendations && (
                   <StreamystatsRecommendations
@@ -662,11 +668,9 @@ const HomeMobile = () => {
                 }
               : undefined;
             return (
-              <View
-                key={sectionKey(section.queryKey)}
-                className='flex flex-col space-y-4'
-              >
+              <View key={sectionKey(section.queryKey)}>
                 <InfiniteScrollingCollectionList
+                  style={{ marginTop: HOME_ROW_SPACING }}
                   title={section.title}
                   queryKey={section.queryKey}
                   queryFn={section.queryFn}
@@ -681,6 +685,7 @@ const HomeMobile = () => {
                   }
                   onPressSeeAll={handleSeeAll}
                   showParentTitle={section.showParentTitle}
+                  hideWhileLoading={section.hideWhileLoading}
                 />
                 {streamystatsSections}
               </View>
@@ -690,7 +695,7 @@ const HomeMobile = () => {
             return (
               <View
                 key={sectionKey(section.queryKey)}
-                className='flex flex-col space-y-4'
+                style={{ marginTop: HOME_ROW_SPACING }}
               >
                 <MediaListSection
                   queryKey={section.queryKey}

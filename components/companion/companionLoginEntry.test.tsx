@@ -30,6 +30,10 @@ jest.mock("@/components/settings/StorageSettings", () => ({
 jest.mock("@/components/settings/UserInfo", () => ({ UserInfo: () => null }));
 // The Notifications row asks the server's plugin first: here no plugin
 // answers, as on a server whose plugin does not serve the routes.
+// A server without Home Screen Sections: no home screen editor entry.
+jest.mock("@/hooks/useHomeScreenSections", () => ({
+  useHomeScreenSections: () => ({ sections: null, refetch: jest.fn() }),
+}));
 jest.mock("@/hooks/useMyNotifications", () => ({
   useMyNotifications: () => ({ supported: false, mine: undefined }),
 }));

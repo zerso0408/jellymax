@@ -18,6 +18,8 @@ interface Props extends ViewProps {
   queryKey: QueryKey;
   queryFn: QueryFunction<BaseItemDto[], QueryKey, number>;
   hideIfEmpty?: boolean;
+  /** Nothing, not even a placeholder, until the row knows it has items. */
+  hideWhileLoading?: boolean;
   pageSize?: number;
   onPressSeeAll?: () => void;
   /** Show a TV child's series name before its own name. */
@@ -33,6 +35,7 @@ export const InfiniteScrollingCollectionList: React.FC<Props> = ({
   queryFn,
   queryKey,
   hideIfEmpty = false,
+  hideWhileLoading = false,
   pageSize = 10,
   onPressSeeAll,
   showParentTitle = false,
@@ -117,6 +120,7 @@ export const InfiniteScrollingCollectionList: React.FC<Props> = ({
   }, [data]);
 
   if (disabled || !title) return null;
+  if (hideWhileLoading && (isLoading || allItems.length === 0)) return null;
 
   const loadMore = () => {
     if (hasNextPage && !isFetchingNextPage) {

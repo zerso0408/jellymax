@@ -49,6 +49,7 @@ import {
 } from "@/providers/JellyfinProvider";
 import { type HomeSection, useSettings } from "@/utils/atoms/settings";
 import { fetchCustomHomeSection } from "@/utils/customHomeSection";
+import { isEventHomeSection } from "@/utils/homeScreenSections";
 import { scaleSize } from "@/utils/scaleSize";
 import { updateTVDiscovery } from "@/utils/tvDiscovery/sync";
 
@@ -140,6 +141,8 @@ type InfiniteScrollingCollectionListSection = {
   pageSize?: number;
   parentId?: string;
   collectionType?: BaseItemDto["CollectionType"];
+  /** A seasonal row: out of sight until it has items. */
+  hideWhileLoading?: boolean;
 };
 
 type Section = InfiniteScrollingCollectionListSection;
@@ -548,6 +551,7 @@ export const Home = () => {
         heroSource: heroDuplicateSource(section),
         orientation: section?.orientation || "vertical",
         pageSize,
+        hideWhileLoading: isEventHomeSection(section),
       });
     });
     return ss;
@@ -739,9 +743,12 @@ export const Home = () => {
       const isFirstSection =
         rowsTakeInitialFocus && item.index === 0 && !heroSlotActive;
 
+      // The gap goes on the row itself, so a row hidden as empty (a seasonal
+      // one out of its season) leaves no gap behind.
       return (
-        <View style={{ marginBottom: SECTION_GAP }}>
+        <View>
           <InfiniteScrollingCollectionList
+            style={{ overflow: "visible", marginBottom: SECTION_GAP }}
             title={item.section.title}
             queryKey={item.section.queryKey}
             queryFn={item.section.queryFn}
@@ -753,6 +760,7 @@ export const Home = () => {
             onItemFocus={onItemFocus}
             parentId={item.section.parentId}
             collectionType={item.section.collectionType}
+            hideWhileLoading={item.section.hideWhileLoading}
           />
         </View>
       );

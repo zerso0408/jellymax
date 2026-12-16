@@ -14,6 +14,7 @@ import { StorageSettings } from "@/components/settings/StorageSettings";
 import { UserInfo } from "@/components/settings/UserInfo";
 import { NOTIFICATIONS_SETTINGS_ROUTE } from "@/constants/Notifications";
 import useRouter from "@/hooks/useAppRouter";
+import { useHomeScreenSections } from "@/hooks/useHomeScreenSections";
 import { useMyNotifications } from "@/hooks/useMyNotifications";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useJellyfin, userAtom } from "@/providers/JellyfinProvider";
@@ -28,6 +29,8 @@ function SettingsMobile() {
   const router = useRouter();
   const { available: syncPlayAvailable } = useSyncPlay();
   const { settings, updateSettings } = useSettings();
+  // The home screen editor is for servers with Home Screen Sections only.
+  const homeScreenSections = useHomeScreenSections();
   const insets = useSafeAreaInsets();
   const { supported: notificationsSupported, mine: notifications } =
     useMyNotifications();
@@ -138,6 +141,13 @@ function SettingsMobile() {
                 onPress={() => router.push("/settings/audiobooks/page")}
                 showArrow
                 title={t("audiobooks.title")}
+              />
+            )}
+            {homeScreenSections.sections !== null && (
+              <ListItem
+                onPress={() => router.push("/settings/home-screen/page")}
+                showArrow
+                title={t("home.settings.home_screen.title")}
               />
             )}
             <ListItem

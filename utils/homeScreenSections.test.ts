@@ -2,6 +2,7 @@ import {
   fetchHomeScreenSections,
   HOME_SCREEN_SECTIONS_PATH,
   type HomeScreenSectionsReader,
+  isEventHomeSection,
   pluginLanguage,
   toHomeSections,
 } from "./homeScreenSections";
@@ -151,5 +152,17 @@ describe("fetchHomeScreenSections", () => {
     await expect(fetchHomeScreenSections(reader, USER_ID, "en")).rejects.toBe(
       failure,
     );
+  });
+});
+
+describe("isEventHomeSection", () => {
+  it("tells the seasonal rows of Home Sections Plus from the others", () => {
+    const [season, other] = toHomeSections(
+      [{ Section: "hsp-season-halloween" }, { Section: "hsp-recently-played" }],
+      "en",
+    );
+    expect(isEventHomeSection(season)).toBe(true);
+    expect(isEventHomeSection(other)).toBe(false);
+    expect(isEventHomeSection({ items: { parentId: "x" } })).toBe(false);
   });
 });

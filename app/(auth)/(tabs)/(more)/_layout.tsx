@@ -123,6 +123,16 @@ export default function MoreLayout() {
         }}
       />
       <Stack.Screen
+        name='settings/home-screen/page'
+        options={{
+          title: t("home.settings.home_screen.title"),
+          headerShown: !Platform.isTV,
+          headerBlurEffect: "none",
+          headerTransparent: Platform.OS === "ios",
+          headerShadowVisible: false,
+        }}
+      />
+      <Stack.Screen
         name='settings/appearance/page'
         options={{
           title: t("home.settings.appearance.title"),

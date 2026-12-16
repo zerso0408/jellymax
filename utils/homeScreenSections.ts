@@ -2,6 +2,23 @@ import type { HomeSection } from "@/utils/atoms/settings";
 
 /** The Home Screen Sections plugin's list of a user's home rows. */
 export const HOME_SCREEN_SECTIONS_PATH = "/HomeScreen/Sections";
+/** One row's items. */
+const SECTION_PATH = "/HomeScreen/Section/";
+
+/**
+ * The seasonal rows of Home Sections Plus (Halloween, Christmas …), empty
+ * outside their season.
+ */
+export const EVENT_SECTION_PREFIX = "hsp-season-";
+
+/**
+ * Whether a home row is a seasonal one. The home keeps it out of sight until
+ * it has items: out of season it has none, and a placeholder for each would
+ * show for nothing.
+ */
+export const isEventHomeSection = (section: HomeSection): boolean =>
+  section.custom?.endpoint?.startsWith(SECTION_PATH + EVENT_SECTION_PREFIX) ===
+  true;
 
 /** One row as the plugin describes it (`HomeScreenSectionInfo`). */
 export type HomeScreenSectionInfo = {
@@ -19,11 +36,11 @@ export interface HomeScreenSectionsReader {
 }
 
 /**
- * Rows the app cannot show: they return requests from the *arr apps or library
- * tiles instead of library items. The plugin's own Streamyfin override leaves
- * out the same ones.
+ * Whether the app can show a row. Discover, Upcoming and My media return
+ * requests from the *arr apps or library tiles instead of library items; the
+ * plugin's own Streamyfin override leaves out the same ones.
  */
-const isShownInApp = (section: string): boolean =>
+export const isShownInApp = (section: string): boolean =>
   !section.startsWith("Discover") &&
   !section.startsWith("Upcoming") &&
   section !== "MyMedia";
@@ -54,7 +71,7 @@ export const toHomeSections = (
         title: info.DisplayText || section,
         orientation: info.ViewMode === "Portrait" ? "vertical" : "horizontal",
         custom: {
-          endpoint: `/HomeScreen/Section/${encodeURIComponent(section)}`,
+          endpoint: `${SECTION_PATH}${encodeURIComponent(section)}`,
           query,
         },
       },

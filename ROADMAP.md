@@ -164,10 +164,12 @@ Die Zeilen-Komponenten vom Home (`components/home/ScrollingCollectionList.tsx`, 
 - Die App liest die Startseite **direkt** aus Home Screen Sections statt über den „Override Streamyfin Home“-Filter: `GET /HomeScreen/Sections?userId&language` für die Zeilen des Nutzers (mit `ViewMode` hoch/quer, übersetzten Titeln), `GET /HomeScreen/Section/{id}` für den Inhalt. Damit sind auch die englischen Titel („Continue Watching“, „Latest“) erledigt, weil die App `language` mitschickt. Ist das Plugin nicht installiert, bleibt die bisherige Startseite.
 - **Reihenfolge pro Nutzer:** Das Plugin speichert pro Nutzer nur an/aus (`EnabledSections`), die Reihenfolge ist admin-weit. Wir erweitern den HSS-Fork um eine eigene Reihenfolge pro Nutzer (`SectionOrder`); ohne Eintrag gilt die Admin-Reihenfolge, gesperrte Zeilen bleiben an ihrem Platz.
 
+**Startseite:** Leere Reihen sind ausgeblendet, ohne Lücke; Event-Reihen erscheinen erst, wenn sie Inhalt haben (kein Platzhalter).
+
 **Schritte:**
 1. ✅ App: HSS erkennen und die Startseite daraus bauen (Handy und TV, `hooks/useHomeScreenSections.ts`, `utils/homeScreenSections.ts`). Fallback auf die Reihen des Streamyfin-Plugins, dann die eigene Startseite. Titel kommen jetzt auf Deutsch.
-2. App: Editor „Startseite anpassen“: Zeilen ein/aus, sortieren; gesperrte Zeilen sichtbar, aber fest. Liest und schreibt `/ModularHomeViews/UserSettings`.
-3. Plugin (HSS-Fork): `SectionOrder` pro Nutzer speichern und beim Ausliefern anwenden.
+2. ✅ App: Editor „Startseite“ in den Einstellungen (`components/settings/HomeScreenSettings.tsx`): Reihen ein/aus, mit Pfeilen sortieren, „Auf Server-Standard zurücksetzen“. Gesperrte Reihen zeigen ein Schloss statt Schalter, lassen sich aber verschieben. Die saisonalen Reihen von Home Sections Plus (`hsp-season-*`) sind eine Zeile „Events“. Speichert sofort über `/ModularHomeViews/UserSettings`.
+3. ✏️ Plugin (HSS-Fork): `SectionOrder` pro Nutzer (`Helpers/UserSectionOrder.cs`, `ModularHomeUserSettings.SectionOrder`, angewendet in `HomeScreenSectionService.CacheSectionsForUser`). Geschrieben, aber **noch nicht gebaut und installiert**; bis dahin speichert der Server die Reihenfolge nicht, Ein/Aus geht schon.
 4. Zeilen ohne Bibliotheksobjekte (z. B. Seerr „Entdecken“) bekommen eine eigene Darstellung.
 
 Hinweis: Das Streamyfin-Plugin im Clone ist unverändert (nur Zeilenenden). Was die Startseite heute mit HSS verbindet, ist der `StreamyfinConfigFilter` im HSS-Fork.

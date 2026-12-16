@@ -63,6 +63,58 @@ const renderWithClient = async (client: QueryClient, ui: ReactNode) => {
 };
 
 describe("InfiniteScrollingCollectionList", () => {
+  it("shows a seasonal row only once it has items, without a placeholder", async () => {
+    const client = createClient();
+    let answer: (items: BaseItemDto[]) => void = () => {};
+    const queryFn = jest.fn(
+      () =>
+        new Promise<BaseItemDto[]>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const onLoaded = jest.fn();
+
+    await renderWithClient(
+      client,
+      <InfiniteScrollingCollectionList
+        title='Halloween'
+        queryKey={["home", "custom", "season"]}
+        queryFn={queryFn}
+        hideWhileLoading
+        onLoaded={onLoaded}
+      />,
+    );
+
+    expect(screen.queryByText("Halloween")).toBeNull();
+    expect(screen.queryByText("loading")).toBeNull();
+
+    await act(async () => answer([makeItem("m1", "Hocus Pocus")]));
+
+    expect(await screen.findByText("Halloween")).toBeTruthy();
+    expect(screen.getByText("Hocus Pocus")).toBeTruthy();
+    expect(onLoaded).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a seasonal row out of sight when it has no items, and still reports it loaded", async () => {
+    const client = createClient();
+    const onLoaded = jest.fn();
+
+    await renderWithClient(
+      client,
+      <InfiniteScrollingCollectionList
+        title='Halloween'
+        queryKey={["home", "custom", "season-empty"]}
+        queryFn={async () => []}
+        hideWhileLoading
+        onLoaded={onLoaded}
+      />,
+    );
+    await flushQueryUpdates();
+
+    expect(screen.queryByText("Halloween")).toBeNull();
+    expect(onLoaded).toHaveBeenCalledTimes(1);
+  });
+
   it("calls onLoaded once after an initial fetch and does not loop on unstable callback identity", async () => {
     const client = createClient();
     const onLoaded = jest.fn();

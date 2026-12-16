@@ -190,6 +190,19 @@
         "display_size_large": "Large",
         "display_size_extra_large": "Extra large"
       },
+      "home_screen": {
+        "title": "Home screen",
+        "rows": "Rows",
+        "locked": "Set by your server admin",
+        "move_up": "Move {{name}} up",
+        "move_down": "Move {{name}} down",
+        "description": "Turn rows on or off and change their order. Your home screen is kept on the server, so it looks the same on every device you sign in on.",
+        "reset": "Reset to the server default",
+        "save_failed": "Your home screen could not be saved",
+        "load_failed": "Your home screen settings could not be loaded",
+        "events": "Events",
+        "events_hint": "Seasonal rows such as Halloween or Christmas, shown only in their season"
+      },
       "network": {
         "title": "Network",
         "local_network": "Local network",
