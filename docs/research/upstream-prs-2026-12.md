@@ -28,12 +28,16 @@ später upstream anders aus, lässt er sich so gezielt zurücknehmen.
 | #2633 | Video-Playlists öffnen im Video-Player statt im Musik-Player | mit unserem „Vom Server löschen“ im Schnellmenü zusammengeführt |
 | #2536 | Gemischte Bibliotheken zeigen keine Staffeln und Folgen mehr lose | `collapseBoxSetItems` für Filme und die Typ-Map der TV-Übersicht bleiben erhalten |
 | #1878 | mpv verbindet sich nach Verbindungsabbruch neu | von Hand portiert, Timeout 30 s statt 10 s (siehe Commit) |
+| #2440 | Hauptschalter für alle Player-Gesten | zweite Runde |
+| #2441 | Android: nur Audio bei ausgeschaltetem Bildschirm | zweite Runde |
+| #2664 | Downloads pausieren und fortsetzen | zweite Runde. Enthielt eine ältere #2663, deren neuere Prüfung bleibt |
+| #2275 | Nächste Folgen einer Serie automatisch heruntergeladen halten | zweite Runde. Seite unter „Mehr“, freier Platz über `Paths`, an #2663/#2664 angepasst |
 
-Dazu ein Test-Fix: #2697 und #2678 zusammen brauchten `burnedInLabel` in einem neuen Spec.
+Dazu zwei Test-Fixes: #2697 und #2441 brachten je einen Spec mit, dem das `burnedInLabel` aus #2678 fehlte.
 
-Geprüft: `bun run typecheck`, `bun run check`, `bun run test:unit` (568 Suites, 7297 Tests).
-Nicht geprüft: Swift und Kotlin sind nicht kompiliert. #2666, #2667, #2668, #2632, #2687 und
-#1878 ändern nativen Code und brauchen einen Build auf dem Gerät.
+Geprüft: `bun run typecheck`, `bun run check`, `bun run i18n:check`, `bun run test:unit` (579 Suites, 7460 Tests).
+Nicht geprüft: Swift und Kotlin sind nicht kompiliert. #2666, #2667, #2668, #2632, #2687, #1878,
+#2441 und #2664 ändern nativen Code und brauchen einen Build auf dem Gerät.
 
 ## Empfohlen, braucht deine Entscheidung
 
@@ -42,12 +46,8 @@ gerade umgestalten.
 
 | PR | Was | Warum noch nicht |
 | --- | --- | --- |
-| #2664 | Downloads pausieren und fortsetzen, Verbindungsverlust pausiert statt abzubrechen | Großer Nutzen. Konflikt in `DownloadCard.tsx` (unser Akzent). Ersetzt #2493 (gleiches Feature, älter). |
-| #2386 | Download-Sheet: Original oder Transcode, mit Standardwerten | Lässt sich sauber mergen, ~1700 Zeilen. Überschneidet sich mit #2568, nur einen von beiden nehmen, besser #2386. |
-| #2440 | Hauptschalter für alle Player-Gesten | Lässt sich sauber mergen, klein. Neue Einstellung. |
-| #2441 | Android: nur Audio bei ausgeschaltetem Bildschirm | Lässt sich sauber mergen. Spart Akku bei Video-Podcasts. |
+| #2386 | Download-Sheet: Original oder Transcode, mit Standardwerten | ~1700 Zeilen, vor #2664/#2275 sauber mergebar, jetzt neu prüfen. Überschneidet sich mit #2568, besser #2386. |
 | #2583 | Login-Link `…://login?server=…` füllt den Server aus | Lässt sich sauber mergen. Passt zu unserem TV-Setup per QR. Mit dem Schema `jellymax://` testen. |
-| #2275 | Nächste Folgen einer Serie automatisch heruntergeladen halten | Sehr clever, aber ~4000 Zeilen mit Konflikten im Download-Bereich. Nach #2664. |
 | #2690 | TV: Fernbedienungsfokus und Zurück in den Login-Sheets, PIN-Ziffernblock | Wichtig für TV. Konflikte mit unseren TV-Profilen und `settings.tv.tsx`. |
 | #1957 | Eigene Geräte-ID je Konto, damit mehrere Konten nebeneinander gehen | Relevant für unsere Profile. Alt, große Konflikte, upstream noch umstritten. |
 | #2325 | Sortier- und Filteroptionen je Bibliothekstyp | Konflikte mit unserem Bibliotheks-Umbau. Gut für das Handy. |
