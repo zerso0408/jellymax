@@ -195,8 +195,15 @@ const mockSeed = {
   subtitleIndex: -1,
   /** Other subtitle streams the mocked media source carries. */
   extraSubtitleIndices: [] as number[],
+  /** Subtitle streams flagged forced. */
+  forcedSubtitleIndices: [] as number[],
   /** `file://` DeliveryUrls the mocked streams carry (sidecars on disk). */
   subtitleDeliveryUrls: {} as Record<number, string>,
+  /**
+   * The stream is a transcoded download that burned its image subtitle,
+   * `subtitleIndex`, into the video.
+   */
+  burnedInDownload: false,
 };
 /** Undelivered sidecars the mocked config build reports. */
 const mockDeliveryPlan: { remoteUrls: Record<number, string> } = {
@@ -246,25 +253,48 @@ jest.mock("@/utils/nativePlayer/buildNativePlayerConfig", () => ({
             ? { Type: "TvChannel" }
             : { Type: "Episode", SeriesId: "series-1" }),
         },
-        offline: false,
-        downloadedItem: null,
+        offline: mockSeed.burnedInDownload,
+        downloadedItem: mockSeed.burnedInDownload
+          ? {
+              userData: {
+                isTranscoded: true,
+                subtitleStreamIndex: mockSeed.subtitleIndex,
+              },
+            }
+          : null,
         stream: {
           url,
           sessionId: playSessionId,
           mediaSource: {
             Id: mockNegotiation.tunerSourceId ?? `source-${req.itemId}`,
+            // A download keeps the transcode URL it was fetched from.
+            ...(mockSeed.burnedInDownload && {
+              TranscodingUrl: `/Videos/${req.itemId}/stream.mp4`,
+            }),
             ...(mockSeed.subtitleIndex !== -1 && {
               MediaStreams: [
                 mockSeed.subtitleIndex,
                 ...mockSeed.extraSubtitleIndices,
-              ].map((Index) => ({
-                Type: "Subtitle",
-                Index,
-                DeliveryMethod: "External",
-                ...(mockSeed.subtitleDeliveryUrls[Index]
-                  ? { DeliveryUrl: mockSeed.subtitleDeliveryUrls[Index] }
-                  : {}),
-              })),
+              ].map((Index) =>
+                mockSeed.burnedInDownload && Index === mockSeed.subtitleIndex
+                  ? {
+                      Type: "Subtitle",
+                      Index,
+                      IsTextSubtitleStream: false,
+                      DeliveryMethod: "Encode",
+                    }
+                  : {
+                      Type: "Subtitle",
+                      Index,
+                      DeliveryMethod: "External",
+                      ...(mockSeed.forcedSubtitleIndices.includes(Index) && {
+                        IsForced: true,
+                      }),
+                      ...(mockSeed.subtitleDeliveryUrls[Index]
+                        ? { DeliveryUrl: mockSeed.subtitleDeliveryUrls[Index] }
+                        : {}),
+                    },
+              ),
             }),
             ...(mockNegotiation.live && {
               LiveStreamId:
@@ -461,8 +491,10 @@ jest.mock("@/utils/segments", () => {
     getSegmentsForItem: () => none,
   };
 });
+const mockRememberSeriesTrackFromRow = jest.fn();
 jest.mock("@/utils/seriesTrackMemory", () => ({
-  rememberSeriesTrack: () => undefined,
+  rememberSeriesTrackFromRow: (...args: unknown[]) =>
+    mockRememberSeriesTrackFromRow(...args),
 }));
 jest.mock("@/utils/stillWatching", () => ({
   decideStillWatchingOnce: () => false,
@@ -647,7 +679,9 @@ beforeEach(() => {
   mockNegotiation.tunerSourceId = undefined;
   mockSeed.subtitleIndex = -1;
   mockSeed.extraSubtitleIndices = [];
+  mockSeed.forcedSubtitleIndices = [];
   mockSeed.subtitleDeliveryUrls = {};
+  mockSeed.burnedInDownload = false;
   mockDeliveryPlan.remoteUrls = {};
   fakeFiles.clear();
   nativePlayerMock.nativePlayerAddExternalSubtitle.mockClear();
@@ -1099,6 +1133,38 @@ describe("an episode change under Auto", () => {
 
     expect(mockNegotiation.params[1].linkInUse).toBe(true);
   });
+});
+
+describe("a subtitle pick in the player", () => {
+  // A forced and a full track often share a language: the series memory needs
+  // the flag to pick the same kind in the next episode.
+  test.each([
+    [3, { kind: "server", language: undefined, forced: true }],
+    [4, { kind: "server", language: undefined, forced: false }],
+    [-1, { kind: "off" }],
+  ])(
+    "remembers pick %s for the series with its forced flag",
+    async (jellyfinIndex, row) => {
+      mockSeed.subtitleIndex = 3;
+      mockSeed.extraSubtitleIndices = [4];
+      mockSeed.forcedSubtitleIndices = [3];
+      await mount();
+      await open("item-1");
+      mockRememberSeriesTrackFromRow.mockClear();
+
+      await act(async () =>
+        mockNative.emit("onTrackSelectionRequested", {
+          kind: "subtitle",
+          jellyfinIndex,
+          positionSec: 30,
+        }),
+      );
+
+      expect(mockRememberSeriesTrackFromRow).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "subtitle", row }),
+      );
+    },
+  );
 });
 
 describe("a track change that needs another stream", () => {
@@ -2500,6 +2566,29 @@ describe("background sidecar delivery", () => {
     expect(
       nativePlayerMock.nativePlayerAddExternalSubtitle,
     ).toHaveBeenCalledTimes(1);
+  });
+
+  test("does nothing when the subtitle a transcoded download burned in is picked", async () => {
+    // The download reads as a transcode, so the pick asked for a new stream
+    // and reopened the same file at the current position.
+    mockSeed.subtitleIndex = 3;
+    mockSeed.burnedInDownload = true;
+
+    await mount();
+    await open("item-1");
+    expect(mockNegotiation.count).toBe(1);
+
+    await act(async () => {
+      mockNative.emit("onTrackSelectionRequested", {
+        kind: "subtitle",
+        jellyfinIndex: 3,
+        positionSec: 42,
+      });
+    });
+    await settle();
+
+    expect(mockNegotiation.count).toBe(1);
+    expect(mockNative.presented).toHaveLength(1);
   });
 
   test("does not attach a sidecar that landed early when the user switched subtitles off before onTracksReady", async () => {

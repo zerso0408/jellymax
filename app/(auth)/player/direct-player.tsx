@@ -693,6 +693,7 @@ export default function DirectPlayerPage() {
               player: getActivePlayerType(settings),
               audioMode: settings.audioTranscodeMode,
             }),
+            player: getActivePlayerType(settings),
           });
           if (!current || isPlaybackStoppedRef.current) {
             // The server opened it for a page that is gone, or for playback a
@@ -1194,6 +1195,10 @@ export default function DirectPlayerPage() {
       },
       // Pass VO driver setting (Android only)
       voDriver: settings.mpvVoDriver,
+      // The setting's row shows on phones only: on TV its default would apply
+      // with no way to turn it off.
+      audioOnlyWhenHidden:
+        !Platform.isTV && settings.audioOnlyWhenScreenOff !== false,
     };
 
     // Add external subtitles only for online playback
@@ -1257,6 +1262,7 @@ export default function DirectPlayerPage() {
     settings.mpvDemuxerMaxBytes,
     settings.mpvDemuxerMaxBackBytes,
     settings.mpvVoDriver,
+    settings.audioOnlyWhenScreenOff,
   ]);
 
   // Commands a server sends back to back each make a step: covered by

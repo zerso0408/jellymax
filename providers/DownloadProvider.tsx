@@ -22,6 +22,7 @@ import { useDownloadEventHandlers } from "./Downloads/hooks/useDownloadEventHand
 import { useDownloadedItems } from "./Downloads/hooks/useDownloadedItems";
 import { useDownloadOperations } from "./Downloads/hooks/useDownloadOperations";
 import { useDownloadReconciliation } from "./Downloads/hooks/useDownloadReconciliation";
+import { useNextEpisodesDownloads } from "./Downloads/hooks/useNextEpisodesDownloads";
 import { setDownloadLiveActivityEnabled } from "./Downloads/liveActivity";
 import type { JobStatus } from "./Downloads/types";
 import { apiAtom } from "./JellyfinProvider";
@@ -123,6 +124,8 @@ function useDownloadProvider() {
   const {
     startBackgroundDownload,
     cancelDownload,
+    pauseDownload,
+    resumeDownload,
     deleteFile,
     deleteItems,
     deleteAllFiles,
@@ -137,9 +140,18 @@ function useDownloadProvider() {
     onDataChange: triggerRefresh,
   });
 
+  // Series rules: "keep the next episodes downloaded".
+  const { runNextEpisodesCheck } = useNextEpisodesDownloads({
+    api,
+    processes,
+    startBackgroundDownload,
+    onDataChange: triggerRefresh,
+  });
+
   return {
     processes,
     startBackgroundDownload,
+    runNextEpisodesCheck,
     downloadedItems, // Reactive value that auto-updates
     refreshKey,
     getDownloadedItems: getAllDownloadedItems, // Keep for backward compatibility
@@ -150,6 +162,8 @@ function useDownloadProvider() {
     deleteFileByType,
     removeProcess,
     cancelDownload,
+    pauseDownload,
+    resumeDownload,
     getDownloadedItemSize,
     getDownloadedItemById,
     updateDownloadedItem,
@@ -170,6 +184,7 @@ export function useDownload() {
     return {
       processes: [],
       startBackgroundDownload: async () => {},
+      runNextEpisodesCheck: async () => {},
       downloadedItems: [],
       refreshKey: 0,
       getDownloadedItems: () => [],
@@ -180,6 +195,8 @@ export function useDownload() {
       deleteFileByType: async () => {},
       removeProcess: () => {},
       cancelDownload: async () => {},
+      pauseDownload: async () => {},
+      resumeDownload: async () => {},
       triggerRefresh: () => {},
       startDownload: async () => {},
       getDownloadedItemSize: () => 0,

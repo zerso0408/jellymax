@@ -14,11 +14,17 @@ The downloads module is structured with a clean separation of concerns:
 - **`additionalDownloads.ts`** - Pure functions for downloading additional assets
 - **`notifications.ts`** - Pure functions for notification handling
 - **`types.ts`** - TypeScript type definitions
+- **`nextEpisodes.ts`** - Pure functions deciding what a "keep next episodes downloaded" rule downloads and deletes
+- **`nextEpisodesRules.ts`** - The series rules, stored per user, and the atom they are read through
+- **`nextEpisodesHold.ts`** - Why the next episodes are not downloading, for the downloads page and the download sheet, and what the connection setting holds back
+- **`homeNetwork.ts`** - Whether the app talks to the server over the local address of the home network set up under Settings → Network
+- **`defaultDownload.ts`** - The stream a download nobody picked options for fetches, with the default source and tracks
 
 ### Hooks
 
 - **`useDownloadOperations.ts`** - Hook providing download operations (start, cancel, delete)
 - **`useDownloadEventHandlers.ts`** - Hook setting up native download event listeners
+- **`useNextEpisodesDownloads.ts`** - Hook keeping the next episodes of every series with a rule downloaded, and saying why when it cannot
 
 ### Main Provider
 
@@ -36,7 +42,7 @@ The downloads module is structured with a clean separation of concerns:
 When a video download completes, the following are automatically downloaded:
 
 1. **Trickplay Images** - Preview thumbnail sheets for video scrubbing
-2. **Subtitles** - External subtitle files (for non-transcoded content)
+2. **Subtitles** - The server's text subtitle files: those kept next to the source, and, for a transcoded download, the ones the transcode cannot hold. An original file keeps its embedded subtitles inside it
 3. **Cover Images** - Primary item images and series images
 4. **Segments** - Intro and credit skip timestamps
 

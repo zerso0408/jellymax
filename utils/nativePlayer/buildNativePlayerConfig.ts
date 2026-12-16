@@ -59,6 +59,7 @@ import {
 import { streamLanguageName } from "@/utils/jellyfin/trackLabel";
 import { logAndCaptureError } from "@/utils/log";
 import { COMMON_SUBTITLE_LANGUAGES } from "@/utils/opensubtitles/api";
+import { resolvePlayerGestures } from "@/utils/playerGestures";
 import { generateDeviceProfile } from "@/utils/profiles/native";
 import { SEGMENT_SKIP_KEY, SEGMENT_SKIPPED_KEY } from "@/utils/segments";
 import {
@@ -334,6 +335,8 @@ export const buildTrackMenus = (options: {
   offLabel: string;
   /** Localized tag for the original-language audio track. */
   originalLabel: string;
+  /** Localized label of the subtitle a transcoded download burned in. */
+  burnedInLabel: (subtitle: string) => string;
   /** The localized name of a quality (`bitrateLabel`). */
   qualityLabel: (bitrate: Bitrate) => string;
   /** The quality the stream plays at, marked in the quality menu. */
@@ -363,6 +366,15 @@ export const buildTrackMenus = (options: {
       selectedIndex: options.subtitleIndex,
       offLabel: options.offLabel,
       isTranscoding,
+      offline: options.offline,
+      // The same burned-in row as the JS player's menu.
+      offlineTranscoded: offlineTranscoded
+        ? {
+            burnedInIndex:
+              options.downloadedItem?.userData?.subtitleStreamIndex,
+          }
+        : undefined,
+      burnedInLabel: options.burnedInLabel,
       formatLabel: nativeLabel,
       localSubs: options.localSubtitle
         ? // The native session carries at most one sidecar, so it always occupies
@@ -426,6 +438,9 @@ export const buildMetadata = (item: BaseItemDto, api: Api | null) => {
     // Fetched natively for the Control Center, so it needs the headers too.
     artworkHeaders: getJellyfinHeadersForUrl(artworkUri, api?.basePath),
     isEpisode,
+    durationSec: item.RunTimeTicks
+      ? ticksToSeconds(item.RunTimeTicks)
+      : undefined,
   };
 };
 
@@ -450,6 +465,8 @@ export async function buildNativePlayerConfig(params: {
   originalLabel: string;
   /** The name of a quality, finished in JS for the same reason. */
   qualityLabel: (bitrate: Bitrate) => string;
+  /** The label of a subtitle a download burned in, finished in JS too. */
+  burnedInLabel: (subtitle: string) => string;
   /** Skip the item refetch when the caller already has it (episode switch). */
   item?: BaseItemDto;
   /** The output sheet's texts, for the player's Cast button. */
@@ -557,6 +574,7 @@ export async function buildNativePlayerConfig(params: {
         player: engine,
         audioMode: settings.audioTranscodeMode,
       }),
+      player: engine,
     });
     if (!res?.url || !res.mediaSource || !res.sessionId) return null;
     stream = {
@@ -652,6 +670,8 @@ export async function buildNativePlayerConfig(params: {
   // shows it once the group is left, which this config, built once, could not follow.
   const castAllowed = !offline && isCastAvailable();
 
+  const gestures = resolvePlayerGestures(settings);
+
   const config: NativePlayerConfig = {
     stream: {
       url: stream.url,
@@ -684,6 +704,10 @@ export async function buildNativePlayerConfig(params: {
         settings.matchRefreshRate === true
           ? (videoStream?.RealFrameRate ?? undefined)
           : undefined,
+      // The setting's row shows on phones only: on TV its default would apply
+      // with no way to turn it off.
+      audioOnlyWhenHidden:
+        !Platform.isTV && settings.audioOnlyWhenScreenOff !== false,
       // The native chrome never sees the item: this is all it knows of a
       // channel, which it would otherwise open as a film.
       isLive: isLiveTvItem(item),
@@ -725,6 +749,7 @@ export async function buildNativePlayerConfig(params: {
       downloadedItem,
       offLabel: strings.off ?? "None",
       originalLabel: params.originalLabel,
+      burnedInLabel: params.burnedInLabel,
       qualityLabel: params.qualityLabel,
       bitrateValue,
     }),
@@ -759,17 +784,16 @@ export async function buildNativePlayerConfig(params: {
       hapticsEnabled: !Platform.isTV && !settings.disableHapticFeedback,
       showVolumeSlider: !Platform.isTV && !settings.hideVolumeSlider,
       showBrightnessSlider: !Platform.isTV && !settings.hideBrightnessSlider,
-      // Touch gestures — no equivalent on the Siri remote.
+      // Touch gestures — no equivalent on the Siri remote. Resolved with the
+      // master switch, as the JS player does.
       horizontalSwipeSeekEnabled:
-        !Platform.isTV && settings.enableHorizontalSwipeSkip !== false,
-      brightnessSwipeEnabled:
-        !Platform.isTV && settings.enableLeftSideBrightnessSwipe !== false,
-      volumeSwipeEnabled:
-        !Platform.isTV && settings.enableRightSideVolumeSwipe !== false,
-      holdToSpeedEnabled: !Platform.isTV && settings.enableHoldToSpeed,
+        !Platform.isTV && gestures.horizontalSwipeSkip,
+      brightnessSwipeEnabled: !Platform.isTV && gestures.brightnessSwipe,
+      volumeSwipeEnabled: !Platform.isTV && gestures.volumeSwipe,
+      holdToSpeedEnabled: !Platform.isTV && gestures.holdToSpeed,
       holdToSpeedRate: settings.holdToSpeedRate,
-      pinchToZoomEnabled: !Platform.isTV && settings.enablePinchToZoom,
-      doubleTapToSeekEnabled: !Platform.isTV && settings.enableDoubleTapToSeek,
+      pinchToZoomEnabled: !Platform.isTV && gestures.pinchToZoom,
+      doubleTapToSeekEnabled: !Platform.isTV && gestures.doubleTapToSeek,
       confirmExitEnabled: settings.confirmBeforeStoppingPlayback,
       // Server search needs connectivity; the OpenSubtitles fallback needs
       // the network either way — offline sessions hide the entry.

@@ -33,7 +33,12 @@ const ACTION_SHEET_ITEM_TYPES: ReadonlySet<BaseItemKind> = new Set([
  * caller that mounts it on demand knows when to unmount again. Unsupported item
  * types present nothing and resolve immediately.
  */
-export function useItemActionSheet(item: BaseItemDto) {
+export function useItemActionSheet(
+  item: BaseItemDto,
+  // Set where the item is an entry of a playlist the user can edit: adds the
+  // destructive "Remove from playlist" row.
+  onRemoveFromPlaylist?: (item: BaseItemDto) => void,
+) {
   const { t } = useTranslation();
   const { showActionSheetWithOptions } = useActionSheet();
   const markAsPlayedStatus = useMarkAsPlayed([item]);
@@ -63,27 +68,40 @@ export function useItemActionSheet(item: BaseItemDto) {
         run: toggleFavorite,
       },
     ];
-    // At most one destructive action: the download offline, the item online.
-    let destructive: { label: string; run: () => unknown } | undefined;
+    // The destructive rows: deleting the download offline or the item online
+    // (one of the two at most), then removing the entry from its playlist.
+    const destructives: { label: string; run: () => unknown }[] = [];
     if (isOffline && item.Id) {
       const id = item.Id;
-      destructive = {
+      destructives.push({
         label: t("home.downloads.delete_download"),
         run: () => deleteFile(id),
-      };
+      });
     } else if (!isOffline && canDelete(item)) {
-      destructive = {
+      destructives.push({
         label: t("item_card.delete_from_server"),
         run: () => confirmDelete(item),
-      };
+      });
     }
-    if (destructive) actions.push(destructive);
+    if (onRemoveFromPlaylist) {
+      destructives.push({
+        label: t("music.track_options.remove_from_playlist"),
+        run: () => onRemoveFromPlaylist(item),
+      });
+    }
+    actions.push(...destructives);
 
     const options = [...actions.map((a) => a.label), t("common.cancel")];
     const cancelButtonIndex = options.length - 1;
-    const destructiveButtonIndex = destructive
-      ? cancelButtonIndex - 1
-      : undefined;
+    // The destructive rows sit last, just above Cancel. A lone row keeps the
+    // plain number the sheet has always been given.
+    const firstDestructive = cancelButtonIndex - destructives.length;
+    const destructiveButtonIndex =
+      destructives.length === 0
+        ? undefined
+        : destructives.length === 1
+          ? firstDestructive
+          : destructives.map((_, i) => firstDestructive + i);
 
     return new Promise<void>((resolve) => {
       showActionSheetWithOptions(
@@ -109,6 +127,7 @@ export function useItemActionSheet(item: BaseItemDto) {
     deleteFile,
     canDelete,
     confirmDelete,
+    onRemoveFromPlaylist,
     item,
     t,
   ]);

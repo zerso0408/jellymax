@@ -23,6 +23,7 @@ import {
   DETECTED_BITRATE_RATIO,
   IN_NETWORK_MIN_BITRATE,
 } from "@/constants/Bitrate";
+import { DEFAULT_NEXT_EPISODES_COUNT } from "@/constants/Downloads";
 import {
   DEFAULT_MUSIC_NORMALIZATION_MODE,
   type MusicNormalizationMode,
@@ -449,6 +450,13 @@ export type MpvCacheMode = "auto" | "yes" | "no";
 export type MpvVoDriver = "gpu-next" | "gpu";
 
 /** Content groups that can appear in the home hero carousel. */
+/**
+ * Which connection "keep next episodes downloaded" may download over: any,
+ * Wi-Fi or Ethernet only, or only the home network, where the app talks to
+ * the server's local address (Settings → Network).
+ */
+export type NextEpisodesNetwork = "any" | "wifi" | "home";
+
 export type HomeHeroSection = "continueWatching" | "nextUp" | "recentlyAdded";
 /** Media kinds that can appear in the home hero carousel. */
 export type HomeHeroMediaType = "movie" | "tv";
@@ -469,6 +477,15 @@ export type Settings = {
   downloadQuality?: DownloadOption;
   /** iOS only: show a Lock Screen / Dynamic Island Live Activity while a download runs. */
   showDownloadLiveActivity: boolean;
+  /** How many episodes a new "keep next episodes downloaded" rule keeps. */
+  nextEpisodesDownloadCount: number;
+  /** Which connection next episodes may download over. */
+  nextEpisodesNetwork: NextEpisodesNetwork;
+  /**
+   * Let a rule that deletes watched episodes also delete episodes downloaded
+   * by hand, not only the ones it downloaded itself.
+   */
+  nextEpisodesDeleteAnyDownload: boolean;
   defaultBitrate?: Bitrate;
   /** The quality a receiver plays at; the item page's and the default one stay this device's. */
   remotePlaybackQuality: RemotePlaybackQuality;
@@ -549,7 +566,11 @@ export type Settings = {
   mpvDemuxerMaxBackBytes?: number; // MB
   // MPV video output driver (Android only)
   mpvVoDriver?: MpvVoDriver;
+  /** Android: stop decoding video while the screen is off or the app is hidden; audio plays on. */
+  audioOnlyWhenScreenOff: boolean;
   // Gesture controls
+  /** Master switch: false turns off every player gesture below; a tap still toggles the controls. */
+  enablePlayerGestures: boolean;
   enableHorizontalSwipeSkip: boolean;
   enableLeftSideBrightnessSwipe: boolean;
   enableRightSideVolumeSwipe: boolean;
@@ -698,6 +719,9 @@ export const defaultValues: Settings = {
   streamyStatsPromotedWatchlists: false,
   downloadQuality: DownloadOptions[0],
   showDownloadLiveActivity: true,
+  nextEpisodesDownloadCount: DEFAULT_NEXT_EPISODES_COUNT,
+  nextEpisodesNetwork: "wifi",
+  nextEpisodesDeleteAnyDownload: false,
   defaultBitrate: AUTO_BITRATE,
   remotePlaybackQuality: NO_REMOTE_QUALITY,
   autoBitrateRatio: DETECTED_BITRATE_RATIO,
@@ -767,7 +791,9 @@ export const defaultValues: Settings = {
   mpvDemuxerMaxBackBytes: Platform.isTV && Platform.OS === "android" ? 30 : 50, // MB
   // MPV video output driver defaults (Android only)
   mpvVoDriver: "gpu-next",
+  audioOnlyWhenScreenOff: true,
   // Gesture controls
+  enablePlayerGestures: true,
   enableHorizontalSwipeSkip: true,
   enableLeftSideBrightnessSwipe: true,
   enableRightSideVolumeSwipe: true,

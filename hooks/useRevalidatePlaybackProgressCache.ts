@@ -8,7 +8,8 @@ import { useTwoWaySync } from "./useTwoWaySync";
  */
 export function useInvalidatePlaybackProgressCache() {
   const queryClient = useNetworkAwareQueryClient();
-  const { getDownloadedItems, triggerRefresh } = useDownload();
+  const { getDownloadedItems, triggerRefresh, runNextEpisodesCheck } =
+    useDownload();
   const { syncPlaybackStateDetailed } = useTwoWaySync();
 
   const revalidate = async () => {
@@ -61,6 +62,10 @@ export function useInvalidatePlaybackProgressCache() {
         );
       }
     }
+
+    // After the sync, so a series rule sees what was watched offline as
+    // watched: the next episodes move on, and the watched ones can go.
+    runNextEpisodesCheck();
   };
 
   return revalidate;

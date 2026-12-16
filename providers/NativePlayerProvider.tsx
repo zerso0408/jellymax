@@ -190,7 +190,10 @@ import {
   getSegmentsForItem,
   type SegmentBuckets,
 } from "@/utils/segments";
-import { rememberSeriesTrack } from "@/utils/seriesTrackMemory";
+import {
+  type RememberTrackSettings,
+  rememberSeriesTrackFromRow,
+} from "@/utils/seriesTrackMemory";
 import {
   decideStillWatchingOnce,
   isStillWatchingDueAtEnd,
@@ -204,6 +207,7 @@ import {
   localSubtitleIndex,
   SUBTITLES_OFF,
 } from "@/utils/subtitles/subtitleIndex";
+import { burnedInDownloadSubtitle } from "@/utils/subtitles/trackMenu";
 import {
   syncPlayQueuePosterUrl,
   syncPlayQueueSubtitle,
@@ -359,37 +363,29 @@ const rememberSeriesSelection = (
   session: NativeSession,
   kind: "audio" | "subtitle",
   jellyfinIndex: number,
-  settings:
-    | {
-        rememberAudioSelections?: boolean;
-        rememberSubtitleSelections?: boolean;
-      }
-    | null
-    | undefined,
+  settings: RememberTrackSettings | null | undefined,
 ) => {
-  const item = session.item;
-  if (item?.Type !== "Episode" || !item.SeriesId) return;
   // A sidecar has no server-side stream to read a language off, so there is
   // nothing to remember for the next episode.
   if (isLocalSubtitleIndex(jellyfinIndex)) return;
-  const streams = session.stream.mediaSource.MediaStreams;
-  if (kind === "audio") {
-    if (!settings?.rememberAudioSelections) return;
-    const lang = streams?.find(
-      (s) => s.Index === jellyfinIndex && s.Type === "Audio",
-    )?.Language;
-    if (lang) rememberSeriesTrack(item.SeriesId, { audioLang: lang });
-    return;
-  }
-  if (!settings?.rememberSubtitleSelections) return;
-  if (jellyfinIndex === -1) {
-    rememberSeriesTrack(item.SeriesId, { subtitleLang: "off" });
-    return;
-  }
-  const lang = streams?.find(
-    (s) => s.Index === jellyfinIndex && s.Type === "Subtitle",
-  )?.Language;
-  if (lang) rememberSeriesTrack(item.SeriesId, { subtitleLang: lang });
+  const stream = session.stream.mediaSource.MediaStreams?.find(
+    (s) =>
+      s.Index === jellyfinIndex &&
+      s.Type === (kind === "audio" ? "Audio" : "Subtitle"),
+  );
+  rememberSeriesTrackFromRow({
+    item: session.item,
+    kind,
+    row:
+      kind === "subtitle" && jellyfinIndex === -1
+        ? { kind: "off" }
+        : {
+            kind: "server",
+            language: stream?.Language ?? undefined,
+            forced: stream?.IsForced === true,
+          },
+    settings,
+  });
 };
 
 const mapSearchResults = (
@@ -1026,6 +1022,7 @@ const NativePlayerProviderInner: React.FC<{
             player: getActivePlayerType(currentSettings),
             audioMode: currentSettings?.audioTranscodeMode,
           }),
+          player: getActivePlayerType(currentSettings),
         }).then((complete) => {
           // A sidecar is still off disk: the next payload push tries again.
           if (!complete) warmedSubtitleItemIdsRef.current.delete(nextId);
@@ -1182,6 +1179,8 @@ const NativePlayerProviderInner: React.FC<{
           downloadedItem: session.downloadedItem,
           offLabel: buildNativePlayerStrings(t).off ?? "None",
           originalLabel: t("common.original_audio"),
+          burnedInLabel: (subtitle) =>
+            t("player.menu.subtitle_burned_in", { subtitle }),
           qualityLabel: (bitrate) => bitrateLabel(t, bitrate),
           bitrateValue: session.bitrateValue,
           localSubtitle: session.localSubtitle
@@ -1380,6 +1379,8 @@ const NativePlayerProviderInner: React.FC<{
         strings: buildNativePlayerStrings(t),
         originalLabel: t("common.original_audio"),
         qualityLabel: (bitrate) => bitrateLabel(t, bitrate),
+        burnedInLabel: (subtitle) =>
+          t("player.menu.subtitle_burned_in", { subtitle }),
         item: options.item,
         maxStreamingBitrate: options.maxStreamingBitrate,
         // The stream on screen goes on downloading while this one is asked,
@@ -2000,6 +2001,19 @@ const NativePlayerProviderInner: React.FC<{
           await applyLocalSubtitleSelection(session);
           pushTrackMenus(session);
         }
+        return;
+      }
+      // The subtitle a transcoded download burned in is the picture itself:
+      // its row is the menu's only one, and picking it changes nothing. Read
+      // as a transcode, it would reopen the same file.
+      if (
+        session.offline &&
+        session.downloadedItem?.userData?.isTranscoded &&
+        burnedInDownloadSubtitle(
+          session.stream.mediaSource.MediaStreams,
+          session.downloadedItem.userData.subtitleStreamIndex,
+        )?.Index === jellyfinIndex
+      ) {
         return;
       }
       if (session.localSubtitle) {

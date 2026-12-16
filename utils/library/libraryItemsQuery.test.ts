@@ -23,6 +23,61 @@ const horrorMovies: LibraryItemsFilter = {
   tags: ["4K"],
 };
 
+describe("a playlist's own order", () => {
+  // The server keeps a playlist's entries in the order the user arranged
+  // only for a request that is not recursive and names no sort key, so that
+  // is the one the "Default" sort sends. Any key, a name tie-breaker too,
+  // gives name order.
+  const playlist: LibraryItemsFilter = {
+    ...horrorMovies,
+    collectionType: undefined,
+    isPlaylist: true,
+    sortBy: "Default",
+    sortOrder: "Ascending",
+    filterBy: [],
+    genres: [],
+    officialRatings: [],
+    years: [],
+    tags: [],
+  };
+
+  test("the Default sort asks for no sort key and no recursion", () => {
+    const query = buildLibraryItemsQuery(playlist);
+    expect(query.recursive).toBe(false);
+    expect(query.sortBy).toBeUndefined();
+    expect(query.sortOrder).toBeUndefined();
+  });
+
+  test("Play All keeps the playlist's order", () => {
+    const query = buildLibraryQueueQuery(playlist, { shuffle: false });
+    expect(query.recursive).toBe(false);
+    expect(query.sortBy).toBeUndefined();
+    expect(query.parentId).toBe("library-1");
+    expect(query.limit).toBe(PLAY_QUEUE_MAX_ITEMS);
+  });
+
+  test("Shuffle still draws a random order", () => {
+    expect(buildLibraryQueueQuery(playlist, { shuffle: true }).sortBy).toEqual([
+      "Random",
+    ]);
+  });
+
+  test("a sort the user picked on a playlist is sent as chosen", () => {
+    const query = buildLibraryItemsQuery({ ...playlist, sortBy: "SortName" });
+    expect(query.recursive).toBe(true);
+    expect(query.sortBy).toEqual(["SortName", "SortName", "ProductionYear"]);
+  });
+
+  test("the Default sort of a library that is not a playlist is unchanged", () => {
+    const query = buildLibraryItemsQuery({
+      ...playlist,
+      isPlaylist: false,
+    });
+    expect(query.recursive).toBe(true);
+    expect(query.sortBy).toEqual(["Default", "SortName", "ProductionYear"]);
+  });
+});
+
 describe("library items query", () => {
   // The grid and the rating choices ask for the same kind of item.
   test.each([
@@ -73,6 +128,44 @@ describe("library items query", () => {
 
     expect(queue.officialRatings).toEqual(["R", "NC-17"]);
   });
+
+  test.each([false, true])(
+    "omits hidden mixed-library items from the queue (shuffle=%s)",
+    async (shuffle) => {
+      const api = makeApi({ Items: [] });
+      const query = buildLibraryQueueQuery(
+        {
+          ...horrorMovies,
+          libraryType: "CollectionFolder",
+          collectionType: undefined,
+        },
+        { shuffle },
+      );
+
+      await getLibraryApi(api).getItems(query);
+
+      const url = new URL(api.mock.history.get[0].url ?? "");
+      expect(url.searchParams.get("recursive")).toBe("true");
+      expect(url.searchParams.getAll("excludeItemTypes")).toEqual([
+        "Season",
+        "Episode",
+        "Folder",
+      ]);
+      expect(url.searchParams.getAll("mediaTypes")).toEqual(["Video"]);
+    },
+  );
+
+  test.each(["Folder", "Playlist"] as const)(
+    "leaves episodes eligible when the queue opens a %s directly",
+    (libraryType) => {
+      const queue = buildLibraryQueueQuery(
+        { ...horrorMovies, libraryType, collectionType: undefined },
+        { shuffle: false },
+      );
+
+      expect(queue.excludeItemTypes).toBeUndefined();
+    },
+  );
 
   // The screen passes an empty list when nothing is picked: the request that
   // leaves the SDK must not carry the parameter at all.

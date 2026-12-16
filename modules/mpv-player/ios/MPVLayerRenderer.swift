@@ -132,10 +132,14 @@ final class MPVLayerRenderer {
         set { stateQueue.sync(flags: .barrier) { _isMuted = newValue } }
     }
     
-    // KVO observation for display layer status
+    // Display layer recovery (see recoverDisplayLayer)
     private var statusObservation: NSKeyValueObservation?
-
-    // Display layer recovery (see performDecoderReset)
+    private var lifecycleObservers: [NSObjectProtocol] = []
+    /// Set by the engine: picture in picture shows the layer while the app is away.
+    var isPictureInPictureActive: () -> Bool = { false }
+    /// Main thread: flushes not yet written to the log, and when the last line was.
+    private var unloggedFlushes = 0
+    private var lastFlushLog: CFTimeInterval = 0
     private var _decoderResetBudget = DecoderResetBudget()
     private var decoderResetBudget: DecoderResetBudget {
         get { stateQueue.sync { _decoderResetBudget } }
@@ -160,7 +164,6 @@ final class MPVLayerRenderer {
     private var _cachedCacheSeconds: Double = 0
     private var _isPaused: Bool = true
     private var _playbackSpeed: Double = 1.0
-    private var _isLoading: Bool = false
     private var _isReadyToSeek: Bool = false
     private var _isSeeking: Bool = false
     /// Queue-confined: loads whose file mpv has not started yet, oldest first.
@@ -188,6 +191,10 @@ final class MPVLayerRenderer {
     /// position after the swap at once, under the new item, and a stale one
     /// near the end of the old file marks the new item played.
     private var isLoadPending: Bool { activeLoadGeneration != latestLoadGeneration }
+    /// Queue-confined: whether the current load has played yet, and whether
+    /// the player reads as loading. Until the load plays, it reads as loading
+    /// and its time-pos is not reported.
+    private var playbackStart = MpvPlaybackStart()
 
     // Progress update throttling - CRITICAL for performance!
     // DO NOT REMOVE THIS THROTTLE - it is essential for battery life and CPU efficiency.
@@ -226,10 +233,6 @@ final class MPVLayerRenderer {
         get { stateQueue.sync { _playbackSpeed } }
         set { stateQueue.async(flags: .barrier) { [weak self] in self?._playbackSpeed = newValue } }
     }
-    private var isLoading: Bool {
-        get { stateQueue.sync { _isLoading } }
-        set { stateQueue.async(flags: .barrier) { [weak self] in self?._isLoading = newValue } }
-    }
     private var isReadyToSeek: Bool {
         get { stateQueue.sync { _isReadyToSeek } }
         set { stateQueue.async(flags: .barrier) { [weak self] in self?._isReadyToSeek = newValue } }
@@ -248,34 +251,94 @@ final class MPVLayerRenderer {
         self.queue = DispatchQueue(label: "mpv.avfoundation", qos: .userInitiated)
         queue.setSpecific(key: Self.queueKey, value: true)
         stateQueue.setSpecific(key: Self.stateQueueKey, value: true)
-        observeDisplayLayerStatus()
     }
-    
-   
-    /// Watches for display layer failures and auto-recovers.
-    ///
-    /// iOS aggressively kills VideoToolbox decoder sessions when the app is
-    /// backgrounded, the screen is locked, or system resources are low.
-    /// This causes the video to go black - especially problematic for PiP.
-    ///
-    /// This KVO observer detects when the display layer status becomes `.failed`
-    /// and automatically reinitializes the hardware decoder to restore video.
-    private func observeDisplayLayerStatus() {
-        statusObservation = displayLayer.observe(\.status, options: [.new]) { [weak self] layer, _ in
-            guard let self else { return }
-            
-            if layer.status == .failed {
-                print("🔧 Display layer failed - auto-resetting decoder")
-                self.queue.async {
-                    // The layer may already have recovered before the queued reset runs.
-                    guard self.displayLayer.status == .failed else { return }
-                    self.performDecoderReset()
-                }
+
+    /// The layer's failures, and the moments the layer may come back to the
+    /// screen. Armed by every start(): stop() disarms it. Both the app's and any
+    /// scene's notifications: the layer's own scene decides (isLayerVisible), and
+    /// a scene can change while the app stays active.
+    private func observeDisplayLayer() {
+        statusObservation = displayLayer.observe(\.status, options: [.new]) { [weak self] _, _ in
+            // KVO fires on the thread that failed the layer; the app's state is read on main.
+            DispatchQueue.main.async { self?.recoverDisplayLayer() }
+        }
+        let center = NotificationCenter.default
+        for name in [UIApplication.didBecomeActiveNotification, UIScene.didActivateNotification] {
+            lifecycleObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                self?.layerMayBeVisible()
+            })
+        }
+    }
+
+    /// Main thread. The layer can be seen: the window scene holding it is in
+    /// the foreground and active, or picture in picture shows it. Asked of the
+    /// layer's own scene rather than the app: a scene on an external display
+    /// stays active while the phone is locked.
+    private func isLayerVisible() -> Bool {
+        if isPictureInPictureActive() { return true }
+        guard let window = (displayLayer.superlayer?.delegate as? UIView)?.window else { return false }
+        guard let scene = window.windowScene else {
+            return UIApplication.shared.applicationState == .active
+        }
+        return scene.activationState == .foregroundActive
+    }
+
+    /// Main thread: an activation, picture in picture starting, or the player
+    /// view joining a window may have brought the layer back. A flush deferred
+    /// while nothing showed the layer runs here.
+    func layerMayBeVisible() {
+        recoverDisplayLayer()
+    }
+
+    /// Main thread. Flushes a layer iOS interrupted, as Apple documents and VLC
+    /// and WebKit do; see DisplayLayerRecovery. Resetting mpv's decoder instead
+    /// cleared such a layer only when the switch changed the frame format (the
+    /// VO's reconfiguration flushes it), so the picture froze, the sound went
+    /// on, and only a seek brought it back.
+    private func recoverDisplayLayer() {
+        guard isRunning, !isStopping else { return }
+        let action = DisplayLayerRecovery.action(
+            failed: displayLayer.status == .failed,
+            requiresFlush: displayLayer.requiresFlushToResumeDecoding,
+            visible: isLayerVisible())
+        let error = (displayLayer.error as NSError?).map { "\($0.domain)/\($0.code)" } ?? "no error"
+        switch action {
+        case .none:
+            return
+        case .flush:
+            // While iOS still withholds the resources the next frame fails the
+            // layer again and it asks again: one line per 5 seconds of those.
+            unloggedFlushes += 1
+            let now = CACurrentMediaTime()
+            if now - lastFlushLog >= 5 {
+                Logger.shared.log(
+                    "Display layer interrupted (\(error)): flushed (\(unloggedFlushes) flush(es) since the last line)",
+                    type: "Warn")
+                lastFlushLog = now
+                unloggedFlushes = 0
+            }
+            if #available(iOS 18.0, tvOS 17.0, *) {
+                displayLayer.sampleBufferRenderer.flush()
+            } else {
+                displayLayer.flush()
+            }
+        case .flushWhenVisible:
+            Logger.shared.log(
+                "Display layer interrupted (\(error)) with nothing on screen: flushed once it can be seen",
+                type: "Info")
+        case .resetDecoder:
+            Logger.shared.log(
+                "Display layer failed (\(error)) without asking for a flush: resetting the decoder",
+                type: "Warn")
+            queue.async { [weak self] in
+                // The layer may already have recovered before the queued reset runs.
+                guard let self, self.displayLayer.status == .failed else { return }
+                self.performDecoderReset()
             }
         }
     }
-    
-    /// Actually performs the decoder reset (called by observer or manually)
+
+    /// For a failure no flush clears (see recoverDisplayLayer).
     ///
     /// Bounded on purpose. The reset re-enables hardware decoding, so if the
     /// layer failed *because* the codec has no hardware decoder on this device
@@ -357,8 +420,12 @@ final class MPVLayerRenderer {
             )
             decoderResetBudget = budget
         }
-        // The layer's failure observer owns recovery if the display itself failed.
-        guard active == "no", displayLayer.status != .failed else { return }
+        // Wait while a failed layer goes to the decoder reset, which restores the
+        // decoder itself (DisplayLayerRecovery.resetDecoder). A layer that only
+        // asks for a flush leaves the decoder to this retry, whose reinitializing
+        // seek flushes the layer as well.
+        let awaitsDecoderReset = displayLayer.status == .failed && !displayLayer.requiresFlushToResumeDecoding
+        guard active == "no", !awaitsDecoderReset else { return }
 
         // mpv seeks to rebuild the decoder's reference frames. Leave non-seekable
         // streams, such as some Live TV sources, on mpv's software fallback.
@@ -421,6 +488,7 @@ final class MPVLayerRenderer {
         // handler.
         checkError(mpv_request_log_messages(handle, "info"))
 
+        observeDisplayLayer()
         logAudioRoute("player start")
         routeChangeObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.routeChangeNotification, object: nil, queue: nil
@@ -513,6 +581,19 @@ final class MPVLayerRenderer {
         checkError(mpv_set_option_string(mpv, "subs-match-os-language", "yes"))
         checkError(mpv_set_option_string(mpv, "subs-fallback", "yes"))
         checkError(mpv_set_option_string(mpv, "sub-vsfilter-bidi-compat", "yes"))
+
+        // FFmpeg's http(s) protocol, which reads every remote source here, does
+        // not reconnect by default: a connection dropped mid-stream (a proxy's
+        // idle timeout, a Wi-Fi/cellular switch) stalled playback until a seek.
+        // reconnect_at_eof stays off, it would loop on a file that really ended.
+        // The timeout is 30 s, not 10: a server extracting subtitles can take
+        // that long before the first byte of a direct stream.
+        checkError(mpv_set_option_string(mpv, "network-timeout", "30"))
+        checkError(mpv_set_option_string(
+            mpv,
+            "stream-lavf-o",
+            "reconnect=1,reconnect_streamed=1,reconnect_on_network_error=1,reconnect_delay_max=5"
+        ))
 
         // Bundled fallback fonts. Must run before mpv_initialize() — libass is
         // configured once, from the config dir mpv resolves at init time.
@@ -700,6 +781,8 @@ final class MPVLayerRenderer {
         // Stop observing display layer status
         statusObservation?.invalidate()
         statusObservation = nil
+        lifecycleObservers.forEach(NotificationCenter.default.removeObserver)
+        lifecycleObservers.removeAll()
 
         if let routeChangeObserver {
             NotificationCenter.default.removeObserver(routeChangeObserver)
@@ -813,6 +896,7 @@ final class MPVLayerRenderer {
             self.resetSubtitleDownloads()
             self.pendingExternalSubtitles = externalSubtitles ?? []
             self.latestLoadGeneration = loadGeneration
+            self.playbackStart.loadRequested()
             self.activeVideoURL = url
             self.activeVideoHeaders = headers
             self.activeLoadUsedCachedCaFile = false
@@ -824,7 +908,6 @@ final class MPVLayerRenderer {
             self.pendingInitialSubtitlesGeneration = nil
             self.initialAudioId = initialAudioId
             self.currentIsLive = isLive
-            self.isLoading = true
             self.isReadyToSeek = false
             // Fresh file, fresh recovery budget (see performDecoderReset)
             self.decoderResetBudget = DecoderResetBudget()
@@ -863,12 +946,15 @@ final class MPVLayerRenderer {
 
             self.setProperty(
                 name: "start", value: mpvStartOption(startPosition: startPosition, isLive: isLive))
-            // Until the first time-pos arrives the file is where it was told
-            // to start. The duration event emits this cache as the position,
+            // Until its playback starts the file is where it was told to
+            // start. The duration event emits this cache as the position,
             // and left at 0 (or at the previous file's position) it told the
             // delegate a resumed file was at 0:00, which was then reported to
             // the server and cleared the item's resume point.
             self.cachedPosition = max(0, startPosition ?? 0)
+            // Nothing of the new file is read yet. The replaced file's cache
+            // drew a buffered stretch on the scrubber over the open.
+            self.cachedCacheSeconds = 0
             // Set initial audio track if specified
             if let audioId = self.initialAudioId, audioId > 0 {
                 self.setAudioTrack(audioId)
@@ -1033,7 +1119,6 @@ final class MPVLayerRenderer {
             ("sid", MPV_FORMAT_STRING),
             ("paused-for-cache", MPV_FORMAT_FLAG),
             ("demuxer-cache-duration", MPV_FORMAT_DOUBLE),
-            ("current-ao", MPV_FORMAT_STRING),
             ("deinterlace-active", MPV_FORMAT_FLAG)
         ]
         #if os(iOS)
@@ -1111,11 +1196,44 @@ final class MPVLayerRenderer {
     }
     
     private func notifyLoadFailure(generation: UInt) {
-        isLoading = false
+        playbackStart.loadFailed()
         DispatchQueue.main.async { [weak self] in
             guard let self, self.requestedLoadGeneration == generation else { return }
             self.delegate?.renderer(self, didChangeLoading: false)
             self.delegate?.renderer(self, didFailToLoad: MpvLoadFailure.message, loadGeneration: generation)
+        }
+    }
+
+    /// Tells the delegate the loading an event changed, as `playbackStart`
+    /// answered it; nil when it did not change.
+    private func reportLoading(_ loading: Bool?) {
+        guard let loading else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.delegate?.renderer(self, didChangeLoading: loading)
+        }
+    }
+
+    /// The load's playback started: its clock starts where mpv's did, reported
+    /// now rather than at the next throttled time-pos, so the loading ends on
+    /// it. Without a readable time-pos the position it was told to start at
+    /// stands.
+    private func reportPlaybackStart(generation: UInt) {
+        guard let handle = mpv else { return }
+        var position = cachedPosition
+        var value = Double(0)
+        if getProperty(handle: handle, name: "time-pos", format: MPV_FORMAT_DOUBLE, value: &value) >= 0,
+           value.isFinite, value >= 0 {
+            position = value
+            cachedPosition = value
+        }
+        lastProgressUpdateTime = CFAbsoluteTimeGetCurrent()
+        let duration = cachedDuration
+        let cacheSeconds = cachedCacheSeconds
+        Logger.shared.log("Playback started at \(String(format: "%.1f", position)) s", type: "Info")
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.delegate?.renderer(self, didUpdatePosition: position, duration: duration, cacheSeconds: cacheSeconds, loadGeneration: generation)
         }
     }
 
@@ -1138,6 +1256,8 @@ final class MPVLayerRenderer {
                 pendingLoads[index].entryId = Self.playlistEntryId(in: reply.result)
             }
 
+        case MPV_EVENT_AUDIO_RECONFIG:
+            notifyAudioOutputOpened()
         case MPV_EVENT_VIDEO_RECONFIG:
             applySubtitleLayout()
             logDeinterlaceActive(atReconfig: true)
@@ -1208,18 +1328,14 @@ final class MPVLayerRenderer {
             if !isReadyToSeek {
                 isReadyToSeek = true
                 DispatchQueue.main.async { [weak self] in
-                    guard let self else { return }
+                    // A load() that replaced this file meanwhile closed the view
+                    // model's seek gate; this readiness is the old file's.
+                    guard let self, self.requestedLoadGeneration == generation else { return }
                     self.delegate?.renderer(self, didBecomeReadyToSeek: true)
                 }
             }
-            // Notify loading ended
-            if isLoading {
-                isLoading = false
-                DispatchQueue.main.async { [weak self] in
-                    guard let self else { return }
-                    self.delegate?.renderer(self, didChangeLoading: false)
-                }
-            }
+            // The loading goes on until the load's first playback restart.
+            reportLoading(playbackStart.fileLoaded())
 
             // Detect HDR mode for tvOS display switching
             detectHDRMode()
@@ -1227,14 +1343,8 @@ final class MPVLayerRenderer {
         case MPV_EVENT_SEEK:
             // Seek started - show loading indicator and enable immediate progress updates
             isSeeking = true
-            if !isLoading {
-                isLoading = true
-                DispatchQueue.main.async { [weak self] in
-                    guard let self else { return }
-                    self.delegate?.renderer(self, didChangeLoading: true)
-                }
-            }
-            
+            reportLoading(playbackStart.seekStarted())
+
         case MPV_EVENT_PLAYBACK_RESTART:
             // Video playback has started/restarted (including after seek)
             isSeeking = false
@@ -1247,6 +1357,10 @@ final class MPVLayerRenderer {
             }
             #endif
             let generation = activeLoadGeneration
+            let restart = playbackStart.playbackRestarted(loadPending: isLoadPending)
+            if restart.startsPlayback {
+                reportPlaybackStart(generation: generation)
+            }
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 self.delegate?.rendererPlaybackDidRestart(
@@ -1254,13 +1368,9 @@ final class MPVLayerRenderer {
                     loadGeneration: generation
                 )
             }
-            if isLoading {
-                isLoading = false
-                DispatchQueue.main.async { [weak self] in
-                    guard let self else { return }
-                    self.delegate?.renderer(self, didChangeLoading: false)
-                }
-            }
+            // A seek ending in the file being replaced leaves the new load
+            // opening.
+            reportLoading(restart.loading)
         case MPV_EVENT_END_FILE:
             guard let endFile = event.data?.assumingMemoryBound(to: mpv_event_end_file.self).pointee else { break }
             // Only a real EOF counts as "playback ended". Stop, quit and
@@ -1342,6 +1452,20 @@ final class MPVLayerRenderer {
         }
     }
     
+    /// mpv sends the event each time it opens its audio output. Observing
+    /// "current-ao" misses some: a file that swaps in at another sample rate
+    /// reopens the same output, and the property's value has not changed.
+    private func notifyAudioOutputOpened() {
+        // It is sent for a closed output too, which has no name.
+        guard let handle = mpv,
+              let aoName = getStringProperty(handle: handle, name: "current-ao") else { return }
+        print("[MPV] 🔊 Audio output selected: \(aoName)")
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.delegate?.renderer(self, didSelectAudioOutput: aoName)
+        }
+    }
+
     private func refreshProperty(named name: String, event: mpv_event) {
         guard let handle = mpv else { return }
         switch name {
@@ -1375,8 +1499,10 @@ final class MPVLayerRenderer {
             }
             var value = Double(0)
             let status = getProperty(handle: handle, name: name, format: MPV_FORMAT_DOUBLE, value: &value)
-            if status >= 0 {
-                cachedPosition = value
+            // Until the load plays, time-pos is 0 (before the start seek) or
+            // that seek's target, not where playback is.
+            if status >= 0, let position = playbackStart.timePosChanged(value) {
+                cachedPosition = position
                 // Always update immediately when seeking, otherwise throttle to once per second
                 let now = CFAbsoluteTimeGetCurrent()
                 let shouldUpdate = isSeeking || (now - lastProgressUpdateTime >= 1.0)
@@ -1390,6 +1516,7 @@ final class MPVLayerRenderer {
                 }
             }
         case "demuxer-cache-duration":
+            guard !isLoadPending else { break }
             var value = Double(0)
             let status = getProperty(handle: handle, name: name, format: MPV_FORMAT_DOUBLE, value: &value)
             if status >= 0 {
@@ -1418,8 +1545,9 @@ final class MPVLayerRenderer {
                     // cachedPosition can contain an optimistic seek target.
                     // Capture mpv's physical clock before the immediate pause
                     // report, keeping both callbacks immutable and ordered.
+                    // None before the load plays: it has no clock yet.
                     var physicalPosition = Double(0)
-                    let positionStatus = newPaused && !isLoadPending
+                    let positionStatus = newPaused && playbackStart.hasStarted
                         ? getProperty(handle: handle, name: "time-pos", format: MPV_FORMAT_DOUBLE, value: &physicalPosition)
                         : -1
                     let pausedPosition: Double? = positionStatus >= 0
@@ -1438,17 +1566,12 @@ final class MPVLayerRenderer {
                 }
             }
         case "paused-for-cache":
+            // A stall of a load that plays; before that the load reads as
+            // loading already.
             var flag: Int32 = 0
             let status = getProperty(handle: handle, name: name, format: MPV_FORMAT_FLAG, value: &flag)
             if status >= 0 {
-                let buffering = flag != 0
-                if buffering != isLoading {
-                    isLoading = buffering
-                    DispatchQueue.main.async { [weak self] in
-                        guard let self else { return }
-                        self.delegate?.renderer(self, didChangeLoading: buffering)
-                    }
-                }
+                reportLoading(playbackStart.pausedForCacheChanged(flag != 0))
             }
         case "sub-ass-extradata", "sid":
             applySubtitleLayout()
@@ -1462,15 +1585,6 @@ final class MPVLayerRenderer {
                 DispatchQueue.main.async { [weak self] in
                     guard let self, self.requestedLoadGeneration == generation else { return }
                     self.delegate?.renderer(self, didBecomeTracksReady: true, loadGeneration: generation)
-                }
-            }
-        case "current-ao":
-            // Audio output is now active - notify delegate
-            if let aoName = getStringProperty(handle: handle, name: name) {
-                print("[MPV] 🔊 Audio output selected: \(aoName)")
-                DispatchQueue.main.async { [weak self] in
-                    guard let self else { return }
-                    self.delegate?.renderer(self, didSelectAudioOutput: aoName)
                 }
             }
         case "deinterlace-active":

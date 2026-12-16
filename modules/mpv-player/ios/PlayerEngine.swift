@@ -75,6 +75,7 @@ final class MPVPlayerEngine: NSObject, PlayerEngine {
 
 		renderer = MPVLayerRenderer(displayLayer: displayLayer)
 		renderer?.delegate = self
+		renderer?.isPictureInPictureActive = { [weak self] in self?.isPictureInPictureActive() ?? false }
 
 		NotificationCenter.default.addObserver(
 			self, selector: #selector(handleAudioSessionInterruption),
@@ -516,6 +517,10 @@ final class MPVPlayerEngine: NSObject, PlayerEngine {
 		isPictureInPictureHostVisible = visible
 		reconcilePictureInPictureState()
 		#endif
+		// A flush deferred while the player view had no window runs once it has one.
+		if visible {
+			renderer?.layerMayBeVisible()
+		}
 	}
 
 	func startPictureInPicture() {
@@ -773,6 +778,13 @@ extension MPVPlayerEngine: MPVLayerRendererDelegate {
 	}
 
 	func renderer(_: MPVLayerRenderer, didBecomeReadyToSeek ready: Bool) {
+		// The renderer reports on the main queue after its generation check. A
+		// second hop would let a swap's prepareForReload run between that check
+		// and the view model's gate, so the outgoing file's readiness opened it.
+		if Thread.isMainThread {
+			delegate?.engine(self, didBecomeReadyToSeek: ready)
+			return
+		}
 		DispatchQueue.main.async { [weak self] in
 			guard let self else { return }
 			self.delegate?.engine(self, didBecomeReadyToSeek: ready)
@@ -798,7 +810,8 @@ extension MPVPlayerEngine: MPVLayerRendererDelegate {
 		print("[MPV] Audio output ready (\(audioOutput)), syncing Now Playing")
 		// mpv reconfigures the shared AVAudioSession when its audio unit spins up,
 		// overriding what play() set. Until ours is re-applied the system doesn't
-		// treat us as the Now Playing app and drops every info update.
+		// treat us as the Now Playing app and drops every info update, and mpv's
+		// movie mode takes the volume away on wired headphones.
 		activateAudioSession { [weak self] in
 			// A shutdown in between has cleared Now Playing; leave it cleared.
 			guard let self, !self.isShutDown else { return }
@@ -860,6 +873,10 @@ extension MPVPlayerEngine: PiPControllerDelegate {
 		isPictureInPictureStarting = false
 		// Ensure current time is synced when PiP starts
 		pipController?.setCurrentTimeFromSeconds(cachedPosition)
+		// The layer may have failed after the app left and before PiP showed it.
+		if didStartPictureInPicture {
+			renderer?.layerMayBeVisible()
+		}
 		// Notify the host of the actual PiP active state. `didStartPictureInPicture`
 		// is `false` when AVKit reports a failure to start, so reflect that.
 		delegate?.engine(self, didChangePictureInPicture: didStartPictureInPicture)

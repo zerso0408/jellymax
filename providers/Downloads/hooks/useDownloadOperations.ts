@@ -3,13 +3,20 @@ import type {
   MediaSourceInfo,
 } from "@jellyfin/sdk/lib/generated-client/models";
 import { File, Paths } from "expo-file-system";
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner-native";
 import type { Bitrate } from "@/components/BitrateSelector";
+import {
+  DOWNLOAD_EXTRAS_CONCURRENCY,
+  DOWNLOAD_PART_FILE_SUFFIX,
+} from "@/constants/Downloads";
 import useImageStorage from "@/hooks/useImageStorage";
 import { BackgroundDownloader } from "@/modules";
-import { getJellyfinHeadersForUrl } from "@/utils/customHeaders";
+import {
+  getHeadersForUrl,
+  getJellyfinHeadersForUrl,
+} from "@/utils/customHeaders";
 import { getOrSetDeviceId } from "@/utils/device";
 import useDownloadHelper from "@/utils/download";
 import { estimateDownloadActivitySize } from "@/utils/downloadSize";
@@ -28,14 +35,30 @@ import {
 } from "../fileOperations";
 import { buildDownloadActivityMetadata } from "../liveActivity";
 import {
+  type DownloadAssets,
+  finalizeWhenReady,
   getPendingDownload,
+  getPendingDownloads,
+  type PendingDownload,
+  pendingDownloadFileUri,
   removePendingDownload,
   savePendingDownload,
+  storeDownloadAssets,
   updatePendingDownload,
 } from "../pendingDownloads";
+import { forgetProgress, latestProgress } from "../progressCache";
 import type { JobStatus } from "../types";
 import { generateFilename, getDownloadToastId, uriToFilePath } from "../utils";
 import { clearSpeedData } from "./useDownloadSpeedCalculator";
+
+/** Where native writes the record's video, or undefined for a record with an unsafe name. */
+function destinationPathOf(record: PendingDownload): string | undefined {
+  try {
+    return uriToFilePath(pendingDownloadFileUri(record));
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * Starts that have not finished handing their download to native yet, by item id.
@@ -55,6 +78,46 @@ type StartInFlight = {
   mediaSource: MediaSourceInfo;
 };
 const startsInFlight = new Map<string, StartInFlight>();
+
+/**
+ * Pauses and resumes still waiting on native, by item id. The record only changes once native
+ * answers, so without this a second tap passes the same status check: two resumes start two
+ * transfers to one destination, the first having already taken the paused entry native held.
+ */
+const togglesInFlight = new Set<string>();
+
+/**
+ * Extras downloads in flight, by item id and enqueue time: a start of an item after a cancel is
+ * another download, with extras of its own.
+ */
+const extrasInFlight = new Set<string>();
+let extrasRunning = 0;
+const extrasWaiting: Array<() => void> = [];
+
+/** Waits for one of the DOWNLOAD_EXTRAS_CONCURRENCY slots. */
+const takeExtrasSlot = () =>
+  new Promise<void>((resolve) => {
+    if (extrasRunning < DOWNLOAD_EXTRAS_CONCURRENCY) {
+      extrasRunning++;
+      resolve();
+      return;
+    }
+    extrasWaiting.push(() => {
+      extrasRunning++;
+      resolve();
+    });
+  });
+
+const giveExtrasSlot = () => {
+  extrasRunning--;
+  extrasWaiting.shift()?.();
+};
+
+/** What fetching the extras of a download needs to know about it. */
+type ExtrasOwner = Pick<
+  PendingDownload,
+  "itemId" | "item" | "mediaSource" | "enqueuedAt"
+>;
 
 interface UseDownloadOperationsProps {
   processes: JobStatus[];
@@ -79,6 +142,115 @@ export function useDownloadOperations({
   const { t } = useTranslation();
   const { saveSeriesPrimaryImage } = useDownloadHelper();
   const { saveImage } = useImageStorage();
+  // pauseDownload reads the fallback progress from the processes of the render it runs in, a
+  // JS-only value: a ref keeps its identity stable across progress ticks (processes changes on
+  // every one), which the memoized card button below depends on.
+  const processesRef = useRef(processes);
+  useEffect(() => {
+    processesRef.current = processes;
+  }, [processes]);
+
+  /**
+   * Fetches the extras of a download whose video native already has, and stores them in its
+   * pending record. Whichever of the video and the extras finishes second finalizes the download.
+   */
+  const fetchExtras = useCallback(
+    ({ itemId, item, mediaSource, enqueuedAt }: ExtrasOwner) => {
+      const key = `${itemId}@${enqueuedAt}`;
+      if (!api || extrasInFlight.has(key)) return;
+      extrasInFlight.add(key);
+      const isStillThisDownload = () =>
+        getPendingDownload(itemId)?.enqueuedAt === enqueuedAt;
+
+      (async () => {
+        await takeExtrasSlot();
+        try {
+          // Cancelled while it waited for a slot.
+          if (!isStillThisDownload()) return;
+
+          let extras: DownloadAssets;
+          try {
+            extras = await downloadAdditionalAssets({
+              item,
+              mediaSource,
+              api,
+              saveImageFn: saveImage,
+              saveSeriesImageFn: saveSeriesPrimaryImage,
+            });
+          } catch (error) {
+            // The video plays offline without them, short of its scrubbing previews, sidecar
+            // subtitles and skip buttons.
+            logAndCaptureError(
+              "Downloading the extras of a download failed",
+              error,
+              {
+                itemType: item.Type,
+              },
+            );
+            extras = { updatedMediaSource: mediaSource };
+          }
+
+          if (!isStillThisDownload()) {
+            // Cancelled while they came in: cancelDownload removed what was there then, and these
+            // landed after. They go too, unless the item has been started again and the names
+            // are the new download's.
+            if (!getPendingDownload(itemId) && !startsInFlight.has(itemId)) {
+              deletePendingDownloadFiles({ itemId, item, mediaSource });
+            }
+            return;
+          }
+
+          let ready: PendingDownload | undefined;
+          try {
+            ready = storeDownloadAssets(itemId, extras);
+          } catch (error) {
+            // The record still waits for them, so the next run fetches them again.
+            logAndCaptureError(
+              "Storing the extras of a download failed",
+              error,
+              {
+                itemType: item.Type,
+              },
+            );
+            return;
+          }
+          if (!ready) return;
+          try {
+            finalizeWhenReady(ready);
+          } catch (error) {
+            // As a completion that cannot be finalized: the download goes, with its card, rather
+            // than stay a record that no longer waits for anything.
+            logAndCaptureError("Handling download completion failed", error, {
+              itemType: item.Type,
+            });
+            // The card first: the storage that just failed can fail again.
+            removeProcess(itemId);
+            removePendingDownload(itemId);
+          }
+        } finally {
+          giveExtrasSlot();
+          extrasInFlight.delete(key);
+        }
+      })().catch((error) => {
+        // Nothing above is meant to throw this far; a stray rejection is still reported.
+        logAndCaptureError("Fetching the extras of a download failed", error, {
+          itemType: item.Type,
+        });
+      });
+    },
+    [api, saveImage, saveSeriesPrimaryImage, removeProcess],
+  );
+
+  // A run can end before the extras of its downloads are in, while native keeps downloading the
+  // videos. The next run fetches them.
+  const fetchExtrasRef = useRef(fetchExtras);
+  fetchExtrasRef.current = fetchExtras;
+  useEffect(() => {
+    if (!api) return;
+    for (const record of getPendingDownloads()) {
+      if (record.assetsPending) fetchExtrasRef.current(record);
+    }
+  }, [api]);
 
   const startBackgroundDownload = useCallback(
     async (
@@ -117,15 +289,6 @@ export function useDownloadOperations({
         }
         startsInFlight.set(processId, start);
 
-        // Download all additional assets BEFORE starting native video download
-        const additionalAssets = await downloadAdditionalAssets({
-          item,
-          mediaSource,
-          api,
-          saveImageFn: saveImage,
-          saveSeriesImageFn: saveSeriesPrimaryImage,
-        });
-
         // Ensure URL is absolute (not relative) before storing
         let downloadUrl = url;
         if (url.startsWith("/")) {
@@ -136,7 +299,8 @@ export function useDownloadOperations({
           );
         }
 
-        // Create job status with pre-downloaded assets
+        // The card shows at once. The extras (trickplay sheets, subtitles, segments, covers) come
+        // in once the video is handed to native, and the download is finalized when both are.
         const jobStatus: JobStatus = {
           id: processId,
           inputUrl: downloadUrl,
@@ -146,34 +310,12 @@ export function useDownloadOperations({
           progress: 0,
           status: "queued",
           timestamp: new Date(),
-          mediaSource: additionalAssets.updatedMediaSource,
+          mediaSource,
           maxBitrate,
           bytesDownloaded: 0,
-          trickPlayData: additionalAssets.trickPlayData,
-          introSegments: additionalAssets.introSegments,
-          creditSegments: additionalAssets.creditSegments,
-          recapSegments: additionalAssets.recapSegments,
-          commercialSegments: additionalAssets.commercialSegments,
-          previewSegments: additionalAssets.previewSegments,
           audioStreamIndex,
           subtitleStreamIndex,
         };
-
-        // Cancelled before its card was up, so the cancel ran before the assets above were all
-        // written. They go now, unless the item has been started again since and owns them.
-        if (start.cancelled) {
-          if (
-            !startsInFlight.has(processId) &&
-            !getPendingDownload(processId)
-          ) {
-            deletePendingDownloadFiles({
-              itemId: processId,
-              item,
-              mediaSource,
-            });
-          }
-          return;
-        }
 
         // Add to processes. From here on the card, and its cancel button, is on screen.
         setProcesses((prev) => [...prev, jobStatus]);
@@ -224,25 +366,21 @@ export function useDownloadOperations({
 
         // Persist the pending record BEFORE handing the download to native, so there is no window
         // where a transfer exists that a later app session cannot account for.
+        const enqueuedAt = new Date().toISOString();
         savePendingDownload({
           itemId: processId,
           status: "queued",
-          enqueuedAt: new Date().toISOString(),
+          enqueuedAt,
           inputUrl: downloadUrl,
           videoFileName,
           item,
-          mediaSource: additionalAssets.updatedMediaSource,
+          mediaSource,
           maxBitrate,
           deviceId,
-          trickPlayData: additionalAssets.trickPlayData,
-          introSegments: additionalAssets.introSegments,
-          creditSegments: additionalAssets.creditSegments,
-          recapSegments: additionalAssets.recapSegments,
-          commercialSegments: additionalAssets.commercialSegments,
-          previewSegments: additionalAssets.previewSegments,
           audioStreamIndex,
           subtitleStreamIndex,
           activityMetadata,
+          assetsPending: true,
         });
 
         // Start the download using enqueueDownload for sequential processing
@@ -293,6 +431,8 @@ export function useDownloadOperations({
           }),
           { id: getDownloadToastId(processId) },
         );
+
+        fetchExtras({ itemId: processId, item, mediaSource, enqueuedAt });
       } catch (error) {
         // The user cancelled this start and has been told so. cancelDownload cleaned up, and
         // the record and the files of the item may belong to a newer start by now.
@@ -308,8 +448,7 @@ export function useDownloadOperations({
           const record = getPendingDownload(item.Id);
           removePendingDownload(item.Id);
           removeProcess(item.Id);
-          // A start that fails before the record is saved has still written its subtitles
-          // and trickplay sheets.
+          // Nothing is written before the record is saved; after, the record says what.
           deletePendingDownloadFiles(
             record ?? { itemId: item.Id, item, mediaSource },
           );
@@ -324,7 +463,7 @@ export function useDownloadOperations({
         }
       }
     },
-    [api, authHeader, processes, setProcesses, removeProcess, t],
+    [api, authHeader, processes, setProcesses, removeProcess, t, fetchExtras],
   );
 
   const cancelDownload = useCallback(
@@ -339,7 +478,24 @@ export function useDownloadOperations({
 
       const record = getPendingDownload(id);
 
-      if (record?.status === "downloading" && record.taskId !== undefined) {
+      if (record?.status === "paused") {
+        // Awaited so a native rejection is reported instead of surfacing as an unhandled
+        // rejection after the cancel already told the user it worked. Native removes the pause
+        // in its first step, before anything that can throw, so the cancel stands either way.
+        try {
+          await BackgroundDownloader.cancelPausedDownload(
+            id,
+            destinationPathOf(record),
+          );
+        } catch (error) {
+          logAndCaptureError("Cancelling a paused download failed", error, {
+            itemType: record.item?.Type,
+          });
+        }
+      } else if (
+        record?.status === "downloading" &&
+        record.taskId !== undefined
+      ) {
         // Cancel active download by taskId
         BackgroundDownloader.cancelDownload(record.taskId);
       } else if (record) {
@@ -350,6 +506,7 @@ export function useDownloadOperations({
       removePendingDownload(id);
       removeProcess(id);
       clearSpeedData(id);
+      forgetProgress(id);
 
       // The record knows which files the enqueue step wrote. A start cancelled before it saved
       // one is cleaned up here as well, not when it resumes: by then the same names may belong
@@ -366,6 +523,155 @@ export function useDownloadOperations({
       toast.info(t("home.downloads.toasts.download_cancelled"));
     },
     [removeProcess, t],
+  );
+
+  const patchProcess = useCallback(
+    (id: string, patch: Partial<JobStatus>) =>
+      setProcesses((prev) =>
+        prev.map((process) =>
+          process.id === id ? { ...process, ...patch } : process,
+        ),
+      ),
+    [setProcesses],
+  );
+
+  const pauseDownload = useCallback(
+    async (id: string) => {
+      if (togglesInFlight.has(id)) return;
+      const record = getPendingDownload(id);
+      if (record?.status !== "downloading" || record.taskId === undefined) {
+        toast.error(t("home.downloads.toasts.could_not_pause_download"));
+        return;
+      }
+      togglesInFlight.add(id);
+
+      let result: Awaited<
+        ReturnType<typeof BackgroundDownloader.pauseDownload>
+      > = "failed";
+      try {
+        result = await BackgroundDownloader.pauseDownload(record.taskId);
+      } catch (error) {
+        logAndCaptureError("Pausing download failed", error, {
+          itemType: record.item?.Type,
+        });
+      } finally {
+        togglesInFlight.delete(id);
+      }
+
+      // Only an answer about this download, on the task this pause stopped, may change it. The
+      // transfer can finish, fail, be cancelled (and the item started again) or lose its
+      // connection (native then pauses it itself) while native pauses it; each of those has its
+      // own handler, which told the user.
+      const current = getPendingDownload(id);
+      const sameTask =
+        current?.enqueuedAt === record.enqueuedAt &&
+        current.taskId === record.taskId;
+      if (result === "failed" || !sameTask) {
+        if (sameTask && current?.status === "downloading") {
+          toast.error(t("home.downloads.toasts.could_not_pause_download"));
+        }
+        return;
+      }
+
+      // Read now, not before the await: progress kept arriving while native paused.
+      const latest = latestProgress(id, record.taskId);
+      const process = processesRef.current.find((p) => p.id === id);
+      const kept = result === "kept";
+      const progress = kept ? (latest?.progress ?? process?.progress ?? 0) : 0;
+      const bytesDownloaded = kept
+        ? (latest?.bytesDownloaded ?? process?.bytesDownloaded ?? 0)
+        : 0;
+      updatePendingDownload(id, {
+        status: "paused",
+        taskId: undefined,
+        progress,
+        bytesDownloaded,
+        estimatedTotalSizeBytes:
+          latest?.estimatedTotalSizeBytes ??
+          process?.estimatedTotalSizeBytes ??
+          record.estimatedTotalSizeBytes,
+      });
+      patchProcess(id, {
+        status: "paused",
+        progress,
+        bytesDownloaded,
+        speed: undefined,
+      });
+      clearSpeedData(id);
+      // The task this progress came from is stopped; its cache entry must not outlive it.
+      forgetProgress(id);
+      toast.info(
+        t(
+          kept
+            ? "home.downloads.toasts.download_paused"
+            : "home.downloads.toasts.download_paused_will_restart",
+        ),
+      );
+    },
+    [patchProcess, t],
+  );
+
+  const resumeDownload = useCallback(
+    async (id: string) => {
+      if (togglesInFlight.has(id)) return;
+      const record = getPendingDownload(id);
+      if (record?.status !== "paused") return;
+      togglesInFlight.add(id);
+
+      try {
+        // A marker an earlier attempt left must not be read as this one's: Android numbers its
+        // tasks from 1 in every process, so an old task id can come back. Inside the try so a
+        // storage write failure still releases the toggle guard in the finally below.
+        updatePendingDownload(id, { interruptedTaskId: undefined });
+        const taskId = await BackgroundDownloader.resumeDownload(
+          id,
+          record.inputUrl,
+          destinationPathOf(record),
+          record.activityMetadata,
+          // Resolved against the saved servers, not the connected one: the stored URL is the
+          // one the download was enqueued with, which may be the remote gateway's while the
+          // app has since switched to the LAN address (and vice versa). The resolver keeps
+          // its origin checks, so headers only ever go to a configured server's own URL.
+          getHeadersForUrl(record.inputUrl, {}),
+        );
+        // Cancelled while native was starting it: the started handler has already cancelled
+        // the new task, as it does for any task without a record.
+        // Gone, or cancelled and started again: the record is not this resume's any more.
+        const current = getPendingDownload(id);
+        if (!current || current.enqueuedAt !== record.enqueuedAt) return;
+        // Still offline: the new task lost its connection before native answered, and native
+        // paused it again. The paused handler has said so.
+        if (current.interruptedTaskId === taskId) return;
+        if (current.taskId !== undefined && current.taskId !== taskId) return;
+
+        updatePendingDownload(id, { status: "downloading", taskId });
+        // A fresh stall window from the resume: the pre-pause lastProgressUpdateTime would
+        // otherwise read as stalled (and hide speed/ETA) until the first new progress event.
+        patchProcess(id, {
+          status: "downloading",
+          lastProgressUpdateTime: new Date(),
+        });
+        toast.info(t("home.downloads.toasts.download_resumed"));
+      } catch (error) {
+        // Cancelled and started again while native was resuming it: the record is no longer
+        // this resume's, and its card must not get this resume's error toast or log entry.
+        const current = getPendingDownload(id);
+        if (
+          !current ||
+          current.enqueuedAt !== record.enqueuedAt ||
+          current.status !== "paused"
+        ) {
+          return;
+        }
+        logAndCaptureError("Resuming download failed", error, {
+          itemType: record.item?.Type,
+        });
+        toast.error(t("home.downloads.toasts.could_not_resume_download"));
+      } finally {
+        togglesInFlight.delete(id);
+      }
+    },
+    [patchProcess, t],
   );
 
   const deleteFile = useCallback(
@@ -470,15 +776,24 @@ export function useDownloadOperations({
 
     // Also count in-progress downloads (they write straight to their final
     // path) so the growing file shows up as app usage instead of drifting
-    // into the generic device share until completion.
+    // into the generic device share until completion. Android stages the
+    // transfer in `<name>.part` until it is complete -- and a paused download
+    // keeps that file indefinitely -- so both are counted, never both existing.
     for (const process of processes) {
       try {
-        const file = new File(
-          Paths.document,
-          `${generateFilename(process.item)}.mp4`,
-        );
+        const videoFileName =
+          getPendingDownload(process.id)?.videoFileName ??
+          `${generateFilename(process.item)}.mp4`;
+        const file = new File(Paths.document, videoFileName);
         if (file.exists) {
           totalSize += file.size ?? 0;
+        }
+        const part = new File(
+          Paths.document,
+          `${videoFileName}${DOWNLOAD_PART_FILE_SUFFIX}`,
+        );
+        if (part.exists) {
+          totalSize += part.size ?? 0;
         }
       } catch {
         // File not created yet — ignore.
@@ -505,6 +820,8 @@ export function useDownloadOperations({
   return {
     startBackgroundDownload,
     cancelDownload,
+    pauseDownload,
+    resumeDownload,
     deleteFile,
     deleteItems,
     deleteAllFiles,

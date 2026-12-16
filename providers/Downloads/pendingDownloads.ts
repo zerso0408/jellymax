@@ -25,8 +25,11 @@ import { isPlainFileName } from "./utils";
 export interface PendingDownload {
   /** Jellyfin item id; the record key, and how native events are correlated back. */
   itemId: string;
-  /** `queued` until the native started event fires, then `downloading`. */
-  status: "queued" | "downloading";
+  /**
+   * `queued` until the native started event fires, then `downloading`. `paused` while the user has
+   * it paused, with no task id: resuming starts a new task.
+   */
+  status: "queued" | "downloading" | "paused";
   enqueuedAt: string;
   /** Native task id, known once the download actually starts. */
   taskId?: number;
@@ -48,9 +51,39 @@ export interface PendingDownload {
   previewSegments?: MediaTimeSegment[];
   audioStreamIndex?: number;
   subtitleStreamIndex?: number;
+  /** Progress when paused, so the card can show it again after a relaunch. */
+  progress?: number;
+  bytesDownloaded?: number;
+  /** Size the server reported, so a relaunch shows it rather than a bitrate estimate. */
+  estimatedTotalSizeBytes?: number;
+  /**
+   * The task native paused itself after losing the connection. A resume that native started
+   * and then lost again before answering finds its own task id here and stays paused.
+   */
+  interruptedTaskId?: number;
   /** Metadata originally handed to native; reused when re-enqueueing after a relaunch. */
   activityMetadata?: DownloadActivityMetadata;
+  /**
+   * The extras (trickplay sheets, subtitles, segments, covers) are still coming in. The video is
+   * handed to native first, so the download is only finalized once they are stored as well.
+   */
+  assetsPending?: boolean;
+  /** Size of the video once native reported it finished, while the extras were still pending. */
+  videoFileSize?: number;
+  /** Whether the finished video was transcoded, as the progress events told. */
+  videoTranscoded?: boolean;
 }
+
+/** What downloadAdditionalAssets brings back for a download. */
+export type DownloadAssets = {
+  updatedMediaSource: MediaSourceInfo;
+  trickPlayData?: TrickPlayData;
+  introSegments?: MediaTimeSegment[];
+  creditSegments?: MediaTimeSegment[];
+  recapSegments?: MediaTimeSegment[];
+  commercialSegments?: MediaTimeSegment[];
+  previewSegments?: MediaTimeSegment[];
+};
 
 const PENDING_DOWNLOADS_KEY = "downloads.pending.v1.json";
 
@@ -105,11 +138,89 @@ export function updatePendingDownload(
   writeAll(records);
 }
 
+/**
+ * Notes that native finished the video of a pending download. Returns the record when its
+ * extras are in too, and it can be finalized; undefined while they are still coming, or when
+ * the download is gone.
+ */
+export function markVideoDone(
+  itemId: string,
+  videoFileSize: number,
+  videoTranscoded?: boolean,
+): PendingDownload | undefined {
+  updatePendingDownload(itemId, { videoFileSize, videoTranscoded });
+  const record = getPendingDownload(itemId);
+  return record && !record.assetsPending ? record : undefined;
+}
+
+/**
+ * Stores the extras of a pending download. Returns the record when its video already finished,
+ * and it can be finalized; undefined while the video is still coming, or when the download is
+ * gone (cancelled meanwhile).
+ */
+export function storeDownloadAssets(
+  itemId: string,
+  assets: DownloadAssets,
+): PendingDownload | undefined {
+  const { updatedMediaSource, ...rest } = assets;
+  updatePendingDownload(itemId, {
+    ...rest,
+    mediaSource: updatedMediaSource,
+    assetsPending: false,
+  });
+  const record = getPendingDownload(itemId);
+  return record?.videoFileSize !== undefined ? record : undefined;
+}
+
+type PendingDownloadFinalizer = (record: PendingDownload) => void;
+let finalizer: PendingDownloadFinalizer | undefined;
+
+/**
+ * Who finalizes a download whose extras came in after its video: the download event handlers,
+ * which own the card, the notification and the refresh that follow.
+ */
+export function setPendingDownloadFinalizer(
+  next: PendingDownloadFinalizer | undefined,
+): void {
+  finalizer = next;
+}
+
+/** Finalizes a download whose video and extras are both in. */
+export function finalizeWhenReady(record: PendingDownload): void {
+  if (finalizer) {
+    finalizer(record);
+    return;
+  }
+  finalizePendingDownload(
+    record,
+    record.videoFileSize ?? 0,
+    record.videoTranscoded,
+  );
+}
+
 export function removePendingDownload(itemId: string): void {
   const records = readAll();
   if (!(itemId in records)) return;
   delete records[itemId];
   writeAll(records);
+}
+
+/**
+ * Whether `record` is still the pending download of its item.
+ *
+ * Acting on a record now takes an async step first (reading the downloaded
+ * media), and a completion event or the relaunch reconciliation can settle
+ * the record meanwhile - or a new download of the item can replace it. The
+ * record's enqueue time and task id tell those apart: both are fixed when it
+ * is saved.
+ */
+export function isPendingDownloadCurrent(record: PendingDownload): boolean {
+  const current = getPendingDownload(record.itemId);
+  return (
+    current !== undefined &&
+    current.taskId === record.taskId &&
+    current.enqueuedAt === record.enqueuedAt
+  );
 }
 
 /**
