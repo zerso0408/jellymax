@@ -17,9 +17,16 @@ import { Badge } from "./Badge";
 
 interface Props extends ViewProps {
   item?: BaseItemDto | null;
+  /** The file's resolution, dynamic range and sound, after the ratings. */
+  formats?: string[];
 }
 
-export const Ratings: React.FC<Props> = ({ item, className, ...props }) => {
+export const Ratings: React.FC<Props> = ({
+  item,
+  formats,
+  className,
+  ...props
+}) => {
   if (!item) return null;
   return (
     // The caller's className is appended, not spread over the top: spreading
@@ -58,6 +65,9 @@ export const Ratings: React.FC<Props> = ({ item, className, ...props }) => {
           }
         />
       )}
+      {formats?.map((format) => (
+        <Badge key={format} text={format} variant='gray' />
+      ))}
       <AwardsBadge item={item} />
     </View>
   );

@@ -138,11 +138,21 @@ const CardComponent: React.FC<CardProps> = ({
       </View>
 
       {!isOver && (
-        <View style={{ paddingTop: 6 }}>
+        <View
+          style={{
+            paddingTop: 6,
+            alignItems: kind === "person" ? "center" : undefined,
+          }}
+        >
           {progressBar}
           <Text
             numberOfLines={2}
-            style={{ fontSize: 13, fontWeight: "600", marginTop: 2 }}
+            style={{
+              fontSize: 13,
+              fontWeight: "600",
+              marginTop: 2,
+              textAlign: kind === "person" ? "center" : undefined,
+            }}
           >
             {card.title}
           </Text>

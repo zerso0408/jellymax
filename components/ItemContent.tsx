@@ -43,8 +43,8 @@ import {
   isPlayableItem,
 } from "@/utils/jellyfin/media/isPlayableItem";
 import { getPlayingRunTimeTicks } from "@/utils/jellyfin/mediaSourceVersion";
+import { mediaFormatBadges } from "@/utils/mediaFormatBadges";
 import { ItemHeader } from "./ItemHeader";
-import { ItemTechnicalDetails } from "./ItemTechnicalDetails";
 import { PlayInRemoteSessionButton } from "./PlayInRemoteSession";
 
 const ItemContentTV = Platform.isTV
@@ -136,6 +136,17 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
     [item, versionItem],
   );
   const playBaseItem = itemWithSources ?? item;
+  // Resolution, dynamic range and sound as badges beside the ratings, as on
+  // TV, in place of a section of the file's technical details.
+  const mediaFormats = useMemo(
+    () =>
+      mediaFormatBadges(
+        selectedOptions?.mediaSource?.MediaStreams,
+        selectedOptions?.audioIndex,
+      ),
+    [selectedOptions?.mediaSource?.MediaStreams, selectedOptions?.audioIndex],
+  );
+
   const playButtonItem = useMemo(
     () => (playBaseItem ? withVersion(playBaseItem) : playBaseItem),
     [playBaseItem, withVersion],
@@ -290,7 +301,11 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
       >
         <View className='flex flex-col bg-transparent shrink'>
           <View className='flex flex-col px-4 w-full pt-2 mb-2 shrink'>
-            <ItemHeader item={item} className='mb-2' />
+            <ItemHeader
+              item={item}
+              formats={isOffline ? undefined : mediaFormats}
+              className='mb-2'
+            />
 
             {/* A Book, a Season or a folder can land on this page (home
                 rows, the libraries tab, a deep link) but has no stream:
@@ -344,14 +359,6 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
           )}
 
           <OverviewText text={item.Overview} className='px-4 mb-4' />
-
-          {/* The file's details are for the curious: after what the item is
-              about, not between Play and it. */}
-          {!isOffline &&
-            selectedOptions.mediaSource?.MediaStreams &&
-            selectedOptions.mediaSource.MediaStreams.length > 0 && (
-              <ItemTechnicalDetails source={selectedOptions.mediaSource} />
-            )}
 
           <ItemCredits people={item.People} className='px-4 mb-4' />
 

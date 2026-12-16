@@ -1206,7 +1206,6 @@
     "similar_items": "Similar items",
     "collections": "Collections",
     "video": "Video",
-    "more_details": "More details",
     "media_options": "Media options",
     "quality": "Quality",
     "quality_auto": "Auto",
@@ -1294,7 +1293,8 @@
       "watched": "Watched",
       "download": "Download",
       "refresh": "Refresh",
-      "watch_together": "Watch together"
+      "watch_together": "Watch together",
+      "trailer": "Trailer"
     },
     "play_episode": "Play {{episode}}",
     "resume_episode": "Resume {{episode}}"

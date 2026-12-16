@@ -58,7 +58,7 @@ export function audioFormatLabel(
 }
 
 /**
- * What a TV detail page shows beside the rating: resolution, dynamic range
+ * What a detail page shows beside the rating: resolution, dynamic range
  * and the sound of the audio track that will play.
  */
 export function mediaFormatBadges(
