@@ -1199,7 +1199,6 @@
       "Narrator": "Narrator"
     },
     "technical_details": "Technical details",
-    "appeared_in": "Appeared in",
     "movies": "Movies",
     "shows": "Shows",
     "could_not_load_item": "Could not load item",
@@ -1868,5 +1867,11 @@
     "play_now": "Play now",
     "refresh_group": "Refresh group",
     "close": "Close"
+  },
+  "person": {
+    "born": "Born",
+    "died": "Died",
+    "birthplace": "Birthplace",
+    "date_with_age": "{{date}} (age {{age}})"
   }
 }

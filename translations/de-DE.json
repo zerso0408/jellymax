@@ -1150,7 +1150,6 @@
       "Narrator": "Erzähler*in"
     },
     "technical_details": "Technische Details",
-    "appeared_in": "Erschien in",
     "movies": "Filme",
     "shows": "Serien",
     "could_not_load_item": "Konnte Element nicht laden",
@@ -1812,5 +1811,11 @@
     "play_now": "Jetzt abspielen",
     "refresh_group": "Gruppe aktualisieren",
     "close": "Schließen"
+  },
+  "person": {
+    "born": "Geboren",
+    "died": "Gestorben",
+    "birthplace": "Geburtsort",
+    "date_with_age": "{{date}} ({{age}} Jahre)"
   }
 }

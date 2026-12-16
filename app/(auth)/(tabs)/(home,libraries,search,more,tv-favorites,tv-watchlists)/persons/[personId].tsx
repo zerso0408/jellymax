@@ -15,6 +15,7 @@ import {
   PARALLAX_HEADER_HEIGHT,
   ParallaxScrollView,
 } from "@/components/ParallaxPage";
+import { PersonFacts } from "@/components/persons/PersonFacts";
 import { TVActorPage } from "@/components/persons/TVActorPage";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
@@ -53,31 +54,42 @@ const MobileActorPage: React.FC<{ personId: string }> = ({ personId }) => {
     staleTime: 60,
   });
 
-  const fetchItems = useCallback(
-    async ({ pageParam }: { pageParam: number }): Promise<BaseItemDto[]> => {
-      if (!api || !user?.Id) return [];
+  // Films and series in rows of their own, each newest first.
+  const fetchItemsOfType = useCallback(
+    (type: "Movie" | "Series") =>
+      async ({ pageParam }: { pageParam: number }): Promise<BaseItemDto[]> => {
+        if (!api || !user?.Id) return [];
 
-      const response = await getLibraryApi(api).getItems({
-        userId: user.Id,
-        personIds: [personId],
-        startIndex: pageParam,
-        limit: PAGE_SIZE,
-        sortOrder: ["Descending", "Descending", "Ascending"],
-        includeItemTypes: ["Movie", "Series"],
-        recursive: true,
-        fields: [
-          "ParentId",
-          "PrimaryImageAspectRatio",
-          "ParentId",
-          "PrimaryImageAspectRatio",
-        ],
-        sortBy: ["PremiereDate", "ProductionYear", "SortName"],
-        collapseBoxSetItems: false,
-      });
+        const response = await getLibraryApi(api).getItems({
+          userId: user.Id,
+          personIds: [personId],
+          startIndex: pageParam,
+          limit: PAGE_SIZE,
+          sortOrder: ["Descending", "Descending", "Ascending"],
+          includeItemTypes: [type],
+          recursive: true,
+          fields: [
+            "ParentId",
+            "PrimaryImageAspectRatio",
+            "ParentId",
+            "PrimaryImageAspectRatio",
+          ],
+          sortBy: ["PremiereDate", "ProductionYear", "SortName"],
+          collapseBoxSetItems: false,
+        });
 
-      return response.data.Items ?? [];
-    },
+        return response.data.Items ?? [];
+      },
     [api, user?.Id, personId],
+  );
+
+  const fetchMovies = useMemo(
+    () => fetchItemsOfType("Movie"),
+    [fetchItemsOfType],
+  );
+  const fetchSeries = useMemo(
+    () => fetchItemsOfType("Series"),
+    [fetchItemsOfType],
   );
 
   const backdropUrl = useMemo(
@@ -125,15 +137,25 @@ const MobileActorPage: React.FC<{ personId: string }> = ({ personId }) => {
     >
       <View className='flex flex-col space-y-4 my-4'>
         <View className='px-4 mb-4'>
-          <MoviesTitleHeader item={item} className='mb-4' />
+          <MoviesTitleHeader item={item} className='mb-2' />
+          <PersonFacts person={item} className='mb-4' />
           <OverviewText text={item.Overview} />
         </View>
 
+        {/* A row with nothing in it leaves the page. */}
         <InfiniteScrollingCollectionList
-          title={t("item_card.appeared_in")}
+          title={t("item_card.movies")}
           queryKey={["actor", "movies", personId]}
-          queryFn={fetchItems}
+          queryFn={fetchMovies}
           pageSize={PAGE_SIZE}
+          hideIfEmpty
+        />
+        <InfiniteScrollingCollectionList
+          title={t("item_card.series")}
+          queryKey={["actor", "series", personId]}
+          queryFn={fetchSeries}
+          pageSize={PAGE_SIZE}
+          hideIfEmpty
         />
       </View>
     </ParallaxScrollView>

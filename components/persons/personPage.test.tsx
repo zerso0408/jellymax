@@ -49,12 +49,32 @@ jest.mock("@/components/movies/MoviesTitleHeader", () => {
 jest.mock("@/components/persons/TVActorPage", () => ({
   TVActorPage: () => null,
 }));
+// Each row's title, query key and whether it hides itself when empty.
+const mockRows: {
+  title: string;
+  queryKey: unknown[];
+  hideIfEmpty?: boolean;
+}[] = [];
 jest.mock("@/components/home/InfiniteScrollingCollectionList", () => ({
-  InfiniteScrollingCollectionList: () => null,
+  InfiniteScrollingCollectionList: (props: {
+    title: string;
+    queryKey: unknown[];
+    hideIfEmpty?: boolean;
+  }) => {
+    mockRows.push(props);
+    return null;
+  },
+}));
+jest.mock("@/components/persons/PersonFacts", () => ({
+  PersonFacts: () => {
+    const { Text: MockText } = jest.requireActual("react-native");
+    return <MockText>facts</MockText>;
+  },
 }));
 
 const renderPage = async (item: BaseItemDto) => {
   mockItem.current = item;
+  mockRows.length = 0;
   const Page =
     require("@/app/(auth)/(tabs)/(home,libraries,search,more,tv-favorites,tv-watchlists)/persons/[personId]").default;
   await render(<Page />, { wrapper: JotaiQueryWrapper });
@@ -82,5 +102,27 @@ describe("person page", () => {
     expect(
       screen.getByTestId(/\/Items\/person-1\/Images\/Primary\?.*tag=photo/),
     ).toBeTruthy();
+  });
+
+  // Films and series in rows of their own, each leaving the page when the
+  // person has none, under the name and the facts.
+  test("lists films and series apart, under the facts", async () => {
+    await renderPage({ Id: "person-1", Name: "Jane Doe", Type: "Person" });
+    await screen.findByText("Jane Doe");
+
+    expect(screen.getByText("facts")).toBeTruthy();
+    const last = new Map(mockRows.map((row) => [row.title, row]));
+    expect([...last.keys()]).toEqual(["item_card.movies", "item_card.series"]);
+    expect(last.get("item_card.movies")?.queryKey).toEqual([
+      "actor",
+      "movies",
+      "person-1",
+    ]);
+    expect(last.get("item_card.series")?.queryKey).toEqual([
+      "actor",
+      "series",
+      "person-1",
+    ]);
+    for (const row of last.values()) expect(row.hideIfEmpty).toBe(true);
   });
 });
