@@ -582,6 +582,19 @@ final class MPVLayerRenderer {
         checkError(mpv_set_option_string(mpv, "subs-fallback", "yes"))
         checkError(mpv_set_option_string(mpv, "sub-vsfilter-bidi-compat", "yes"))
 
+        // FFmpeg's http(s) protocol, which reads every remote source here, does
+        // not reconnect by default: a connection dropped mid-stream (a proxy's
+        // idle timeout, a Wi-Fi/cellular switch) stalled playback until a seek.
+        // reconnect_at_eof stays off, it would loop on a file that really ended.
+        // The timeout is 30 s, not 10: a server extracting subtitles can take
+        // that long before the first byte of a direct stream.
+        checkError(mpv_set_option_string(mpv, "network-timeout", "30"))
+        checkError(mpv_set_option_string(
+            mpv,
+            "stream-lavf-o",
+            "reconnect=1,reconnect_streamed=1,reconnect_on_network_error=1,reconnect_delay_max=5"
+        ))
+
         // Bundled fallback fonts. Must run before mpv_initialize() — libass is
         // configured once, from the config dir mpv resolves at init time.
         setupSubtitleFonts(handle)

@@ -376,6 +376,15 @@ class MPVLayerRenderer(
             mpv?.setOptionString("subs-match-os-language", "yes")
             mpv?.setOptionString("subs-fallback", "yes")
             mpv?.setOptionString("sub-vsfilter-bidi-compat", "yes")
+
+            // FFmpeg's http(s) protocol does not reconnect by default: a
+            // connection dropped mid-stream stalled playback until a seek.
+            // Twin of the iOS renderer, see the comment there.
+            mpv?.setOptionString("network-timeout", "30")
+            mpv?.setOptionString(
+                "stream-lavf-o",
+                "reconnect=1,reconnect_streamed=1,reconnect_on_network_error=1,reconnect_delay_max=5"
+            )
             
             // Important: Start with force-window=no, will be set to yes when surface is attached
             mpv?.setOptionString("force-window", "no")
