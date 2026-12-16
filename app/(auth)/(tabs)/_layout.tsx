@@ -19,6 +19,7 @@ import {
 } from "@/hooks/useTVBackHandler";
 import { useSettings } from "@/utils/atoms/settings";
 import { eventBus } from "@/utils/eventBus";
+import { isLargeApple } from "@/utils/largeApple";
 import {
   isTVTabGone,
   showsWatchlists,
@@ -153,12 +154,15 @@ function NativeTabsLayout() {
           name='(search)'
           // On tvOS the search role turns the tab into a bare magnifier; without
           // it the tab keeps its label, as the TV bar always had.
-          role={Platform.isTV ? undefined : "search"}
+          // On iPad and Mac the search role turns the tab into a field in the
+          // tab bar, and once it is active iOS hides every other tab until the
+          // search is cleared; there it is a plain tab whose page has the field.
+          role={Platform.isTV || isLargeApple ? undefined : "search"}
           // A search tab that activates its field when selected is left when
           // the field closes: iOS goes back to the previous tab. Without the
           // activation iOS 27 folds the tab into the bar, hence prominent.
           disableAutomaticSearchActivation
-          prominent={!Platform.isTV}
+          prominent={!Platform.isTV && !isLargeApple}
           listeners={{ tabPress: () => eventBus.emit("searchTabPressed") }}
         >
           <NativeTabs.Trigger.Label>

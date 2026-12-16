@@ -14,6 +14,7 @@ import { MAX_IMAGE_SIDE_PX } from "@/constants/Images";
 import useRouter from "@/hooks/useAppRouter";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useHeadersForUrl } from "@/hooks/useHeadersForUrl";
+import { useLargeWindow } from "@/hooks/useLargeWindow";
 import {
   type HeroCarouselFilterSection,
   type HeroCarouselFilterToggleEvent,
@@ -33,6 +34,7 @@ import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { toImagePixels } from "@/utils/jellyfin/image/imagePixels";
 import { runtimeTicksToMinutes } from "@/utils/time";
 import { getItemNavigation } from "../common/TouchableItemRouter";
+import { HomeHeroWide } from "./HomeHeroWide";
 
 // Space the native view reserves under the cards for the page dots.
 const DOTS_AREA = 24;
@@ -288,6 +290,7 @@ export const HomeHeroCarousel = () => {
   const lightHapticFeedback = useHaptic("light");
   const { width: windowWidth } = useWindowDimensions();
   const metrics = useMemo(() => heroMetrics(windowWidth), [windowWidth]);
+  const { isLarge } = useLargeWindow();
   const segments = useSegments();
   const from = (segments as string[])[2] || "(home)";
   const imageHeaders = useHeadersForUrl(api?.basePath);
@@ -585,9 +588,8 @@ export const HomeHeroCarousel = () => {
     return sections;
   }, [t, hiddenSections, hiddenMediaTypes, pluginSettings]);
 
-  const handleFilterToggle = useCallback(
-    (event: { nativeEvent: HeroCarouselFilterToggleEvent }) => {
-      const { key } = event.nativeEvent;
+  const toggleFilter = useCallback(
+    (key: string) => {
       lightHapticFeedback();
       if (key === VISIBILITY_KEY) {
         // The row only ever shows checked — the hero is gone once it is off,
@@ -613,17 +615,25 @@ export const HomeHeroCarousel = () => {
     },
     [hiddenSections, hiddenMediaTypes, updateSettings, lightHapticFeedback],
   );
+  const handleFilterToggle = useCallback(
+    (event: { nativeEvent: HeroCarouselFilterToggleEvent }) =>
+      toggleFilter(event.nativeEvent.key),
+    [toggleFilter],
+  );
 
-  const handleItemPress = useCallback(
-    (event: { nativeEvent: HeroCarouselItemPressEvent }) => {
-      const entry = entries?.find(
-        ({ item }) => item.Id === event.nativeEvent.id,
-      );
+  const openItem = useCallback(
+    (id: string) => {
+      const entry = entries?.find(({ item }) => item.Id === id);
       if (!entry) return;
       lightHapticFeedback();
       router.push(getItemNavigation(entry.item, from) as any);
     },
     [entries, from, router, lightHapticFeedback],
+  );
+  const handleItemPress = useCallback(
+    (event: { nativeEvent: HeroCarouselItemPressEvent }) =>
+      openItem(event.nativeEvent.id),
+    [openItem],
   );
 
   // Keep the view mounted when filters emptied it, so the filter button (and
@@ -641,6 +651,20 @@ export const HomeHeroCarousel = () => {
   const showFiltersWhileLoading = hasActiveFilters || hasOfferedFilters.current;
   if (!isHeroCarouselAvailable() || !showHeroCarousel) return null;
   if (!isLoading && items.length === 0 && !hasActiveFilters) return null;
+
+  if (isLarge) {
+    return (
+      <HomeHeroWide
+        items={items}
+        filterSections={
+          isLoading && !showFiltersWhileLoading ? [] : filterSections
+        }
+        filterLabel={t("home.hero.filter")}
+        onItemPress={openItem}
+        onFilterToggle={toggleFilter}
+      />
+    );
+  }
 
   return (
     <HeroCarouselView

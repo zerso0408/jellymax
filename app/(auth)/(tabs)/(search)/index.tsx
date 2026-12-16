@@ -62,6 +62,7 @@ import { isAbortLikeError } from "@/utils/errors";
 import { eventBus } from "@/utils/eventBus";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { searchPeople, searchStudios } from "@/utils/jellyfin/search";
+import { isLargeApple } from "@/utils/largeApple";
 import { logAndCaptureError } from "@/utils/log";
 import { activeSearchEngine } from "@/utils/searchEngine";
 import {
@@ -307,6 +308,12 @@ export default function SearchPage() {
         },
         hideWhenScrolling: false,
         autoFocus: false,
+        // On iPad and Mac the tab bar sits in the navigation bar, which an
+        // active search hid with every tab in it until the search was
+        // cleared; there the field stays under the bar, which stays.
+        ...(isLargeApple
+          ? { hideNavigationBar: false, placement: "stacked" as const }
+          : {}),
         // Android: color of the user-typed text (was dark and unreadable on the dark header)
         textColor: "#fff",
         // Android: placeholder and icon color

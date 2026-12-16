@@ -128,8 +128,11 @@ export const CARD_LAYOUTS: Record<
 export const PERSON_CARD_TEXT_HEIGHT = 58;
 
 /** Height a row of this kind occupies, shadow padding included. */
-export const cardRowHeight = (kind: CardKind) => {
-  const { cardWidth, aspectRatio, verticalPadding } = CARD_LAYOUTS[kind];
+export const cardRowHeight = (
+  kind: CardKind,
+  cardWidth = CARD_LAYOUTS[kind].cardWidth,
+) => {
+  const { aspectRatio, verticalPadding } = CARD_LAYOUTS[kind];
   return cardWidth / aspectRatio + verticalPadding * 2;
 };
 
