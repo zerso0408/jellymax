@@ -23,6 +23,10 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
     icon: "home",
     color: "#0A84FF",
     settingKeys: [
+      "home.settings.appearance.show_hero_carousel",
+      "home.settings.appearance.use_episode_images_next_up",
+      "home.settings.appearance.merge_next_up_continue_watching",
+      "home.settings.appearance.show_upcoming_on_home",
       "home.settings.home_screen.rows",
       "home.settings.home_screen.events",
       "home.settings.home_screen.reset",
@@ -148,9 +152,6 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
     icon: "color-palette",
     color: "#64D2FF",
     settingKeys: [
-      "home.settings.appearance.show_hero_carousel",
-      "home.settings.appearance.merge_next_up_continue_watching",
-      "home.settings.appearance.show_upcoming_on_home",
       "home.settings.appearance.hide_remote_session_button",
       "home.settings.appearance.download_live_activity",
       "home.settings.other.show_custom_menu_links",

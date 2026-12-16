@@ -19,7 +19,6 @@ import {
 import { StorageSettings } from "@/components/settings/StorageSettings";
 import { SETTINGS_CATEGORIES } from "@/constants/SettingsSearch";
 import useRouter from "@/hooks/useAppRouter";
-import { useHomeScreenSections } from "@/hooks/useHomeScreenSections";
 import { useKidsMode } from "@/hooks/useKidsMode";
 import { useMyNotifications } from "@/hooks/useMyNotifications";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
@@ -35,8 +34,6 @@ function SettingsMobile() {
   const router = useRouter();
   const { available: syncPlayAvailable } = useSyncPlay();
   const { settings, updateSettings } = useSettings();
-  // The home screen editor is for servers with Home Screen Sections only.
-  const homeScreenSections = useHomeScreenSections();
   const insets = useSafeAreaInsets();
   const { supported: notificationsSupported, mine: notifications } =
     useMyNotifications();
@@ -44,19 +41,18 @@ function SettingsMobile() {
   const { logout } = useJellyfin();
 
   const [query, setQuery] = useState("");
-  // The screens this server and device offer: notifications need the plugin's answer, the
-  // home screen editor Home Screen Sections, and audiobooks a phone.
+  // The screens this server and device offer: notifications need the plugin's answer, and
+  // audiobooks a phone. Home screen is always there: its rows editor needs Home Screen
+  // Sections, its display settings do not.
   const categories = useMemo(
     () =>
       SETTINGS_CATEGORIES.filter((category) => {
         if (category.id === "notifications")
           return notificationsSupported && notifications !== undefined;
-        if (category.id === "home-screen")
-          return homeScreenSections.sections !== null;
         if (category.id === "audiobooks") return !Platform.isTV;
         return true;
       }),
-    [notificationsSupported, notifications, homeScreenSections.sections],
+    [notificationsSupported, notifications],
   );
 
   const navigation = useNavigation();

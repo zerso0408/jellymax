@@ -223,6 +223,7 @@
       },
       "home_screen": {
         "title": "Startseite",
+        "display": "Darstellung",
         "rows": "Reihen",
         "locked": "Vom Server-Admin festgelegt",
         "move_up": "{{name}} nach oben",

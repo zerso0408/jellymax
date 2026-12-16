@@ -29,8 +29,9 @@ jest.mock("@/components/settings/StorageSettings", () => ({
 jest.mock("@/components/settings/ProfileHeaderCard", () => ({
   ProfileHeaderCard: () => null,
 }));
+// No Home Screen Sections: the home screen page still has its display settings.
 jest.mock("@/hooks/useHomeScreenSections", () => ({
-  useHomeScreenSections: () => ({ sections: [], refetch: jest.fn() }),
+  useHomeScreenSections: () => ({ sections: null, refetch: jest.fn() }),
 }));
 jest.mock("@/hooks/useMyNotifications", () => ({
   useMyNotifications: () => ({ supported: false, mine: undefined }),

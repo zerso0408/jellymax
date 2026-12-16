@@ -11,7 +11,7 @@ import {
 import { HeaderButton } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Text } from "@/components/common/Text";
-import { NOTIFICATIONS_SETTINGS_ROUTE } from "@/constants/Notifications";
+import { HOME_NOTIFICATIONS_SETTINGS_ROUTE } from "@/constants/Notifications";
 import useRouter from "@/hooks/useAppRouter";
 import { useNotificationHistory } from "@/hooks/useNotificationHistory";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
@@ -44,7 +44,7 @@ export const NotificationCenter: React.FC = () => {
         <HeaderButton
           testID='notification-center-settings'
           accessibilityLabel={t("notification_center.settings")}
-          onPress={() => router.push(NOTIFICATIONS_SETTINGS_ROUTE)}
+          onPress={() => router.push(HOME_NOTIFICATIONS_SETTINGS_ROUTE)}
         >
           <HeaderIcon name='settings' />
         </HeaderButton>

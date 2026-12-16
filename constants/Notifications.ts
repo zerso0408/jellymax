@@ -53,6 +53,13 @@ export const NOTIFICATION_CENTER_SEEN_KEY = "notificationCenter.seenAt";
 /** The notification center's route in the Home stack. */
 export const NOTIFICATION_CENTER_ROUTE = "/(auth)/(tabs)/(home)/notifications";
 
+/**
+ * The Notifications screen in the Home stack, which the notification center's gear opens. The
+ * Settings one lives only in the More tab, and pushing it from Home switched tabs.
+ */
+export const HOME_NOTIFICATIONS_SETTINGS_ROUTE =
+  "/(auth)/(tabs)/(home)/notification-settings";
+
 /** The query name every reader of the person's notification choices shares. */
 export const MY_NOTIFICATIONS_QUERY = "myNotifications";
 
