@@ -32,6 +32,7 @@ import { MediaListSection } from "@/components/medialists/MediaListSection";
 import { Colors } from "@/constants/Colors";
 import { UPCOMING_HOME_PAGE_SIZE } from "@/constants/Upcoming";
 import useRouter from "@/hooks/useAppRouter";
+import { useHomeScreenSections } from "@/hooks/useHomeScreenSections";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useRefreshLibraryOnFocus } from "@/hooks/useRefreshLibraryOnFocus";
 import { useRemapHiddenLibraries } from "@/hooks/useRemapHiddenLibraries";
@@ -87,6 +88,15 @@ const HomeMobile = () => {
   const insets = useSafeAreaInsets();
   const [loading, setLoading] = useState(false);
   const { settings, refreshStreamyfinPluginSettings } = useSettings();
+  const homeScreenSections = useHomeScreenSections();
+  // The rows Home Screen Sections keeps for this user win over the ones the
+  // Streamyfin plugin sets, which its override only copies from it, a few
+  // minutes late and without the user's language. Without that plugin, the
+  // Streamyfin plugin's rows or the app's own home.
+  const homeSections =
+    homeScreenSections.sections === null
+      ? settings?.home?.sections
+      : homeScreenSections.sections;
   const navigation = useNavigation();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const { downloadedItems, cleanCacheDirectory } = useDownload();
@@ -231,7 +241,10 @@ const HomeMobile = () => {
   const refetch = async () => {
     setLoading(true);
     setLoadedSections(new Set());
-    await refreshStreamyfinPluginSettings();
+    await Promise.all([
+      refreshStreamyfinPluginSettings(),
+      homeScreenSections.refetch(),
+    ]);
     await invalidateCache();
     setLoading(false);
   };
@@ -439,9 +452,9 @@ const HomeMobile = () => {
   ]);
 
   const customSections = useMemo(() => {
-    if (!api || !user?.Id || !settings?.home?.sections) return [];
+    if (!api || !user?.Id || !homeSections) return [];
     const ss: Section[] = [];
-    settings.home.sections.forEach((section, index) => {
+    homeSections.forEach((section, index) => {
       const id = section.title || `section-${index}`;
       const pageSize = 10;
       ss.push({
@@ -463,9 +476,16 @@ const HomeMobile = () => {
       });
     });
     return ss;
-  }, [api, user?.Id, settings?.home?.sections, t]);
+  }, [api, user?.Id, homeSections, t]);
 
-  const sections = settings?.home?.sections ? customSections : defaultSections;
+  // While the plugin's rows are first asked for, no rows: the app's own would
+  // load only to be replaced.
+  const sections =
+    homeScreenSections.sections === undefined
+      ? []
+      : homeSections
+        ? customSections
+        : defaultSections;
 
   // Get all high priority section keys and check if all have loaded
   const highPrioritySectionKeys = useMemo(() => {
@@ -590,8 +610,7 @@ const HomeMobile = () => {
           // For default sections: place after Recently Added, before Suggested Movies (if present)
           // For custom sections: place at the very end
           const hasSuggestedMovies =
-            !settings?.streamyStatsMovieRecommendations &&
-            !settings?.home?.sections;
+            !settings?.streamyStatsMovieRecommendations && !homeSections;
           const streamystatsIndex =
             sections.length - 1 - (hasSuggestedMovies ? 1 : 0);
           const hasStreamystatsContent =

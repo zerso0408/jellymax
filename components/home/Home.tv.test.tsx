@@ -29,7 +29,7 @@ import type { makeApi } from "@/test-utils/jellyfinApi";
 import { UnderNativeTabs } from "@/test-utils/nativeTabs";
 import { stubReactNative } from "@/test-utils/reactNative";
 import { SortByOption, SortOrderOption } from "@/utils/atoms/filters";
-import type { Home as HomeLayout } from "@/utils/atoms/settings";
+import type { Home as HomeLayout, HomeSection } from "@/utils/atoms/settings";
 import { scaleSize } from "@/utils/scaleSize";
 import { clearTopShelfCacheSafely } from "@/utils/topshelf/cache";
 import { updateTVDiscovery } from "@/utils/tvDiscovery/sync";
@@ -128,6 +128,15 @@ const { tvItemActionModalMock } = jest.requireActual(
   "@/test-utils/tvItemActionModal",
 );
 
+// No Home Screen Sections plugin unless a spec sets its rows: the home falls
+// back to the Streamyfin plugin's rows or its own.
+let mockHomeScreenSections: HomeSection[] | null | undefined = null;
+jest.mock("@/hooks/useHomeScreenSections", () => ({
+  useHomeScreenSections: () => ({
+    sections: mockHomeScreenSections,
+    refetch: () => Promise.resolve(),
+  }),
+}));
 jest.mock("@/hooks/useRefreshLibraryOnFocus", () => ({
   useRefreshLibraryOnFocus: () => {},
 }));
@@ -338,6 +347,7 @@ describe("Home.tv behaviours", () => {
   beforeEach(() => {
     // Each test is a new launch: its first Home may take the initial focus.
     resetHomeInitialFocus();
+    mockHomeScreenSections = null;
     jest.useFakeTimers({ doNotFake: ["performance"] });
     mockPush.mockClear();
     tvItemActionModalMock.showItemActions.mockClear();

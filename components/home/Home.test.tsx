@@ -9,7 +9,7 @@ import { makeItems } from "@/test-utils/baseItems";
 import type { makeApi } from "@/test-utils/jellyfinApi";
 import { clearMmkv } from "@/test-utils/mmkv";
 import { QueryWrapper } from "@/test-utils/queryWrapper";
-import type { Home as HomeLayout } from "@/utils/atoms/settings";
+import type { Home as HomeLayout, HomeSection } from "@/utils/atoms/settings";
 import { eventBus } from "@/utils/eventBus";
 import { storage } from "@/utils/mmkv";
 import { Home } from "./Home";
@@ -67,6 +67,15 @@ jest.mock(
   "@/hooks/useNetworkStatus",
   () => jest.requireActual("@/test-utils/appProviders").networkStatusModule,
 );
+// No Home Screen Sections plugin unless a spec sets its rows: the home falls
+// back to the Streamyfin plugin's rows or its own.
+let mockHomeScreenSections: HomeSection[] | null | undefined = null;
+jest.mock("@/hooks/useHomeScreenSections", () => ({
+  useHomeScreenSections: () => ({
+    sections: mockHomeScreenSections,
+    refetch: () => Promise.resolve(),
+  }),
+}));
 jest.mock("@/hooks/useRefreshLibraryOnFocus", () => ({
   useRefreshLibraryOnFocus: () => {},
 }));
@@ -222,10 +231,42 @@ describe("Home (mobile)", () => {
     storage.set("hasShownIntro", true);
     mockRefreshPluginSettings.mockImplementation(async () => {});
     setMockSettings({ home: undefined });
+    mockHomeScreenSections = null;
   });
 
   afterEach(() => {
     clearMmkv();
+  });
+
+  it("shows the Home Screen Sections rows over the Streamyfin plugin's", async () => {
+    stubServer();
+    setMockSettings({ home: threeCustomSections });
+    mockHomeScreenSections = [
+      {
+        title: "Plugin Series",
+        orientation: "horizontal",
+        items: { includeItemTypes: ["Series"], limit: 10 },
+      },
+    ];
+
+    await render(<Home />, { wrapper: QueryWrapper });
+
+    expect(await screen.findByText("Plugin Series")).toBeTruthy();
+    expect(await screen.findByText("CustomSection1 0")).toBeTruthy();
+    expect(screen.queryByText("Custom Movies")).toBeNull();
+    expect(screen.queryByText("Custom Collections")).toBeNull();
+    await flushQueryUpdates();
+  });
+
+  it("shows no rows while the Home Screen Sections rows are first asked for", async () => {
+    stubServer();
+    mockHomeScreenSections = undefined;
+
+    await render(<Home />, { wrapper: QueryWrapper });
+    await flushQueryUpdates();
+
+    expect(screen.queryByText("Resume 0")).toBeNull();
+    expect(screen.queryByText("LatestMovie 0")).toBeNull();
   });
 
   // Regression: when settings.home.sections arrived asynchronously after

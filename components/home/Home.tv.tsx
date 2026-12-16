@@ -34,6 +34,7 @@ import { getTVContentTop } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { UPCOMING_HOME_PAGE_SIZE } from "@/constants/Upcoming";
 import useRouter from "@/hooks/useAppRouter";
+import { useHomeScreenSections } from "@/hooks/useHomeScreenSections";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useRefreshLibraryOnFocus } from "@/hooks/useRefreshLibraryOnFocus";
 import { useRemapHiddenLibraries } from "@/hooks/useRemapHiddenLibraries";
@@ -169,6 +170,13 @@ export const Home = () => {
     cacheVersion === firstCacheVersion.current;
   const insets = useSafeAreaInsets();
   const { settings } = useSettings();
+  const homeScreenSections = useHomeScreenSections();
+  // As on the phone home: Home Screen Sections' rows for this user first, then
+  // the Streamyfin plugin's, then the app's own.
+  const homeSections =
+    homeScreenSections.sections === null
+      ? settings?.home?.sections
+      : homeScreenSections.sections;
   const {
     isConnected,
     serverConnected,
@@ -520,9 +528,9 @@ export const Home = () => {
   ]);
 
   const customSections = useMemo(() => {
-    if (!api || !user?.Id || !settings?.home?.sections) return [];
+    if (!api || !user?.Id || !homeSections) return [];
     const ss: Section[] = [];
-    settings.home.sections.forEach((section, index) => {
+    homeSections.forEach((section, index) => {
       const id = section.title || `section-${index}`;
       const pageSize = 10;
       ss.push({
@@ -543,9 +551,9 @@ export const Home = () => {
       });
     });
     return ss;
-  }, [api, user?.Id, settings?.home?.sections, t]);
+  }, [api, user?.Id, homeSections, t]);
 
-  const hasCustomSections = Boolean(settings?.home?.sections);
+  const hasCustomSections = Boolean(homeSections);
 
   const showHero = Boolean(
     heroItems && heroItems.length > 0 && settings.showHeroCarousel,
@@ -587,7 +595,13 @@ export const Home = () => {
 
   // During hero load every duplicate row waits. Once populated, a row is
   // omitted only when the hero covers the source that row uses.
-  const sections = hasCustomSections ? customSections : defaultSections;
+  // No rows while the plugin's are first asked for, as on the phone home.
+  const sections =
+    homeScreenSections.sections === undefined
+      ? []
+      : hasCustomSections
+        ? customSections
+        : defaultSections;
   const renderedSections = useMemo(() => {
     const isSourceCovered = (source: HeroSource): boolean => {
       if (!heroSlotActive) return false;
@@ -632,7 +646,7 @@ export const Home = () => {
   // sections, place them before Suggested Movies when present; for custom
   // sections, place them at the end.
   const hasSuggestedMovies =
-    !settings?.streamyStatsMovieRecommendations && !settings?.home?.sections;
+    !settings?.streamyStatsMovieRecommendations && !homeSections;
   const hasStreamystatsContent = Boolean(
     settings.streamyStatsMovieRecommendations ||
       settings.streamyStatsSeriesRecommendations ||

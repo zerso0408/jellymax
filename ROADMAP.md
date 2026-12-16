@@ -160,11 +160,17 @@ Die Zeilen-Komponenten vom Home (`components/home/ScrollingCollectionList.tsx`, 
 
 **Entschieden (nach Punkt 7):** Wir bauen auf deinem **Home-Screen-Sections-Fork** auf. Der kann schon alles Nötige auf dem Server: Admin-Standard, sperrbare Zeilen, Einstellungen pro Nutzer (geräteübergreifend, weil auf dem Server gespeichert) und „Override Streamyfin Home“, das die Zeilen in die App bringt.
 
-**Was in der App noch fehlt:**
-1. **Editor „Mein Home“** in den Einstellungen (Handy und TV): Zeilen ein- und ausschalten und sortieren. Liest und schreibt `GET`/`POST /ModularHomeViews/UserSettings`. Gesperrte Zeilen (`LockedSections`) werden angezeigt, lassen sich aber nicht ändern. Nach dem Speichern die Plugin-Einstellungen neu laden. Der Server verwirft seinen 5-Minuten-Cache beim Speichern schon selbst.
-2. Prüfen, ob die Reihenfolge pro Nutzer im Plugin gespeichert wird. Sonst dort ergänzen.
-3. **Zeilen, die keine Bibliotheksobjekte liefern:** Der Filter lässt sie für die App weg, zum Beispiel Seerr-„Entdecken“. Für die wichtigsten bauen wir eine eigene Darstellung in der App.
-4. Das Risiko mit `v1/config/resolved` im Blick behalten (siehe Punkt 7).
+**Entschieden am 16.12.2026:**
+- Die App liest die Startseite **direkt** aus Home Screen Sections statt über den „Override Streamyfin Home“-Filter: `GET /HomeScreen/Sections?userId&language` für die Zeilen des Nutzers (mit `ViewMode` hoch/quer, übersetzten Titeln), `GET /HomeScreen/Section/{id}` für den Inhalt. Damit sind auch die englischen Titel („Continue Watching“, „Latest“) erledigt, weil die App `language` mitschickt. Ist das Plugin nicht installiert, bleibt die bisherige Startseite.
+- **Reihenfolge pro Nutzer:** Das Plugin speichert pro Nutzer nur an/aus (`EnabledSections`), die Reihenfolge ist admin-weit. Wir erweitern den HSS-Fork um eine eigene Reihenfolge pro Nutzer (`SectionOrder`); ohne Eintrag gilt die Admin-Reihenfolge, gesperrte Zeilen bleiben an ihrem Platz.
+
+**Schritte:**
+1. ✅ App: HSS erkennen und die Startseite daraus bauen (Handy und TV, `hooks/useHomeScreenSections.ts`, `utils/homeScreenSections.ts`). Fallback auf die Reihen des Streamyfin-Plugins, dann die eigene Startseite. Titel kommen jetzt auf Deutsch.
+2. App: Editor „Startseite anpassen“: Zeilen ein/aus, sortieren; gesperrte Zeilen sichtbar, aber fest. Liest und schreibt `/ModularHomeViews/UserSettings`.
+3. Plugin (HSS-Fork): `SectionOrder` pro Nutzer speichern und beim Ausliefern anwenden.
+4. Zeilen ohne Bibliotheksobjekte (z. B. Seerr „Entdecken“) bekommen eine eigene Darstellung.
+
+Hinweis: Das Streamyfin-Plugin im Clone ist unverändert (nur Zeilenenden). Was die Startseite heute mit HSS verbindet, ist der `StreamyfinConfigFilter` im HSS-Fork.
 
 ---
 
@@ -193,6 +199,19 @@ Die Zeilen-Komponenten vom Home (`components/home/ScrollingCollectionList.tsx`, 
 1. Nach Phase 0, also mit eigenem EAS-Projekt, eigenem APNs-Schlüssel und eigenem Firebase, prüfen, ob die Nachrichten von `push-notifications` auf dem iPhone ankommen und der Tipp richtig öffnet.
 2. Fehlende Ereignisse im Plugin ergänzen: Anfrage genehmigt/abgelehnt, neue Anfragen (für Admins), Titel von der Watchlist verfügbar (Punkt 4).
 3. In der App: **Mitteilungszentrale** mit den letzten Nachrichten. Dafür braucht das Plugin einen Endpunkt „mein Verlauf“; den Verlauf selbst speichert es schon 30 Tage. Dazu Einstellungen pro Art („neue Folgen“, „Anfragen“) in der App.
+
+---
+
+## 10. Profile (z. B. Kinderprofil)
+
+**Entschieden am 16.12.2026:** Ein Profil ist ein **eigener Jellyfin-Benutzer**. Der Server sperrt Inhalte über die Kindersicherung (Altersfreigabe, erlaubte Bibliotheken); Fortschritt, Favoriten und Startseite (Punkt 3) sind pro Profil getrennt.
+
+**Schon da:** gespeicherte Konten pro Server mit Schutz „keiner / PIN / Passwort“ (`utils/secureCredentials.ts`, `AccountsSheet`, `PINEntryModal`), auf dem TV ein Nutzerwechsel (`tv-user-switch-modal`).
+
+**Was fehlt:**
+1. Profilauswahl beim Start wie bei Netflix (Avatar aus Jellyfin, PIN für geschützte Profile), Wechsel aus der Kopfzeile.
+2. Kindermodus in der App für Kinderprofile: kein Abmelden, keine Einstellungen, kein Seerr; Ausstieg nur mit PIN eines Erwachsenenprofils.
+3. Erkennen, welches Profil ein Kinderprofil ist (z. B. Jellyfin-Kindersicherung gesetzt, oder Markierung über ein Plugin).
 
 ---
 

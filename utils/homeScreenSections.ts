@@ -1,0 +1,89 @@
+import type { HomeSection } from "@/utils/atoms/settings";
+
+/** The Home Screen Sections plugin's list of a user's home rows. */
+export const HOME_SCREEN_SECTIONS_PATH = "/HomeScreen/Sections";
+
+/** One row as the plugin describes it (`HomeScreenSectionInfo`). */
+export type HomeScreenSectionInfo = {
+  Section?: string | null;
+  DisplayText?: string | null;
+  AdditionalData?: string | null;
+  ViewMode?: "Portrait" | "Landscape" | "Square" | "Small" | null;
+};
+
+export interface HomeScreenSectionsReader {
+  pluginGet<T>(
+    url: string,
+    config?: { params?: Record<string, unknown> },
+  ): Promise<{ data: T }>;
+}
+
+/**
+ * Rows the app cannot show: they return requests from the *arr apps or library
+ * tiles instead of library items. The plugin's own Streamyfin override leaves
+ * out the same ones.
+ */
+const isShownInApp = (section: string): boolean =>
+  !section.startsWith("Discover") &&
+  !section.startsWith("Upcoming") &&
+  section !== "MyMedia";
+
+/**
+ * The plugin's translations are per language, not per region ("de", not
+ * "de-DE"), and it answers in English for one it does not know.
+ */
+export const pluginLanguage = (language: string | undefined): string =>
+  language?.split("-")[0]?.toLowerCase() || "en";
+
+/**
+ * The plugin's rows as home sections the app already knows how to load: each
+ * one reads `/HomeScreen/Section/{id}` with its additional data, in the
+ * language the titles came in.
+ */
+export const toHomeSections = (
+  infos: readonly HomeScreenSectionInfo[],
+  language: string,
+): HomeSection[] =>
+  infos.flatMap((info) => {
+    const section = info.Section;
+    if (!section || !isShownInApp(section)) return [];
+    const query: Record<string, string> = { language };
+    if (info.AdditionalData) query.additionalData = info.AdditionalData;
+    return [
+      {
+        title: info.DisplayText || section,
+        orientation: info.ViewMode === "Portrait" ? "vertical" : "horizontal",
+        custom: {
+          endpoint: `/HomeScreen/Section/${encodeURIComponent(section)}`,
+          query,
+        },
+      },
+    ];
+  });
+
+const isMissingRoute = (error: unknown): boolean =>
+  (error as { response?: { status?: number } } | undefined)?.response
+    ?.status === 404;
+
+/**
+ * The user's home rows from Home Screen Sections, in the order and with the
+ * on/off choices the server keeps for them, so every device shows the same
+ * home. Null when the server has no such plugin, and the app keeps its own
+ * home.
+ */
+export const fetchHomeScreenSections = async (
+  api: HomeScreenSectionsReader,
+  userId: string,
+  language: string,
+): Promise<HomeSection[] | null> => {
+  try {
+    const { data } = await api.pluginGet<{
+      Items?: HomeScreenSectionInfo[] | null;
+    }>(HOME_SCREEN_SECTIONS_PATH, { params: { userId, language } });
+    if (!data || !Array.isArray(data.Items)) return null;
+    return toHomeSections(data.Items, language);
+  } catch (error) {
+    if (isMissingRoute(error)) return null;
+    throw error;
+  }
+};
