@@ -8,7 +8,6 @@ import {
 import { act, render, waitFor } from "@testing-library/react-native";
 import { getDefaultStore } from "jotai";
 import { CardCurrentRing } from "@/components/cards/CardCurrentRing";
-import { CardWatchedCheck } from "@/components/cards/CardWatchedCheck";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import type { makeApi } from "@/test-utils/jellyfinApi";
 import {
@@ -147,7 +146,8 @@ describe("SeasonEpisodesCarousel", () => {
 
   // The row is headed, the episode the page shows is ringed, and a watched
   // one carries the green check, as on the series page.
-  it("heads the row and marks the current and the watched episodes", async () => {
+  // The watched check comes with every card now, see CardArtwork.test.tsx.
+  it("heads the row and rings the current episode", async () => {
     const watched: BaseItemDto = {
       ...EPISODE,
       Id: "watched-episode",
@@ -173,7 +173,7 @@ describe("SeasonEpisodesCarousel", () => {
         .map((child) => (child as React.ReactElement).type);
     };
     expect(parts(EPISODE.Id!)).toEqual([CardCurrentRing]);
-    expect(parts("watched-episode")).toEqual([CardWatchedCheck]);
+    expect(parts("watched-episode")).toEqual([]);
   });
 
   // REACT-NATIVE-1N: such an answer resolved the query with undefined, which

@@ -922,7 +922,9 @@
       "title_count": "Filter · {{count}}",
       "reset": "Zurücksetzen",
       "asc": "Aufsteigend",
-      "desc": "Absteigend"
+      "desc": "Absteigend",
+      "remove_filter": "{{filter}} entfernen",
+      "reset_all": "Alle zurücksetzen"
     },
     "overview": {
       "title": "Übersicht",
@@ -936,7 +938,10 @@
       "because_you_like": "Weil dir {{name}} gefällt",
       "directed_by": "Von {{name}}",
       "starring": "Mit {{name}}"
-    }
+    },
+    "item_count_one": "{{formatted}} Titel",
+    "item_count_other": "{{formatted}} Titel",
+    "item_count": "{{formatted}} Titel"
   },
   "upcoming": {
     "title": "Demnächst",

@@ -3,7 +3,7 @@ import { Text } from "@/components/common/Text";
 
 /**
  * A word on a card's artwork, for `CardSlots.overlay`: an air time, a missing
- * episode. Top left, where it clears the unwatched dot and the count badge.
+ * episode. Top left, where it clears the watched check and the count badge.
  */
 export const CardPill: React.FC<{ label: string }> = ({ label }) => (
   <View

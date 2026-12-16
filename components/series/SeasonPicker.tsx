@@ -7,7 +7,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TouchableOpacity, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { CardWatchedCheck } from "@/components/cards/CardWatchedCheck";
 import { ExpandableText } from "@/components/common/ExpandableText";
 import { SeasonDropdown } from "@/components/series/SeasonDropdown";
 import { SeasonStepButtons } from "@/components/series/SeasonStepButtons";
@@ -240,12 +239,7 @@ export const SeasonPicker: React.FC<Props> = ({ item, initialSeasonIndex }) => {
       overlay: (card: CardData) => {
         const episode = episodeById.get(card.id);
         const label = availabilityLabel(episode);
-        return (
-          <>
-            {label ? <CardPill label={label} /> : null}
-            {episode?.UserData?.Played ? <CardWatchedCheck /> : null}
-          </>
-        );
+        return <>{label ? <CardPill label={label} /> : null}</>;
       },
       trailing: (card: CardData) => {
         const episode = episodeById.get(card.id);

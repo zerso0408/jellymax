@@ -972,7 +972,9 @@
       "title_count": "Filters · {{count}}",
       "reset": "Reset",
       "asc": "Ascending",
-      "desc": "Descending"
+      "desc": "Descending",
+      "remove_filter": "Remove {{filter}}",
+      "reset_all": "Reset all"
     },
     "overview": {
       "title": "Overview",
@@ -986,7 +988,10 @@
       "because_you_like": "Because you like {{name}}",
       "directed_by": "Directed by {{name}}",
       "starring": "Starring {{name}}"
-    }
+    },
+    "item_count_one": "{{formatted}} title",
+    "item_count_other": "{{formatted}} titles",
+    "item_count": "{{formatted}} titles"
   },
   "upcoming": {
     "title": "Upcoming",

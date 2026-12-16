@@ -6,8 +6,9 @@ import { Colors } from "@/constants/Colors";
 const SIZE = 22;
 
 /**
- * A green check on a watched card's artwork, for `CardSlots.overlay`. Top
- * right, where an unwatched card has its dot: one corner says either.
+ * A green check on a watched card's artwork, drawn by CardArtwork for every
+ * card whose `played` is set. Top right, the corner a series' count of
+ * episodes left takes while it has some.
  *
  * iOS draws its own `checkmark.circle.fill`, a white tick cut into a green
  * disc, as Photos and Reminders mark a selection. A white backing behind it

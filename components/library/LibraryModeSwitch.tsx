@@ -2,7 +2,7 @@ import { Platform, TouchableOpacity, View } from "react-native";
 import { Text } from "@/components/common/Text";
 
 // @expo/ui's SwiftUI native module (ExpoUI) does not exist in tvOS builds,
-// so it loads lazily and only off TV, as in LibraryTabs.
+// so it loads lazily and only off TV.
 const {
   Host,
   Picker,

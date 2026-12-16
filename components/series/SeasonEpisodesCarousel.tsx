@@ -9,7 +9,6 @@ import { CardCurrentRing } from "@/components/cards/CardCurrentRing";
 import type { CardData } from "@/components/cards/CardData";
 import { CardPill } from "@/components/cards/CardPill";
 import { CardRow } from "@/components/cards/CardRow";
-import { CardWatchedCheck } from "@/components/cards/CardWatchedCheck";
 import useRouter from "@/hooks/useAppRouter";
 import { useEpisodeAirLabels } from "@/hooks/useEpisodeAirLabels";
 import { useDownload } from "@/providers/DownloadProvider";
@@ -85,7 +84,6 @@ export const SeasonEpisodesCarousel: React.FC<Props> = ({
         return (
           <>
             {label ? <CardPill label={label} /> : null}
-            {episode?.UserData?.Played ? <CardWatchedCheck /> : null}
             {/* The episode the page shows, ringed among its neighbours. */}
             {card.id === item?.Id ? <CardCurrentRing kind='wide' /> : null}
           </>

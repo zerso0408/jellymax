@@ -276,3 +276,27 @@ describe("buildItemCards live badge", () => {
     expect(liveOf({ Type: "Movie", IsLive: true })).toBe(false);
   });
 });
+
+// The green check is the one watched mark: an unwatched card is plain, with
+// no accent dot.
+describe("buildItemCards watched check", () => {
+  const playedOf = (item: BaseItemDto) =>
+    buildItemCards([{ Id: "item-1", ...item }], { api, kind: "portrait" })[0]
+      .played;
+  const userData = (Played: boolean) => ({ Played }) as BaseItemDto["UserData"];
+
+  test("marks a watched movie, episode, series and box set", () => {
+    for (const Type of ["Movie", "Episode", "Series", "BoxSet"] as const) {
+      expect(playedOf({ Type, UserData: userData(true) })).toBe(true);
+    }
+  });
+
+  test("leaves the unwatched and the unknown unmarked", () => {
+    expect(playedOf({ Type: "Movie", UserData: userData(false) })).toBe(false);
+    expect(playedOf({ Type: "Movie" })).toBe(false);
+  });
+
+  test("leaves other kinds alone", () => {
+    expect(playedOf({ Type: "Audio", UserData: userData(true) })).toBe(false);
+  });
+});

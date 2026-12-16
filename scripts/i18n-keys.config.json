@@ -70,6 +70,8 @@
     "audiobooks.sleep.minutes_one",
     "audiobooks.sleep.minutes_other",
     "audiobooks.settings.seconds_one",
-    "audiobooks.settings.seconds_other"
+    "audiobooks.settings.seconds_other",
+    "library.item_count_one",
+    "library.item_count_other"
   ]
 }

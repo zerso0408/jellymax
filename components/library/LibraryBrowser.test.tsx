@@ -7,8 +7,7 @@ import { stubReactNative } from "@/test-utils/reactNative";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { LibraryBrowser } from "./LibraryBrowser";
 
-// Android draws the app's own segments; iOS the system's, which LibraryTabs'
-// spec covers.
+// Android draws the app's own segments; iOS the system's.
 stubReactNative({ OS: "android" });
 
 jest.mock("@/providers/JellyfinProvider", () =>
