@@ -28,6 +28,10 @@ class PlaybackService : Service() {
         private const val TAG = "PlaybackService"
 
         const val CHANNEL_ID = "streamyfin_video_playback"
+
+        /** The app's own name, shown while nothing names what plays: a fork renames it in one place. */
+        fun appName(context: Context): String =
+            context.applicationInfo.loadLabel(context.packageManager).toString()
         private const val NOTIFICATION_ID = 0x5F1D
 
         private const val ACTION_START = "expo.modules.mpvplayer.playback.START"
@@ -164,7 +168,7 @@ class PlaybackService : Service() {
         ensureChannel(this)
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle("Streamyfin")
+            .setContentTitle(appName(this))
             .build()
     }
 }

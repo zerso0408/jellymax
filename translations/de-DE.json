@@ -169,8 +169,8 @@
       "done_button": "Fertig",
       "go_to_settings_button": "Gehe zu den Einstellungen",
       "read_more": "Mehr Erfahren",
-      "crash_reports_title": "Hilf uns, Streamyfin zu verbessern",
-      "crash_reports_description": "Streamyfin sendet anonyme Absturz- und Fehlerberichte an Entwickler. Es sind keine Account-Daten oder Server-Adressen enthalten. Sie können dies hier oder jederzeit in den Einstellungen deaktivieren."
+      "crash_reports_title": "Hilf mit, JellyMax zu verbessern",
+      "crash_reports_description": "JellyMax sendet anonyme Absturz- und Fehlerberichte an die Entwickler. Es sind keine Kontodaten oder Serveradressen enthalten. Du kannst das hier oder jederzeit in den Einstellungen ausschalten."
     },
     "settings": {
       "settings_title": "Einstellungen",
@@ -509,7 +509,7 @@
         "opensubtitles_enabled": "OpenSubtitles durchsuchen",
         "opensubtitles_enabled_hint": "Erlaubt diesem Gerät, OpenSubtitles direkt zu durchsuchen, wenn dein Jellyfin-Server keinen Untertitel-Anbieter hat. Wenn du das ausschaltest, bleibt die Untertitelsuche auf deinem Server und ein gespeicherter API-Schlüssel bleibt unangetastet.",
         "crash_reports": "Absturzberichte",
-        "crash_reports_hint": "Senden Sie anonyme Absturz- und Fehlerberichte per Sentry an die Streamyfin-Entwickler. Berichte enthalten keine Accountdaten; Serveradressen und Token werden entfernt, bevor irgendetwas gesendet wird.",
+        "crash_reports_hint": "Sendet anonyme Absturz- und Fehlerberichte per Sentry an die JellyMax-Entwickler. Berichte enthalten keine Kontodaten; Serveradressen und Tokens werden vorher entfernt.",
         "seerr": {
           "server_url": "Server-URL",
           "server_url_hint": "Beispiel: http(s)://your-host.url\n(Port hinzufügen, falls erforderlich)",

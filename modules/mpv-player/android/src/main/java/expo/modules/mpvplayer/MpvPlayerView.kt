@@ -25,6 +25,7 @@ import expo.modules.mpvplayer.nativeplayer.engine.VideoLoadConfig
 import expo.modules.mpvplayer.playback.MediaPlaybackController
 import expo.modules.mpvplayer.playback.MediaPlaybackTarget
 import expo.modules.mpvplayer.playback.NowPlayingInfo
+import expo.modules.mpvplayer.playback.PlaybackService
 
 internal class PendingSourceLoad(private val load: (VideoLoadConfig) -> Unit) {
     private var pendingSource: VideoLoadConfig? = null
@@ -459,7 +460,7 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         nowPlaying = metadata?.let {
             @Suppress("UNCHECKED_CAST")
             NowPlayingInfo(
-                title = (it["title"] as? String)?.takeIf { t -> t.isNotBlank() } ?: "Streamyfin",
+                title = (it["title"] as? String)?.takeIf { t -> t.isNotBlank() } ?: PlaybackService.appName(context),
                 subtitle = (it["artist"] as? String)?.takeIf { a -> a.isNotBlank() },
                 album = (it["albumTitle"] as? String)?.takeIf { a -> a.isNotBlank() },
                 artworkUri = (it["artworkUri"] as? String)?.takeIf { a -> a.isNotBlank() },
