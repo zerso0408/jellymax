@@ -22,7 +22,6 @@ import { OverviewText } from "@/components/OverviewText";
 import { ParallaxScrollView } from "@/components/ParallaxPage";
 import { PlayButton } from "@/components/PlayButton";
 import { SimilarItems } from "@/components/SimilarItems";
-import { CurrentSeries } from "@/components/series/CurrentSeries";
 import { SeasonEpisodesCarousel } from "@/components/series/SeasonEpisodesCarousel";
 import { SyncPlayButton } from "@/components/syncplay/SyncPlayButton";
 import { SyncPlayQueueButton } from "@/components/syncplay/SyncPlayQueueButton";
@@ -358,10 +357,6 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
 
           {item.Type !== "Program" && (
             <>
-              {item.Type === "Episode" && !isOffline && (
-                <CurrentSeries item={item} className='mb-2' />
-              )}
-
               <ItemPeopleSections item={item} />
 
               {!isOffline && <ItemCollections itemId={item.Id} />}

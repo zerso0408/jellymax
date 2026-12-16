@@ -7,6 +7,8 @@ import {
 } from "@tanstack/react-query";
 import { act, render, waitFor } from "@testing-library/react-native";
 import { getDefaultStore } from "jotai";
+import { CardCurrentRing } from "@/components/cards/CardCurrentRing";
+import { CardWatchedCheck } from "@/components/cards/CardWatchedCheck";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import type { makeApi } from "@/test-utils/jellyfinApi";
 import {
@@ -18,6 +20,13 @@ import { queryDehydrateOptions } from "@/utils/queryPersistence";
 import { SeasonEpisodesCarousel } from "./SeasonEpisodesCarousel";
 
 let mockRow: { items: BaseItemDto[]; loading?: boolean } | undefined;
+// The heading and the artwork overlay the row was handed, apart from mockRow.
+let mockRowDecor:
+  | {
+      title?: string;
+      overlay?: (card: { id: string }) => React.ReactNode;
+    }
+  | undefined;
 
 // The SDK and axios are real, only the server is stubbed.
 jest.mock("@/providers/JellyfinProvider", () => {
@@ -41,11 +50,16 @@ jest.mock("@/components/cards/CardRow", () => ({
   CardRow: ({
     items,
     loading,
+    title,
+    slots,
   }: {
     items: BaseItemDto[];
     loading?: boolean;
+    title?: string;
+    slots?: { overlay?: (card: { id: string }) => React.ReactNode };
   }) => {
     mockRow = { items, loading };
+    mockRowDecor = { title, overlay: slots?.overlay };
     return null;
   },
 }));
@@ -119,6 +133,7 @@ describe("SeasonEpisodesCarousel", () => {
   beforeEach(() => {
     api.mock.reset();
     mockRow = undefined;
+    mockRowDecor = undefined;
   });
 
   it("shows the season's episodes", async () => {
@@ -128,6 +143,37 @@ describe("SeasonEpisodesCarousel", () => {
 
     expect(onError).not.toHaveBeenCalled();
     expect(mockRow).toEqual({ items: [EPISODE], loading: false });
+  });
+
+  // The row is headed, the episode the page shows is ringed, and a watched
+  // one carries the green check, as on the series page.
+  it("heads the row and marks the current and the watched episodes", async () => {
+    const watched: BaseItemDto = {
+      ...EPISODE,
+      Id: "watched-episode",
+      UserData: { Played: true } as BaseItemDto["UserData"],
+    };
+    api.mock
+      .onGet(EPISODES_ROUTE)
+      .reply(
+        200,
+        { Items: [EPISODE, watched], TotalRecordCount: 2 },
+        JSON_TYPE,
+      );
+    await renderCarousel();
+
+    expect(mockRowDecor?.title).toBe("item_card.more_from_this_season");
+    // The overlay's parts, by the component each one is.
+    const parts = (id: string) => {
+      const fragment = mockRowDecor?.overlay?.({ id }) as React.ReactElement<{
+        children: React.ReactNode[];
+      }>;
+      return fragment.props.children
+        .filter(Boolean)
+        .map((child) => (child as React.ReactElement).type);
+    };
+    expect(parts(EPISODE.Id!)).toEqual([CardCurrentRing]);
+    expect(parts("watched-episode")).toEqual([CardWatchedCheck]);
   });
 
   // REACT-NATIVE-1N: such an answer resolved the query with undefined, which

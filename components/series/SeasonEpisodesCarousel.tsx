@@ -3,10 +3,13 @@ import { getShowApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
 import { useAtom } from "jotai";
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { View, type ViewStyle } from "react-native";
+import { CardCurrentRing } from "@/components/cards/CardCurrentRing";
 import type { CardData } from "@/components/cards/CardData";
 import { CardPill } from "@/components/cards/CardPill";
 import { CardRow } from "@/components/cards/CardRow";
+import { CardWatchedCheck } from "@/components/cards/CardWatchedCheck";
 import useRouter from "@/hooks/useAppRouter";
 import { useEpisodeAirLabels } from "@/hooks/useEpisodeAirLabels";
 import { useDownload } from "@/providers/DownloadProvider";
@@ -31,6 +34,7 @@ export const SeasonEpisodesCarousel: React.FC<Props> = ({
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
   const router = useRouter();
+  const { t } = useTranslation();
   const isOffline = useOfflineMode();
   // Read the live (cached) downloads DB inside the query rather than the
   // provider's downloadedItems snapshot, so refetches after
@@ -76,15 +80,24 @@ export const SeasonEpisodesCarousel: React.FC<Props> = ({
     const episodeById = new Map(episodes?.map((e) => [e.Id, e]));
     return {
       overlay: (card: CardData) => {
-        const label = availabilityLabel(episodeById.get(card.id));
-        return label ? <CardPill label={label} /> : null;
+        const episode = episodeById.get(card.id);
+        const label = availabilityLabel(episode);
+        return (
+          <>
+            {label ? <CardPill label={label} /> : null}
+            {episode?.UserData?.Played ? <CardWatchedCheck /> : null}
+            {/* The episode the page shows, ringed among its neighbours. */}
+            {card.id === item?.Id ? <CardCurrentRing kind='wide' /> : null}
+          </>
+        );
       },
     };
-  }, [episodes, availabilityLabel]);
+  }, [episodes, availabilityLabel, item?.Id]);
 
   return (
     <View style={[containerStyle, style]}>
       <CardRow
+        title={t("item_card.more_from_this_season")}
         kind='wide'
         items={episodes ?? []}
         slots={slots}

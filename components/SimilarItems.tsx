@@ -23,7 +23,8 @@ export const SimilarItems: React.FC<SimilarItemsProps> = ({
       kind='portrait'
       items={similarItems}
       loading={isLoading}
-      emptyText={t("item_card.no_similar_items_found")}
+      // Nothing to show is not worth a heading: the row leaves the page.
+      hideIfEmpty
     />
   );
 };
