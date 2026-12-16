@@ -831,6 +831,16 @@
         "open_settings": "Opens the download settings",
         "open_network_settings": "Opens the network settings"
       }
+    },
+    "greeting": {
+      "morning": "Good morning, {{name}}",
+      "afternoon": "Good afternoon, {{name}}",
+      "evening": "Good evening, {{name}}",
+      "night": "Hello, {{name}}",
+      "morning_alone": "Good morning",
+      "afternoon_alone": "Good afternoon",
+      "evening_alone": "Good evening",
+      "night_alone": "Hello"
     }
   },
   "common": {

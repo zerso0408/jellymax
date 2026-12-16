@@ -42,7 +42,9 @@ export default function IndexLayout() {
         name='index'
         options={{
           headerShown: !Platform.isTV,
-          headerTitle: t("tabs.home"),
+          // The page greets the user in its large title, see HomeGreeting;
+          // the tab bar already says Home.
+          headerTitle: "",
           headerBlurEffect: "none",
           headerTransparent: Platform.OS === "ios",
           headerShadowVisible: false,

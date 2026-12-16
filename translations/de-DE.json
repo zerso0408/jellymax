@@ -781,6 +781,16 @@
         "connection": "Beim Herunterladen von {{item}} ist die Verbindung zum Server abgebrochen.",
         "other": "Beim Herunterladen von {{item}} ist etwas schiefgegangen. Details stehen in den App-Logs."
       }
+    },
+    "greeting": {
+      "morning": "Guten Morgen, {{name}}",
+      "afternoon": "Guten Tag, {{name}}",
+      "evening": "Guten Abend, {{name}}",
+      "night": "Hallo, {{name}}",
+      "morning_alone": "Guten Morgen",
+      "afternoon_alone": "Guten Tag",
+      "evening_alone": "Guten Abend",
+      "night_alone": "Hallo"
     }
   },
   "common": {
