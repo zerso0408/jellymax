@@ -33,6 +33,7 @@ import { TVSeerrSeasons } from "@/components/seerr/tv/TVSeerrSeasons";
 import { TVButton } from "@/components/tv";
 import { useTVFocusAnimation } from "@/components/tv/hooks/useTVFocusAnimation";
 import { TVSeerrWatchlistButton } from "@/components/tv/TVSeerrWatchlistButton";
+import { TV_FOCUS_RING } from "@/constants/Colors";
 import { SEERR_BACKDROP_SIZE } from "@/constants/Seerr";
 import {
   TV_DETAIL_HEADER_MIN_HEIGHT_RATIO,
@@ -122,7 +123,7 @@ const TVCastCard: React.FC<TVCastCardProps> = ({
             backgroundColor: "rgba(255,255,255,0.1)",
             marginBottom: 12,
             borderWidth: focused ? 3 : 0,
-            borderColor: "#fff",
+            borderColor: TV_FOCUS_RING,
           }}
         >
           {profileUrl ? (

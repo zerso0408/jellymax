@@ -4,6 +4,7 @@ import { Animated, Pressable, View, type ViewInstance } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { useTVFocusAnimation } from "@/components/tv/hooks/useTVFocusAnimation";
+import { TV_FOCUS_RING } from "@/constants/Colors";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { getUserImageUrl } from "@/utils/jellyfin/image/getUserImageUrl";
 import { scaleSize } from "@/utils/scaleSize";
@@ -98,7 +99,7 @@ export const TVUserIcon = React.forwardRef<ViewInstance, TVUserIconProps>(
                   : "rgba(255,255,255,0.1)",
                 marginBottom: scaleSize(14),
                 borderWidth: focused ? scaleSize(3) : 0,
-                borderColor: "#fff",
+                borderColor: TV_FOCUS_RING,
                 justifyContent: "center",
                 alignItems: "center",
               }}

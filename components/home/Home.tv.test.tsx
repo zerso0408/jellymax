@@ -823,6 +823,35 @@ describe("Home.tv behaviours", () => {
     expect(await screen.findByText("Items Plus Next Up")).toBeTruthy();
   });
 
+  test("leaves out the plugin's Continue Watching row the hero already shows", async () => {
+    withSettings({
+      showHeroCarousel: true,
+      home: {
+        sections: [
+          {
+            title: "Plugin Continue Watching",
+            custom: { endpoint: "/HomeScreen/Section/ContinueWatchingNextUp" },
+          },
+          {
+            title: "Plugin Recently Added",
+            custom: { endpoint: "/HomeScreen/Section/rap-movies" },
+          },
+        ],
+      },
+    });
+    // Both rows would have items: only the hero decides which shows.
+    stubServer((mock) =>
+      mock
+        .onGet(/\/HomeScreen\/Section\//)
+        .reply(200, { Items: items("PluginItem", "Movie") }),
+    );
+
+    await render(<Home />, { wrapper: Wrapper });
+
+    expect(await screen.findByText("Plugin Recently Added")).toBeTruthy();
+    expect(screen.queryByText("Plugin Continue Watching")).toBeNull();
+  });
+
   test("keeps rewatching custom Next Up endpoints visible when the hero is shown", async () => {
     withSettings({
       showHeroCarousel: true,

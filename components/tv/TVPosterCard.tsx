@@ -15,7 +15,7 @@ import { ProgressBar } from "@/components/common/ProgressBar";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { WatchedIndicator } from "@/components/WatchedIndicator";
-import { Accent, Colors } from "@/constants/Colors";
+import { Accent, Colors, TV_FOCUS_RING } from "@/constants/Colors";
 import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { apiAtom } from "@/providers/JellyfinProvider";
@@ -476,7 +476,7 @@ const TVPosterCardContentComponent: React.FC<
             borderRadius: scaleSize(24),
             backgroundColor: "#1a1a1a",
             borderWidth: scaleSize(2),
-            borderColor: focused ? "#FFFFFF" : "transparent",
+            borderColor: focused ? TV_FOCUS_RING : "transparent",
           }}
         >
           {overlay}
@@ -497,7 +497,7 @@ const TVPosterCardContentComponent: React.FC<
           overflow: "hidden",
           backgroundColor: "#1a1a1a",
           borderWidth: scaleSize(2),
-          borderColor: focused ? "#FFFFFF" : "transparent",
+          borderColor: focused ? TV_FOCUS_RING : "transparent",
         }}
       >
         <TVPosterArtwork

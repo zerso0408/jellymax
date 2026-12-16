@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
+import { TV_FOCUS_RING } from "@/constants/Colors";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { scaleSize } from "@/utils/scaleSize";
@@ -77,7 +78,7 @@ export const TVSeriesSeasonCard: React.FC<TVSeriesSeasonCardProps> = ({
               overflow: "hidden",
               backgroundColor: "rgba(255,255,255,0.1)",
               borderWidth: scaleSize(2),
-              borderColor: focused ? "#FFFFFF" : "transparent",
+              borderColor: focused ? TV_FOCUS_RING : "transparent",
             }}
           >
             {imageUrl ? (

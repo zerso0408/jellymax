@@ -2,6 +2,7 @@ import {
   fetchHomeScreenSections,
   HOME_SCREEN_SECTIONS_PATH,
   type HomeScreenSectionsReader,
+  heroSourceOfSectionEndpoint,
   isEventHomeSection,
   pluginLanguage,
   toHomeSections,
@@ -164,5 +165,30 @@ describe("isEventHomeSection", () => {
     expect(isEventHomeSection(season)).toBe(true);
     expect(isEventHomeSection(other)).toBe(false);
     expect(isEventHomeSection({ items: { parentId: "x" } })).toBe(false);
+  });
+});
+
+describe("heroSourceOfSectionEndpoint", () => {
+  test("names the part of the TV hero a plugin row repeats", () => {
+    expect(
+      heroSourceOfSectionEndpoint("/HomeScreen/Section/ContinueWatchingNextUp"),
+    ).toBe("both");
+    expect(
+      heroSourceOfSectionEndpoint("/HomeScreen/Section/ContinueWatching"),
+    ).toBe("resume");
+    expect(heroSourceOfSectionEndpoint("/HomeScreen/Section/NextUp")).toBe(
+      "nextUp",
+    );
+  });
+
+  test("leaves every other row alone", () => {
+    expect(
+      heroSourceOfSectionEndpoint("/HomeScreen/Section/rap-7a2175bccb1f"),
+    ).toBeUndefined();
+    expect(
+      heroSourceOfSectionEndpoint("/HomeScreen/Section/hsp-recently-played"),
+    ).toBeUndefined();
+    expect(heroSourceOfSectionEndpoint("/Shows/NextUp")).toBeUndefined();
+    expect(heroSourceOfSectionEndpoint(undefined)).toBeUndefined();
   });
 });

@@ -50,7 +50,10 @@ import {
 } from "@/providers/JellyfinProvider";
 import { type HomeSection, useSettings } from "@/utils/atoms/settings";
 import { fetchCustomHomeSection } from "@/utils/customHomeSection";
-import { isEventHomeSection } from "@/utils/homeScreenSections";
+import {
+  heroSourceOfSectionEndpoint,
+  isEventHomeSection,
+} from "@/utils/homeScreenSections";
 import { scaleSize } from "@/utils/scaleSize";
 import { updateTVDiscovery } from "@/utils/tvDiscovery/sync";
 
@@ -81,9 +84,7 @@ type HeroSource = "resume" | "nextUp" | "both";
  * custom) so a section that resolves through an earlier source is never
  * hidden as a hero duplicate.
  */
-const heroDuplicateSource = (
-  section: HomeSection,
-): "resume" | "nextUp" | undefined => {
+const heroDuplicateSource = (section: HomeSection): HeroSource | undefined => {
   if (section.items) {
     if (!section.items.filters?.includes(ItemFilter.IsResumable)) {
       return undefined;
@@ -129,7 +130,8 @@ const heroDuplicateSource = (
   if (endpoint?.includes("/useritems/resume")) {
     return "resume";
   }
-  return undefined;
+  // Home Screen Sections' own Continue Watching and Next Up rows.
+  return heroSourceOfSectionEndpoint(section.custom?.endpoint);
 };
 
 type InfiniteScrollingCollectionListSection = {

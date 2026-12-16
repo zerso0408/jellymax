@@ -5,6 +5,7 @@ import React from "react";
 import { Animated, Pressable, View, type ViewInstance } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
+import { TV_FOCUS_RING } from "@/constants/Colors";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
@@ -60,7 +61,7 @@ export const TVActorCard = React.forwardRef<ViewInstance, TVActorCardProps>(
               backgroundColor: "rgba(255,255,255,0.1)",
               marginBottom: scaleSize(14),
               borderWidth: scaleSize(2),
-              borderColor: focused ? "#FFFFFF" : "transparent",
+              borderColor: focused ? TV_FOCUS_RING : "transparent",
             }}
           >
             {imageUrl ? (
