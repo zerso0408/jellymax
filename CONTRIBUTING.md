@@ -1,25 +1,21 @@
-# Contributing to Streamyfin
+# Working on JellyMax
 
-Thanks for helping out. Streamyfin ships to phones, tablets, Apple TV and Android TV from one codebase, so a change that looks small usually has four places where it can go wrong. This guide is mostly about catching those before a reviewer has to.
-
-Questions are welcome on [Discord](https://discord.streamyfin.app). If you found a security problem, follow the [security policy](SECURITY.md) and keep it out of public issues.
+JellyMax is a private fork of [Streamyfin](https://github.com/streamyfin/streamyfin): it takes no outside issues or pull requests. This guide is for working on it yourself. JellyMax ships to phones, tablets, Apple TV and Android TV from one codebase, so a change that looks small usually has four places where it can go wrong.
 
 ## Before you start
 
-- Search the [issues](https://github.com/streamyfin/streamyfin/issues) first. If your bug is already there, add what you know to it. If your feature idea is there, react to it. Otherwise open a new report with the right [issue form](https://github.com/streamyfin/streamyfin/issues/new/choose).
-- A good bug report lets someone else reproduce it without asking you questions. Include the steps, what you expected and what happened, your device model and OS, the Streamyfin and Jellyfin versions, and any logs or screenshots that help. Take out tokens, credentials, usernames and private server URLs before you share anything.
-- A good feature request says what you want to do, who else would want it, and how it would help them.
-- For anything bigger than a bug fix, talk to us before you write the code. A GitHub issue or a chat on Discord both work. A design discussion after the code is finished is one nobody enjoys. If the conversation happens on Discord, sum up the decisions in your PR so reviewers don't have to go looking for them.
-- Translations go through [Crowdin](https://crowdin.com/project/streamyfin). If you add or change UI text in the source, edit only [translations/en.json](translations/en.json).
+- Our own work branches from `main`. `develop` mirrors Streamyfin's `develop` and is never committed to.
+- A fix worth giving back to Streamyfin can still go upstream as a pull request from a branch cut from `develop`, following [their contribution guide](https://github.com/streamyfin/streamyfin/blob/develop/CONTRIBUTING.md).
+- If you add or change UI text in the source, edit only [translations/en.json](translations/en.json). The other catalogues come from Streamyfin's Crowdin through `develop`.
 
 ## Setup
 
-Fork the repository and clone your fork. Add the upstream remote once, then fetch it and branch from the latest upstream `develop`:
+Clone the repository and add Streamyfin as the upstream remote once, so `develop` can follow it. Branch your work from `main`:
 
 ```bash
 git remote add upstream https://github.com/streamyfin/streamyfin.git
 git fetch upstream
-git switch -c fix/my-change upstream/develop
+git switch -c fix/my-change main
 ```
 
 You'll need Node 22 or later and [Bun](https://bun.sh) for dependencies and scripts. Use Bun only, never npm, yarn or npx: the lockfile is `bun.lock`, and CI checks it against `package.json`. Python 3.11 or later runs the E2E bench's own tests. For native builds, use Xcode on macOS for iOS or Apple TV, and Android Studio for Android or Android TV. The [Biome](https://biomejs.dev) editor extension shows lint and formatting problems while you type, which saves a round trip later.
