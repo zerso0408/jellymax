@@ -21,3 +21,13 @@ export const LARGE_WINDOW_MIN_SIDE = 600;
  */
 export const LARGE_WINDOW_CARD_SCALE_BASE = 760;
 export const LARGE_WINDOW_CARD_SCALE_MAX = 1.2;
+
+/**
+ * A large window's item and series pages: Play keeps this width and the
+ * item's actions (watchlist, favorite, watched, download) sit beside it, up
+ * to the second width, instead of a phone's full-width button and a row
+ * under it.
+ */
+export const LARGE_WINDOW_PLAY_WIDTH = 420;
+export const LARGE_WINDOW_ACTION_ROW_MAX_WIDTH = 480;
+export const LARGE_WINDOW_PLAY_ROW_GAP = 24;

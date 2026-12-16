@@ -19,9 +19,9 @@ export const episodeCode = (episode: BaseItemDto): string =>
   `S${episode.ParentIndexNumber ?? 0}:E${episode.IndexNumber ?? 0}`;
 
 /**
- * A series' Play: the episode to watch next (the one started, else the first
- * unwatched, else the first), played straight from the series page with the
- * same pill as a film's. It names the episode, and says resume for a started
+ * A series' Play: the episode to watch next (the one started, else the next
+ * unwatched after the last watched, see getSeriesPlaybackTarget), played
+ * straight from the series page with the same pill as a film's. It names the episode, and says resume for a started
  * one.
  */
 export const SeriesPlayButton: React.FC<{

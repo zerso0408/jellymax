@@ -32,6 +32,11 @@ import { SeriesPlayButton } from "@/components/series/SeriesPlayButton";
 import { TVSeriesPage } from "@/components/series/TVSeriesPage";
 import { useSeriesQueries } from "@/components/series/useSeriesQueries";
 import { SyncPlayButton } from "@/components/syncplay/SyncPlayButton";
+import {
+  LARGE_WINDOW_ACTION_ROW_MAX_WIDTH,
+  LARGE_WINDOW_PLAY_ROW_GAP,
+  LARGE_WINDOW_PLAY_WIDTH,
+} from "@/constants/HomeLayout";
 import { LOGO_HEIGHT } from "@/constants/Images";
 import { useLargeWindow } from "@/hooks/useLargeWindow";
 import { useLeaveWhenGone } from "@/hooks/useLeaveWhenGone";
@@ -243,26 +248,58 @@ const page: React.FC = () => {
               allEpisodes && allEpisodes.length > 0 ? (
                 // Play and what a user does with the series, as on a film's
                 // page: the header keeps Cast, Shuffle and SyncPlay.
-                <View className='mb-4'>
-                  <SeriesPlayButton
-                    episodes={allEpisodes}
-                    isOffline={isOffline}
-                  />
-                  <ItemActionRow
-                    item={item}
-                    isOffline={isOffline}
-                    download={
-                      isOffline ? undefined : (
-                        <DownloadItems
-                          size='large'
-                          title={t("item_card.download.download_series")}
-                          items={allEpisodes}
-                          MissingDownloadIconComponent={SingleItemDownloadIcon}
-                          DownloadedIconComponent={SingleItemDownloadedIcon}
-                        />
-                      )
+                <View
+                  className='mb-4'
+                  style={
+                    // A large window has room for both on one line, as on a
+                    // film's page; a full-width Play looked far too big.
+                    isLarge
+                      ? {
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: LARGE_WINDOW_PLAY_ROW_GAP,
+                        }
+                      : undefined
+                  }
+                >
+                  <View
+                    style={
+                      isLarge ? { width: LARGE_WINDOW_PLAY_WIDTH } : undefined
                     }
-                  />
+                  >
+                    <SeriesPlayButton
+                      episodes={allEpisodes}
+                      isOffline={isOffline}
+                    />
+                  </View>
+                  <View
+                    style={
+                      isLarge
+                        ? {
+                            flex: 1,
+                            maxWidth: LARGE_WINDOW_ACTION_ROW_MAX_WIDTH,
+                          }
+                        : undefined
+                    }
+                  >
+                    <ItemActionRow
+                      item={item}
+                      isOffline={isOffline}
+                      download={
+                        isOffline ? undefined : (
+                          <DownloadItems
+                            size='large'
+                            title={t("item_card.download.download_series")}
+                            items={allEpisodes}
+                            MissingDownloadIconComponent={
+                              SingleItemDownloadIcon
+                            }
+                            DownloadedIconComponent={SingleItemDownloadedIcon}
+                          />
+                        )
+                      }
+                    />
+                  </View>
                 </View>
               ) : undefined
             }
