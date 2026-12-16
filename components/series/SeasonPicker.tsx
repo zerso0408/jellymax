@@ -7,6 +7,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TouchableOpacity, View } from "react-native";
 import Animated from "react-native-reanimated";
+import { CardWatchedCheck } from "@/components/cards/CardWatchedCheck";
+import { ExpandableText } from "@/components/common/ExpandableText";
 import { SeasonDropdown } from "@/components/series/SeasonDropdown";
 import { SeasonStepButtons } from "@/components/series/SeasonStepButtons";
 import { useScrollSectionIntoView } from "@/components/series/useScrollSectionIntoView";
@@ -236,8 +238,14 @@ export const SeasonPicker: React.FC<Props> = ({ item, initialSeasonIndex }) => {
       // An episode the library has no file for says so, and offers no
       // download, rather than looking like one that plays.
       overlay: (card: CardData) => {
-        const label = availabilityLabel(episodeById.get(card.id));
-        return label ? <CardPill label={label} /> : null;
+        const episode = episodeById.get(card.id);
+        const label = availabilityLabel(episode);
+        return (
+          <>
+            {label ? <CardPill label={label} /> : null}
+            {episode?.UserData?.Played ? <CardWatchedCheck /> : null}
+          </>
+        );
       },
       trailing: (card: CardData) => {
         const episode = episodeById.get(card.id);
@@ -247,10 +255,13 @@ export const SeasonPicker: React.FC<Props> = ({ item, initialSeasonIndex }) => {
       footer: (card: CardData) => {
         const overview = episodeById.get(card.id)?.Overview;
         if (!overview) return null;
+        // Two lines keep the list short; a tap on them reads the rest.
         return (
-          <Text numberOfLines={3} className='text-xs text-neutral-500 mt-2'>
-            {overview}
-          </Text>
+          <ExpandableText
+            text={overview}
+            lines={2}
+            className='text-xs text-neutral-500 mt-2'
+          />
         );
       },
     }),
@@ -263,49 +274,50 @@ export const SeasonPicker: React.FC<Props> = ({ item, initialSeasonIndex }) => {
         minHeight: 144 * nrOfEpisodes,
       }}
     >
-      <Animated.View
-        ref={sectionRef}
-        collapsable={false}
-        className='flex flex-row flex-wrap justify-start items-center px-4'
-        style={{ gap: 8 }}
-      >
+      <Animated.View ref={sectionRef} collapsable={false}>
+        {/* Every season at a glance, the one shown lit. */}
         <SeasonDropdown
           item={item}
           seasons={seasons}
           initialSeasonIndex={initialSeasonIndex}
           state={seasonIndexState}
           onSelect={selectSeason}
+          variant='tabs'
         />
-        {episodes?.length && !isOffline ? (
-          <View className='flex flex-row items-center' style={{ gap: 8 }}>
-            <DownloadItems
-              title={t("item_card.download.download_season")}
-              className='ml-2'
-              items={episodes || []}
-              MissingDownloadIconComponent={SeasonDownloadIcon}
-              DownloadedIconComponent={SeasonDownloadedIcon}
-            />
-            <PlayedStatus items={episodes || []} />
-            <SyncPlayQueueButton items={episodes || []} variant='icon' />
-          </View>
-        ) : null}
-        {requestMore && (
-          <TouchableOpacity
-            onPress={requestMore}
-            accessibilityRole='button'
-            accessibilityLabel={t("seerr.request_more")}
-            className='ml-auto flex-row items-center px-2'
-            style={{ minHeight: 44 }}
-          >
-            <Image
-              source={require("@/assets/icons/seerr-logo.svg")}
-              style={{ width: 18, height: 18 }}
-            />
-            <Text numberOfLines={1} className='ml-1.5 text-xs font-semibold'>
-              {t("seerr.request_more")}
-            </Text>
-          </TouchableOpacity>
-        )}
+        <View
+          className='flex flex-row flex-wrap items-center px-4 mt-3'
+          style={{ gap: 8 }}
+        >
+          {episodes?.length && !isOffline ? (
+            <View className='flex flex-row items-center' style={{ gap: 8 }}>
+              <DownloadItems
+                title={t("item_card.download.download_season")}
+                items={episodes || []}
+                MissingDownloadIconComponent={SeasonDownloadIcon}
+                DownloadedIconComponent={SeasonDownloadedIcon}
+              />
+              <PlayedStatus items={episodes || []} />
+              <SyncPlayQueueButton items={episodes || []} variant='icon' />
+            </View>
+          ) : null}
+          {requestMore && (
+            <TouchableOpacity
+              onPress={requestMore}
+              accessibilityRole='button'
+              accessibilityLabel={t("seerr.request_more")}
+              className='ml-auto flex-row items-center px-2'
+              style={{ minHeight: 44 }}
+            >
+              <Image
+                source={require("@/assets/icons/seerr-logo.svg")}
+                style={{ width: 18, height: 18 }}
+              />
+              <Text numberOfLines={1} className='ml-1.5 text-xs font-semibold'>
+                {t("seerr.request_more")}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </Animated.View>
       <View className='px-4 flex flex-col mt-4'>
         {episodeRow === "loading" ? (

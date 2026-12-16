@@ -1179,7 +1179,9 @@
       "favorite": "Favorit",
       "watched": "Gesehen",
       "download": "Download"
-    }
+    },
+    "play_episode": "{{episode}} abspielen",
+    "resume_episode": "{{episode}} fortsetzen"
   },
   "live_tv": {
     "title": "Live-TV",

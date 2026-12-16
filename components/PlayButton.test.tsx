@@ -1032,4 +1032,17 @@ describe("solid, as on the item page", () => {
     );
     expect(screen.getByText(/item_card\.resume_time_left/)).toBeTruthy();
   });
+  // A series names its episode: "S2:E4 abspielen".
+  test("says the title it is given instead", async () => {
+    await render(
+      <PlayButton
+        item={item}
+        selectedOptions={selectedOptions}
+        solid
+        title='Play S2:E4'
+      />,
+    );
+    expect(screen.getByText("Play S2:E4")).toBeTruthy();
+    expect(screen.queryByText(/item_card\.play_runtime/)).toBeNull();
+  });
 });

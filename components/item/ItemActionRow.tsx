@@ -23,7 +23,16 @@ export const ItemActionRow: React.FC<{
   /** The item with its media sources, which a download needs. */
   itemWithSources?: BaseItemDto | null;
   isOffline: boolean;
-}> = ({ item, versionItem, isVersionPending, itemWithSources, isOffline }) => {
+  /** Takes the place of the item's own download: a series downloads its episodes. */
+  download?: React.ReactNode;
+}> = ({
+  item,
+  versionItem,
+  isVersionPending,
+  itemWithSources,
+  isOffline,
+  download,
+}) => {
   const { t } = useTranslation();
 
   return (
@@ -44,11 +53,15 @@ export const ItemActionRow: React.FC<{
         />
       </ItemActionCell>
       {/* Nothing to fetch for an item with no file. */}
-      {itemWithSources && !hasNoSource(item) && (
+      {download ? (
+        <ItemActionCell label={t("item_card.actions.download")}>
+          {download}
+        </ItemActionCell>
+      ) : itemWithSources && !hasNoSource(item) ? (
         <ItemActionCell label={t("item_card.actions.download")}>
           <DownloadSingleItem item={itemWithSources} size='large' />
         </ItemActionCell>
-      )}
+      ) : null}
     </View>
   );
 };

@@ -8,9 +8,11 @@ import { ItemActions } from "./SeriesActions";
 
 interface Props {
   item: BaseItemDto;
+  /** Between the badges and the overview: the page's Play and its actions. */
+  actions?: React.ReactNode;
 }
 
-export const SeriesHeader = ({ item }: Props) => {
+export const SeriesHeader = ({ item, actions }: Props) => {
   const startYear = useMemo(() => {
     if (item?.StartDate) {
       return new Date(item.StartDate)
@@ -72,6 +74,7 @@ export const SeriesHeader = ({ item }: Props) => {
         <Ratings item={item} className='flex-1 mr-2' />
         <ItemActions item={item} />
       </View>
+      {actions}
       <Text>{item?.Overview}</Text>
       <ItemCredits people={item.People} className='mt-4' />
     </View>

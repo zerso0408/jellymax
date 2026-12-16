@@ -63,8 +63,12 @@ jest.mock("@/components/SimilarItems", () => ({ SimilarItems: () => null }));
 jest.mock("@/components/series/TVSeriesPage", () => ({
   TVSeriesPage: () => null,
 }));
-jest.mock("@/components/AddToFavorites", () => ({
-  AddToFavorites: () => null,
+// Play and the action row under the title have their own specs.
+jest.mock("@/components/item/ItemActionRow", () => ({
+  ItemActionRow: () => null,
+}));
+jest.mock("@/components/series/SeriesPlayButton", () => ({
+  SeriesPlayButton: () => null,
 }));
 jest.mock("@/components/DownloadItem", () => ({ DownloadItems: () => null }));
 jest.mock("@/components/syncplay/SyncPlayButton", () => ({

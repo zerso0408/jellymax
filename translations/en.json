@@ -1235,7 +1235,9 @@
       "favorite": "Favorite",
       "watched": "Watched",
       "download": "Download"
-    }
+    },
+    "play_episode": "Play {{episode}}",
+    "resume_episode": "Resume {{episode}}"
   },
   "live_tv": {
     "title": "Live TV",

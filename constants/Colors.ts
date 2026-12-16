@@ -27,6 +27,9 @@ export const Colors = {
   tabIconSelected: Accent[600],
   // The LIVE badge of a Live TV program, on the cards and in the TV guide.
   live: "#EF4444",
+  // Watched: the check on a watched episode and the lit "Watched" toggle,
+  // iOS's own green, as the switches have it.
+  watched: "#30D158",
 };
 
 /**

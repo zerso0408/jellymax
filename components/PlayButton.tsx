@@ -73,6 +73,8 @@ interface Props extends React.ComponentProps<typeof TouchableOpacity> {
    * over it. Without it the pill is the artwork's color at half strength.
    */
   solid?: boolean;
+  /** What the solid pill says instead of play and the runtime: a series names its episode. */
+  title?: string;
 }
 
 const ANIMATION_DURATION = 500;
@@ -86,6 +88,7 @@ export const PlayButton: React.FC<Props> = ({
   itemIsComplete,
   loadCompleteItem,
   solid = false,
+  title,
 }: Props) => {
   const isOffline = useOfflineMode();
   const { showActionSheetWithOptions } = useActionSheet();
@@ -661,6 +664,7 @@ export const PlayButton: React.FC<Props> = ({
             >
               {targetLabel ??
                 (solid ? (
+                  (title ??
                   t(
                     resumed
                       ? "item_card.resume_time_left"
@@ -668,7 +672,7 @@ export const PlayButton: React.FC<Props> = ({
                     {
                       runtime: remaining,
                     },
-                  )
+                  ))
                 ) : (
                   <>
                     {remaining}
