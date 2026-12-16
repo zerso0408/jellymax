@@ -74,6 +74,8 @@
     "library.item_count_one",
     "library.item_count_other",
     "home.downloads.music_summary_one",
-    "home.downloads.music_summary_other"
+    "home.downloads.music_summary_other",
+    "notification_center.unread_one",
+    "notification_center.unread_other"
   ]
 }

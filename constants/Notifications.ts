@@ -28,6 +28,31 @@ export const PUSH_PREFERENCES_PATH = "/PushNotifications/Me";
 /** The query name of the push-notifications plugin's choices. */
 export const PUSH_PREFERENCES_QUERY = "pushPreferences";
 
+/**
+ * The push-notifications plugin's list of what it sent the signed in person, newest first,
+ * which the notification center shows. An older build of the plugin answers 404, which hides
+ * the center.
+ */
+export const PUSH_HISTORY_PATH = `${PUSH_PREFERENCES_PATH}/History`;
+
+/** The query name of the notification center's list. */
+export const PUSH_HISTORY_QUERY = "pushHistory";
+
+/**
+ * How long the notification center's list counts as fresh. The bell on Home reads it on
+ * every visit, so a minute keeps it from asking again on each tab switch.
+ */
+export const PUSH_HISTORY_STALE_MS = 60_000;
+
+/**
+ * Where the time the person last opened the notification center is kept, per server and
+ * user; a notification sent after it is unread and lights the bell.
+ */
+export const NOTIFICATION_CENTER_SEEN_KEY = "notificationCenter.seenAt";
+
+/** The notification center's route in the Home stack. */
+export const NOTIFICATION_CENTER_ROUTE = "/(auth)/(tabs)/(home)/notifications";
+
 /** The query name every reader of the person's notification choices shares. */
 export const MY_NOTIFICATIONS_QUERY = "myNotifications";
 

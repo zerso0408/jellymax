@@ -16,6 +16,10 @@ const ALL: PushPreferences = {
   requestsAvailable: true,
   episodes: true,
   requests: true,
+  newRequestsAvailable: true,
+  newRequests: true,
+  watchlistAvailable: true,
+  watchlist: true,
 };
 
 beforeEach(() => {
@@ -31,17 +35,26 @@ describe("PushAlertsGroup", () => {
   });
 
   test("only what the server sends", async () => {
-    mockPreferences = { ...ALL, requestsAvailable: false };
+    mockPreferences = {
+      ...ALL,
+      requestsAvailable: false,
+      newRequestsAvailable: false,
+    };
     await render(<PushAlertsGroup />);
     expect(screen.getByTestId("push-alerts-episodes")).toBeTruthy();
+    expect(screen.getByTestId("push-alerts-watchlist")).toBeTruthy();
     expect(screen.queryByTestId("push-alerts-requests")).toBeNull();
+    // Someone else's requests are for administrators: the server offers them no one else.
+    expect(screen.queryByTestId("push-alerts-new-requests")).toBeNull();
   });
 
-  test("nothing when the server sends neither", async () => {
+  test("nothing when the server sends none of them", async () => {
     mockPreferences = {
       ...ALL,
       episodesAvailable: false,
       requestsAvailable: false,
+      newRequestsAvailable: false,
+      watchlistAvailable: false,
     };
     await render(<PushAlertsGroup />);
     expect(screen.queryByTestId("push-alerts")).toBeNull();
@@ -55,5 +68,21 @@ describe("PushAlertsGroup", () => {
       false,
     );
     expect(mockUpdate).toHaveBeenCalledWith({ requests: false });
+  });
+
+  test("the watchlist and new-request switches send their own change", async () => {
+    await render(<PushAlertsGroup />);
+    await fireEvent(
+      screen.getByTestId("push-alerts-watchlist"),
+      "valueChange",
+      false,
+    );
+    await fireEvent(
+      screen.getByTestId("push-alerts-new-requests"),
+      "valueChange",
+      false,
+    );
+    expect(mockUpdate).toHaveBeenNthCalledWith(1, { watchlist: false });
+    expect(mockUpdate).toHaveBeenNthCalledWith(2, { newRequests: false });
   });
 });

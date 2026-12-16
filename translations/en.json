@@ -718,7 +718,11 @@
           "episodes": "New episodes",
           "episodes_help": "When a new episode of a show you are watching arrives.",
           "requests": "Your requests",
-          "requests_help": "When a movie or season you requested is available."
+          "requests_help": "When a request of yours is approved, declined or available.",
+          "watchlist": "Your watchlist",
+          "watchlist_help": "When a title on your Seerr watchlist arrives.",
+          "new_requests": "New requests",
+          "new_requests_help": "When someone requests something in Seerr. Administrators only."
         }
       },
       "downloads": {
@@ -1928,5 +1932,16 @@
     "died": "Died",
     "birthplace": "Birthplace",
     "date_with_age": "{{date}} (age {{age}})"
+  },
+  "notification_center": {
+    "title": "Notifications",
+    "unread_one": "{{count}} new notification",
+    "unread_other": "{{count}} new notifications",
+    "unread": "{{count}} new notifications",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "settings": "Notification settings",
+    "empty_title": "No notifications yet",
+    "empty_hint": "New episodes, answers to your requests and titles from your watchlist show up here."
   }
 }

@@ -30,6 +30,23 @@ export const notificationRoute = (
   if (type === "movie" && itemId)
     return `/(auth)/(tabs)/(home)/items/page?id=${itemId}`;
 
+  // A Seerr request that changed, which may not be on the server yet: its Seerr page.
+  if (type === "seerr") {
+    const mediaType =
+      data.mediaType === "tv"
+        ? "tv"
+        : data.mediaType === "movie"
+          ? "movie"
+          : undefined;
+    const tmdbId =
+      typeof data.tmdbId === "string" || typeof data.tmdbId === "number"
+        ? String(data.tmdbId)
+        : "";
+    return mediaType && /^\d+$/.test(tmdbId)
+      ? `/(auth)/(tabs)/(home)/seerr/page?id=${tmdbId}&mediaType=${mediaType}`
+      : null;
+  }
+
   if (type !== "episode") return null;
 
   // One episode, so its own page.

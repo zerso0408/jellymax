@@ -7,15 +7,19 @@ import { usePushPreferences } from "@/hooks/usePushPreferences";
 
 /**
  * The messages of the server's push-notifications plugin: a new episode of a show the person
- * watches, and their Seerr request arriving. Nothing on a server without the plugin, or where
- * it sends neither.
+ * watches, what happens to their Seerr requests, a title from their watchlist arriving, and for
+ * administrators someone else's request. Nothing on a server without the plugin, or where it
+ * sends none of them.
  */
 export const PushAlertsGroup: React.FC = () => {
   const { t } = useTranslation();
   const { preferences, update } = usePushPreferences();
   if (
     !preferences ||
-    (!preferences.episodesAvailable && !preferences.requestsAvailable)
+    (!preferences.episodesAvailable &&
+      !preferences.requestsAvailable &&
+      !preferences.newRequestsAvailable &&
+      !preferences.watchlistAvailable)
   )
     return null;
 
@@ -47,6 +51,34 @@ export const PushAlertsGroup: React.FC = () => {
               testID='push-alerts-requests'
               value={preferences.requests}
               onValueChange={(on) => void update({ requests: on })}
+            />
+          </ListItem>
+        )}
+        {preferences.watchlistAvailable && (
+          <ListItem
+            title={t("home.settings.notifications.push_alerts.watchlist")}
+            subtitle={t(
+              "home.settings.notifications.push_alerts.watchlist_help",
+            )}
+          >
+            <SettingSwitch
+              testID='push-alerts-watchlist'
+              value={preferences.watchlist}
+              onValueChange={(on) => void update({ watchlist: on })}
+            />
+          </ListItem>
+        )}
+        {preferences.newRequestsAvailable && (
+          <ListItem
+            title={t("home.settings.notifications.push_alerts.new_requests")}
+            subtitle={t(
+              "home.settings.notifications.push_alerts.new_requests_help",
+            )}
+          >
+            <SettingSwitch
+              testID='push-alerts-new-requests'
+              value={preferences.newRequests}
+              onValueChange={(on) => void update({ newRequests: on })}
             />
           </ListItem>
         )}
