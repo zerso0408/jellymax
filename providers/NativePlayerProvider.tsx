@@ -207,6 +207,7 @@ import {
   localSubtitleIndex,
   SUBTITLES_OFF,
 } from "@/utils/subtitles/subtitleIndex";
+import { burnedInDownloadSubtitle } from "@/utils/subtitles/trackMenu";
 import {
   syncPlayQueuePosterUrl,
   syncPlayQueueSubtitle,
@@ -1178,6 +1179,8 @@ const NativePlayerProviderInner: React.FC<{
           downloadedItem: session.downloadedItem,
           offLabel: buildNativePlayerStrings(t).off ?? "None",
           originalLabel: t("common.original_audio"),
+          burnedInLabel: (subtitle) =>
+            t("player.menu.subtitle_burned_in", { subtitle }),
           qualityLabel: (bitrate) => bitrateLabel(t, bitrate),
           bitrateValue: session.bitrateValue,
           localSubtitle: session.localSubtitle
@@ -1376,6 +1379,8 @@ const NativePlayerProviderInner: React.FC<{
         strings: buildNativePlayerStrings(t),
         originalLabel: t("common.original_audio"),
         qualityLabel: (bitrate) => bitrateLabel(t, bitrate),
+        burnedInLabel: (subtitle) =>
+          t("player.menu.subtitle_burned_in", { subtitle }),
         item: options.item,
         maxStreamingBitrate: options.maxStreamingBitrate,
         // The stream on screen goes on downloading while this one is asked,
@@ -1996,6 +2001,19 @@ const NativePlayerProviderInner: React.FC<{
           await applyLocalSubtitleSelection(session);
           pushTrackMenus(session);
         }
+        return;
+      }
+      // The subtitle a transcoded download burned in is the picture itself:
+      // its row is the menu's only one, and picking it changes nothing. Read
+      // as a transcode, it would reopen the same file.
+      if (
+        session.offline &&
+        session.downloadedItem?.userData?.isTranscoded &&
+        burnedInDownloadSubtitle(
+          session.stream.mediaSource.MediaStreams,
+          session.downloadedItem.userData.subtitleStreamIndex,
+        )?.Index === jellyfinIndex
+      ) {
         return;
       }
       if (session.localSubtitle) {
