@@ -53,9 +53,15 @@ jest.mock("@/hooks/useSearchSuggestions", () => ({
 jest.mock("@/components/seerr/discover/TVDiscover", () => ({
   TVDiscover: () => null,
 }));
-jest.mock("./TVSeerrSearchResults", () => ({
-  TVSeerrSearchResults: () => null,
-}));
+// Seerr's results are what they were asked for.
+jest.mock("./TVSeerrSearchResults", () => {
+  const { Text } = jest.requireActual("react-native");
+  return {
+    TVSeerrSearchResults: ({ searchQuery }: { searchQuery: string }) => (
+      <Text>{`seerr results for ${searchQuery}`}</Text>
+    ),
+  };
+});
 jest.mock("./TVSearchTabBadges", () => ({ TVSearchTabBadges: () => null }));
 // The top hit loads its overview and can start playback.
 jest.mock("@/hooks/useItemQuery", () => ({
@@ -264,4 +270,48 @@ test("plays a film from the best match where it left off", async () => {
     { itemId: "m1", offline: false, playbackPositionTicks: 1234 },
     { item: best },
   );
+});
+
+describe("a search the library has nothing for", () => {
+  const renderEmpty = (props: {
+    seerrFallback: boolean;
+    seerrNoResults?: boolean;
+  }) =>
+    render(
+      <TVSearchPage
+        search='dune'
+        setSearch={() => {}}
+        debouncedSearch='dune'
+        loading={false}
+        noResults
+        onItemPress={() => {}}
+        onItemLongPress={() => {}}
+        searchType='Library'
+        setSearchType={() => {}}
+        showDiscover
+        seerrLoading={false}
+        {...props}
+      />,
+      { wrapper: UnderNativeTabs },
+    );
+
+  test("shows Seerr's results in its place, to request from", async () => {
+    await renderEmpty({ seerrFallback: true });
+    expect(screen.getByText("search.not_in_library_seerr")).toBeTruthy();
+    expect(screen.getByText("seerr results for dune")).toBeTruthy();
+    expect(screen.queryByText("search.no_results_found_for")).toBeNull();
+  });
+
+  test("heads nothing when Seerr has nothing either", async () => {
+    await renderEmpty({ seerrFallback: true, seerrNoResults: true });
+    expect(screen.queryByText("search.not_in_library_seerr")).toBeNull();
+    // The results' own empty state says so.
+    expect(screen.getByText("seerr results for dune")).toBeTruthy();
+  });
+
+  test("says it found nothing without Seerr", async () => {
+    await renderEmpty({ seerrFallback: false });
+    expect(screen.getByText("search.no_results_found_for")).toBeTruthy();
+    expect(screen.queryByText("seerr results for dune")).toBeNull();
+  });
 });

@@ -137,6 +137,8 @@ export interface LibraryPageParams {
   sortOrder?: string;
   filterBy?: string;
   fromSeeAll?: string;
+  /** A genre to open the list on, from the overview's Genres row. */
+  genre?: string;
 }
 
 /**
@@ -230,7 +232,7 @@ export const LibraryPage = ({
     useCallback(() => {
       const urlParamsKey = `${searchParams.sortBy ?? ""}|${
         searchParams.sortOrder ?? ""
-      }|${searchParams.filterBy ?? ""}`;
+      }|${searchParams.filterBy ?? ""}|${searchParams.genre ?? ""}`;
       const urlParamsAreNew = appliedUrlParamsRef.current !== urlParamsKey;
       appliedUrlParamsRef.current = urlParamsKey;
 
@@ -271,9 +273,19 @@ export const LibraryPage = ({
         _setFilterBy(fp ? [fp] : []);
       }
 
-      // Genres / ratings / years / tags / languages have no URL params, only the
-      // per-library memory.
-      setSelectedGenres(getMultiFilterPreference(libraryId, genrePreference));
+      // A genre picked in the overview is saved as the library's genre
+      // filter, as one picked in the filter sheet: held only in the atom, the
+      // refocus after a title's page would put the saved one back. Saving
+      // runs this effect again, which then reads it from the memory below.
+      const urlGenre = urlParamsAreNew ? searchParams.genre : undefined;
+      if (urlGenre) {
+        setGenrePreference({ ...genrePreference, [libraryId]: [urlGenre] });
+        setSelectedGenres([urlGenre]);
+      } else {
+        // Ratings / years / tags / languages have no params, only the
+        // per-library memory.
+        setSelectedGenres(getMultiFilterPreference(libraryId, genrePreference));
+      }
       setSelectedOfficialRatings(
         getMultiFilterPreference(libraryId, officialRatingPreference),
       );
@@ -312,6 +324,8 @@ export const LibraryPage = ({
       searchParams.sortBy,
       searchParams.sortOrder,
       searchParams.filterBy,
+      searchParams.genre,
+      setGenrePreference,
     ]),
   );
 

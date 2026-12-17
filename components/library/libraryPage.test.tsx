@@ -215,8 +215,9 @@ const renderLibrary = async (
   libraryId: unknown,
   items: { Id: string; Name: string }[] = [],
   pageSize?: number,
+  extraParams: Record<string, string> = {},
 ) => {
-  mockParams.current = { libraryId };
+  mockParams.current = { libraryId, ...extraParams };
   const api = libraryServer(items, pageSize);
   const errors: Error[] = [];
   // No retry, and nothing collected: either keeps Jest from exiting.
@@ -315,6 +316,23 @@ const shows = (total: number) =>
     Id: `show-${index + 1}`,
     Name: `Show ${index + 1}`,
   }));
+
+test("opens on the genre the overview's Genres row picked", async () => {
+  stubReactNative({ OS: "ios", isTV: false });
+  const { api } = await renderLibrary(LIBRARY_ID, [], undefined, {
+    genre: "Action",
+  });
+  const itemQueries = () =>
+    api.mock.history.get
+      .map((get) => get.url)
+      .filter((url) => /\/Items\?/.test(url ?? ""))
+      .map((url) => new URL(url!).searchParams);
+  await waitFor(() => expect(itemQueries().length).toBeGreaterThan(0));
+  // Never asked for the library unfiltered first.
+  for (const query of itemQueries()) {
+    expect(query.get("genres")).toBe("Action");
+  }
+});
 
 test("renders the phone filter header without mounting TV sheets", async () => {
   stubReactNative({ OS: "ios", isTV: false });

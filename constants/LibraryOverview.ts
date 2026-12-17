@@ -8,6 +8,12 @@ export const LIBRARY_OVERVIEW_PAGE_SIZE = 12;
  */
 export const LIBRARY_OVERVIEW_SINGLE_PAGE_LIMIT = 24;
 
+/**
+ * How many genres the Genres row shows at most. A library rarely has more;
+ * the full list's genre filter lists every one.
+ */
+export const LIBRARY_OVERVIEW_GENRE_LIMIT = 50;
+
 /** How many "Because you watched" rows a movie library shows. */
 export const LIBRARY_OVERVIEW_RECOMMENDATION_ROWS = 2;
 

@@ -134,6 +134,11 @@ interface TVSearchPageProps {
   seerrPersons?: PersonResult[];
   seerrLoading?: boolean;
   seerrNoResults?: boolean;
+  /**
+   * The library found nothing and Seerr's results show in its place, to
+   * request what is missing.
+   */
+  seerrFallback?: boolean;
   onSeerrMoviePress?: (item: MovieResult) => void;
   onSeerrTvPress?: (item: TvResult) => void;
   onSeerrPersonPress?: (item: PersonResult) => void;
@@ -172,6 +177,7 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
   seerrPersons = [],
   seerrLoading = false,
   seerrNoResults = false,
+  seerrFallback = false,
   onSeerrMoviePress,
   onSeerrTvPress,
   onSeerrPersonPress,
@@ -264,7 +270,10 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
   const isLibraryMode = searchType === "Library";
   const isDiscoverMode = searchType === "Discover";
   const currentLoading = isLibraryMode ? loading : seerrLoading;
-  const currentNoResults = isLibraryMode ? noResults : seerrNoResults;
+  // With the Seerr results shown, their own empty state stands in for this.
+  const currentNoResults = isLibraryMode
+    ? noResults && !seerrFallback
+    : seerrNoResults;
 
   return (
     <View style={{ flex: 1 }}>
@@ -418,6 +427,37 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
             onTvPress={onSeerrTvPress || (() => {})}
             onPersonPress={onSeerrPersonPress || (() => {})}
           />
+        )}
+
+        {/* Nothing in the library: Seerr's results, to request from */}
+        {isLibraryMode && seerrFallback && !seerrLoading && (
+          <View>
+            {!seerrNoResults && (
+              <Text
+                style={{
+                  fontSize: typography.heading,
+                  fontWeight: "bold",
+                  color: "#FFFFFF",
+                  textAlign: "center",
+                  marginTop: 24,
+                  marginBottom: 16,
+                }}
+              >
+                {t("search.not_in_library_seerr")}
+              </Text>
+            )}
+            <TVSeerrSearchResults
+              movieResults={seerrMovies}
+              tvResults={seerrTv}
+              personResults={seerrPersons}
+              loading={seerrLoading}
+              noResults={seerrNoResults}
+              searchQuery={debouncedSearch}
+              onMoviePress={onSeerrMoviePress || (() => {})}
+              onTvPress={onSeerrTvPress || (() => {})}
+              onPersonPress={onSeerrPersonPress || (() => {})}
+            />
+          </View>
         )}
 
         {/* Discover Content (when no search query in Discover mode) */}
