@@ -7,6 +7,7 @@ import { Colors } from "@/constants/Colors";
 import { useConfirmDelete } from "@/hooks/useConfirmDelete";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useDownload } from "@/providers/DownloadProvider";
+import { storageLegend } from "@/utils/storageLegend";
 import { ListGroup } from "../list/ListGroup";
 import { ListItem } from "../list/ListItem";
 
@@ -56,10 +57,6 @@ export const StorageSettings = () => {
     });
   };
 
-  const calculatePercentage = (value: number, total: number) => {
-    return ((value / total) * 100).toFixed(2);
-  };
-
   return (
     <View>
       <View className='flex flex-col gap-y-1'>
@@ -92,31 +89,24 @@ export const StorageSettings = () => {
             </View>
           )}
         </View>
-        <View className='flex flex-row gap-x-2'>
-          {size && (
-            <View className='flex flex-row gap-x-2'>
-              <View className='flex flex-row items-center'>
-                <View className='w-3 h-3 rounded-full bg-accent-600 mr-1' />
-                <Text className='text-white text-xs'>
-                  {t("home.settings.storage.app_usage", {
-                    usedSpace: calculatePercentage(size.appSize, size.total),
-                  })}
+        {size && (
+          <View className='flex flex-row flex-wrap gap-x-3 gap-y-1'>
+            {storageLegend(size).map((entry) => (
+              <View key={entry.key} className='flex flex-row items-center'>
+                <View
+                  className='w-3 h-3 rounded-full mr-1'
+                  style={{ backgroundColor: entry.color }}
+                />
+                <Text
+                  className='text-white text-xs'
+                  testID={`storage-${entry.key}`}
+                >
+                  {t(entry.labelKey, { size: entry.bytes.bytesToReadable() })}
                 </Text>
               </View>
-              <View className='flex flex-row items-center'>
-                <View className='w-3 h-3 rounded-full bg-accent-400 mr-1' />
-                <Text className='text-white text-xs'>
-                  {t("home.settings.storage.device_usage", {
-                    availableSpace: calculatePercentage(
-                      size.total - size.remaining - size.appSize,
-                      size.total,
-                    ),
-                  })}
-                </Text>
-              </View>
-            </View>
-          )}
-        </View>
+            ))}
+          </View>
+        )}
       </View>
       {!Platform.isTV && (
         <ListGroup className='mt-4'>

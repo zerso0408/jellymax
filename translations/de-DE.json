@@ -566,8 +566,6 @@
       },
       "storage": {
         "storage_title": "Speicher",
-        "app_usage": "App {{usedSpace}}%",
-        "device_usage": "Gerät {{availableSpace}}%",
         "size_used": "{{used}} von {{total}} genutzt",
         "delete_all_downloaded_files": "Alle heruntergeladenen Dateien löschen",
         "delete_all_downloaded_files_confirm": "Alle heruntergeladenen Dateien löschen?",
@@ -583,7 +581,10 @@
         "clear_all_cache": "Gesamten Cache leeren",
         "clear_all_cache_confirm": "Gesamten Cache leeren?",
         "clear_all_cache_confirm_desc": "Sind Sie sicher, dass Sie alle zwischengespeicherten Daten löschen möchten? Dadurch werden alle zwischengespeicherten Bilder, Musikdateien, Untertitel und Abfrage-Caches gelöscht. Ihre Einstellungen und Login-Sitzung werden beibehalten.",
-        "clear_all_cache_error_desc": "Beim Löschen des Caches ist ein Fehler aufgetreten."
+        "clear_all_cache_error_desc": "Beim Löschen des Caches ist ein Fehler aufgetreten.",
+        "downloads_usage": "Downloads {{size}}",
+        "free_space": "Frei {{size}}",
+        "other_usage": "Andere {{size}}"
       },
       "intro": {
         "title": "Einführung",

@@ -564,8 +564,6 @@
       },
       "storage": {
         "storage_title": "Storage",
-        "app_usage": "App {{usedSpace}}%",
-        "device_usage": "Device {{availableSpace}}%",
         "size_used": "{{used}} of {{total}} used",
         "delete_all_downloaded_files": "Delete all downloaded files",
         "delete_all_downloaded_files_confirm": "Delete all downloaded files?",
@@ -581,7 +579,10 @@
         "clear_all_cache": "Clear all cache",
         "clear_all_cache_confirm": "Clear all cache?",
         "clear_all_cache_confirm_desc": "Are you sure you want to clear all cached data? This will clear all cached images, music files, subtitles, and query caches. Your settings and login session will be kept.",
-        "clear_all_cache_error_desc": "An error occurred while clearing the cache."
+        "clear_all_cache_error_desc": "An error occurred while clearing the cache.",
+        "downloads_usage": "Downloads {{size}}",
+        "free_space": "Free {{size}}",
+        "other_usage": "Other {{size}}"
       },
       "intro": {
         "title": "Intro",
