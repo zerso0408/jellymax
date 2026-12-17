@@ -11,6 +11,11 @@ import { resetPerfRunState } from "@/test-utils/perfRun";
 import { createPerfWrapper } from "@/test-utils/queryWrapper";
 
 // The impact runs on a native module; the gesture already happened.
+// The hero is what it is handed: the scenario measures the carousel's data.
+jest.mock("@/components/home/HomeHeroWide", () => {
+  const { viewStub } = jest.requireActual("@/test-utils/viewStub");
+  return { HomeHeroWide: viewStub("hero-carousel") };
+});
 jest.mock("expo-haptics", () => ({
   ImpactFeedbackStyle: { Light: "light", Medium: "medium", Heavy: "heavy" },
   NotificationFeedbackType: {
@@ -192,9 +197,7 @@ describe("HomeHeroCarousel Performance", () => {
         // Hide next-up: the query key changes, the share moves to the groups
         // left standing, and the request for it is not made again.
         await act(async () => {
-          heroView().props.onFilterToggle({
-            nativeEvent: { key: "section:nextUp" },
-          });
+          heroView().props.onFilterToggle("section:nextUp");
         });
         await act(async () => {
           await jest.advanceTimersByTimeAsync(100);
@@ -204,9 +207,7 @@ describe("HomeHeroCarousel Performance", () => {
 
         // Hiding movies moves the recently-added share onto TV entirely.
         await act(async () => {
-          heroView().props.onFilterToggle({
-            nativeEvent: { key: "media:movie" },
-          });
+          heroView().props.onFilterToggle("media:movie");
         });
         await act(async () => {
           await jest.advanceTimersByTimeAsync(100);

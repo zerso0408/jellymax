@@ -9,18 +9,12 @@ import { useSegments } from "expo-router";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useWindowDimensions } from "react-native";
 import { MAX_IMAGE_SIDE_PX } from "@/constants/Images";
 import useRouter from "@/hooks/useAppRouter";
 import { useHaptic } from "@/hooks/useHaptic";
-import { useHeadersForUrl } from "@/hooks/useHeadersForUrl";
-import { useLargeWindow } from "@/hooks/useLargeWindow";
 import {
   type HeroCarouselFilterSection,
-  type HeroCarouselFilterToggleEvent,
   type HeroCarouselItem,
-  type HeroCarouselItemPressEvent,
-  HeroCarouselView,
   isHeroCarouselAvailable,
 } from "@/modules";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
@@ -29,35 +23,24 @@ import {
   type HomeHeroSection,
   useSettings,
 } from "@/utils/atoms/settings";
-import { heroCardMaxFontScale } from "@/utils/heroCardFontScale";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { toImagePixels } from "@/utils/jellyfin/image/imagePixels";
 import { runtimeTicksToMinutes } from "@/utils/time";
 import { getItemNavigation } from "../common/TouchableItemRouter";
 import { HomeHeroWide } from "./HomeHeroWide";
 
-// Space the native view reserves under the cards for the page dots.
-const DOTS_AREA = 24;
-
-/** Tallest hero card layout height, in points. */
-const HERO_MAX_CARD_HEIGHT = 440;
+/**
+ * The tallest the hero's backdrop is drawn, in points: a phone's upright
+ * slide (HomeHeroWide), the tallest of its layouts. Asked for at this height
+ * whatever the window, so the URL stays the same across resizes.
+ */
+const HERO_MAX_BACKDROP_HEIGHT = 560;
 
 /**
- * Card geometry for the current window width. Derived per render rather than
- * once at import: on iPad and foldables the width changes with rotation,
- * Split View, and unfolding.
+ * Height of the title logo as the hero draws it at most (the wide layout),
+ * in points, so the logo stays sharp in every layout.
  */
-const heroMetrics = (windowWidth: number) => {
-  // Matches the 36pt page margin inside the native view.
-  const cardWidth = Math.max(windowWidth - 72, 1);
-  const cardHeight = Math.round(
-    Math.min(cardWidth * 1.15, HERO_MAX_CARD_HEIGHT),
-  );
-  return { cardHeight };
-};
-
-/** Height of the title logo in the native card's info panel, in points. */
-const HERO_LOGO_HEIGHT = 32;
+const HERO_LOGO_HEIGHT = 96;
 
 /** Width of the poster in the native card's info panel, in points. */
 const HERO_POSTER_WIDTH = 62;
@@ -233,7 +216,7 @@ const buildBackdropUrl = (api: Api, item: BaseItemDto): string | null => {
   // resizes and the HTTP and native caches stay warm.
   const size = {
     width: MAX_IMAGE_SIDE_PX,
-    height: toImagePixels(HERO_MAX_CARD_HEIGHT),
+    height: toImagePixels(HERO_MAX_BACKDROP_HEIGHT),
     pixels: true,
   };
   // Episodes/seasons: prefer the series backdrop over the episode still.
@@ -288,12 +271,8 @@ export const HomeHeroCarousel = () => {
   const { t } = useTranslation();
   const { settings, updateSettings, pluginSettings } = useSettings();
   const lightHapticFeedback = useHaptic("light");
-  const { width: windowWidth } = useWindowDimensions();
-  const metrics = useMemo(() => heroMetrics(windowWidth), [windowWidth]);
-  const { isLarge } = useLargeWindow();
   const segments = useSegments();
   const from = (segments as string[])[2] || "(home)";
-  const imageHeaders = useHeadersForUrl(api?.basePath);
 
   const hiddenSections = settings?.hiddenHomeHeroSections;
   const hiddenMediaTypes = settings?.hiddenHomeHeroMediaTypes;
@@ -615,11 +594,6 @@ export const HomeHeroCarousel = () => {
     },
     [hiddenSections, hiddenMediaTypes, updateSettings, lightHapticFeedback],
   );
-  const handleFilterToggle = useCallback(
-    (event: { nativeEvent: HeroCarouselFilterToggleEvent }) =>
-      toggleFilter(event.nativeEvent.key),
-    [toggleFilter],
-  );
 
   const openItem = useCallback(
     (id: string) => {
@@ -629,11 +603,6 @@ export const HomeHeroCarousel = () => {
       router.push(getItemNavigation(entry.item, from) as any);
     },
     [entries, from, router, lightHapticFeedback],
-  );
-  const handleItemPress = useCallback(
-    (event: { nativeEvent: HeroCarouselItemPressEvent }) =>
-      openItem(event.nativeEvent.id),
-    [openItem],
   );
 
   // Keep the view mounted when filters emptied it, so the filter button (and
@@ -652,36 +621,15 @@ export const HomeHeroCarousel = () => {
   if (!isHeroCarouselAvailable() || !showHeroCarousel) return null;
   if (!isLoading && items.length === 0 && !hasActiveFilters) return null;
 
-  if (isLarge) {
-    return (
-      <HomeHeroWide
-        items={items}
-        filterSections={
-          isLoading && !showFiltersWhileLoading ? [] : filterSections
-        }
-        filterLabel={t("home.hero.filter")}
-        onItemPress={openItem}
-        onFilterToggle={toggleFilter}
-      />
-    );
-  }
-
   return (
-    <HeroCarouselView
+    <HomeHeroWide
       items={items}
-      imageHeaders={imageHeaders}
       filterSections={
         isLoading && !showFiltersWhileLoading ? [] : filterSections
       }
       filterLabel={t("home.hero.filter")}
-      maxFontScale={heroCardMaxFontScale(windowWidth)}
-      onItemPress={handleItemPress}
-      onFilterToggle={handleFilterToggle}
-      style={{
-        width: "100%",
-        height: metrics.cardHeight + DOTS_AREA,
-        marginTop: 8,
-      }}
+      onItemPress={openItem}
+      onFilterToggle={toggleFilter}
     />
   );
 };

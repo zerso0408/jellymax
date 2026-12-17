@@ -1,12 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { onlineManager } from "@tanstack/react-query";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react-native";
+import { act, render, screen, waitFor } from "@testing-library/react-native";
 import { getDefaultStore } from "jotai";
 import { Dimensions } from "react-native";
 import { apiAtom } from "@/providers/JellyfinProvider";
@@ -18,12 +12,15 @@ import { HomeHeroCarousel } from "./HomeHeroCarousel";
 
 let mockHeroCarouselAvailable = true;
 
-jest.mock("@/modules", () => {
+jest.mock("@/modules", () => ({
+  isHeroCarouselAvailable: () => mockHeroCarouselAvailable,
+}));
+
+// The slides have their own spec (HomeHeroWide.test.tsx): here the hero is
+// what it is handed.
+jest.mock("./HomeHeroWide", () => {
   const { viewStub } = jest.requireActual("@/test-utils/viewStub");
-  return {
-    HeroCarouselView: viewStub("hero-carousel"),
-    isHeroCarouselAvailable: () => mockHeroCarouselAvailable,
-  };
+  return { HomeHeroWide: viewStub("hero-carousel") };
 });
 
 jest.mock(
@@ -31,12 +28,6 @@ jest.mock(
   () =>
     jest.requireActual("@/test-utils/jellyfinProvider").jellyfinProviderModule,
 );
-
-// The filter menu opens a sheet through the global modal; the wide hero's
-// test only presses a slide.
-jest.mock("@/components/PlatformDropdown", () => ({
-  PlatformDropdown: () => null,
-}));
 
 jest.mock(
   "@/hooks/useAppRouter",
@@ -75,13 +66,6 @@ jest.mock("@/utils/atoms/settings", () => {
 });
 
 const api = getDefaultStore().get(apiAtom) as ReturnType<typeof makeApi>;
-
-const expectedCarouselHeight = () => {
-  const windowWidth = Dimensions.get("window").width;
-  const cardWidth = Math.max(windowWidth - 72, 1);
-  const cardHeight = Math.round(Math.min(cardWidth * 1.15, 440));
-  return cardHeight + 24;
-};
 
 const makeSeries = (count: number): BaseItemDto[] =>
   Array.from({ length: count }, (_, index) => ({
@@ -126,8 +110,7 @@ const stubServer = ({
   });
 };
 
-// The test window (750 by 1334) counts as large; the native card is the
-// phone's, so the spec runs in a phone-sized one unless a test says otherwise.
+// A phone-sized window unless a test says otherwise.
 const testWindow = Dimensions.get("window");
 beforeAll(() => {
   Dimensions.set({ window: { ...testWindow, width: 402, height: 874 } });
@@ -148,7 +131,7 @@ describe("HomeHeroCarousel", () => {
     api.mock.reset();
   });
 
-  it("reserves the carousel height with empty items and filterSections while loading", async () => {
+  it("mounts the hero with empty items and filterSections while loading", async () => {
     let releaseRequests!: () => void;
     const gate = new Promise<void>((resolve) => {
       releaseRequests = resolve;
@@ -160,9 +143,6 @@ describe("HomeHeroCarousel", () => {
     const hero = screen.getByTestId("hero-carousel");
     expect(hero.props.items).toEqual([]);
     expect(hero.props.filterSections).toEqual([]);
-    expect(hero.props.style).toMatchObject({
-      height: expectedCarouselHeight(),
-    });
 
     await act(async () => {
       releaseRequests();
@@ -319,7 +299,7 @@ describe("HomeHeroCarousel", () => {
   // Regression: unfolding a foldable phone (or resizing a tablet window) used
   // to bake live windowWidth into every slide's backdropUrl, invalidating
   // image caches and blinking the carousel back to its placeholder.
-  it("updates carousel height on windowWidth change while keeping items and backdropUrl stable", async () => {
+  it("keeps items and backdropUrl stable when the window width changes", async () => {
     const initialWindow = Dimensions.get("window");
     const movies = makeItems(2, "Movie", "Movie").map((item, index) => ({
       ...item,
@@ -350,18 +330,14 @@ describe("HomeHeroCarousel", () => {
 
       const beforeHero = screen.getByTestId("hero-carousel");
       const beforeItems = beforeHero.props.items;
-      const beforeHeight = beforeHero.props.style.height;
       const beforeUrls = beforeItems.map(
         (item: { backdropUrl: string | null }) => item.backdropUrl,
       );
 
-      expect(beforeHeight).toBe(
-        Math.round(Math.min((380 - 72) * 1.15, 440)) + 24,
-      );
       expect(beforeUrls.every((url: string | null) => Boolean(url))).toBe(true);
 
       await act(async () => {
-        // Short, a phone on its side: a large window gets the wide hero.
+        // A phone on its side.
         Dimensions.set({
           window: { ...initialWindow, width: 800, height: 400 },
         });
@@ -369,13 +345,10 @@ describe("HomeHeroCarousel", () => {
 
       const afterHero = screen.getByTestId("hero-carousel");
       const afterItems = afterHero.props.items;
-      const afterHeight = afterHero.props.style.height;
       const afterUrls = afterItems.map(
         (item: { backdropUrl: string | null }) => item.backdropUrl,
       );
 
-      expect(afterHeight).toBe(440 + 24);
-      expect(afterHeight).not.toBe(beforeHeight);
       expect(afterItems).toBe(beforeItems);
       expect(afterUrls).toEqual(beforeUrls);
     } finally {
@@ -398,7 +371,6 @@ describe("HomeHeroCarousel", () => {
     });
 
     try {
-      // Short, so the window keeps the native card rather than the wide hero.
       Dimensions.set({
         window: { ...initialWindow, width: 1280, height: 500, scale: 1 },
       });
@@ -418,8 +390,7 @@ describe("HomeHeroCarousel", () => {
     }
   });
 
-  it("draws the wide hero in a large window and opens the title pressed", async () => {
-    const initialWindow = Dimensions.get("window");
+  it("opens the title pressed", async () => {
     stubServer({
       resume: makeItems(2, "Resume", "Movie"),
       nextUp: [],
@@ -428,23 +399,13 @@ describe("HomeHeroCarousel", () => {
     });
     appRouter.push.mockClear();
 
-    try {
-      Dimensions.set({
-        window: { ...initialWindow, width: 820, height: 1180 },
-      });
+    await render(<HomeHeroCarousel />, { wrapper: QueryWrapper });
 
-      await render(<HomeHeroCarousel />, { wrapper: QueryWrapper });
-
-      // The slide first; the page dot under it carries the title too.
-      const [slide] = await screen.findAllByLabelText("Resume 0");
-      expect(screen.queryByTestId("hero-carousel")).toBeNull();
-
-      fireEvent.press(slide);
-      expect(appRouter.push).toHaveBeenCalledTimes(1);
-    } finally {
-      await act(async () => {
-        Dimensions.set({ window: initialWindow });
-      });
-    }
+    await waitFor(() =>
+      expect(screen.getByTestId("hero-carousel").props.items.length).toBe(2),
+    );
+    const hero = screen.getByTestId("hero-carousel");
+    await act(async () => hero.props.onItemPress(hero.props.items[0].id));
+    expect(appRouter.push).toHaveBeenCalledTimes(1);
   });
 });
