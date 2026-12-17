@@ -39,11 +39,6 @@ export const PluginSettings = () => {
         title='Streamystats'
         showArrow
       />
-      <ListItem
-        onPress={() => router.push("/settings/plugins/kefinTweaks/page")}
-        title='KefinTweaks'
-        showArrow
-      />
       {/* Lookups the client makes directly, without going through Jellyfin. */}
       <ListItem
         title={t("home.settings.plugins.wikidata_awards")}

@@ -64,7 +64,6 @@ export const SYNCED_SETTING_KEYS = [
   "streamyStatsPromotedWatchlists",
   "seerrServerUrl",
   "autoLoginSeerr",
-  "useKefinTweaks",
   "usePopularPlugin",
   "wikidataAwardsEnabled",
   "openSubtitlesEnabled",

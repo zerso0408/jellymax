@@ -5,9 +5,7 @@ import {
 import i18next from "i18next";
 import { atom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
-import { useMemo } from "react";
 import { storage } from "../mmkv";
-import { useSettings } from "./settings";
 
 export enum SortByOption {
   Default = "Default",
@@ -132,57 +130,22 @@ export const sortOptionsFor = (
   return sortOptions;
 };
 
-export const useFilterOptions = () => {
-  const { settings } = useSettings();
-  // Memoized so the array identity stays stable across renders: a fresh array
-  // every render invalidates the library screen's ListHeaderComponent callback,
-  // which rebuilds the whole filter bar on any unrelated re-render.
-  // We only show the watchlist option if someone has ticked that setting.
-  return useMemo(
-    (): { key: FilterByOption; value: string }[] =>
-      settings?.useKefinTweaks
-        ? [
-            labelled(
-              FilterByOption.IsFavoriteOrLikes,
-              "library.filter_options.favorite_or_liked",
-            ),
-            labelled(
-              FilterByOption.IsUnplayed,
-              "library.filter_options.unplayed",
-            ),
-            labelled(FilterByOption.IsPlayed, "library.filter_options.played"),
-            labelled(
-              FilterByOption.IsFavorite,
-              "library.filter_options.favorite",
-            ),
-            labelled(
-              FilterByOption.IsResumable,
-              "library.filter_options.resumable",
-            ),
-            labelled(FilterByOption.Likes, "library.filter_options.watchlist"),
-          ]
-        : [
-            labelled(
-              FilterByOption.IsFavoriteOrLikes,
-              "library.filter_options.favorite_or_liked",
-            ),
-            labelled(
-              FilterByOption.IsUnplayed,
-              "library.filter_options.unplayed",
-            ),
-            labelled(FilterByOption.IsPlayed, "library.filter_options.played"),
-            labelled(
-              FilterByOption.IsFavorite,
-              "library.filter_options.favorite",
-            ),
-            labelled(
-              FilterByOption.IsResumable,
-              "library.filter_options.resumable",
-            ),
-          ],
-    [settings?.useKefinTweaks],
-  );
-};
+// Built once, so the array keeps its identity: a fresh one every render
+// invalidates the library screen's ListHeaderComponent callback, which
+// rebuilds the whole filter bar on any unrelated re-render.
+const filterOptions: { key: FilterByOption; value: string }[] = [
+  labelled(
+    FilterByOption.IsFavoriteOrLikes,
+    "library.filter_options.favorite_or_liked",
+  ),
+  labelled(FilterByOption.IsUnplayed, "library.filter_options.unplayed"),
+  labelled(FilterByOption.IsPlayed, "library.filter_options.played"),
+  labelled(FilterByOption.IsFavorite, "library.filter_options.favorite"),
+  labelled(FilterByOption.IsResumable, "library.filter_options.resumable"),
+];
+
+/** The library's "filter by" options. */
+export const useFilterOptions = () => filterOptions;
 
 export const sortOrderOptions: {
   key: SortOrderOption;
@@ -351,7 +314,10 @@ export const getFilterByPreference = (
   libraryId: string,
   preferences: FilterPreference,
 ) => {
-  return preferences?.[libraryId] || null;
+  const saved = preferences?.[libraryId] || null;
+  // The Watchlist filter came with the KefinTweaks setting, which is gone: a
+  // library saved on it would stay filtered with no option to show for it.
+  return saved === FilterByOption.Likes ? null : saved;
 };
 
 export const getMultiFilterPreference = (

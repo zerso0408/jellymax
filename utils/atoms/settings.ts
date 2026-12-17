@@ -547,7 +547,6 @@ export type Settings = {
    * secure store. Nothing is stored unless a Seerr server is configured.
    */
   autoLoginSeerr: boolean;
-  useKefinTweaks: boolean;
   hiddenLibraries?: string[];
   /** "Still watching?" prompt, see constants/StillWatching.ts. */
   stillWatchingPreset: StillWatchingPreset;
@@ -779,7 +778,6 @@ export const defaultValues: Settings = {
   seerrServerUrl: undefined,
   seerrApiKey: undefined,
   autoLoginSeerr: true,
-  useKefinTweaks: false,
   hiddenLibraries: [],
   stillWatchingPreset: DEFAULT_STILL_WATCHING_PRESET,
   autoPlayNextEpisode: true,

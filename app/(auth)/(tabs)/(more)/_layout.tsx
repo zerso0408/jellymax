@@ -230,16 +230,6 @@ export default function MoreLayout() {
         }}
       />
       <Stack.Screen
-        name='settings/plugins/kefinTweaks/page'
-        options={{
-          title: "KefinTweaks",
-          headerShown: !Platform.isTV,
-          headerBlurEffect: "none",
-          headerTransparent: Platform.OS === "ios",
-          headerShadowVisible: false,
-        }}
-      />
-      <Stack.Screen
         name='settings/intro/page'
         options={{
           title: t("home.settings.intro.title"),

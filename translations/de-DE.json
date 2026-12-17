@@ -562,9 +562,6 @@
             "disabled": "Streamystats deaktiviert"
           },
           "refresh_from_server": "Einstellungen vom Server aktualisieren"
-        },
-        "kefinTweaks": {
-          "watchlist_enabler": "Watchlist-Integration aktivieren"
         }
       },
       "storage": {
@@ -1042,8 +1039,7 @@
       "unplayed": "Ungesehen",
       "played": "Gesehen",
       "favorite": "Favorit",
-      "resumable": "Angefangen",
-      "watchlist": "Watchlist"
+      "resumable": "Angefangen"
     },
     "sort": "Sortieren",
     "sort_options": {

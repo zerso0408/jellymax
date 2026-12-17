@@ -16,14 +16,6 @@ import {
   useFilterOptions,
 } from "./filters";
 
-// settings.ts drags in the provider stack; the filter options only read the
-// Kefin Tweaks toggle from it.
-jest.mock("./settings", () => ({
-  useSettings: () => ({ settings: mockSettings }),
-}));
-
-const mockSettings = { useKefinTweaks: false };
-
 // The name the app sent until this was fixed. The server enum
 // (MediaBrowser.Model/Querying/ItemFilter.cs) spells it IsFavoriteOrLikes, so
 // the favourite-or-liked filter never reached it.
@@ -31,8 +23,7 @@ const MISSPELT_FILTER = "IsFavoriteOrLiked";
 
 const STORAGE_KEY = "filterByPreference";
 
-const offeredFilters = async (useKefinTweaks: boolean) => {
-  mockSettings.useKefinTweaks = useKefinTweaks;
+const offeredFilters = async () => {
   const { result } = await renderHook(() => useFilterOptions());
   return result.current.map((option) => option.key as string);
 };
@@ -51,22 +42,21 @@ beforeEach(() => {
 });
 
 describe("the filter by options", () => {
-  test.each([
-    ["without Kefin Tweaks", false],
-    ["with Kefin Tweaks", true],
-  ])(
-    "offers only filters the server knows, %s",
-    async (_name, useKefinTweaks) => {
-      const serverFilters: string[] = Object.values(ItemFilter);
+  test("offers only filters the server knows", async () => {
+    const serverFilters: string[] = Object.values(ItemFilter);
 
-      for (const filter of await offeredFilters(useKefinTweaks)) {
-        expect(serverFilters).toContain(filter);
-      }
-    },
-  );
+    for (const filter of await offeredFilters()) {
+      expect(serverFilters).toContain(filter);
+    }
+  });
+
+  // The Watchlist (Likes) filter went with the KefinTweaks setting.
+  test("offers no Watchlist filter", async () => {
+    expect(await offeredFilters()).not.toContain("Likes");
+  });
 
   test("sends the favourite-or-liked filter under the server's spelling", async () => {
-    const filters = await offeredFilters(false);
+    const filters = await offeredFilters();
 
     expect(filters).toContain("IsFavoriteOrLikes");
     expect(filters).not.toContain(MISSPELT_FILTER);
@@ -86,6 +76,18 @@ describe("the saved filter of a library", () => {
       "IsFavoriteOrLikes",
     );
     // Every other saved filter was already spelt the server's way.
+    expect(getFilterByPreference("shows", preferences)).toBe("IsUnplayed");
+  });
+
+  test("drops a saved Watchlist filter, which the app no longer offers", () => {
+    storage.set(
+      STORAGE_KEY,
+      JSON.stringify({ movies: "Likes", shows: "IsUnplayed" }),
+    );
+
+    const preferences = readSavedPreferences();
+
+    expect(getFilterByPreference("movies", preferences)).toBeNull();
     expect(getFilterByPreference("shows", preferences)).toBe("IsUnplayed");
   });
 
