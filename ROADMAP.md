@@ -78,7 +78,7 @@ Zuerst, weil vieles am Bundle-Identifier hängt.
 - **Seerr** (früher Jellyseerr): Anfragen, Entdecken.
 - **Streamystats**: Empfehlungen und Watchlists.
 - ~~**Marlin Search**~~: entfernt. Die Suche läuft über Jellyfins `/Items`, wo das Server-Plugin [jellyfin-plugin-meilisearch](https://github.com/arnesacnussem/jellyfin-plugin-meilisearch) (Jellyfin 12, Suchanbieter) antwortet. Personen (`/Persons`) und Studios (`/Studios`) fragt Jellyfin nicht beim Plugin.
-- **KefinTweaks**.
+- ~~**KefinTweaks**~~: entfernt. Die App hat ihre eigene Watchlist (Seerr), der Bibliotheksfilter „Watchlist“ ist mit der Einstellung weg.
 - Intro-/Abspann-Erkennung über Jellyfins Media Segments.
 
 **Deine Plugins** (Quellcode auf `smb://Max-Cloud._smb._tcp.local/home/GIT/Jellyfin/Plugins`, gemountet unter `/Volumes/home/GIT/Jellyfin/Plugins`). Alle zielen auf **Jellyfin 12.0 / .NET 10**.
@@ -287,7 +287,7 @@ Backend: Das Streamyfin-Plugin (Klon auf dem Share) kennt nur `GET config` und d
 | Wiedergabe: `autoPlayNextEpisode`, `stillWatchingPreset`, `showResumeDialog`, `confirmBeforeStoppingPlayback`, `defaultPlaybackSpeed`, `playbackSpeedPerMedia`, `playbackSpeedPerShow`, `syncPlayIgnoreWait` | TV-Anzeige: `matchRefreshRate`, `tvTypographyScale`, `tvThemeMusicEnabled` |
 | Startseite und Bibliothek: `hiddenLibraries`, `libraryOptions`, `mergeNextUpAndContinueWatching`, `showUpcomingOnHome`, `hiddenHomeHero*`, `useEpisodeImagesForNextUp`, `showHomeTitles`, `showHomeBackdrop`, `showHeroCarousel`, `showSeriesPosterOnEpisode`, `hideWatchlistsTab`, `hideRemoteSessionButton`, `showCustomMenuLinks` | Handy-Gesten und Bildschirm: `enable*Swipe`, `enableHoldToSpeed`, `holdToSpeedRate`, `enablePinchToZoom`, `enableDoubleTapToSeek`, `hideVolumeSlider`, `hideBrightnessSlider`, `disableHapticFeedback`, `defaultVideoOrientation`, `safeAreaInControlsEnabled` |
 | Musik und Hörbücher: `musicNormalizationMode`, `preferLocalAudio`, `audiobookSkip*`, `audiobookPlaybackRate`, `audiobookAutoRewind` | Gerätedienste: `showDownloadLiveActivity`, `inactivityTimeout`, `sentryEnabled` |
-| Dienste ohne Geheimnis: `searchEngine`, `streamyStatsServerUrl`, `streamyStats*`, `seerrServerUrl`, `autoLoginSeerr`, `useKefinTweaks`, `usePopularPlugin`, `wikidataAwardsEnabled`, `openSubtitlesEnabled` | **Geheimnisse nie:** `seerrApiKey`, `openSubtitlesApiKey` (DisplayPreferences sind kein sicherer Speicher) |
+| Dienste ohne Geheimnis: `searchEngine`, `streamyStatsServerUrl`, `streamyStats*`, `seerrServerUrl`, `autoLoginSeerr`, `usePopularPlugin`, `wikidataAwardsEnabled`, `openSubtitlesEnabled` | **Geheimnisse nie:** `seerrApiKey`, `openSubtitlesApiKey` (DisplayPreferences sind kein sicherer Speicher) |
 
 Schon über das Benutzerprofil synchron und hier nicht doppelt: die `SERVER_BACKED_KEYS`. `home` und `mediaListCollectionIds` kommen vom Plugin bzw. von HSS.
 

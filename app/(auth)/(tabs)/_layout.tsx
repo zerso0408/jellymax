@@ -20,6 +20,7 @@ import {
 import { useSettings } from "@/utils/atoms/settings";
 import { eventBus } from "@/utils/eventBus";
 import { isLargeApple } from "@/utils/largeApple";
+import { shownPhoneTab } from "@/utils/phoneTabs";
 import {
   isTVTabGone,
   showsWatchlists,
@@ -130,6 +131,47 @@ function NativeTabsLayout() {
   const { t } = useTranslation();
   const { settings } = useSettings();
   const watchlists = showsWatchlists(settings);
+  const phoneTab = shownPhoneTab(settings);
+  const favoritesTab = phoneTab === "favorites";
+  const watchlistsTab = phoneTab === "watchlists";
+
+  // Favorites and watchlists: tabs on TV, and on a phone when the user put
+  // them in the bar. One set of triggers, placed per platform below. An
+  // array, not a fragment: the bar reads its triggers off its direct
+  // children, and a fragment's were never seen.
+  // The TV bar keeps every section as a tab (utils/tvTabs.ts). tvOS reports
+  // focus coming back to the selected tab as a repeated selection, which pops
+  // the tab to its root: a page with nothing to focus yet, such as a
+  // watchlist while it loads, sends focus there at once and closed before it
+  // showed.
+  const extraTabs = [
+    <NativeTabs.Trigger
+      key='favorites'
+      name='(tv-favorites)'
+      hidden={!Platform.isTV && !favoritesTab}
+      disablePopToTop
+    >
+      <NativeTabs.Trigger.Label>{t("tabs.favorites")}</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger.Icon
+        sf='heart.fill'
+        src={require("@/assets/icons/heart.fill.png")}
+      />
+    </NativeTabs.Trigger>,
+    <NativeTabs.Trigger
+      key='watchlists'
+      name='(tv-watchlists)'
+      hidden={Platform.isTV ? !watchlists : !watchlistsTab}
+      disablePopToTop
+    >
+      <NativeTabs.Trigger.Label>
+        {t("watchlists.title")}
+      </NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger.Icon
+        sf='list.star'
+        src={require("@/assets/icons/list.star.png")}
+      />
+    </NativeTabs.Trigger>,
+  ];
 
   return (
     <View style={{ flex: 1 }}>
@@ -173,31 +215,7 @@ function NativeTabsLayout() {
             src={require("@/assets/icons/magnifyingglass.png")}
           />
         </NativeTabs.Trigger>
-        {/* The TV bar keeps every section as a tab (utils/tvTabs.ts).
-            tvOS reports focus coming back to the selected tab as a repeated
-            selection, which pops the tab to its root: a page with nothing to
-            focus yet, such as a watchlist while it loads, sends focus there at
-            once and closed before it showed. */}
-        <NativeTabs.Trigger
-          name='(tv-favorites)'
-          hidden={!Platform.isTV}
-          disablePopToTop
-        >
-          <NativeTabs.Trigger.Label>
-            {t("tabs.favorites")}
-          </NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon sf='heart.fill' />
-        </NativeTabs.Trigger>
-        <NativeTabs.Trigger
-          name='(tv-watchlists)'
-          hidden={!Platform.isTV || !watchlists}
-          disablePopToTop
-        >
-          <NativeTabs.Trigger.Label>
-            {t("watchlists.title")}
-          </NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon sf='list.star' />
-        </NativeTabs.Trigger>
+        {Platform.isTV && extraTabs}
         {/* tvOS can reselect Library while a row opens, popping its new page back to root.
             See https://docs.expo.dev/router/advanced/native-tabs/#dismiss-behavior. */}
         <NativeTabs.Trigger name='(libraries)' disablePopToTop={Platform.isTV}>
@@ -209,6 +227,9 @@ function NativeTabsLayout() {
             src={require("@/assets/icons/rectangle.stack.fill.png")}
           />
         </NativeTabs.Trigger>
+        {/* On a phone the sections the user put in the bar come after
+            Library (utils/phoneTabs.ts); they stay in More as well. */}
+        {!Platform.isTV && extraTabs}
         {/* Favorites, watchlists, downloads, custom links, sessions and
             settings: the phone bar keeps four tabs, the rest is in this menu. */}
         <NativeTabs.Trigger

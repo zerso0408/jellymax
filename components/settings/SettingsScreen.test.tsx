@@ -1,4 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native";
 import { getDefaultStore } from "jotai";
 import Settings from "@/app/(auth)/(tabs)/(more)/settings";
 import { apiAtom } from "@/providers/JellyfinProvider";
@@ -56,6 +61,31 @@ describe("Settings", () => {
       .map((row) => row.props.testID);
     expect(ids[0]).toBe("settings-category-home-screen");
     expect(ids).not.toContain("settings-category-notifications");
+  });
+
+  test("splits the screens into headed groups", async () => {
+    await render(<Settings />);
+    const inGroup = (group: string) =>
+      within(screen.getByTestId(`settings-group-${group}`))
+        .queryAllByTestId(/^settings-category-/)
+        .map((row) => row.props.testID.replace("settings-category-", ""));
+
+    expect(screen.getByText("home.settings.groups.general")).toBeTruthy();
+    expect(inGroup("general")).toEqual([
+      "home-screen",
+      "appearance",
+      "tab-bar",
+      "intro",
+    ]);
+    expect(inGroup("playback")).toEqual([
+      "playback-controls",
+      "audio-subtitles",
+    ]);
+    expect(inGroup("media")).toEqual(
+      expect.arrayContaining(["downloads", "music"]),
+    );
+    expect(inGroup("services")).toEqual(["plugins", "network"]);
+    expect(inGroup("system")).toEqual(["logs"]);
   });
 
   test("hides the token but for its end until tapped", async () => {

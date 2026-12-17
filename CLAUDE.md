@@ -264,7 +264,9 @@ bun run ios:install-metal-toolchain   # Fixes "missing Metal Toolchain" build er
 - Tab groups: `(home)`, `(search)`, `(libraries)`, `(more)`, `(tv-favorites)`,
   `(tv-watchlists)`, `(tv-settings)`. The phone bar shows Home, Search, Library and
   More, a menu for what it has no room for: favorites, watchlists, custom links,
-  sessions and settings. Downloads stay a button in Home's header. The TV bar has room
+  sessions and settings. The user may put one of favorites and watchlists in the bar
+  as well (`phoneTabs`, `utils/phoneTabs.ts`), through the TV groups below; one, since a
+  second sent More into iOS's own overflow tab. Downloads stay a button in Home's header. The TV bar has room
   for every section, so favorites, watchlists and settings stay tabs there, in the
   `(tv-*)` groups, and More is hidden (`utils/tvTabs.ts`). Routes shared by several
   tabs live in the combined group

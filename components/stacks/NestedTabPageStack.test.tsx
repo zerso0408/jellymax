@@ -3,6 +3,7 @@
 // registration gone would leave it green while the form opens as a plain page.
 import { render } from "@testing-library/react-native";
 import type { ComponentType, ReactNode } from "react";
+import { Platform } from "react-native";
 import { requireOnPlatform } from "@/test-utils/reactNative";
 
 type ScreenProps = {
@@ -94,16 +95,37 @@ describe("tv tab index screens", () => {
   beforeEach(() => {
     mockScreens.length = 0;
   });
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
 
   test.each(Object.keys(TV_LAYOUTS))(
     "%s registers index without a navigation bar",
     async (tab) => {
+      jest.spyOn(Platform, "isTV", "get").mockReturnValue(true);
       const Layout = TV_LAYOUTS[tab]();
       await render(<Layout />);
 
       const index = mockScreens.find((screen) => screen.name === "index");
       expect(index?.options?.headerShown).toBe(false);
       expect(index?.options?.headerTransparent).toBe(true);
+    },
+  );
+
+  // On a phone these two are tabs only when the user put them in the bar
+  // (utils/phoneTabs.ts), titled as their pages are in More.
+  test.each(["(tv-favorites)", "(tv-watchlists)"])(
+    "%s shows a titled navigation bar on a phone",
+    async (tab) => {
+      jest.spyOn(Platform, "isTV", "get").mockReturnValue(false);
+      const Layout = TV_LAYOUTS[tab]();
+      await render(<Layout />);
+
+      const index = mockScreens.find((screen) => screen.name === "index");
+      expect(index?.options?.headerShown).toBe(true);
+      expect(
+        (index?.options as { headerTitle?: string })?.headerTitle,
+      ).toBeTruthy();
     },
   );
 

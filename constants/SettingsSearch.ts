@@ -4,8 +4,21 @@ import type { Ionicons } from "@expo/vector-icons";
  * A settings screen as the settings list and its search know it: where it opens, its title,
  * its icon tile, and the titles of the settings on it, which the search matches against.
  */
+/** The headed groups the settings list is split into, as the iPhone's settings are. */
+export const SETTINGS_GROUPS = [
+  { id: "general", titleKey: "home.settings.groups.general" },
+  { id: "playback", titleKey: "home.settings.groups.playback" },
+  { id: "media", titleKey: "home.settings.groups.media" },
+  { id: "services", titleKey: "home.settings.groups.services" },
+  { id: "system", titleKey: "home.settings.groups.system" },
+] as const;
+
+export type SettingsGroupId = (typeof SETTINGS_GROUPS)[number]["id"];
+
 export type SettingsCategory = {
   id: string;
+  /** The group of the settings list it is shown in. */
+  group: SettingsGroupId;
   route: string;
   titleKey: string;
   icon: keyof typeof Ionicons.glyphMap;
@@ -14,10 +27,11 @@ export type SettingsCategory = {
   settingKeys: readonly string[];
 };
 
-/** The categories in the order the settings list shows them. Spec: constants/SettingsSearch.test.ts. */
+/** The categories in the order the settings list shows them, group by group. Spec: constants/SettingsSearch.test.ts. */
 export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
   {
     id: "home-screen",
+    group: "general",
     route: "/settings/home-screen/page",
     titleKey: "home.settings.home_screen.title",
     icon: "home",
@@ -33,7 +47,40 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
     ],
   },
   {
+    id: "appearance",
+    group: "general",
+    route: "/settings/appearance/page",
+    titleKey: "home.settings.appearance.title",
+    icon: "color-palette",
+    color: "#64D2FF",
+    settingKeys: [
+      "home.settings.appearance.hide_remote_session_button",
+      "home.settings.appearance.download_live_activity",
+      "home.settings.other.show_custom_menu_links",
+      "home.settings.other.hide_libraries",
+    ],
+  },
+  {
+    id: "tab-bar",
+    group: "general",
+    route: "/settings/tab-bar/page",
+    titleKey: "home.settings.tab_bar.title",
+    icon: "apps",
+    color: "#FF375F",
+    settingKeys: ["home.settings.tab_bar.extra_tab"],
+  },
+  {
+    id: "intro",
+    group: "general",
+    route: "/settings/intro/page",
+    titleKey: "home.settings.intro.title",
+    icon: "sparkles",
+    color: "#FFD60A",
+    settingKeys: [],
+  },
+  {
     id: "playback-controls",
+    group: "playback",
     route: "/settings/playback-controls/page",
     titleKey: "home.settings.playback_controls.title",
     icon: "play",
@@ -70,6 +117,7 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
   },
   {
     id: "audio-subtitles",
+    group: "playback",
     route: "/settings/audio-subtitles/page",
     titleKey: "home.settings.audio_subtitles.title",
     icon: "chatbox-ellipses",
@@ -90,21 +138,8 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
     ],
   },
   {
-    id: "notifications",
-    route: "/settings/notifications/page",
-    titleKey: "home.settings.notifications.title",
-    icon: "notifications",
-    color: "#FF453A",
-    settingKeys: [
-      "home.settings.notifications.groups.new",
-      "home.settings.notifications.groups.follow",
-      "home.settings.notifications.groups.push_alerts",
-      "home.settings.notifications.push_alerts.episodes",
-      "home.settings.notifications.push_alerts.requests",
-    ],
-  },
-  {
     id: "downloads",
+    group: "media",
     route: "/settings/downloads/page",
     titleKey: "home.settings.downloads.title",
     icon: "arrow-down-circle",
@@ -118,6 +153,7 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
   },
   {
     id: "music",
+    group: "media",
     route: "/settings/music/page",
     titleKey: "home.settings.music.title",
     icon: "musical-notes",
@@ -133,6 +169,7 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
   },
   {
     id: "audiobooks",
+    group: "media",
     route: "/settings/audiobooks/page",
     titleKey: "audiobooks.title",
     icon: "book",
@@ -147,6 +184,7 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
   },
   {
     id: "books",
+    group: "media",
     route: "/settings/books/page",
     titleKey: "books.title",
     icon: "library",
@@ -160,20 +198,8 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
     ],
   },
   {
-    id: "appearance",
-    route: "/settings/appearance/page",
-    titleKey: "home.settings.appearance.title",
-    icon: "color-palette",
-    color: "#64D2FF",
-    settingKeys: [
-      "home.settings.appearance.hide_remote_session_button",
-      "home.settings.appearance.download_live_activity",
-      "home.settings.other.show_custom_menu_links",
-      "home.settings.other.hide_libraries",
-    ],
-  },
-  {
     id: "plugins",
+    group: "services",
     route: "/settings/plugins/page",
     titleKey: "home.settings.plugins.plugins_title",
     icon: "extension-puzzle",
@@ -185,15 +211,23 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
     ],
   },
   {
-    id: "intro",
-    route: "/settings/intro/page",
-    titleKey: "home.settings.intro.title",
-    icon: "sparkles",
-    color: "#FFD60A",
-    settingKeys: [],
+    id: "notifications",
+    group: "services",
+    route: "/settings/notifications/page",
+    titleKey: "home.settings.notifications.title",
+    icon: "notifications",
+    color: "#FF453A",
+    settingKeys: [
+      "home.settings.notifications.groups.new",
+      "home.settings.notifications.groups.follow",
+      "home.settings.notifications.groups.push_alerts",
+      "home.settings.notifications.push_alerts.episodes",
+      "home.settings.notifications.push_alerts.requests",
+    ],
   },
   {
     id: "network",
+    group: "services",
     route: "/settings/network/page",
     titleKey: "home.settings.network.title",
     icon: "wifi",
@@ -209,6 +243,7 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
   },
   {
     id: "logs",
+    group: "system",
     route: "/settings/logs/page",
     titleKey: "home.settings.logs.logs_title",
     icon: "document-text",

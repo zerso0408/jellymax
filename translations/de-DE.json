@@ -562,15 +562,10 @@
             "disabled": "Streamystats deaktiviert"
           },
           "refresh_from_server": "Einstellungen vom Server aktualisieren"
-        },
-        "kefinTweaks": {
-          "watchlist_enabler": "Watchlist-Integration aktivieren"
         }
       },
       "storage": {
         "storage_title": "Speicher",
-        "app_usage": "App {{usedSpace}}%",
-        "device_usage": "Gerät {{availableSpace}}%",
         "size_used": "{{used}} von {{total}} genutzt",
         "delete_all_downloaded_files": "Alle heruntergeladenen Dateien löschen",
         "delete_all_downloaded_files_confirm": "Alle heruntergeladenen Dateien löschen?",
@@ -586,7 +581,10 @@
         "clear_all_cache": "Gesamten Cache leeren",
         "clear_all_cache_confirm": "Gesamten Cache leeren?",
         "clear_all_cache_confirm_desc": "Sind Sie sicher, dass Sie alle zwischengespeicherten Daten löschen möchten? Dadurch werden alle zwischengespeicherten Bilder, Musikdateien, Untertitel und Abfrage-Caches gelöscht. Ihre Einstellungen und Login-Sitzung werden beibehalten.",
-        "clear_all_cache_error_desc": "Beim Löschen des Caches ist ein Fehler aufgetreten."
+        "clear_all_cache_error_desc": "Beim Löschen des Caches ist ein Fehler aufgetreten.",
+        "downloads_usage": "Downloads {{size}}",
+        "other_usage": "Andere {{size}}",
+        "free_space": "Frei {{size}}"
       },
       "intro": {
         "title": "Einführung",
@@ -761,6 +759,20 @@
         "placeholder": "Einstellungen durchsuchen",
         "clear": "Suche leeren",
         "no_results": "Keine Einstellungen für „{{query}}“"
+      },
+      "groups": {
+        "general": "Allgemein",
+        "playback": "Wiedergabe",
+        "media": "Medien",
+        "services": "Dienste",
+        "system": "Speicher & Hilfe"
+      },
+      "tab_bar": {
+        "title": "Tab-Leiste",
+        "extra_tab": "Zusätzlicher Tab",
+        "none": "Keiner",
+        "hint": "Erscheint unten neben Startseite, Bibliothek und Mehr und bleibt auch in Mehr. Die Leiste hat Platz für einen.",
+        "watchlists_need_seerr": "Braucht einen Seerr-Server"
       }
     },
     "sessions": {
@@ -1042,8 +1054,7 @@
       "unplayed": "Ungesehen",
       "played": "Gesehen",
       "favorite": "Favorit",
-      "resumable": "Angefangen",
-      "watchlist": "Watchlist"
+      "resumable": "Angefangen"
     },
     "sort": "Sortieren",
     "sort_options": {

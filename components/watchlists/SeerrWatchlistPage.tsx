@@ -1,17 +1,33 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, RefreshControl, ScrollView, View } from "react-native";
+import {
+  Platform,
+  RefreshControl,
+  ScrollView,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { Button } from "@/components/Button";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import SeerrPoster from "@/components/posters/SeerrPoster";
+import { SearchSortMenu } from "@/components/search/SearchSortMenu";
+import type { SortOrder } from "@/components/search/searchSort";
 import useRouter from "@/hooks/useAppRouter";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useSeerr } from "@/hooks/useSeerr";
 import { useSeerrWatchlistShelves } from "@/hooks/useSeerrWatchlist";
 import { useSeerrWatchlistMenu } from "@/hooks/useSeerrWatchlistMenu";
 import { watchlistKey, watchlistPosterResult } from "@/utils/seerr/watchlist";
+import {
+  arrangeWatchlist,
+  naturalWatchlistOrder,
+  WATCHLIST_SORTS,
+  type WatchlistKind,
+  type WatchlistSort,
+  watchlistKinds,
+} from "@/utils/seerr/watchlistView";
 
 /** A whole-page message: an icon, a title, a line, and maybe a button. */
 const PageMessage: React.FC<{
@@ -42,6 +58,7 @@ const PageMessage: React.FC<{
  * The phone's watchlist: the user's Seerr watchlist on three shelves, what
  * can be played, what was asked for and what is missing. Each poster opens
  * the Seerr page, which plays what the library has and requests the rest.
+ * Above them, movies or series only, and the order within each shelf.
  */
 export const SeerrWatchlistPage: React.FC = () => {
   const { t } = useTranslation();
@@ -59,6 +76,38 @@ export const SeerrWatchlistPage: React.FC = () => {
     refetch,
   } = useSeerrWatchlistShelves();
   const [refreshing, setRefreshing] = useState(false);
+  const [kind, setKind] = useState<WatchlistKind>("all");
+  const [sort, setSort] = useState<WatchlistSort>("added");
+  const [order, setOrder] = useState<SortOrder>("desc");
+
+  const kinds = useMemo(
+    () => watchlistKinds(shelves.flatMap((s) => s.titles)),
+    [shelves],
+  );
+  // A kind picked before its last title left the list falls back to all.
+  const shownKind = kinds.includes(kind) ? kind : "all";
+  const arranged = useMemo(
+    () =>
+      shelves
+        .map((s) => ({
+          ...s,
+          titles: arrangeWatchlist(s.titles, shownKind, sort, order),
+        }))
+        .filter((s) => s.titles.length > 0),
+    [shelves, shownKind, sort, order],
+  );
+  // Whole keys, so the catalogue check sees each one used.
+  const kindLabels: Record<WatchlistKind, string> = {
+    all: t("search.filters.all"),
+    movie: t("search.filters.movies"),
+    tv: t("search.filters.series"),
+  };
+  const sortLabels: Record<WatchlistSort, string> = {
+    added: t("library.sort_options.date_added"),
+    name: t("library.sort_options.name"),
+    year: t("library.sort_options.production_year"),
+    rating: t("library.sort_options.community_rating"),
+  };
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -131,7 +180,54 @@ export const SeerrWatchlistPage: React.FC = () => {
         <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
       }
     >
-      {shelves.map(({ shelf, titles }) => (
+      <View className='flex-row items-center mb-4'>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8 }}
+          style={{ flex: 1 }}
+        >
+          {kinds.length > 1 &&
+            kinds.map((value) => {
+              const selected = value === shownKind;
+              return (
+                <TouchableOpacity
+                  key={value}
+                  testID={`watchlist-kind-${value}`}
+                  onPress={() => setKind(value)}
+                  accessibilityRole='tab'
+                  accessibilityState={{ selected }}
+                  className={`rounded-full px-4 py-2 ${
+                    selected ? "bg-accent-600" : "bg-neutral-900"
+                  }`}
+                >
+                  <Text
+                    className={
+                      selected ? "font-semibold text-white" : "text-neutral-300"
+                    }
+                  >
+                    {kindLabels[value]}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+        </ScrollView>
+        <SearchSortMenu
+          sorts={WATCHLIST_SORTS.map((value) => ({
+            value,
+            label: sortLabels[value],
+          }))}
+          sort={sort}
+          onSort={(value) => {
+            setSort(value);
+            setOrder(naturalWatchlistOrder(value));
+          }}
+          order={order}
+          onOrder={setOrder}
+          t={t}
+        />
+      </View>
+      {arranged.map(({ shelf, titles }) => (
         <View key={shelf} className='mb-6'>
           <Text className='text-lg font-bold pb-3'>
             {t(`watchlists.shelf_${shelf}`)}
