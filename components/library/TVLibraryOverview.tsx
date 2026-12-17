@@ -38,8 +38,11 @@ import {
 } from "@/utils/library/libraryOverview";
 import { requestTVFocus } from "@/utils/requestTVFocus";
 import { scaleSize } from "@/utils/scaleSize";
+import { TVLibraryGenres } from "./TVLibraryGenres";
 
 type SeeAll = { sortBy: SortByOption; sortOrder: SortOrderOption };
+/** How "All" opens: a row's sort, or a genre from the Genres row. */
+type AllParams = Partial<SeeAll> & { genre?: string };
 
 /** Steps the pane back one level; false when it is at its top already. */
 export type TVLibraryOverviewBack = () => boolean;
@@ -249,7 +252,7 @@ export const TVLibraryOverview: React.FC<Props> = ({
   // "All" shows the full grid here in the pane, beside the libraries; a
   // row's "See all" opens it in that row's order.
   const [mode, setMode] = useState<
-    { kind: "overview" } | { kind: "all"; seeAll?: SeeAll }
+    { kind: "overview" } | { kind: "all"; seeAll?: AllParams }
   >({ kind: "overview" });
   // The segments are drawn anew with the other half of the pane, so the focus
   // they had moves onto the new ones once they are there.
@@ -289,7 +292,7 @@ export const TVLibraryOverview: React.FC<Props> = ({
   );
 
   const openLibrary = useCallback(
-    (seeAll?: SeeAll) => {
+    (seeAll?: AllParams) => {
       if (library.CollectionType === "livetv") {
         router.push("/(auth)/(tabs)/(libraries)/livetv/programs");
         return;
@@ -396,6 +399,14 @@ export const TVLibraryOverview: React.FC<Props> = ({
       if (section.id === "recommendations") {
         return <TVLibraryRecommendations libraryId={library.Id!} />;
       }
+      if (section.id === "genres") {
+        return (
+          <TVLibraryGenres
+            library={library}
+            onPressGenre={(genre) => openLibrary({ genre })}
+          />
+        );
+      }
       const { seeAll } = section;
       return (
         <InfiniteScrollingCollectionList
@@ -419,7 +430,7 @@ export const TVLibraryOverview: React.FC<Props> = ({
         />
       );
     },
-    [api, user, library.Id, openLibrary, sizes.gaps.large, t],
+    [api, user, library, openLibrary, sizes.gaps.large, t],
   );
 
   if (!hasOverview) {

@@ -34,7 +34,8 @@ Stand: 16.12.2026, Basis `upstream/develop` @ `c81cfdd0`.
 6. ✅ 11 Einstellungen pro Nutzer auf dem Server.
 7. Gesammelte Plugin-Änderungen (Tabelle unten): ✅ gebaut am 16.12.2026. HSS 3.0.4.11 und Home Sections Plus 1.4.3.0 sind installiert und geprüft. Offen: `push-notifications` 2.1.0.0 installieren (Ordner nach `plugins/` kopieren, alte Version entfernen, Jellyfin neu starten), dann Mitteilungszentrale und Schalter mit dem echten Server testen.
 8. Offene Punkte aus dem TV- und iPad-Design (Punkt 13): TV-Builds für die Sprachsuche neu bauen, langes Drücken und Trailer auf echten Geräten ausprobieren.
-9. Punkt 14 Bücher und Comics: Branch `feat/books-comics` (Worktree `../jellymax-books`), noch nicht gemergt. Braucht einen neuen Dev-Build (neue native Teile). Auf echten Geräten testen, siehe Punkt 14.
+9. ✅ Punkt 14 Bücher und Comics: gemergt in `main` (`39fd3b49e`). Braucht einen neuen Dev-Build (neue native Teile). Auf echten Geräten testen, siehe Punkt 14.
+10. ✅ Suche: Findet die Bibliothek nichts, zeigt die Suche (Handy und TV) automatisch die Treffer von Seerr zum Anfragen, ohne Wechsel auf „Entdecken“ (`seerrFallback` in `app/(auth)/(tabs)/(search)/index.tsx`, `components/search/TVSearchPage.tsx`). Im Simulator geprüft (Handy).
 
 **Grundregel für den Fork:** Je weniger wir an bestehenden Dateien ändern und je mehr in neuen Dateien passiert, desto leichter lassen sich Updates von Streamyfin übernehmen (`git fetch upstream && git merge upstream/develop`).
 
@@ -171,7 +172,7 @@ Zuerst, weil vieles am Bundle-Identifier hängt.
 - ✅ Komponenten-Tests für Seitenleiste und Vorschau (`components/library/TVLibraryBrowser.test.tsx`).
 - ✅ `components/library/TVLibraries.tsx` bleibt: Upstream-Datei, Löschen gäbe bei jedem Merge Konflikte; ihr Test läuft weiter.
 - ✅ Filme-Bibliothek mit den Zeilen im Simulator angesehen.
-- Genres-Zeile (es gibt noch keine Genre-Seite).
+- ✅ Genres-Zeile (Handy und TV, Filme und Serien): eine Kachel pro Genre mit dem Collage-Bild des Servers; ein Tipp öffnet „Alle“ mit dem Genre als Filter, gespeichert wie ein Filter aus dem Sheet (`components/library/LibraryGenres.tsx`, `TVLibraryGenres.tsx`, Parameter `genre` an `LibraryPage`). Handy im Simulator geprüft, TV nur in Tests.
 - Musik-, Hörbuch- und Buchbibliotheken (Hörbücher, Bücher, Comics, Musik, Manga) bleiben auf TV ausgeblendet, weil TV sie weder abspielen noch öffnen kann. Erst einblenden, wenn Musik oder Hörbücher auf TV abspielbar sind.
 
 --- | --- |
@@ -400,9 +401,9 @@ iPhone-18-Pro-Simulator, Jellyfin 12 auf `192.168.1.2`, angesehen: Home, Bibliot
 | ✅ erledigt: 209 Texte ohne deutsche Übersetzung, z. B. „More“, „YOUR MEDIA“ | – | Upstream übersetzt über Crowdin und hängt hinterher. Fehlende Schlüssel in `translations/de-DE.json` selbst ergänzen (Skript, das die Lücken auflistet). Konflikte mit Upstream-Updates in Kauf nehmen oder später bei Crowdin beitragen. |
 | ✅ erledigt: Links „Quick Connect autorisieren“ und „Mit Telefon koppeln“ in iOS-Blau | 2 | Auf `Colors.primary` umstellen; `text-blue-*` steht noch in 8 Stellen (Plugin-Seiten, Logs, lokales Netz). |
 | Bibliotheks-Kacheln zeigen den Namen doppelt (Label der App und Text im Server-Bild) | 2 / 8 | Deine Bibliotheksbilder enthalten den Namen. Entweder Bilder ohne Text, oder die App blendet ihr Label aus. |
-| Sammlungen (Netflix, Disney+, Comedy …) stehen zwischen den Filmen, mit Jahreszahlen wie „Paramount+ 1980“ | 8 | Kommt aus Jellyfins „Filme in Sammlungen gruppieren“. Die Plex-artige Seite zeigt Sammlungen als eigene Zeile. |
+| ✅ erledigt: Sammlungen (Netflix, Disney+, Comedy …) stehen zwischen den Filmen, mit Jahreszahlen wie „Paramount+ 1980“ | 8 | Kommt aus Jellyfins „Filme in Sammlungen gruppieren“. Die Plex-artige Seite zeigt Sammlungen als eigene Zeile. |
 | ✅ erledigt: Einstellungen zeigen das Zugangs-Token im Klartext | – | Jetzt im Bereich „Info“ am Ende, bis auf die letzten vier Zeichen verdeckt; ein Tipp zeigt es ganz. |
-| Speicheranzeige (Downloads) zu niedrig: echtes iPhone mit 256 GB, 139 GB belegt, die App zeigt nur etwa 60 GB frei | – | `useDownloadOperations.ts` liest `Paths.availableDiskSpace`; expo-file-system nimmt dafür auf iOS `systemFreeSize`, also ohne den Platz, den iOS bei Bedarf freiräumt (iCloud-Cache, auslagerbare Apps). Die Einstellungen von iOS zählen den mit. Richtig wäre `volumeAvailableCapacityForImportantUsage` über ein kleines natives Modul, auch für die Download-Prüfung in `useNextEpisodesDownloads.ts`. Gesamtgröße ebenfalls prüfen (`systemSize` ist der Datenbereich, nicht die 256 GB). |
+| ✅ erledigt: Speicheranzeige (Downloads) zu niedrig: echtes iPhone mit 256 GB, 139 GB belegt, die App zeigt nur etwa 60 GB frei | – | `useDownloadOperations.ts` liest `Paths.availableDiskSpace`; expo-file-system nimmt dafür auf iOS `systemFreeSize`, also ohne den Platz, den iOS bei Bedarf freiräumt (iCloud-Cache, auslagerbare Apps). Die Einstellungen von iOS zählen den mit. Richtig wäre `volumeAvailableCapacityForImportantUsage` über ein kleines natives Modul, auch für die Download-Prüfung in `useNextEpisodesDownloads.ts`. Gesamtgröße ebenfalls prüfen (`systemSize` ist der Datenbereich, nicht die 256 GB). Umgesetzt ohne neues natives Modul: `utils/freeDiskSpace.ts` liest auf dem iPhone `getFreeDiskStorageAsync` aus `expo-file-system/legacy`, das genau diesen Wert nimmt, für die Speicheranzeige und die automatischen nächsten Folgen. Auf dem echten iPhone noch nachsehen. |
 
 ## Arbeitsweise
 

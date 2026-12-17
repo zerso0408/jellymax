@@ -20,6 +20,7 @@ import {
 import { getOrSetDeviceId } from "@/utils/device";
 import useDownloadHelper from "@/utils/download";
 import { estimateDownloadActivitySize } from "@/utils/downloadSize";
+import { getFreeDiskBytes } from "@/utils/freeDiskSpace";
 import { logAndCaptureError } from "@/utils/log";
 import { redactCredentials } from "@/utils/redactCredentials";
 import { downloadAdditionalAssets } from "../additionalDownloads";
@@ -804,7 +805,7 @@ export function useDownloadOperations({
     try {
       return {
         total: Paths.totalDiskSpace,
-        remaining: Paths.availableDiskSpace,
+        remaining: await getFreeDiskBytes(),
         appSize: totalSize,
       };
     } catch (error) {

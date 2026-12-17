@@ -7,11 +7,13 @@ import type {
   RecommendationDto,
 } from "@jellyfin/sdk/lib/generated-client/models";
 import {
+  getGenreApi,
   getLibraryApi,
   getMovieApi,
   getShowApi,
 } from "@jellyfin/sdk/lib/utils/api";
 import {
+  LIBRARY_OVERVIEW_GENRE_LIMIT,
   LIBRARY_OVERVIEW_PAGE_SIZE,
   LIBRARY_OVERVIEW_RECOMMENDATION_ROWS,
   LIBRARY_OVERVIEW_SINGLE_PAGE_LIMIT,
@@ -51,13 +53,15 @@ export interface LibraryOverviewRow {
 }
 
 /**
- * A place in the overview: a row of its own, or the "Because you watched"
+ * A place in the overview: a row of its own, the "Because you watched"
  * rows, which only the server's answer can name and count
- * (`fetchLibraryRecommendations`).
+ * (`fetchLibraryRecommendations`), or the library's genres, which open its
+ * full list filtered rather than a title (`fetchLibraryGenres`).
  */
 export type LibraryOverviewSection =
   | LibraryOverviewRow
-  | { id: "recommendations" };
+  | { id: "recommendations" }
+  | { id: "genres" };
 
 const IMAGE_TYPES: ImageType[] = ["Primary", "Backdrop", "Thumb"];
 const FIELDS: ItemFields[] = ["PrimaryImageAspectRatio"];
@@ -244,6 +248,7 @@ export const getLibraryOverviewSections = (
         releasedOnly: true,
       }),
       topRatedRow("Series"),
+      { id: "genres" },
     ];
   }
 
@@ -265,6 +270,7 @@ export const getLibraryOverviewSections = (
       itemType: "Movie",
       isPlayed: false,
     }),
+    { id: "genres" },
     collectionsRow,
   ];
 };
@@ -362,3 +368,29 @@ export const fetchLibraryRecommendations = async ({
       })
     ).data ?? [],
   );
+
+/**
+ * The genres of a movie or show library's own titles, by name. Asked for the
+ * library's item type: a show library's episodes carry genres of their own,
+ * which its list of series would not find.
+ */
+export const fetchLibraryGenres = async ({
+  api,
+  userId,
+  library,
+}: Omit<LibraryOverviewRequest, "startIndex" | "libraryId"> & {
+  library: Library;
+}): Promise<BaseItemDto[]> =>
+  (
+    await getGenreApi(api).getGenres({
+      userId,
+      parentId: library.Id!,
+      includeItemTypes: [
+        library.CollectionType === "tvshows" ? "Series" : "Movie",
+      ],
+      sortBy: [SortByOption.SortName],
+      sortOrder: [SortOrderOption.Ascending],
+      limit: LIBRARY_OVERVIEW_GENRE_LIMIT,
+      enableImageTypes: IMAGE_TYPES,
+    })
+  ).data.Items ?? [];

@@ -3,7 +3,6 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { getShowApi } from "@jellyfin/sdk/lib/utils/api";
 import { getSessionApi } from "@jellyfin/sdk/lib/utils/api/session-api";
 import NetInfo from "@react-native-community/netinfo";
-import { Paths } from "expo-file-system";
 import { useAtomValue, useStore } from "jotai";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { Platform } from "react-native";
@@ -12,6 +11,7 @@ import { NEXT_EPISODES_MIN_FREE_BYTES } from "@/constants/Downloads";
 import { userAtom } from "@/utils/atoms/api";
 import { effectiveSettingsAtom } from "@/utils/atoms/settings";
 import { getOrSetDeviceId } from "@/utils/device";
+import { getFreeDiskBytes } from "@/utils/freeDiskSpace";
 import { logAndCaptureError } from "@/utils/log";
 import { onAppForeground } from "@/utils/onAppForeground";
 import { getAllDownloadedItems, removeDownloadedItem } from "../database";
@@ -69,7 +69,7 @@ const playingOnThisDevice = async (api: Api): Promise<Set<string> | null> => {
 const freeDiskBytes = async (): Promise<number> => {
   try {
     // The volume downloads are written to, as the download sheet reads it.
-    return Paths.availableDiskSpace;
+    return await getFreeDiskBytes();
   } catch {
     // Unknown counts as full: a download that fills the disk is worse than
     // one that waits for the next check.

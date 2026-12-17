@@ -34,10 +34,13 @@ import {
   type LibraryOverviewSection,
   libraryHasOverview,
 } from "@/utils/library/libraryOverview";
+import { LibraryGenres } from "./LibraryGenres";
 import { LibraryModeSwitch } from "./LibraryModeSwitch";
 
 type SeeAll = { sortBy: SortByOption; sortOrder: SortOrderOption };
-type Mode = { kind: "overview" } | { kind: "all"; seeAll?: SeeAll };
+/** How "All" opens: a row's sort, or a genre from the Genres row. */
+type AllParams = Partial<SeeAll> & { genre?: string };
+type Mode = { kind: "overview" } | { kind: "all"; seeAll?: AllParams };
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
 const ICONS: Partial<Record<CollectionType, IconName>> = {
@@ -191,6 +194,16 @@ export const LibraryBrowser: React.FC = () => {
       if (section.id === "recommendations") {
         return <LibraryRecommendations libraryId={selected.Id} />;
       }
+      if (section.id === "genres") {
+        return (
+          <LibraryGenres
+            library={selected}
+            onPressGenre={(genre) =>
+              setMode({ kind: "all", seeAll: { genre } })
+            }
+          />
+        );
+      }
       const { seeAll } = section;
       return (
         <InfiniteScrollingCollectionList
@@ -214,7 +227,7 @@ export const LibraryBrowser: React.FC = () => {
         />
       );
     },
-    [api, user, selected?.Id, t],
+    [api, user, selected, t],
   );
 
   if (isLoading && libraries.length === 0) {

@@ -5,6 +5,7 @@ import {
 import { makeApi } from "@/test-utils/jellyfinApi";
 import { SortByOption } from "@/utils/atoms/filters";
 import {
+  fetchLibraryGenres,
   fetchLibraryRecommendations,
   getLibraryOverviewSections,
   type LibraryOverviewRow,
@@ -75,6 +76,7 @@ describe("getLibraryOverviewSections", () => {
       "recommendations",
       "topRated",
       "unwatched",
+      "genres",
       "collections",
     ]);
   });
@@ -86,6 +88,7 @@ describe("getLibraryOverviewSections", () => {
       "recentlyAdded",
       "latestEpisodes",
       "topRated",
+      "genres",
     ]);
   });
 
@@ -298,6 +301,29 @@ describe("recommendations", () => {
   });
 });
 
+describe("fetchLibraryGenres", () => {
+  it("asks for the genres of a movie library's movies, by name", async () => {
+    const api = makeApi({ Items: [{ Id: "g1", Name: "Action" }] });
+    await expect(
+      fetchLibraryGenres({ api, userId: "user-1", library: MOVIES }),
+    ).resolves.toEqual([{ Id: "g1", Name: "Action" }]);
+    const request = api.mock.history.get[0];
+    expect(request.url).toContain("/Genres");
+    const query = params(request.url);
+    expect(query.get("parentId")).toBe("movies-1");
+    expect(query.get("includeItemTypes")).toBe("Movie");
+    expect(query.get("sortBy")).toBe(SortByOption.SortName);
+  });
+
+  it("asks a show library for its series' genres, not its episodes'", async () => {
+    const api = makeApi({ Items: [] });
+    await fetchLibraryGenres({ api, userId: "user-1", library: SHOWS });
+    expect(params(api.mock.history.get[0].url).get("includeItemTypes")).toBe(
+      "Series",
+    );
+  });
+});
+
 describe("withoutRepeatedRows", () => {
   const sections = getLibraryOverviewSections(MOVIES);
 
@@ -314,6 +340,7 @@ describe("withoutRepeatedRows", () => {
       "recentlyAdded",
       "recommendations",
       "unwatched",
+      "genres",
       "collections",
     ]);
   });

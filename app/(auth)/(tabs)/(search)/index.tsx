@@ -600,6 +600,22 @@ export default function SearchPage() {
     [from, router],
   );
 
+  // A search the library has nothing for goes to Seerr on its own, so a
+  // missing title can be requested from the results.
+  const seerrFallback =
+    !!seerrApi &&
+    searchType === "Library" &&
+    debouncedSearch.length > 0 &&
+    !loading &&
+    noResults;
+  // Shares SeerrIndexPage's query, which draws the phone's results: here only
+  // to know whether there are any to head.
+  const { data: seerrFallbackResults } = useQuery({
+    queryKey: ["search", "seerr", "results", debouncedSearch],
+    queryFn: () => searchSeerr(seerrApi, debouncedSearch),
+    enabled: !Platform.isTV && seerrFallback,
+  });
+
   // Seerr search for TV
   const { data: seerrTVResults, isFetching: seerrTVLoading } = useQuery({
     queryKey: ["search", "seerr", "tv", debouncedSearch],
@@ -609,7 +625,7 @@ export default function SearchPage() {
     enabled:
       Platform.isTV &&
       !!seerrApi &&
-      searchType === "Discover" &&
+      (searchType === "Discover" || seerrFallback) &&
       debouncedSearch.length > 0,
   });
 
@@ -816,6 +832,7 @@ export default function SearchPage() {
         searchType={searchType}
         setSearchType={setSearchType}
         showDiscover={!!seerrApi}
+        seerrFallback={seerrFallback}
         sortButtons={tvSortButtons}
         seerrMovies={seerrMovieResults}
         seerrTv={seerrTvResults}
@@ -1116,7 +1133,22 @@ export default function SearchPage() {
         )}
 
         {searchType === "Library" &&
-          (!loading && noResults && debouncedSearch.length > 0 ? (
+          (seerrFallback ? (
+            // Nothing in the library: what Seerr knows by that name, to
+            // request, without a switch to the Discover tab first.
+            <View>
+              {!!seerrFallbackResults?.length && (
+                <Text className='text-center text-base font-semibold mt-4 mb-2 px-4 text-neutral-300'>
+                  {t("search.not_in_library_seerr")}
+                </Text>
+              )}
+              <SeerrIndexPage
+                searchQuery={debouncedSearch}
+                sortType={seerrOrderBy}
+                order={seerrSortOrder}
+              />
+            </View>
+          ) : !loading && noResults && debouncedSearch.length > 0 ? (
             <View>
               <Text className='text-center text-lg font-bold mt-4'>
                 {t("search.no_results_found_for")}

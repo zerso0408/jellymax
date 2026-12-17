@@ -94,6 +94,9 @@ const renderBrowser = async (views: object[]) => {
   const api = makeApi();
   api.mock.onGet(/\/UserViews\?/).reply(200, { Items: views });
   api.mock.onGet(/\/Items/).reply(200, { Items: [], TotalRecordCount: 0 });
+  api.mock
+    .onGet(/\/Genres/)
+    .reply(200, { Items: [{ Id: "genre-1", Name: "Action" }] });
   const store = createStore();
   store.set(apiAtom, api);
   store.set(userAtom, { Id: "user-1" });
@@ -185,4 +188,15 @@ test("music opens its own screen and leaves the picked library as it was", async
     expect.stringContaining("/(auth)/(tabs)/(libraries)/music/music-1"),
   );
   expect(screen.getByRole("button", { name: "Movies" })).toBeSelected();
+});
+
+test("a genre opens the full list filtered to it", async () => {
+  await renderBrowser([MOVIES]);
+
+  expect(await screen.findByText("library.filters.genres")).toBeTruthy();
+  await fireEvent.press(await screen.findByText("Action"));
+
+  expect(screen.getByTestId("library-page")).toHaveTextContent(
+    JSON.stringify({ libraryId: "movies-1", genre: "Action" }),
+  );
 });

@@ -12,6 +12,8 @@ module.exports = {
   moduleNameMapper: {
     "^tsx/cjs$": "<rootDir>/test-utils/tsxRequireHook.ts",
     "^expo-file-system$": "<rootDir>/test-utils/fileSystemModule.ts",
+    "^expo-file-system/legacy$":
+      "<rootDir>/test-utils/fileSystemLegacyModule.ts",
     "^expo-linear-gradient$": "<rootDir>/test-utils/linearGradientModule.ts",
     "^expo-router$": "<rootDir>/test-utils/expoRouterModule.ts",
     "^@expo/vector-icons$": "<rootDir>/test-utils/vectorIconsModule.ts",
