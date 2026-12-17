@@ -9,7 +9,7 @@ Benutzerkonto beim Entwickler und keine Werbung, und es wird kein Tracking betri
 ## Verantwortlicher
 
 Verantwortlich ist der Entwickler, der in TestFlight bzw. im App Store als Anbieter
-von JellyMax angegeben ist. Du erreichst ihn unter: [Kontakt-E-Mail]
+von JellyMax angegeben ist. Du erreichst ihn unter: feedback@mail-alias.de
 
 ## Welche Daten verarbeitet werden
 
@@ -87,7 +87,7 @@ server. JellyMax runs no servers of its own, has no developer account to sign up
 shows no ads and does no tracking.
 
 **Controller:** the developer named as the provider of JellyMax in TestFlight or the
-App Store, reachable at [Contact e-mail].
+App Store, reachable at feedback@mail-alias.de.
 
 **Your Jellyfin server.** The app connects only to servers you enter. Your sign-in,
 playback progress, favorites and device information (device name, app version) go to
