@@ -67,6 +67,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           "Allow JellyMax to access the camera to scan QR codes for TV login.",
       },
     ]);
+
+    // "Send to Kindle" opens the system mail composer with the book attached.
+    // The plugin declares the mail apps the module may ask about (iOS query
+    // schemes, Android package visibility), without which it finds none.
+    config.plugins?.push("expo-mail-composer");
   } else {
     // Android 14+ TV omits OS starting windows, so expo-splash-screen's
     // pre-draw gate freezes the launcher while Hermes boots. Paint a branded

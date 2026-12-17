@@ -23,6 +23,9 @@ const dependencies = {
   "react-native-pager-view": disableForTV("react-native-pager-view"),
   "react-native-track-player": disableForTV("react-native-track-player"),
   "expo-location": disableForTV("expo-location"),
+  // Books are not read on TV: no reader, no "Send to Kindle".
+  "react-native-webview": disableForTV("react-native-webview"),
+  "expo-mail-composer": disableForTV("expo-mail-composer"),
 };
 
 // Filter out undefined values

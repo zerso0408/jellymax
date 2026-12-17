@@ -56,7 +56,7 @@ const ICONS: Partial<Record<CollectionType, IconName>> = {
 const ROUTE_PREFIX = "/(auth)/(tabs)/(libraries)/";
 
 /**
- * Whether a library opens on this page. Music, audiobooks and Live TV have
+ * Whether a library opens on this page. Music, books and Live TV have
  * screens of their own, which the bar opens as the list before it did.
  */
 const opensHere = (library: BaseItemDto) =>

@@ -109,3 +109,55 @@ describe("a season's route", () => {
     });
   });
 });
+
+describe("a books library and its titles", () => {
+  const setTV = (isTV: boolean) =>
+    Object.defineProperty(Platform, "isTV", {
+      value: isTV,
+      configurable: true,
+    });
+  afterEach(() => setTV(false));
+
+  const books: BaseItemDto = {
+    Id: "books-1",
+    Type: "CollectionFolder",
+    CollectionType: "books",
+  };
+  const epub: BaseItemDto = { Id: "book-1", Type: "Book" };
+
+  // E-books and comics were invisible: every books library opened the
+  // audiobook screens, which list audiobooks only. The library page tells
+  // them apart and goes on to the audiobooks when there is nothing else.
+  test("opens a books library on the book library page", () => {
+    expect(getItemNavigation(books, "(home)")).toEqual({
+      pathname: "/books/[libraryId]",
+      params: { libraryId: "books-1" },
+    });
+    expect(itemRouter(books, "(home)")).toBe(
+      "/(auth)/(tabs)/(libraries)/books/books-1",
+    );
+  });
+
+  // A book found in search had only the generic item page, with no reader.
+  test("opens a book on its page, which has the reader", () => {
+    expect(getItemNavigation(epub, "(search)")).toEqual({
+      pathname: "/books/book/[bookId]",
+      params: { bookId: "book-1" },
+    });
+    expect(itemRouter(epub, "(search)")).toBe(
+      "/(auth)/(tabs)/(search)/books/book/book-1",
+    );
+  });
+
+  test("keeps both on the generic pages on TV, which reads no books", () => {
+    setTV(true);
+    expect(getItemNavigation(books, "(home)")).toEqual({
+      pathname: "/[libraryId]",
+      params: { libraryId: "books-1" },
+    });
+    expect(getItemNavigation(epub, "(search)")).toEqual({
+      pathname: "/items/page",
+      params: { id: "book-1" },
+    });
+  });
+});

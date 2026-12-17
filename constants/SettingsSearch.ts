@@ -146,6 +146,20 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
     ],
   },
   {
+    id: "books",
+    route: "/settings/books/page",
+    titleKey: "books.title",
+    icon: "library",
+    color: "#30D158",
+    settingKeys: [
+      "books.settings.kindle_address",
+      "books.reader.direction",
+      "books.reader.theme",
+      "books.reader.text_size",
+      "books.settings.delete_downloads",
+    ],
+  },
+  {
     id: "appearance",
     route: "/settings/appearance/page",
     titleKey: "home.settings.appearance.title",

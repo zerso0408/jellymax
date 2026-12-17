@@ -1,0 +1,3 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Reads PDF files the app itself stored; no permission needed. -->
+</manifest>

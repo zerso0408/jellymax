@@ -13,7 +13,12 @@ interface Props extends TouchableOpacityProps {
   item: BaseItemDto;
 }
 
-const isAudiobookLibrary = (item: BaseItemDto) =>
+/**
+ * A `books` library holds e-books, comics, audiobooks or all of them. Its
+ * page tells them apart and goes on to the audiobook screens when it holds
+ * nothing else. TV reads and plays no books: it keeps the generic library.
+ */
+const isBookLibrary = (item: BaseItemDto) =>
   !Platform.isTV && "CollectionType" in item && item.CollectionType === "books";
 
 export const itemRouter = (item: BaseItemDto, from: string) => {
@@ -25,9 +30,12 @@ export const itemRouter = (item: BaseItemDto, from: string) => {
     return `/(auth)/(tabs)/(libraries)/music/${item.Id}`;
   }
 
-  // Audiobooks have no TV player: TV keeps the generic library.
-  if (isAudiobookLibrary(item)) {
-    return `/(auth)/(tabs)/(libraries)/audiobooks/${item.Id}`;
+  if (isBookLibrary(item)) {
+    return `/(auth)/(tabs)/(libraries)/books/${item.Id}`;
+  }
+
+  if (item.Type === "Book" && !Platform.isTV) {
+    return `/(auth)/(tabs)/${from}/books/book/${item.Id}`;
   }
 
   if (item.Type === "Series") {
@@ -79,10 +87,18 @@ export const getItemNavigation = (item: BaseItemDto, _from: string) => {
     };
   }
 
-  if (isAudiobookLibrary(item)) {
+  if (isBookLibrary(item)) {
     return {
-      pathname: "/audiobooks/[libraryId]" as const,
+      pathname: "/books/[libraryId]" as const,
       params: { libraryId: item.Id! },
+    };
+  }
+
+  // An e-book or a comic: its page opens the reader.
+  if (item.Type === "Book" && !Platform.isTV) {
+    return {
+      pathname: "/books/book/[bookId]" as const,
+      params: { bookId: item.Id! },
     };
   }
 
@@ -217,7 +233,7 @@ export const TouchableItemRouter: React.FC<PropsWithChildren<Props>> = ({
     // This avoids losing the dynamic [libraryId] param when going through a nested navigator.
     if (
       ("CollectionType" in item && item.CollectionType === "music") ||
-      isAudiobookLibrary(item)
+      isBookLibrary(item)
     ) {
       router.push(itemRouter(item, from) as any);
       return;

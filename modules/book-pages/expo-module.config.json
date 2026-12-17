@@ -1,0 +1,11 @@
+{
+  "name": "book-pages",
+  "version": "1.0.0",
+  "platforms": ["ios", "android"],
+  "ios": {
+    "modules": ["BookPagesModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.bookpages.BookPagesModule"]
+  }
+}

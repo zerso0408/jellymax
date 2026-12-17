@@ -34,6 +34,7 @@ Stand: 16.12.2026, Basis `upstream/develop` @ `c81cfdd0`.
 6. ✅ 11 Einstellungen pro Nutzer auf dem Server.
 7. Gesammelte Plugin-Änderungen (Tabelle unten): ✅ gebaut am 16.12.2026. HSS 3.0.4.11 und Home Sections Plus 1.4.3.0 sind installiert und geprüft. Offen: `push-notifications` 2.1.0.0 installieren (Ordner nach `plugins/` kopieren, alte Version entfernen, Jellyfin neu starten), dann Mitteilungszentrale und Schalter mit dem echten Server testen.
 8. Offene Punkte aus dem TV- und iPad-Design (Punkt 13): TV-Builds für die Sprachsuche neu bauen, langes Drücken und Trailer auf echten Geräten ausprobieren.
+9. Punkt 14 Bücher und Comics: Branch `feat/books-comics` (Worktree `../jellymax-books`), noch nicht gemergt. Braucht einen neuen Dev-Build (neue native Teile). Auf echten Geräten testen, siehe Punkt 14.
 
 **Grundregel für den Fork:** Je weniger wir an bestehenden Dateien ändern und je mehr in neuen Dateien passiert, desto leichter lassen sich Updates von Streamyfin übernehmen (`git fetch upstream && git merge upstream/develop`).
 
@@ -360,6 +361,20 @@ Gemergt am 16.12.2026 (`55e2d275d`, Branch `feat/tv-design`). Jede Seite im Simu
 
 ---
 
+## 14. Bücher und Comics, „An Kindle senden“
+
+Plan und Details: [docs/research/books-and-comics.md](docs/research/books-and-comics.md). Umgesetzt am 16.12.2026 auf `feat/books-comics`:
+
+- Eine `books`-Bibliothek öffnet jetzt eine eigene Seite mit „Weiterlesen“, Filter Bücher/Comics, Suche und Sortierung. Reine Hörbuch-Bibliotheken gehen wie bisher in die Hörbuch-Oberfläche, gemischte haben oben einen Knopf „Hörbücher“.
+- Detailseite pro Buch (auch aus Suche, Home, Favoriten): Lesen/Weiterlesen, für offline laden, An Kindle senden, in anderer App öffnen, als gelesen markieren.
+- Reader: Comics (CBZ, und CBR/CB7, die eigentlich ZIP sind) und PDF seitenweise mit Zoom und Manga-Leserichtung; EPUB in Seiten pro Kapitel mit Inhaltsverzeichnis, Schriftgröße und Hell/Sepia/Dunkel.
+- Lesefortschritt wie jellyfin-web gespeichert, man liest also im Browser und in der App an derselben Stelle weiter.
+- „An Kindle senden“ öffnet die Mail-App mit dem Buch im Anhang an die Adresse aus Einstellungen → Bücher.
+
+**Noch zu testen (nur mit Build auf echten Geräten möglich):** PDF-Modul (`modules/book-pages`) auf iOS und Android, EPUB-Seitenumbruch in der WebView (iOS und Android), Mail-Dialog mit Anhang, Teilen an die Kindle-App, großes CBZ (Speicher).
+
+**Später:** echtes RAR (CBR) und MOBI/AZW3 lesen, Webtoon-Scrollmodus.
+
 ## Offene Plugin-Änderungen (werden am Ende gesammelt gebaut)
 
 Entschieden am 16.12.2026: Plugin-Änderungen sammeln wir und baut der Nutzer erst am Ende, damit alles in einem Rutsch auf den Server kommt. Bis dahin muss die App ohne sie funktionieren.
@@ -373,6 +388,7 @@ Entschieden am 16.12.2026: Plugin-Änderungen sammeln wir und baut der Nutzer er
 | Home Screen Sections (Fork) | Upstream (`IAmParadox27/jellyfin-plugin-home-sections`, `main`) hat seit unserer Basis 3.0.4.0 neun neue Commits, noch ohne neue Version: Daten-Parameter an Sonarr/Radarr mit invarianter Kultur (`6911dac`, betrifft deutsche Server), Cache verfällt bei geänderten Section-Einstellungen (`87b087e`), `/HomeScreen/Sections` hängt nicht mehr, wenn keine Section aktiv ist (`c74c1b3`), Genre-Section ohne doppelte Genres (`dfcfd56`), Discover-Seiten begrenzt (`a5fd1ac`), Übersetzungen (de, fr, pl, pt-BR). Der Upstream hat den `GetMethod`-Fehler aus `PluginInterface.cs` ebenfalls noch | Fixes übernehmen | ✅ gemergt am 16.12.2026 (`2f42e62`), ohne Konflikte, gebaut in 3.0.4.8. Hinweis: Auf dem Mac `git -c core.autocrlf=true` verwenden; die Arbeitskopie hat Windows-Zeilenenden, ohne die Option zeigt `git status` jede Datei als geändert. Unseren `GetMethod`-Fix könnte man upstream als PR anbieten |
 | Home Screen Sections (Fork) | Web-Einstellungsseite (Benutzer → Home): eigene Reihenfolge mit Pfeilen, die Saison-Reihen von Home Sections Plus als eine Zeile „Events“, wie in der App | Reihenfolge auch im Web | gebaut am 16.12.2026 als **3.0.4.9** (`015258a`, `dist/home-screen-sections_3.0.4.9.zip`), lokal mit nachgebautem Server getestet, mit 3.0.4.10 installiert und auf dem Server angesehen (Pfeile und „Events (16)“ da; die Seite liegt unter `#/userpluginsettings.html?pageUrl=/ModularHomeViews/settings`, der Menüpunkt „Startseite“ führte beim Test aber noch auf Jellyfins eigene Seite). Wie in der App schaltet „Events“ beim Speichern alle Saisons gleich, auch wenn vorher nur einige an waren |
 | Home Screen Sections (Fork) | „Weiter ansehen / Als Nächstes“ braucht auf dem Server rund 1 s (im Web gemessen am 16.12.2026: „Fortsetzen“ allein ~25 ms, „Als Nächstes“ über 365 Tage ~110 ms, die ganze Reihe ~950 ms; beim App-Start mit den anderen Reihen gleichzeitig ~2,1 s). Rest: die Sortierung fragt pro Serie einzeln nach der zuletzt gesehenen Folge | Eine Abfrage für alle Serien | 3.0.4.10 (`2b9cf91`, eine Abfrage statt einer pro Serie) installiert und gemessen: Reihe ~1050 → ~670 ms (inkl. ~50 ms Netz). Teuer ist der Filter „gesehen“ selbst: jede Episoden-Abfrage mit `IsPlayed` kostet auf diesem Server ~300 ms, sortiert oder nicht. Deshalb **3.0.4.11** (`90263c4`, `dist/home-screen-sections_3.0.4.11.zip`): das Datum „zuletzt gesehen“ pro Nutzer und Serie wird gemerkt und verworfen, sobald der Nutzer etwas abspielt oder markiert (höchstens 1 h). ✅ Installiert und gemessen am 16.12.2026: im Web ~680 ms beim ersten Aufruf, danach ~230–280 ms (inkl. ~50 ms Netz), Reihenfolge unverändert. Auf dem iPhone beim Start mit veralteten Reihen: „Weiter ansehen“ nach ~1,2 s statt ~2,1 s, Home komplett frisch nach ~1,4 s statt ~2,7 s (App-eigene Zeitmarken). Dass die gemerkten Daten nach einem Abspielen verworfen werden, ist nicht getestet |
+| neu (oder `push-notifications`) | „An Kindle senden“ über den Server: ein Endpunkt schickt ein Buch per SMTP an die Kindle-Adresse des Nutzers (SMTP-Daten in der Plugin-Konfiguration) | Senden ohne Mail-Dialog und ohne Mail-Konto auf dem Gerät (Punkt 14). Bis dahin sendet die App über die Mail-App | Idee, noch nicht begonnen |
 
 ## Befunde aus dem ersten Test mit dem Server (16.12.2026)
 

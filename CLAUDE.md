@@ -151,6 +151,9 @@ Streamyfin is a cross platform Jellyfin client built with Expo and React Native.
 on iOS, Android, Apple TV and Android TV, with offline downloads, Chromecast and
 Seerr integration. Music and audiobooks play through `react-native-track-player` on
 phones; `services/audioOwner.ts` decides which of the two holds it.
+E-books and comics (Jellyfin `Book` items) are read on phones and tablets in
+`app/(auth)/reader.tsx`, with "Send to Kindle" by mail; see
+[docs/research/books-and-comics.md](docs/research/books-and-comics.md).
 
 ## Commands
 
@@ -313,7 +316,7 @@ PersistQueryClientProvider
 `JotaiProvider` and `ActionSheetProvider` wrap the tree higher up, at the root layout.
 
 **Native modules** in `modules/`: `mpv-player` (the native player and the Cast support, iOS and Android),
-`exoplayer-player`, `background-downloader`, `hero-carousel`, `notification-settings-link`
+`exoplayer-player`, `background-downloader`, `book-pages` (PDF pages as images for the book reader), `hero-carousel`, `notification-settings-link`
 (the iOS Settings link to the Notifications screen), `system-volume`, `top-shelf-cache`,
 `tv-recommendations`, `tv-search`, `tv-user-profile`, `wifi-ssid`.
 

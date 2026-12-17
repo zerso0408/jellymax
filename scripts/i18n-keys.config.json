@@ -76,6 +76,10 @@
     "home.downloads.music_summary_one",
     "home.downloads.music_summary_other",
     "notification_center.unread_one",
-    "notification_center.unread_other"
+    "notification_center.unread_other",
+    "books.all_titles_one",
+    "books.all_titles_other",
+    "books.settings.book_count_one",
+    "books.settings.book_count_other"
   ]
 }
