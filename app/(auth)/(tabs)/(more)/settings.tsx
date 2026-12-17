@@ -42,14 +42,15 @@ function SettingsMobile() {
 
   const [query, setQuery] = useState("");
   // The screens this server and device offer: notifications need the plugin's answer, and
-  // audiobooks a phone. Home screen is always there: its rows editor needs Home Screen
+  // audiobooks and books a phone. Home screen is always there: its rows editor needs Home Screen
   // Sections, its display settings do not.
   const categories = useMemo(
     () =>
       SETTINGS_CATEGORIES.filter((category) => {
         if (category.id === "notifications")
           return notificationsSupported && notifications !== undefined;
-        if (category.id === "audiobooks") return !Platform.isTV;
+        if (category.id === "audiobooks" || category.id === "books")
+          return !Platform.isTV;
         return true;
       }),
     [notificationsSupported, notifications],

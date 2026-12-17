@@ -209,6 +209,16 @@ export default function IndexLayout() {
         }}
       />
       <Stack.Screen
+        name='books/[libraryId]'
+        options={{
+          title: "",
+          headerShown: !Platform.isTV,
+          headerBlurEffect: "none",
+          headerTransparent: Platform.OS === "ios",
+          headerShadowVisible: false,
+        }}
+      />
+      <Stack.Screen
         name='upcoming'
         options={{
           title: t("upcoming.title"),

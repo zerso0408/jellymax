@@ -13,6 +13,7 @@ import { Alert, Platform, ScrollView, View } from "react-native";
 import { toast } from "sonner-native";
 import { DownloadedAudiobooksRow } from "@/components/audiobooks/DownloadedAudiobooksRow";
 import { Button } from "@/components/Button";
+import { DownloadedBooksRow } from "@/components/books/DownloadedBooksRow";
 import {
   buildDownloadedCards,
   buildSeriesGroupCards,
@@ -29,6 +30,7 @@ import { DownloadsEmptyState } from "@/components/downloads/DownloadsEmptyState"
 import { DownloadsStorageBar } from "@/components/downloads/DownloadsStorageBar";
 import { NextEpisodesNotice } from "@/components/downloads/NextEpisodesNotice";
 import useRouter from "@/hooks/useAppRouter";
+import { useDownloadedBooks } from "@/hooks/useBooks";
 import { useConfirmDelete } from "@/hooks/useConfirmDelete";
 import { useDownloadedBooksRevision } from "@/hooks/useDownloadedBooksRevision";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
@@ -316,6 +318,19 @@ export default function DownloadsPage() {
     [user?.ServerId, account, downloadedBooksRevision],
   );
 
+  // E-books and comics kept for reading, this server's only.
+  const keptBooks = useDownloadedBooks();
+  const readingDownloads = useMemo(
+    () =>
+      Platform.isTV
+        ? []
+        : keptBooks.filter(
+            (entry) =>
+              !entry.item.ServerId || entry.item.ServerId === user?.ServerId,
+          ),
+    [keptBooks, user?.ServerId],
+  );
+
   // Read on every render: the music storage keeps no React state, and the
   // page renders again as downloads come and go.
   const musicStats = Platform.isTV
@@ -393,6 +408,10 @@ export default function DownloadsPage() {
             <DownloadedAudiobooksRow books={downloadedBooks} />
           )}
 
+          {readingDownloads.length > 0 && (
+            <DownloadedBooksRow books={readingDownloads} />
+          )}
+
           <DownloadedMusicSummary
             count={musicStats.permanentCount}
             size={musicStats.permanentSize}
@@ -400,6 +419,7 @@ export default function DownloadsPage() {
 
           {downloadedFiles?.length === 0 &&
             downloadedBooks.length === 0 &&
+            readingDownloads.length === 0 &&
             musicStats.permanentCount === 0 &&
             (processes?.length ?? 0) === 0 && <DownloadsEmptyState />}
         </View>

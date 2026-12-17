@@ -23,6 +23,7 @@ import {
   DETECTED_BITRATE_RATIO,
   IN_NETWORK_MIN_BITRATE,
 } from "@/constants/Bitrate";
+import { EPUB_DEFAULT_FONT_SCALE } from "@/constants/Books";
 import { DEFAULT_NEXT_EPISODES_COUNT } from "@/constants/Downloads";
 import {
   DEFAULT_MUSIC_NORMALIZATION_MODE,
@@ -421,6 +422,10 @@ export enum TVTypographyScale {
 // Segment skip behavior options
 export type SegmentSkipMode = "none" | "ask" | "auto";
 
+/** Which way a comic's pages turn: left to right, or right to left (manga). */
+export type ComicReadingDirection = "ltr" | "rtl";
+export type ReaderTheme = "light" | "sepia" | "dark";
+
 // Audio transcoding mode - controls how surround audio is handled
 // This controls server-side transcoding behavior for audio streams.
 // MPV decodes via FFmpeg and supports most formats, but mobile devices
@@ -642,6 +647,15 @@ export type Settings = {
   audiobookAutoRewind: boolean;
   /** Fetch the next part of a multi-part book ahead into the audio cache. */
   audiobookCacheNextPart: boolean;
+  // Reading (e-books and comics)
+  /** The Send to Kindle address books are mailed to, empty when not set. */
+  kindleEmail: string;
+  /** Right to left turns a comic's pages the manga way. */
+  comicReadingDirection: ComicReadingDirection;
+  /** The EPUB reader's colours. */
+  readerTheme: ReaderTheme;
+  /** The EPUB reader's text size, percent of the book's own. */
+  readerFontScale: number;
   // Audio transcoding mode
   audioTranscodeMode: AudioTranscodeMode;
   // Optional third-party lookups. Both call a service directly from the client
@@ -837,6 +851,11 @@ export const defaultValues: Settings = {
   audiobookPlaybackRate: DEFAULT_AUDIOBOOK_PLAYBACK_RATE,
   audiobookAutoRewind: true,
   audiobookCacheNextPart: true,
+  // Reading
+  kindleEmail: "",
+  comicReadingDirection: "ltr",
+  readerTheme: "dark",
+  readerFontScale: EPUB_DEFAULT_FONT_SCALE,
   // Audio transcoding mode
   audioTranscodeMode: AudioTranscodeMode.Auto,
   // Optional third-party lookups

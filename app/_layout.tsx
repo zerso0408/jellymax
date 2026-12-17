@@ -447,6 +447,17 @@ function Layout() {
                                             }}
                                           />
                                           <Stack.Screen
+                                            name='(auth)/reader'
+                                            options={{
+                                              headerShown: false,
+                                              // Whole screen: a swipe down
+                                              // must not close the book.
+                                              presentation: "fullScreenModal",
+                                              gestureEnabled: false,
+                                              animation: "fade",
+                                            }}
+                                          />
+                                          <Stack.Screen
                                             name='login'
                                             options={{
                                               headerShown: true,

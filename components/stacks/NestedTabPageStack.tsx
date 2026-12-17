@@ -61,6 +61,7 @@ const routes = [
   "music/playlist/[playlistId]",
   "audiobooks/book/[bookId]",
   "audiobooks/author/[author]",
+  "books/book/[bookId]",
   // The Seerr page opens from library series pages too, not only from search —
   // an undeclared screen falls back to the route name as its title.
   "seerr/page",
