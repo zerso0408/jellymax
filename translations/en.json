@@ -756,6 +756,13 @@
         "placeholder": "Search settings",
         "clear": "Clear search",
         "no_results": "No settings for “{{query}}”"
+      },
+      "groups": {
+        "general": "General",
+        "media": "Media",
+        "playback": "Playback",
+        "services": "Services",
+        "system": "Storage & help"
       }
     },
     "sessions": {

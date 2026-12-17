@@ -5,13 +5,16 @@ import { Platform, View, type ViewProps } from "react-native";
 import { APP_LANGUAGES } from "@/i18n";
 import { useSettings } from "@/utils/atoms/settings";
 import { Text } from "../common/Text";
-import { ListGroup } from "../list/ListGroup";
 import { ListItem } from "../list/ListItem";
 import { PlatformDropdown } from "../PlatformDropdown";
 
 interface Props extends ViewProps {}
 
-export const AppLanguageSelector: React.FC<Props> = () => {
+/**
+ * The app language, as a row of the settings list's General group. The group
+ * passes its separator style down, so the row takes it.
+ */
+export const AppLanguageSelector: React.FC<Props> = (props) => {
   const isTv = Platform.isTV;
   const { settings, updateSettings } = useSettings();
   const { t } = useTranslation();
@@ -45,29 +48,25 @@ export const AppLanguageSelector: React.FC<Props> = () => {
   if (!settings) return null;
 
   return (
-    <View>
-      <ListGroup title={t("home.settings.languages.title")}>
-        <ListItem title={t("home.settings.languages.app_language")}>
-          <PlatformDropdown
-            groups={optionGroups}
-            trigger={
-              <View className='flex flex-row items-center justify-between py-1.5 pl-3'>
-                <Text className='mr-2'>
-                  {APP_LANGUAGES.find(
-                    (l) => l.value === settings?.preferedLanguage,
-                  )?.label || t("home.settings.languages.system")}
-                </Text>
-                <Ionicons
-                  name='chevron-expand-sharp'
-                  size={18}
-                  color='#5A5960'
-                />
-              </View>
-            }
-            title={t("home.settings.languages.title")}
-          />
-        </ListItem>
-      </ListGroup>
-    </View>
+    <ListItem
+      {...props}
+      icon='language'
+      iconBackground='#5E5CE6'
+      title={t("home.settings.languages.app_language")}
+    >
+      <PlatformDropdown
+        groups={optionGroups}
+        trigger={
+          <View className='flex flex-row items-center justify-between py-1.5 pl-3'>
+            <Text className='mr-2'>
+              {APP_LANGUAGES.find((l) => l.value === settings?.preferedLanguage)
+                ?.label || t("home.settings.languages.system")}
+            </Text>
+            <Ionicons name='chevron-expand-sharp' size={18} color='#5A5960' />
+          </View>
+        }
+        title={t("home.settings.languages.title")}
+      />
+    </ListItem>
   );
 };

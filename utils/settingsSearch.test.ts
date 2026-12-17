@@ -7,6 +7,7 @@ const category = (
   settingKeys: string[],
 ): SettingsCategory => ({
   id,
+  group: "general",
   route: `/${id}`,
   titleKey,
   icon: "home",

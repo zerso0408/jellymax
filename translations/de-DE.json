@@ -758,6 +758,13 @@
         "placeholder": "Einstellungen durchsuchen",
         "clear": "Suche leeren",
         "no_results": "Keine Einstellungen für „{{query}}“"
+      },
+      "groups": {
+        "general": "Allgemein",
+        "media": "Medien",
+        "playback": "Wiedergabe",
+        "services": "Dienste",
+        "system": "Speicher & Hilfe"
       }
     },
     "sessions": {

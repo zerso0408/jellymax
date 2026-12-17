@@ -17,7 +17,10 @@ import {
   SettingsSearchResults,
 } from "@/components/settings/SettingsSearch";
 import { StorageSettings } from "@/components/settings/StorageSettings";
-import { SETTINGS_CATEGORIES } from "@/constants/SettingsSearch";
+import {
+  SETTINGS_CATEGORIES,
+  SETTINGS_GROUPS,
+} from "@/constants/SettingsSearch";
 import useRouter from "@/hooks/useAppRouter";
 import { useKidsMode } from "@/hooks/useKidsMode";
 import { useMyNotifications } from "@/hooks/useMyNotifications";
@@ -96,15 +99,10 @@ function SettingsMobile() {
           <SettingsSearchResults query={query} categories={categories} />
         ) : (
           <>
-            <View className='mb-4'>
-              <ListGroup
-                description={
-                  <Text className='text-[#8E8D91] text-xs'>
-                    {t("home.settings.categories.synced_hint")}
-                  </Text>
-                }
-              >
-                {categories.map((category) => (
+            {SETTINGS_GROUPS.map((group) => {
+              const rows = categories
+                .filter((category) => category.group === group.id)
+                .map((category) => (
                   <ListItem
                     key={category.id}
                     testID={`settings-category-${category.id}`}
@@ -114,14 +112,17 @@ function SettingsMobile() {
                     showArrow
                     onPress={() => router.push(category.route as never)}
                   />
-                ))}
-              </ListGroup>
-            </View>
-
-            {syncPlayAvailable && (
-              <View className='mb-4'>
-                <ListGroup title={t("syncplay.title")}>
+                ));
+              // Each group's own rows that open no screen of their own.
+              if (group.id === "general") {
+                rows.push(<AppLanguageSelector key='language' />);
+              }
+              if (group.id === "playback" && syncPlayAvailable) {
+                rows.push(
                   <ListItem
+                    key='syncplay'
+                    icon='people'
+                    iconBackground='#30D158'
                     title={t("syncplay.ignore_wait")}
                     subtitle={t("syncplay.ignore_wait_setting_hint")}
                   >
@@ -133,20 +134,49 @@ function SettingsMobile() {
                         updateSettings({ syncPlayIgnoreWait: value })
                       }
                     />
-                  </ListItem>
-                </ListGroup>
-              </View>
-            )}
+                  </ListItem>,
+                );
+              }
+              if (group.id === "system") {
+                // The storage bar is no row: it stands under the heading, over
+                // the group's rows.
+                return (
+                  <View
+                    key={group.id}
+                    className='mb-6'
+                    testID={`settings-group-${group.id}`}
+                  >
+                    <Text className='ml-4 mb-1 uppercase text-[#8E8D91] text-xs'>
+                      {t(group.titleKey)}
+                    </Text>
+                    <View className='mb-3 px-1'>
+                      <StorageSettings />
+                    </View>
+                    <ListGroup>{rows}</ListGroup>
+                  </View>
+                );
+              }
+              if (rows.length === 0) return null;
+              return (
+                <View key={group.id} className='mb-6'>
+                  <ListGroup
+                    testID={`settings-group-${group.id}`}
+                    title={t(group.titleKey)}
+                    description={
+                      group.id === "general" ? (
+                        <Text className='text-[#8E8D91] text-xs'>
+                          {t("home.settings.categories.synced_hint")}
+                        </Text>
+                      ) : undefined
+                    }
+                  >
+                    {rows}
+                  </ListGroup>
+                </View>
+              );
+            })}
 
-            <View className='mb-4'>
-              <AppLanguageSelector />
-            </View>
-
-            <StorageSettings />
-
-            <View className='mt-4'>
-              <SettingsInfoGroup />
-            </View>
+            <SettingsInfoGroup />
           </>
         )}
       </View>
