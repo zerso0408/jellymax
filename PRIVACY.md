@@ -8,9 +8,8 @@ Benutzerkonto beim Entwickler und keine Werbung, und es wird kein Tracking betri
 
 ## Verantwortlicher
 
-[Vor- und Nachname]
-[Anschrift]
-E-Mail: [Kontakt-E-Mail]
+Verantwortlich ist der Entwickler, der in TestFlight bzw. im App Store als Anbieter
+von JellyMax angegeben ist. Du erreichst ihn unter: [Kontakt-E-Mail]
 
 ## Welche Daten verarbeitet werden
 
@@ -87,7 +86,8 @@ JellyMax is an iPhone, iPad and Apple TV app that plays media from your own Jell
 server. JellyMax runs no servers of its own, has no developer account to sign up for,
 shows no ads and does no tracking.
 
-**Controller:** [Name], [Address], [Contact e-mail]
+**Controller:** the developer named as the provider of JellyMax in TestFlight or the
+App Store, reachable at [Contact e-mail].
 
 **Your Jellyfin server.** The app connects only to servers you enter. Your sign-in,
 playback progress, favorites and device information (device name, app version) go to
