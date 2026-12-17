@@ -149,7 +149,7 @@ describe("sort options", () => {
 
     expect(
       options.find((o) => o.key === SortByOption.DateLastContentAdded)?.value,
-    ).toBe("Date Playlist Updated");
+    ).toBe("library.sort_options.date_playlist_updated");
     // Nothing else changes: the rest of the list is the shared one.
     expect(
       keysOf(options).filter(
@@ -163,7 +163,7 @@ describe("sort options", () => {
 
     expect(
       options.find((o) => o.key === SortByOption.DateLastContentAdded)?.value,
-    ).toBe("Date Episode Added");
+    ).toBe("library.sort_options.date_episode_added");
     // Sits right after the series' own added date, nothing else changes.
     expect(keysOf(options).indexOf(SortByOption.DateLastContentAdded)).toBe(
       keysOf(options).indexOf(SortByOption.DateCreated) + 1,
@@ -183,9 +183,9 @@ describe("sort options", () => {
 
     // Right above "Date Episode Added", a bare "Date Added" reads as an
     // episode date too.
-    expect(labelOf("tvshows")).toBe("Date Show Added");
-    expect(labelOf("playlists")).toBe("Date Added");
-    expect(labelOf("movies")).toBe("Date Added");
+    expect(labelOf("tvshows")).toBe("library.sort_options.date_show_added");
+    expect(labelOf("playlists")).toBe("library.sort_options.date_added");
+    expect(labelOf("movies")).toBe("library.sort_options.date_added");
   });
 
   // Movies and box sets hold no series. An unknown type (a mixed library, or

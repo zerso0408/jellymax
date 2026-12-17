@@ -221,7 +221,8 @@ export const LibraryBrowser: React.FC = () => {
           pageSize={LIBRARY_OVERVIEW_PAGE_SIZE}
           enabled={!!api && !!user?.Id}
           hideIfEmpty
-          onPressSeeAll={
+          // The title opens the full list, as Home's rows open theirs.
+          onPressTitle={
             seeAll ? () => setMode({ kind: "all", seeAll }) : undefined
           }
         />

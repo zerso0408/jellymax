@@ -2,6 +2,7 @@ import {
   type CollectionType,
   ItemFilter,
 } from "@jellyfin/sdk/lib/generated-client/models";
+import i18next from "i18next";
 import { atom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import { useMemo } from "react";
@@ -54,25 +55,40 @@ export type SortOption = {
   value: string;
 };
 
+/**
+ * An option whose label is read in the app's language each time it is shown:
+ * the lists are built once, at load, before the language is known, and a
+ * change of language must reach them too.
+ */
+const labelled = <K>(key: K, labelKey: string): { key: K; value: string } => ({
+  key,
+  get value() {
+    return i18next.t(labelKey);
+  },
+});
+
 export const sortOptions: SortOption[] = [
-  { key: SortByOption.Default, value: "Default" },
-  { key: SortByOption.SortName, value: "Name" },
-  { key: SortByOption.CommunityRating, value: "Community Rating" },
-  { key: SortByOption.CriticRating, value: "Critics Rating" },
-  { key: SortByOption.DateCreated, value: "Date Added" },
-  { key: SortByOption.DatePlayed, value: "Date Played" },
-  { key: SortByOption.PlayCount, value: "Play Count" },
-  { key: SortByOption.ProductionYear, value: "Production Year" },
-  { key: SortByOption.Runtime, value: "Runtime" },
-  { key: SortByOption.OfficialRating, value: "Official Rating" },
-  { key: SortByOption.PremiereDate, value: "Premiere Date" },
-  { key: SortByOption.StartDate, value: "Start Date" },
+  labelled(SortByOption.Default, "library.sort_options.default"),
+  labelled(SortByOption.SortName, "library.sort_options.name"),
+  labelled(
+    SortByOption.CommunityRating,
+    "library.sort_options.community_rating",
+  ),
+  labelled(SortByOption.CriticRating, "library.sort_options.critic_rating"),
+  labelled(SortByOption.DateCreated, "library.sort_options.date_added"),
+  labelled(SortByOption.DatePlayed, "library.sort_options.date_played"),
+  labelled(SortByOption.PlayCount, "library.sort_options.play_count"),
+  labelled(SortByOption.ProductionYear, "library.sort_options.production_year"),
+  labelled(SortByOption.Runtime, "library.sort_options.runtime"),
+  labelled(SortByOption.OfficialRating, "library.sort_options.official_rating"),
+  labelled(SortByOption.PremiereDate, "library.sort_options.premiere_date"),
+  labelled(SortByOption.StartDate, "library.sort_options.start_date"),
 
-  { key: SortByOption.AirTime, value: "Air Time" },
-  { key: SortByOption.Studio, value: "Studio" },
-  { key: SortByOption.IndexNumber, value: "Index Number" },
+  labelled(SortByOption.AirTime, "library.sort_options.air_time"),
+  labelled(SortByOption.Studio, "library.sort_options.studio"),
+  labelled(SortByOption.IndexNumber, "library.sort_options.index_number"),
 
-  { key: SortByOption.Random, value: "Random" },
+  labelled(SortByOption.Random, "library.sort_options.random"),
 ];
 
 // The server keeps DateLastContentAdded on containers only, and what it means
@@ -80,24 +96,28 @@ export const sortOptions: SortOption[] = [
 // for a series the date of its newest episode. Each reading needs its own
 // label, so the option is offered only in those libraries, worded for each.
 const withDateLastContentAdded = (
-  label: string,
-  dateCreatedLabel?: string,
+  labelKey: string,
+  dateCreatedLabelKey?: string,
 ): SortOption[] =>
   sortOptions.flatMap((option) =>
     option.key === SortByOption.DateCreated
       ? [
-          dateCreatedLabel ? { ...option, value: dateCreatedLabel } : option,
-          { key: SortByOption.DateLastContentAdded, value: label },
+          dateCreatedLabelKey
+            ? labelled(SortByOption.DateCreated, dateCreatedLabelKey)
+            : option,
+          labelled(SortByOption.DateLastContentAdded, labelKey),
         ]
       : [option],
   );
 
-const playlistSortOptions = withDateLastContentAdded("Date Playlist Updated");
+const playlistSortOptions = withDateLastContentAdded(
+  "library.sort_options.date_playlist_updated",
+);
 // Right above the episode date, the series' own date says whose it is, as in
 // jellyfin-web.
 const tvShowSortOptions = withDateLastContentAdded(
-  "Date Episode Added",
-  "Date Show Added",
+  "library.sort_options.date_episode_added",
+  "library.sort_options.date_show_added",
 );
 
 /**
@@ -122,25 +142,43 @@ export const useFilterOptions = () => {
     (): { key: FilterByOption; value: string }[] =>
       settings?.useKefinTweaks
         ? [
-            {
-              key: FilterByOption.IsFavoriteOrLikes,
-              value: "Is Favorite Or Liked",
-            },
-            { key: FilterByOption.IsUnplayed, value: "Is Unplayed" },
-            { key: FilterByOption.IsPlayed, value: "Is Played" },
-            { key: FilterByOption.IsFavorite, value: "Is Favorite" },
-            { key: FilterByOption.IsResumable, value: "Is Resumable" },
-            { key: FilterByOption.Likes, value: "Watchlist" },
+            labelled(
+              FilterByOption.IsFavoriteOrLikes,
+              "library.filter_options.favorite_or_liked",
+            ),
+            labelled(
+              FilterByOption.IsUnplayed,
+              "library.filter_options.unplayed",
+            ),
+            labelled(FilterByOption.IsPlayed, "library.filter_options.played"),
+            labelled(
+              FilterByOption.IsFavorite,
+              "library.filter_options.favorite",
+            ),
+            labelled(
+              FilterByOption.IsResumable,
+              "library.filter_options.resumable",
+            ),
+            labelled(FilterByOption.Likes, "library.filter_options.watchlist"),
           ]
         : [
-            {
-              key: FilterByOption.IsFavoriteOrLikes,
-              value: "Is Favorite Or Liked",
-            },
-            { key: FilterByOption.IsUnplayed, value: "Is Unplayed" },
-            { key: FilterByOption.IsPlayed, value: "Is Played" },
-            { key: FilterByOption.IsFavorite, value: "Is Favorite" },
-            { key: FilterByOption.IsResumable, value: "Is Resumable" },
+            labelled(
+              FilterByOption.IsFavoriteOrLikes,
+              "library.filter_options.favorite_or_liked",
+            ),
+            labelled(
+              FilterByOption.IsUnplayed,
+              "library.filter_options.unplayed",
+            ),
+            labelled(FilterByOption.IsPlayed, "library.filter_options.played"),
+            labelled(
+              FilterByOption.IsFavorite,
+              "library.filter_options.favorite",
+            ),
+            labelled(
+              FilterByOption.IsResumable,
+              "library.filter_options.resumable",
+            ),
           ],
     [settings?.useKefinTweaks],
   );
@@ -150,8 +188,8 @@ export const sortOrderOptions: {
   key: SortOrderOption;
   value: string;
 }[] = [
-  { key: SortOrderOption.Ascending, value: "Ascending" },
-  { key: SortOrderOption.Descending, value: "Descending" },
+  labelled(SortOrderOption.Ascending, "library.filters.asc"),
+  labelled(SortOrderOption.Descending, "library.filters.desc"),
 ];
 
 export const genreFilterAtom = atom<string[]>([]);
