@@ -61,6 +61,15 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
     ],
   },
   {
+    id: "tab-bar",
+    group: "general",
+    route: "/settings/tab-bar/page",
+    titleKey: "home.settings.tab_bar.title",
+    icon: "apps",
+    color: "#FF375F",
+    settingKeys: ["home.settings.tab_bar.extra_tab"],
+  },
+  {
     id: "intro",
     group: "general",
     route: "/settings/intro/page",

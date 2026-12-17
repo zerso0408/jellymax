@@ -120,6 +120,8 @@ export const DEVICE_SETTING_KEYS = [
   "showDownloadLiveActivity",
   "inactivityTimeout",
   "sentryEnabled",
+  // The bar fits the device: an iPad's has room a phone's has not.
+  "phoneTabs",
 ] as const satisfies ReadonlyArray<keyof Settings>;
 
 /**

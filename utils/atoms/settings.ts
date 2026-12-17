@@ -55,6 +55,7 @@ import {
   SETTINGS_KEY,
 } from "@/utils/storedSettings";
 import { storage } from "../mmkv";
+import type { PhoneTab } from "../phoneTabs";
 import {
   type AppliedPluginDefaults,
   dropSeededSecrets,
@@ -627,6 +628,11 @@ export type Settings = {
   // Appearance
   hideRemoteSessionButton: boolean;
   hideWatchlistsTab: boolean;
+  /**
+   * Sections the phone bar shows as tabs of their own beside Home, Library
+   * and More, which keeps them in its menu too. See utils/phoneTabs.ts.
+   */
+  phoneTabs: PhoneTab[];
   // Audio look-ahead caching
   audioLookaheadEnabled: boolean;
   audioLookaheadCount: number;
@@ -836,6 +842,7 @@ export const defaultValues: Settings = {
   // Appearance
   hideRemoteSessionButton: false,
   hideWatchlistsTab: false,
+  phoneTabs: [],
   // Audio look-ahead caching defaults
   audioLookaheadEnabled: true,
   audioLookaheadCount: 1,

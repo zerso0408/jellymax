@@ -583,8 +583,8 @@
         "clear_all_cache_confirm_desc": "Sind Sie sicher, dass Sie alle zwischengespeicherten Daten löschen möchten? Dadurch werden alle zwischengespeicherten Bilder, Musikdateien, Untertitel und Abfrage-Caches gelöscht. Ihre Einstellungen und Login-Sitzung werden beibehalten.",
         "clear_all_cache_error_desc": "Beim Löschen des Caches ist ein Fehler aufgetreten.",
         "downloads_usage": "Downloads {{size}}",
-        "free_space": "Frei {{size}}",
-        "other_usage": "Andere {{size}}"
+        "other_usage": "Andere {{size}}",
+        "free_space": "Frei {{size}}"
       },
       "intro": {
         "title": "Einführung",
@@ -762,10 +762,17 @@
       },
       "groups": {
         "general": "Allgemein",
-        "media": "Medien",
         "playback": "Wiedergabe",
+        "media": "Medien",
         "services": "Dienste",
         "system": "Speicher & Hilfe"
+      },
+      "tab_bar": {
+        "title": "Tab-Leiste",
+        "extra_tab": "Zusätzlicher Tab",
+        "none": "Keiner",
+        "hint": "Erscheint unten neben Startseite, Bibliothek und Mehr und bleibt auch in Mehr. Die Leiste hat Platz für einen.",
+        "watchlists_need_seerr": "Braucht einen Seerr-Server"
       }
     },
     "sessions": {

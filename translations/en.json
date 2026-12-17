@@ -581,8 +581,8 @@
         "clear_all_cache_confirm_desc": "Are you sure you want to clear all cached data? This will clear all cached images, music files, subtitles, and query caches. Your settings and login session will be kept.",
         "clear_all_cache_error_desc": "An error occurred while clearing the cache.",
         "downloads_usage": "Downloads {{size}}",
-        "free_space": "Free {{size}}",
-        "other_usage": "Other {{size}}"
+        "other_usage": "Other {{size}}",
+        "free_space": "Free {{size}}"
       },
       "intro": {
         "title": "Intro",
@@ -760,10 +760,17 @@
       },
       "groups": {
         "general": "General",
-        "media": "Media",
         "playback": "Playback",
+        "media": "Media",
         "services": "Services",
         "system": "Storage & help"
+      },
+      "tab_bar": {
+        "title": "Tab bar",
+        "extra_tab": "Extra tab",
+        "none": "None",
+        "hint": "Shown in the bar beside Home, Library and More, and still in More. The bar has room for one.",
+        "watchlists_need_seerr": "Needs a Seerr server"
       }
     },
     "sessions": {

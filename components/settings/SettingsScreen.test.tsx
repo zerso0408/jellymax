@@ -71,7 +71,12 @@ describe("Settings", () => {
         .map((row) => row.props.testID.replace("settings-category-", ""));
 
     expect(screen.getByText("home.settings.groups.general")).toBeTruthy();
-    expect(inGroup("general")).toEqual(["home-screen", "appearance", "intro"]);
+    expect(inGroup("general")).toEqual([
+      "home-screen",
+      "appearance",
+      "tab-bar",
+      "intro",
+    ]);
     expect(inGroup("playback")).toEqual([
       "playback-controls",
       "audio-subtitles",

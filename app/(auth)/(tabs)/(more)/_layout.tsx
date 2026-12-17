@@ -140,6 +140,16 @@ export default function MoreLayout() {
         }}
       />
       <Stack.Screen
+        name='settings/tab-bar/page'
+        options={{
+          title: t("home.settings.tab_bar.title"),
+          headerShown: !Platform.isTV,
+          headerBlurEffect: "none",
+          headerTransparent: Platform.OS === "ios",
+          headerShadowVisible: false,
+        }}
+      />
+      <Stack.Screen
         name='settings/appearance/page'
         options={{
           title: t("home.settings.appearance.title"),
