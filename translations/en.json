@@ -975,7 +975,6 @@
     "no_results": "No results",
     "no_libraries_found": "No libraries found",
     "jump_to_letter": "Jump to letter",
-    "sort": "Sort",
     "tabs": {
       "items": "Items",
       "collections": "Collections",
@@ -1035,7 +1034,37 @@
     },
     "item_count_one": "{{formatted}} title",
     "item_count_other": "{{formatted}} titles",
-    "item_count": "{{formatted}} titles"
+    "item_count": "{{formatted}} titles",
+    "filter_options": {
+      "favorite_or_liked": "Favorite or liked",
+      "unplayed": "Unwatched",
+      "played": "Watched",
+      "favorite": "Favorite",
+      "resumable": "In progress",
+      "watchlist": "Watchlist"
+    },
+    "sort": "Sort",
+    "sort_options": {
+      "default": "Default",
+      "name": "Name",
+      "community_rating": "Community rating",
+      "critic_rating": "Critics rating",
+      "date_added": "Date added",
+      "date_played": "Date played",
+      "play_count": "Play count",
+      "production_year": "Production year",
+      "runtime": "Runtime",
+      "official_rating": "Official rating",
+      "premiere_date": "Premiere date",
+      "start_date": "Start date",
+      "air_time": "Air time",
+      "studio": "Studio",
+      "index_number": "Index number",
+      "random": "Random",
+      "date_playlist_updated": "Date playlist updated",
+      "date_episode_added": "Date episode added",
+      "date_show_added": "Date show added"
+    }
   },
   "upcoming": {
     "title": "Upcoming",

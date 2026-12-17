@@ -977,7 +977,6 @@
     "no_results": "Keine Ergebnisse",
     "no_libraries_found": "Keine Bibliotheken gefunden",
     "jump_to_letter": "Zu Buchstabe springen",
-    "sort": "Sortieren",
     "tabs": {
       "items": "Elemente",
       "collections": "Sammlungen",
@@ -1037,7 +1036,37 @@
     },
     "item_count_one": "{{formatted}} Titel",
     "item_count_other": "{{formatted}} Titel",
-    "item_count": "{{formatted}} Titel"
+    "item_count": "{{formatted}} Titel",
+    "filter_options": {
+      "favorite_or_liked": "Favorit oder gemocht",
+      "unplayed": "Ungesehen",
+      "played": "Gesehen",
+      "favorite": "Favorit",
+      "resumable": "Angefangen",
+      "watchlist": "Watchlist"
+    },
+    "sort": "Sortieren",
+    "sort_options": {
+      "default": "Standard",
+      "name": "Name",
+      "community_rating": "Bewertung",
+      "critic_rating": "Kritikerbewertung",
+      "date_added": "Hinzugefügt am",
+      "date_played": "Zuletzt gesehen",
+      "play_count": "Wiedergaben",
+      "production_year": "Erscheinungsjahr",
+      "runtime": "Laufzeit",
+      "official_rating": "Altersfreigabe",
+      "premiere_date": "Premiere",
+      "start_date": "Startdatum",
+      "air_time": "Sendezeit",
+      "studio": "Studio",
+      "index_number": "Nummer",
+      "random": "Zufällig",
+      "date_playlist_updated": "Playlist geändert am",
+      "date_episode_added": "Neueste Folge",
+      "date_show_added": "Serie hinzugefügt am"
+    }
   },
   "upcoming": {
     "title": "Demnächst",

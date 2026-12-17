@@ -42,24 +42,29 @@ jest.mock("@/app/(auth)/(tabs)/(libraries)/[libraryId]", () => ({
     );
   },
 }));
-// A row is Home's, with its own spec: here it shows its title and See all.
+// A row is Home's, with its own spec: here it shows its title, a button
+// when the title opens the row.
 jest.mock("@/components/home/InfiniteScrollingCollectionList", () => ({
   InfiniteScrollingCollectionList: ({
     title,
+    onPressTitle,
     onPressSeeAll,
   }: {
     title: string;
+    onPressTitle?: () => void;
     onPressSeeAll?: () => void;
   }) => {
     const { Text, TouchableOpacity, View } = require("react-native");
     return (
       <View>
-        <Text>{title}</Text>
-        {onPressSeeAll && (
-          <TouchableOpacity onPress={onPressSeeAll}>
-            <Text>{`see all ${title}`}</Text>
+        {onPressTitle ? (
+          <TouchableOpacity onPress={onPressTitle}>
+            <Text>{`open ${title}`}</Text>
           </TouchableOpacity>
+        ) : (
+          <Text>{title}</Text>
         )}
+        {onPressSeeAll && <Text>{`see all ${title}`}</Text>}
       </View>
     );
   },
@@ -126,7 +131,7 @@ test("shows every library but the hidden ones in the bar, the first one picked",
 test("opens a movie library on its overview rows", async () => {
   await renderBrowser([MOVIES]);
 
-  expect(await screen.findByText("home.recently_added")).toBeTruthy();
+  expect(await screen.findByText("open home.recently_added")).toBeTruthy();
   expect(
     screen.getByRole("tab", { name: "library.overview.title" }),
   ).toBeSelected();
@@ -150,10 +155,12 @@ test("All shows the library's full list under the bar", async () => {
   ).toBeSelected();
 });
 
-test("a row's See all opens the full list in that row's order", async () => {
+test("a row's title opens the full list in that row's order", async () => {
   await renderBrowser([MOVIES]);
 
-  await fireEvent.press(await screen.findByText("see all home.recently_added"));
+  await fireEvent.press(await screen.findByText("open home.recently_added"));
+  // An arrow on the title, no See all beside it.
+  expect(screen.queryByText(/^see all /)).toBeNull();
 
   expect(screen.getByTestId("library-page")).toHaveTextContent(
     JSON.stringify({
