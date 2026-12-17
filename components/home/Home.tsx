@@ -1,5 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
+import type {
+  BaseItemDto,
+  BaseItemKind,
+  ItemSortBy,
+  SortOrder,
+} from "@jellyfin/sdk/lib/generated-client/models";
 import {
   getLibraryApi,
   getShowApi,
@@ -12,8 +17,16 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useNavigation, useSegments } from "expo-router";
-import { useAtomValue } from "jotai";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { HeaderHeightContext } from "expo-router/react-navigation";
+import { useAtomValue, useSetAtom } from "jotai";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -30,7 +43,6 @@ import {
 } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Text } from "@/components/common/Text";
-import { HomeGreeting } from "@/components/home/HomeGreeting";
 import { HomeHeroCarousel } from "@/components/home/HomeHeroCarousel";
 import { InfiniteScrollingCollectionList } from "@/components/home/InfiniteScrollingCollectionList";
 import { StreamystatsPromotedWatchlists } from "@/components/home/StreamystatsPromotedWatchlists";
@@ -40,7 +52,10 @@ import { Loader } from "@/components/Loader";
 import { MediaListSection } from "@/components/medialists/MediaListSection";
 import { NotificationCenterButton } from "@/components/notifications/NotificationCenterButton";
 import { Colors } from "@/constants/Colors";
-import { HOME_ROW_SPACING } from "@/constants/HomeLayout";
+import {
+  HOME_ROW_SPACING,
+  HOME_SECTION_PAGE_SIZE,
+} from "@/constants/HomeLayout";
 import { UPCOMING_HOME_PAGE_SIZE } from "@/constants/Upcoming";
 import useRouter from "@/hooks/useAppRouter";
 import { useHomeScreenSections } from "@/hooks/useHomeScreenSections";
@@ -59,6 +74,7 @@ import {
   pendingAccountSaveAtom,
   userAtom,
 } from "@/providers/JellyfinProvider";
+import { homeSectionPageAtom } from "@/utils/atoms/homeSection";
 import { useSettings } from "@/utils/atoms/settings";
 import { fetchCustomHomeSection } from "@/utils/customHomeSection";
 import { eventBus } from "@/utils/eventBus";
@@ -91,6 +107,14 @@ type InfiniteScrollingCollectionListSection = {
   showParentTitle?: boolean;
   /** A seasonal row: out of sight until it has items. */
   hideWhileLoading?: boolean;
+  /**
+   * Loads the row's whole list for its own page, where the row shows only
+   * a few (Recently added: the library, newest first).
+   */
+  browse?: {
+    queryFn: QueryFunction<BaseItemDto[], any, number>;
+    pageSize: number;
+  };
 };
 
 type MediaListSectionType = {
@@ -102,15 +126,29 @@ type MediaListSectionType = {
 
 type Section = InfiniteScrollingCollectionListSection | MediaListSectionType;
 
+/** What a Recently added row's own page lists of its library. */
+const LATEST_ITEM_TYPE: Record<string, BaseItemKind> = {
+  movies: "Movie",
+  tvshows: "Series",
+  music: "MusicAlbum",
+  books: "Book",
+  musicvideos: "MusicVideo",
+};
+
 const sectionKey = (queryKey: (string | undefined | null)[]) =>
   queryKey.join("-");
 
 const HomeMobile = () => {
   const router = useRouter();
+  const setSectionPage = useSetAtom(homeSectionPageAtom);
   const { t } = useTranslation();
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
   const insets = useSafeAreaInsets();
+  // The hero reaches up under the transparent iOS header to the screen's
+  // edge; read from the context so a page with no header gets 0.
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
+  const heroBleedTop = Platform.OS === "ios" ? headerHeight : 0;
   const [loading, setLoading] = useState(false);
   const { settings, refreshStreamyfinPluginSettings } = useSettings();
   const homeScreenSections = useHomeScreenSections();
@@ -362,6 +400,32 @@ const HomeMobile = () => {
             parentId: library.Id,
             collectionType: library.CollectionType,
             showParentTitle: true,
+            browse: {
+              pageSize: HOME_SECTION_PAGE_SIZE,
+              queryFn: async ({ pageParam = 0 }) => {
+                const { sortBy, sortOrder } = recentlyAddedSeeAllParams(
+                  library.CollectionType,
+                );
+                const itemType = LATEST_ITEM_TYPE[library.CollectionType ?? ""];
+                return (
+                  (
+                    await getLibraryApi(api).getItems({
+                      userId: user.Id,
+                      parentId: library.Id,
+                      recursive: true,
+                      includeItemTypes: itemType ? [itemType] : undefined,
+                      sortBy: [sortBy as ItemSortBy],
+                      sortOrder: [sortOrder as unknown as SortOrder],
+                      startIndex: pageParam,
+                      limit: HOME_SECTION_PAGE_SIZE,
+                      fields: ["PrimaryImageAspectRatio", "DateCreated"],
+                      imageTypeLimit: 1,
+                      enableImageTypes: ["Primary", "Backdrop", "Thumb"],
+                    })
+                  ).data.Items ?? []
+                );
+              },
+            },
           };
         },
       );
@@ -718,8 +782,7 @@ const HomeMobile = () => {
         className='flex flex-col'
         style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}
       >
-        <HomeGreeting />
-        <HomeHeroCarousel />
+        <HomeHeroCarousel bleedTop={heroBleedTop} />
         {sections.map((section, index) => {
           // Render Streamystats sections after Recently Added sections
           // For default sections: place after Recently Added, before Suggested Movies (if present)
@@ -766,17 +829,16 @@ const HomeMobile = () => {
             ) : null;
           if (section.type === "InfiniteScrollingCollectionList") {
             const isHighPriority = section.priority === 1;
-            const handleSeeAll = section.parentId
-              ? () => {
-                  router.push({
-                    pathname: "/(auth)/(tabs)/(libraries)/[libraryId]",
-                    params: {
-                      libraryId: section.parentId!,
-                      ...recentlyAddedSeeAllParams(section.collectionType),
-                    },
-                  } as any);
-                }
-              : undefined;
+            const openSection = () => {
+              setSectionPage({
+                title: section.title ?? "",
+                queryKey: section.queryKey,
+                queryFn: section.browse?.queryFn ?? section.queryFn,
+                pageSize: section.browse?.pageSize ?? section.pageSize ?? 10,
+                orientation: section.orientation,
+              });
+              router.push("/(auth)/(tabs)/(home)/section");
+            };
             return (
               <View key={sectionKey(section.queryKey)}>
                 <InfiniteScrollingCollectionList
@@ -793,7 +855,7 @@ const HomeMobile = () => {
                       ? () => markSectionLoaded(section.queryKey)
                       : undefined
                   }
-                  onPressSeeAll={handleSeeAll}
+                  onPressTitle={openSection}
                   showParentTitle={section.showParentTitle}
                   hideWhileLoading={section.hideWhileLoading}
                 />

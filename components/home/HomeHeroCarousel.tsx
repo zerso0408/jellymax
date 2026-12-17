@@ -264,7 +264,13 @@ const buildBadges = (item: BaseItemDto): string[] => {
  * recently-added together. Anything still short after that (dedup, a thin
  * library) is backfilled from the buckets that have candidates to spare.
  */
-export const HomeHeroCarousel = () => {
+/**
+ * The home hero. `bleedTop` is the room under the page's transparent header
+ * the hero reaches up into.
+ */
+export const HomeHeroCarousel: React.FC<{
+  bleedTop?: number;
+}> = ({ bleedTop = 0 }) => {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
   const router = useRouter();
@@ -630,6 +636,7 @@ export const HomeHeroCarousel = () => {
       filterLabel={t("home.hero.filter")}
       onItemPress={openItem}
       onFilterToggle={toggleFilter}
+      bleedTop={bleedTop}
     />
   );
 };

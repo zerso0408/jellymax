@@ -1,13 +1,18 @@
 import { Ionicons } from "@expo/vector-icons";
+import RNMaskedView from "@react-native-masked-view/masked-view";
 import { LinearGradient } from "expo-linear-gradient";
+import { useIsFocused } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Animated,
+  Easing,
   FlatList,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   Pressable,
   useWindowDimensions,
   View,
+  type ViewProps,
 } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
@@ -16,6 +21,7 @@ import {
   PlatformDropdown,
 } from "@/components/PlatformDropdown";
 import { Colors } from "@/constants/Colors";
+import { HERO_AUTO_ADVANCE_MS } from "@/constants/HomeLayout";
 import type { HeroCarouselFilterSection, HeroCarouselItem } from "@/modules";
 
 /** The hero's height against the window width, as the TV hero's backdrop. */
@@ -58,6 +64,59 @@ const LAYOUT = {
 
 type Layout = (typeof LAYOUT)[keyof typeof LAYOUT];
 
+// Its class typings predate React 19's JSX types, which refuse the class.
+const MaskedView = RNMaskedView as unknown as React.ComponentType<
+  ViewProps & { maskElement: React.ReactElement }
+>;
+
+/** How far the top shade reaches below the room the hero bleeds under. */
+const TOP_SHADE_EXTRA = 90;
+/**
+ * How far the ambient backdrop reaches below the hero, where it has faded to
+ * the page's black: behind the first rows.
+ */
+const AMBIENT_EXTRA = 520;
+/** How long the ambient backdrop takes to change to the next slide's. */
+const AMBIENT_TRANSITION_MS = 600;
+/** How much the ambient backdrop blurs its picture. */
+const AMBIENT_BLUR_RADIUS = 60;
+
+/**
+ * The current slide's picture behind the hero and the top of the page,
+ * blurred and darkened, fading to black below: the page takes the colours of
+ * the title shown, as the Apple TV app does. It changes with the slide.
+ */
+const HeroAmbient: React.FC<{
+  uri?: string | null;
+  width: number;
+  slideHeight: number;
+}> = ({ uri, width, slideHeight }) => {
+  const height = slideHeight + AMBIENT_EXTRA;
+  return (
+    <View
+      pointerEvents='none'
+      testID='hero-ambient'
+      style={{ position: "absolute", top: 0, left: 0, width, height }}
+    >
+      {uri ? (
+        <Image
+          source={{ uri }}
+          style={{ position: "absolute", inset: 0 }}
+          contentFit='cover'
+          blurRadius={AMBIENT_BLUR_RADIUS}
+          transition={AMBIENT_TRANSITION_MS}
+          cachePolicy='memory-disk'
+        />
+      ) : null}
+      <LinearGradient
+        colors={["rgba(0,0,0,0.35)", "rgba(0,0,0,0.6)", "#000000"]}
+        locations={[0, slideHeight / height, 1]}
+        style={{ position: "absolute", inset: 0 }}
+      />
+    </View>
+  );
+};
+
 /** The hero's height for a window, compact or wide. */
 export const heroWideHeight = (width: number, windowHeight: number) =>
   Math.round(
@@ -85,47 +144,60 @@ const HeroSlide: React.FC<{
   height: number;
   layout: Layout;
   compact: boolean;
+  bleedTop: number;
   onPress: (id: string) => void;
-}> = ({ item, width, height, layout, compact, onPress }) => (
+}> = ({ item, width, height, layout, compact, bleedTop, onPress }) => (
   <Pressable
     accessibilityRole='button'
     accessibilityLabel={item.title}
     onPress={() => onPress(item.id)}
     style={{ width, height }}
   >
-    {item.backdropUrl ? (
-      <Image
-        source={{ uri: item.backdropUrl }}
-        style={{ position: "absolute", inset: 0 }}
-        contentFit='cover'
-        cachePolicy='memory-disk'
-      />
-    ) : null}
-    {compact ? (
-      // The text runs across the slide's lower half: dark from there down,
-      // into the page's black below the slide.
-      <LinearGradient
-        colors={["transparent", "rgba(0,0,0,0.55)", "#000000"]}
-        locations={[0.3, 0.62, 1]}
-        style={{ position: "absolute", inset: 0 }}
-      />
-    ) : (
-      <>
-        {/* Dark to the left and the bottom, where the text sits, as on TV. */}
+    {/* The picture fades out at its foot into the ambient backdrop behind
+        the hero (HeroAmbient), which carries its colours on down the page:
+        no edge where the slide ends. */}
+    <MaskedView
+      style={{ position: "absolute", inset: 0 }}
+      maskElement={
+        <LinearGradient
+          colors={["#000000", "#000000", "transparent"]}
+          locations={compact ? [0, 0.5, 0.92] : [0, 0.62, 1]}
+          style={{ flex: 1 }}
+        />
+      }
+    >
+      {item.backdropUrl ? (
+        <Image
+          source={{ uri: item.backdropUrl }}
+          style={{ position: "absolute", inset: 0 }}
+          contentFit='cover'
+          cachePolicy='memory-disk'
+        />
+      ) : null}
+      {compact ? null : (
+        // Dark to the left, where the text sits, as on TV; faded with the
+        // picture, so it leaves no band at the foot either.
         <LinearGradient
           colors={["rgba(0,0,0,0.85)", "rgba(0,0,0,0.35)", "transparent"]}
           start={{ x: 0, y: 0.5 }}
           end={{ x: 0.75, y: 0.5 }}
           style={{ position: "absolute", inset: 0 }}
         />
-        <LinearGradient
-          colors={["transparent", "rgba(0,0,0,0.9)"]}
-          start={{ x: 0.5, y: 0.45 }}
-          end={{ x: 0.5, y: 1 }}
-          style={{ position: "absolute", inset: 0 }}
-        />
-      </>
-    )}
+      )}
+    </MaskedView>
+    {/* Dark behind the header's buttons over the top. */}
+    {bleedTop > 0 ? (
+      <LinearGradient
+        colors={["rgba(0,0,0,0.6)", "transparent"]}
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          height: bleedTop + TOP_SHADE_EXTRA,
+        }}
+      />
+    ) : null}
     <View
       style={{
         position: "absolute",
@@ -264,15 +336,83 @@ const HeroSlide: React.FC<{
  * left; on a phone the slide stands taller than wide and the text runs
  * across its lower half.
  */
+/** A slide's dot; the current one is a bar that fills until the next slide. */
+const HeroDot: React.FC<{
+  title: string;
+  active: boolean;
+  /** Whether the bar fills: the slides move on by themselves. */
+  running: boolean;
+  onPress: () => void;
+}> = ({ title, active, running, onPress }) => {
+  const fill = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    fill.setValue(0);
+    if (!active || !running) return;
+    const animation = Animated.timing(fill, {
+      toValue: 1,
+      duration: HERO_AUTO_ADVANCE_MS,
+      easing: Easing.linear,
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [active, running, fill]);
+
+  return (
+    <Pressable
+      accessibilityRole='button'
+      accessibilityLabel={title}
+      accessibilityState={{ selected: active }}
+      hitSlop={6}
+      onPress={onPress}
+      style={{
+        width: active ? 28 : 6,
+        height: 6,
+        borderRadius: 3,
+        overflow: "hidden",
+        backgroundColor: "rgba(255,255,255,0.35)",
+      }}
+    >
+      {active ? (
+        <Animated.View
+          testID='hero-dot-fill'
+          style={{
+            position: "absolute",
+            inset: 0,
+            backgroundColor: Colors.primary,
+            transformOrigin: "left",
+            // Still, the bar is full: the current slide reads at a glance.
+            transform: [{ scaleX: running ? fill : 1 }],
+          }}
+        />
+      ) : null}
+    </Pressable>
+  );
+};
+
 export const HomeHeroWide: React.FC<{
   items: HeroCarouselItem[];
   filterSections: HeroCarouselFilterSection[];
   filterLabel: string;
   onItemPress: (id: string) => void;
   onFilterToggle: (key: string) => void;
-}> = ({ items, filterSections, filterLabel, onItemPress, onFilterToggle }) => {
+  /**
+   * How far the hero reaches up under the page's transparent header, to the
+   * screen's top edge: the picture has no cut above it. 0 where the header
+   * is opaque.
+   */
+  bleedTop?: number;
+}> = ({
+  items,
+  filterSections,
+  filterLabel,
+  onItemPress,
+  onFilterToggle,
+  bleedTop = 0,
+}) => {
   const { width, height: windowHeight } = useWindowDimensions();
-  const height = heroWideHeight(width, windowHeight);
+  const height = heroWideHeight(width, windowHeight) + bleedTop;
   const compact = width < HERO_COMPACT_MAX_WIDTH;
   const layout = compact ? LAYOUT.compact : LAYOUT.wide;
   const [index, setIndex] = useState(0);
@@ -289,9 +429,37 @@ export const HomeHeroWide: React.FC<{
     });
   }, [width]);
 
+  // The slides move on by themselves while the page is in front and the
+  // user leaves them alone; a drag holds them, its end starts the bar again.
+  const [dragging, setDragging] = useState(false);
+  const [cycle, setCycle] = useState(0);
+  const isFocused = useIsFocused();
+  const running = items.length > 1 && isFocused && !dragging;
+
+  const goTo = useCallback(
+    (next: number) => {
+      listRef.current?.scrollToOffset({ offset: next * width, animated: true });
+      setIndex(next);
+      setCycle((c) => c + 1);
+    },
+    [width],
+  );
+
+  useEffect(() => {
+    if (!running) return;
+    const timer = setTimeout(
+      () => goTo((indexRef.current + 1) % items.length),
+      HERO_AUTO_ADVANCE_MS,
+    );
+    return () => clearTimeout(timer);
+    // cycle restarts the wait after a drag back to the same slide or a tap.
+  }, [running, index, cycle, items.length, goTo]);
+
   const onScrollEnd = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      setDragging(false);
       setIndex(Math.round(event.nativeEvent.contentOffset.x / width));
+      setCycle((c) => c + 1);
     },
     [width],
   );
@@ -315,17 +483,31 @@ export const HomeHeroWide: React.FC<{
   }));
 
   return (
-    <View style={{ width, height: height + 28, marginTop: 8 }}>
+    <View style={{ width, height: height + 28, marginTop: 8 - bleedTop }}>
+      <HeroAmbient
+        uri={items[index]?.backdropUrl}
+        width={width}
+        slideHeight={height}
+      />
       {items.length === 0 ? (
-        <View style={{ width, height, backgroundColor: "#111111" }} />
+        <View style={{ width, height }} />
       ) : (
         <FlatList
           ref={listRef}
           data={items}
           keyExtractor={(item) => item.id}
           horizontal
+          testID='hero-slides'
           pagingEnabled
           showsHorizontalScrollIndicator={false}
+          onScrollBeginDrag={() => setDragging(true)}
+          // A drag let go with no swing (or a vertical page scroll that
+          // began on the hero) ends with no momentum event: release here,
+          // or the slides would stay held for good.
+          onScrollEndDrag={() => {
+            setDragging(false);
+            setCycle((c) => c + 1);
+          }}
           onMomentumScrollEnd={onScrollEnd}
           getItemLayout={(_, i) => ({
             length: width,
@@ -339,13 +521,20 @@ export const HomeHeroWide: React.FC<{
               height={height}
               layout={layout}
               compact={compact}
+              bleedTop={bleedTop}
               onPress={onItemPress}
             />
           )}
         />
       )}
       {groups.length > 0 ? (
-        <View style={{ position: "absolute", top: 16, right: 20 }}>
+        <View
+          style={{
+            position: "absolute",
+            top: bleedTop + 16,
+            right: 20,
+          }}
+        >
           <PlatformDropdown
             title={filterLabel}
             groups={groups}
@@ -377,22 +566,13 @@ export const HomeHeroWide: React.FC<{
           }}
         >
           {items.map((item, i) => (
-            <Pressable
-              key={item.id}
-              accessibilityRole='button'
-              accessibilityLabel={item.title}
-              hitSlop={6}
-              onPress={() => {
-                listRef.current?.scrollToIndex({ index: i, animated: true });
-                setIndex(i);
-              }}
-              style={{
-                width: i === index ? 18 : 6,
-                height: 6,
-                borderRadius: 3,
-                backgroundColor:
-                  i === index ? Colors.primary : "rgba(255,255,255,0.35)",
-              }}
+            <HeroDot
+              // A new cycle starts the bar from empty.
+              key={i === index ? `${item.id}-${cycle}` : item.id}
+              title={item.title}
+              active={i === index}
+              running={running}
+              onPress={() => goTo(i)}
             />
           ))}
         </View>

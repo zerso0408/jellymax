@@ -35,3 +35,18 @@ export const LARGE_WINDOW_CARD_SCALE_MAX = 1.2;
 export const LARGE_WINDOW_PLAY_WIDTH = 420;
 export const LARGE_WINDOW_ACTION_ROW_MAX_WIDTH = 480;
 export const LARGE_WINDOW_PLAY_ROW_GAP = 24;
+
+/**
+ * How long the phone and iPad home hero shows a slide before it moves on to
+ * the next one; the current slide's dot fills over this time.
+ */
+export const HERO_AUTO_ADVANCE_MS = 8000;
+
+/**
+ * The most titles a home row's own page loads to search and sort in the app;
+ * a Recently added row's page goes through the whole library, so it stops
+ * here.
+ */
+export const HOME_SECTION_PAGE_MAX_ITEMS = 600;
+/** A Recently added row's page loads its library this many titles at a time. */
+export const HOME_SECTION_PAGE_SIZE = 100;
