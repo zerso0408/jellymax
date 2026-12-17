@@ -1,6 +1,12 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
 import { getDefaultStore } from "jotai";
 import type { ReactNode, Ref } from "react";
 import { Platform } from "react-native";
@@ -9,6 +15,8 @@ import { makeItems } from "@/test-utils/baseItems";
 import type { makeApi } from "@/test-utils/jellyfinApi";
 import { clearMmkv } from "@/test-utils/mmkv";
 import { QueryWrapper } from "@/test-utils/queryWrapper";
+import { appRouter } from "@/test-utils/stubModules";
+import { homeSectionPageAtom } from "@/utils/atoms/homeSection";
 import type { Home as HomeLayout, HomeSection } from "@/utils/atoms/settings";
 import { eventBus } from "@/utils/eventBus";
 import { storage } from "@/utils/mmkv";
@@ -257,6 +265,54 @@ describe("Home (mobile)", () => {
     expect(await screen.findByText("CustomSection1 0")).toBeTruthy();
     expect(screen.queryByText("Custom Movies")).toBeNull();
     expect(screen.queryByText("Custom Collections")).toBeNull();
+    await flushQueryUpdates();
+  });
+
+  it("opens a row on its own page from its title", async () => {
+    stubServer();
+    setMockSettings({ home: threeCustomSections });
+    mockHomeScreenSections = [
+      {
+        title: "Plugin Series",
+        orientation: "horizontal",
+        items: { includeItemTypes: ["Series"], limit: 10 },
+      },
+    ];
+
+    await render(<Home />, { wrapper: QueryWrapper });
+    await fireEvent.press(await screen.findByLabelText("Plugin Series"));
+
+    expect(appRouter.push).toHaveBeenCalledWith(
+      "/(auth)/(tabs)/(home)/section",
+    );
+    const opened = getDefaultStore().get(homeSectionPageAtom);
+    expect(opened?.title).toBe("Plugin Series");
+    expect(opened?.orientation).toBe("horizontal");
+    // The page loads the row the same way the row does.
+    await expect(
+      opened?.queryFn({ pageParam: 0 } as never),
+    ).resolves.toBeInstanceOf(Array);
+    await flushQueryUpdates();
+  });
+
+  it("opens a Recently added row on its whole library, newest first", async () => {
+    stubServer();
+
+    await render(<Home />, { wrapper: QueryWrapper });
+    await fireEvent.press(
+      await screen.findByLabelText("home.recently_added_in"),
+    );
+
+    const opened = getDefaultStore().get(homeSectionPageAtom);
+    await opened?.queryFn({ pageParam: 100 } as never);
+    const request = api.mock.history.get.at(-1)!;
+    const params = new URL(request.url!).searchParams;
+    expect(request.url).toMatch(/\/Items\?/);
+    expect(params.get("parentId")).toBe("movies");
+    expect(params.get("includeItemTypes")).toBe("Movie");
+    expect(params.get("sortBy")).toBe("DateCreated");
+    expect(params.get("sortOrder")).toBe("Descending");
+    expect(params.get("startIndex")).toBe("100");
     await flushQueryUpdates();
   });
 

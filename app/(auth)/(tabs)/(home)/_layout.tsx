@@ -42,7 +42,7 @@ export default function IndexLayout() {
         name='index'
         options={{
           headerShown: !Platform.isTV,
-          // The page greets the user in its large title, see HomeGreeting;
+          // No title: the hero reaches up under the header to the screen's top;
           // the tab bar already says Home.
           headerTitle: "",
           headerBlurEffect: "none",
@@ -67,6 +67,16 @@ export default function IndexLayout() {
           headerBlurEffect: "none",
           headerTransparent: Platform.OS === "ios",
           title: t("home.downloads.downloads_title"),
+        }}
+      />
+      <Stack.Screen
+        name='section'
+        options={{
+          // The page names itself after the row it shows.
+          headerShown: !Platform.isTV,
+          headerBlurEffect: "prominent",
+          headerTransparent: Platform.OS === "ios",
+          headerShadowVisible: false,
         }}
       />
       <Stack.Screen

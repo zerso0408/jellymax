@@ -866,15 +866,9 @@
       },
       "more_options": "Download options"
     },
-    "greeting": {
-      "morning": "Good morning, {{name}}",
-      "afternoon": "Good afternoon, {{name}}",
-      "evening": "Good evening, {{name}}",
-      "night": "Hello, {{name}}",
-      "morning_alone": "Good morning",
-      "afternoon_alone": "Good afternoon",
-      "evening_alone": "Good evening",
-      "night_alone": "Hello"
+    "section_page": {
+      "sort_default": "Default",
+      "search_placeholder": "Search in {{title}}"
     }
   },
   "common": {

@@ -266,6 +266,14 @@ describe("HomeHeroCarousel", () => {
     expect(screen.getByTestId("hero-carousel").props.items).toEqual([]);
   });
 
+  it("hands the bleed under the header to the hero", async () => {
+    stubServer();
+    await render(<HomeHeroCarousel bleedTop={100} />, {
+      wrapper: QueryWrapper,
+    });
+    expect(screen.getByTestId("hero-carousel").props.bleedTop).toBe(100);
+  });
+
   it("returns null when showHeroCarousel is false", async () => {
     setMockSettings({ showHeroCarousel: false });
     stubServer();

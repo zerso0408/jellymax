@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Dimensions } from "react-native";
+import { HERO_AUTO_ADVANCE_MS } from "@/constants/HomeLayout";
 import type { HeroCarouselItem } from "@/modules";
 import { HomeHeroWide, heroWideHeight } from "./HomeHeroWide";
 
@@ -66,4 +67,138 @@ describe("HomeHeroWide", () => {
       expect(onItemPress).toHaveBeenCalledWith("a");
     },
   );
+});
+
+describe("the hero under a transparent header", () => {
+  it("reaches up to the screen's edge, the page in its colours", async () => {
+    Dimensions.set({ window: { ...testWindow, width: 402, height: 874 } });
+    await render(
+      <HomeHeroWide
+        items={[item("a")]}
+        filterSections={[]}
+        filterLabel='Filter'
+        onItemPress={() => {}}
+        onFilterToggle={() => {}}
+        bleedTop={100}
+      />,
+    );
+
+    const [slide] = screen.getAllByLabelText("Title a");
+    expect(slide).toHaveStyle({ height: heroWideHeight(402, 874) + 100 });
+    expect(screen.getByTestId("hero-ambient")).toBeTruthy();
+  });
+});
+
+describe("the hero moving on by itself", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const selectedDot = () =>
+    screen
+      .getAllByRole("button")
+      .find((b) => b.props.accessibilityState?.selected)?.props
+      .accessibilityLabel;
+
+  it("shows the next slide once the current one's bar has filled", async () => {
+    await render(
+      <HomeHeroWide
+        items={[item("a"), item("b"), item("c")]}
+        filterSections={[]}
+        filterLabel='Filter'
+        onItemPress={() => {}}
+        onFilterToggle={() => {}}
+      />,
+    );
+    expect(selectedDot()).toBe("Title a");
+    expect(screen.getByTestId("hero-dot-fill")).toBeTruthy();
+
+    await act(async () => {
+      jest.advanceTimersByTime(HERO_AUTO_ADVANCE_MS - 1);
+    });
+    expect(selectedDot()).toBe("Title a");
+    await act(async () => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(selectedDot()).toBe("Title b");
+  });
+
+  it("starts over after the last slide", async () => {
+    await render(
+      <HomeHeroWide
+        items={[item("a"), item("b")]}
+        filterSections={[]}
+        filterLabel='Filter'
+        onItemPress={() => {}}
+        onFilterToggle={() => {}}
+      />,
+    );
+    for (const expected of ["Title b", "Title a"]) {
+      await act(async () => {
+        jest.advanceTimersByTime(HERO_AUTO_ADVANCE_MS);
+      });
+      expect(selectedDot()).toBe(expected);
+    }
+  });
+
+  it("holds while the user drags", async () => {
+    await render(
+      <HomeHeroWide
+        items={[item("a"), item("b")]}
+        filterSections={[]}
+        filterLabel='Filter'
+        onItemPress={() => {}}
+        onFilterToggle={() => {}}
+      />,
+    );
+    const list = screen.getByTestId("hero-slides");
+    await act(async () => list.props.onScrollBeginDrag());
+    await act(async () => {
+      jest.advanceTimersByTime(HERO_AUTO_ADVANCE_MS * 2);
+    });
+    expect(selectedDot()).toBe("Title a");
+  });
+
+  it("moves on again once a drag is let go with no swing", async () => {
+    await render(
+      <HomeHeroWide
+        items={[item("a"), item("b")]}
+        filterSections={[]}
+        filterLabel='Filter'
+        onItemPress={() => {}}
+        onFilterToggle={() => {}}
+      />,
+    );
+    const list = screen.getByTestId("hero-slides");
+    await act(async () => list.props.onScrollBeginDrag());
+    await act(async () =>
+      list.props.onScrollEndDrag({
+        nativeEvent: {
+          contentOffset: { x: 0, y: 0 },
+          velocity: { x: 0, y: 0 },
+          layoutMeasurement: { width: 402, height: 482 },
+          contentSize: { width: 804, height: 482 },
+        },
+      }),
+    );
+    await act(async () => {
+      jest.advanceTimersByTime(HERO_AUTO_ADVANCE_MS);
+    });
+    expect(selectedDot()).toBe("Title b");
+  });
+
+  it("stays put with a single slide", async () => {
+    await render(
+      <HomeHeroWide
+        items={[item("a")]}
+        filterSections={[]}
+        filterLabel='Filter'
+        onItemPress={() => {}}
+        onFilterToggle={() => {}}
+      />,
+    );
+    await act(async () => {
+      jest.advanceTimersByTime(HERO_AUTO_ADVANCE_MS * 2);
+    });
+    expect(screen.queryByTestId("hero-dot-fill")).toBeNull();
+  });
 });

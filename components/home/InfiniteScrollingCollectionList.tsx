@@ -22,6 +22,8 @@ interface Props extends ViewProps {
   hideWhileLoading?: boolean;
   pageSize?: number;
   onPressSeeAll?: () => void;
+  /** The title opens the row's own page. */
+  onPressTitle?: () => void;
   /** Show a TV child's series name before its own name. */
   showParentTitle?: boolean;
   enabled?: boolean;
@@ -38,6 +40,7 @@ export const InfiniteScrollingCollectionList: React.FC<Props> = ({
   hideWhileLoading = false,
   pageSize = 10,
   onPressSeeAll,
+  onPressTitle,
   showParentTitle = false,
   enabled = true,
   onLoaded,
@@ -143,6 +146,7 @@ export const InfiniteScrollingCollectionList: React.FC<Props> = ({
       hideIfEmpty={hideIfEmpty}
       emptyText={t("home.no_items")}
       onPressSeeAll={onPressSeeAll}
+      onPressTitle={onPressTitle}
       seeAllLabel={t("common.seeAll", { defaultValue: "See all" })}
     />
   );

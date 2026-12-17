@@ -22,6 +22,8 @@ interface Props extends ViewProps {
   title?: string | null;
   /** Renders a "See all" action next to the title. */
   onPressSeeAll?: () => void;
+  /** Makes the title itself open the row's own page. */
+  onPressTitle?: () => void;
   seeAllLabel?: string;
   kind?: CardKind;
 
@@ -88,6 +90,7 @@ interface Props extends ViewProps {
 export const CardRow: React.FC<Props> = ({
   title,
   onPressSeeAll,
+  onPressTitle,
   seeAllLabel,
   kind = "wide",
   items,
@@ -189,6 +192,7 @@ export const CardRow: React.FC<Props> = ({
           actionLabel={seeAllLabel}
           actionDisabled={loading}
           onPressAction={onPressSeeAll}
+          onPressTitle={onPressTitle}
           accessory={headerAccessory}
         />
       )}
