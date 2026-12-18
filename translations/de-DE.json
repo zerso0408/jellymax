@@ -1031,7 +1031,16 @@
       "asc": "Aufsteigend",
       "desc": "Absteigend",
       "remove_filter": "{{filter}} entfernen",
-      "reset_all": "Alle zurücksetzen"
+      "reset_all": "Alle zurücksetzen",
+      "resolution": "Auflösung",
+      "min_rating": "Bewertung",
+      "decades": "Jahrzehnte",
+      "series_status": "Serienstatus",
+      "features": "Ausstattung",
+      "studios": "Studios",
+      "kind": "Art",
+      "decade": "{{decade}}er",
+      "rating_from": "Ab {{rating}}"
     },
     "overview": {
       "title": "Übersicht",
@@ -1054,7 +1063,19 @@
       "unplayed": "Ungesehen",
       "played": "Gesehen",
       "favorite": "Favorit",
-      "resumable": "Angefangen"
+      "resumable": "Angefangen",
+      "resolution_4k": "4K",
+      "resolution_1080p": "Full HD (1080p)",
+      "resolution_720p": "HD (720p)",
+      "resolution_hd": "HD",
+      "resolution_sd": "SD",
+      "continuing": "Läuft noch",
+      "ended": "Beendet",
+      "unreleased": "Noch nicht erschienen",
+      "subtitles": "Mit Untertiteln",
+      "trailer": "Mit Trailer",
+      "extras": "Mit Bonusmaterial",
+      "three_d": "3D"
     },
     "sort": "Sortieren",
     "sort_options": {

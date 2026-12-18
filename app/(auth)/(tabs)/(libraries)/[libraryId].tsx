@@ -54,6 +54,10 @@ import {
 } from "@/components/library/TVLibraryContent";
 import { TAB_HEIGHT } from "@/constants/Values";
 import useRouter from "@/hooks/useAppRouter";
+import {
+  type FilterEntry,
+  useDetailFilterEntries,
+} from "@/hooks/useDetailFilterEntries";
 import { useFilterReset } from "@/hooks/useFilterReset";
 import { useLanguageFilters } from "@/hooks/useLanguageFilters";
 import { useLibraryFilters } from "@/hooks/useLibraryFilters";
@@ -68,12 +72,15 @@ import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import {
   audioLanguageFilterAtom,
   audioLanguagePreferenceAtom,
+  detailFilterAtom,
+  detailFilterPreferenceAtom,
   FilterByOption,
   FilterByPreferenceAtom,
   filterByAtom,
   filterOwnerAtom,
   genreFilterAtom,
   genrePreferenceAtom,
+  getDetailFilterPreference,
   getFilterByPreference,
   getMultiFilterPreference,
   getSortByPreference,
@@ -103,6 +110,11 @@ import {
 } from "@/utils/jellyfin/languageFilters";
 import { nextStartIndex } from "@/utils/jellyfin/search";
 import { supportsNameBounds } from "@/utils/jellyfin/serverVersion";
+import {
+  type DetailFilters,
+  detailFilterKinds,
+  detailFiltersKey,
+} from "@/utils/library/detailFilters";
 import {
   buildLibraryItemsQuery,
   isQueueableLibrary,
@@ -176,6 +188,7 @@ export const LibraryPage = ({
   const [selectedSubtitleLanguages, setSelectedSubtitleLanguages] = useAtom(
     subtitleLanguageFilterAtom,
   );
+  const [selectedDetails, setSelectedDetails] = useAtom(detailFilterAtom);
   const [sortBy, _setSortBy] = useAtom(sortByAtom);
   const [filterBy, _setFilterBy] = useAtom(filterByAtom);
   const [sortOrder, _setSortOrder] = useAtom(sortOrderAtom);
@@ -204,6 +217,10 @@ export const LibraryPage = ({
   );
   const [subtitleLanguagePreference, setSubtitleLanguagePreference] = useAtom(
     subtitleLanguagePreferenceAtom,
+  );
+
+  const [detailPreference, setDetailPreference] = useAtom(
+    detailFilterPreferenceAtom,
   );
 
   const { orientation } = useOrientation();
@@ -298,6 +315,10 @@ export const LibraryPage = ({
         getMultiFilterPreference(libraryId, subtitleLanguagePreference),
       );
 
+      setSelectedDetails(
+        getDetailFilterPreference(libraryId, detailPreference),
+      );
+
       // Last, and in the same batch: from here on the atoms are this library's.
       setFilterOwner(libraryId);
     }, [
@@ -314,12 +335,14 @@ export const LibraryPage = ({
       tagPreference,
       audioLanguagePreference,
       subtitleLanguagePreference,
+      detailPreference,
       setSelectedGenres,
       setSelectedOfficialRatings,
       setSelectedYears,
       setSelectedTags,
       setSelectedAudioLanguages,
       setSelectedSubtitleLanguages,
+      setSelectedDetails,
       setFilterOwner,
       searchParams.sortBy,
       searchParams.sortOrder,
@@ -418,6 +441,19 @@ export const LibraryPage = ({
       setSelectedSubtitleLanguages(languages);
     },
     [libraryId, setSubtitleLanguagePreference, setSelectedSubtitleLanguages],
+  );
+
+  // An updater for the same reason: every one of these filters writes its own
+  // key into the one selection they share.
+  const setDetails = useCallback(
+    (update: (previous: DetailFilters) => DetailFilters) => {
+      setDetailPreference((saved) => ({
+        ...saved,
+        [libraryId]: update(getDetailFilterPreference(libraryId, saved)),
+      }));
+      setSelectedDetails(update);
+    },
+    [libraryId, setDetailPreference, setSelectedDetails],
   );
 
   // Functional, like the language setters: the phone chip's sheet stays open
@@ -531,6 +567,7 @@ export const LibraryPage = ({
           ownFilters.tags,
           ownFilters.audioLanguages,
           ownFilters.subtitleLanguages,
+          [detailFiltersKey(ownFilters.details)],
           ownFilters.sortBy,
           ownFilters.sortOrder,
           ownFilters.filterBy,
@@ -606,6 +643,7 @@ export const LibraryPage = ({
         tags: ownFilters.tags,
         audioLanguages: ownFilters.audioLanguages,
         subtitleLanguages: ownFilters.subtitleLanguages,
+        details: ownFilters.details,
         serverVersion,
       },
     [
@@ -735,10 +773,17 @@ export const LibraryPage = ({
   });
 
   const generalFilters = useFilterOptions();
+  const detailKinds = useMemo(() => detailFilterKinds(library), [library]);
+  const detailEntries = useDetailFilterEntries({
+    kinds: detailKinds,
+    studiosOf: library?.Type === "Playlist" ? undefined : library?.Id,
+    details: selectedDetails,
+    setDetails,
+  });
   // The two language filters, described once for the mobile chips and the TV
-  // buttons. Empty when the filters are not offered.
+  // sheet. Empty when the filters are not offered.
   const languageFilterEntries = useMemo(
-    () =>
+    (): FilterEntry[] =>
       languageFilters.enabled
         ? [
             {
@@ -750,6 +795,7 @@ export const LibraryPage = ({
               ),
               selected: selectedAudioLanguages,
               set: setAudioLanguages,
+              multiple: true,
             },
             {
               key: "subtitleLanguageFilter",
@@ -760,6 +806,7 @@ export const LibraryPage = ({
               ),
               selected: selectedSubtitleLanguages,
               set: setSubtitleLanguages,
+              multiple: true,
             },
           ]
         : [],
@@ -773,6 +820,11 @@ export const LibraryPage = ({
       setSubtitleLanguages,
       t,
     ],
+  );
+  // Every filter that is one entry on both: chips on the phone, groups on TV.
+  const extraEntries = useMemo(
+    () => [...detailEntries, ...languageFilterEntries],
+    [detailEntries, languageFilterEntries],
   );
   const filterEntries = useMemo(
     () => [
@@ -855,7 +907,7 @@ export const LibraryPage = ({
           />
         ),
       },
-      ...languageFilterEntries.map((filter) => ({
+      ...extraEntries.map((filter) => ({
         key: filter.key,
         component: (
           <FilterButton
@@ -869,7 +921,7 @@ export const LibraryPage = ({
             renderItemLabel={(item) =>
               getLanguageFilterLabel(filter.options, item)
             }
-            multiple
+            multiple={filter.multiple}
           />
         ),
       })),
@@ -904,18 +956,26 @@ export const LibraryPage = ({
       library,
       selectedOfficialRatings,
       setOfficialRatings,
-      languageFilterEntries,
+      extraEntries,
       filterBy,
       setFilter,
       generalFilters,
     ],
   );
 
+  // Where the row of chips stands: a pick starts the list over, header
+  // included, and the chip just used would be out of sight again.
+  const filterBarOffset = useRef(0);
   const FilterBar = useCallback(
     () => (
       <FlatList
         horizontal
         showsHorizontalScrollIndicator={false}
+        contentOffset={{ x: filterBarOffset.current, y: 0 }}
+        scrollEventThrottle={64}
+        onScroll={({ nativeEvent }) => {
+          filterBarOffset.current = nativeEvent.contentOffset.x;
+        }}
         contentContainerStyle={{
           display: "flex",
           paddingHorizontal: 15,
@@ -969,7 +1029,7 @@ export const LibraryPage = ({
       ...each("year", selectedYears, setYears),
       ...each("tag", selectedTags, setTags),
       ...each("rating", selectedOfficialRatings, setOfficialRatings),
-      ...languageFilterEntries.flatMap((filter) =>
+      ...extraEntries.flatMap((filter) =>
         each(filter.key, filter.selected, filter.set, (value) =>
           getLanguageFilterLabel(filter.options, value),
         ),
@@ -992,7 +1052,7 @@ export const LibraryPage = ({
     setTags,
     selectedOfficialRatings,
     setOfficialRatings,
-    languageFilterEntries,
+    extraEntries,
     filterBy,
     setFilter,
     generalFilters,
@@ -1087,7 +1147,7 @@ export const LibraryPage = ({
           years: [selectedYears, setYears],
           tags: [selectedTags, setTags],
           officialRatings: [selectedOfficialRatings, setOfficialRatings],
-          languages: languageFilterEntries,
+          extra: extraEntries,
           sortBy: [sortBy, setSortBy],
           sortOrder: [sortOrder, setSortOrder],
           filterBy: [filterBy, setFilter],

@@ -3,6 +3,7 @@ import { createStore, Provider } from "jotai";
 import type { PropsWithChildren } from "react";
 import {
   audioLanguageFilterAtom,
+  detailFilterAtom,
   filterByAtom,
   filterOwnerAtom,
   genreFilterAtom,
@@ -15,6 +16,7 @@ import {
   tagsFilterAtom,
   yearFilterAtom,
 } from "@/utils/atoms/filters";
+import type { DetailFilters } from "@/utils/library/detailFilters";
 import { useLibraryFilters } from "./useLibraryFilters";
 
 // settings.ts drags in the provider stack, and nothing here reads a setting.
@@ -40,6 +42,7 @@ const claim = (
     years?: string[];
     officialRatings?: string[];
     audioLanguages?: string[];
+    details?: DetailFilters;
     sortBy?: SortByOption;
   } = {},
 ) => {
@@ -49,6 +52,7 @@ const claim = (
   store.set(tagsFilterAtom, []);
   store.set(audioLanguageFilterAtom, selection.audioLanguages ?? []);
   store.set(subtitleLanguageFilterAtom, []);
+  store.set(detailFilterAtom, selection.details ?? {});
   store.set(sortByAtom, [selection.sortBy ?? SortByOption.SortName]);
   store.set(sortOrderAtom, [SortOrderOption.Ascending]);
   store.set(filterByAtom, []);
@@ -90,6 +94,7 @@ describe("the filters a library screen queries with", () => {
       tags: [],
       audioLanguages: [],
       subtitleLanguages: [],
+      details: {},
       sortBy: [SortByOption.Random],
       sortOrder: [SortOrderOption.Ascending],
       filterBy: [],
@@ -142,6 +147,20 @@ describe("the filters a library screen queries with", () => {
     await act(async () => claim(store, SHOWS, { audioLanguages: ["jpn"] }));
 
     expect(result.current?.audioLanguages).toEqual(["swe"]);
+  });
+
+  test("keeps its own resolution when another screen picks one", async () => {
+    const store = createStore();
+    const { result } = await renderFilters(store, MOVIES);
+    await act(async () =>
+      claim(store, MOVIES, { details: { resolution: ["4k"] } }),
+    );
+
+    await act(async () =>
+      claim(store, SHOWS, { details: { resolution: ["sd"] } }),
+    );
+
+    expect(result.current?.details).toEqual({ resolution: ["4k"] });
   });
 
   // A second visit to a library is a new screen. While the first visit's name

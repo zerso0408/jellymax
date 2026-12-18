@@ -13,6 +13,7 @@ import {
 import { Text } from "@/components/common/Text";
 import { TVOptionCard } from "@/components/tv/TVOptionCard";
 import { TV_PANEL_BACKING } from "@/constants/Colors";
+import { TV_SHEET_FOCUS_WAIT_MS } from "@/constants/TVSheet";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { useTVBackPress } from "@/hooks/useTVBackPress";
 import type {
@@ -101,11 +102,23 @@ export const TVLibrarySheet: React.FC<Props> = ({
 
   // The card the focus belongs on is asked for it by hand as well: a list
   // that swaps its content does not get its preferred focus honoured twice.
+  // On tvOS neither reaches a modal route (react-native-tvos looks for its root
+  // view above the card, and a presented screen has none) and the system takes
+  // the first card it can. So until the right one has it, it is the only one.
   const focusRef = useRef<ViewInstance>(null);
+  const [focusedLevel, setFocusedLevel] = useState<Level | null>(null);
+  const isWaiting = focusedLevel !== level;
   useEffect(() => {
-    const timer = setTimeout(() => requestTVFocus(focusRef.current), 150);
-    return () => clearTimeout(timer);
-  }, [level.group]);
+    const request = setTimeout(() => requestTVFocus(focusRef.current), 150);
+    const letGo = setTimeout(
+      () => setFocusedLevel(level),
+      TV_SHEET_FOCUS_WAIT_MS,
+    );
+    return () => {
+      clearTimeout(request);
+      clearTimeout(letGo);
+    };
+  }, [level]);
 
   const backToGroups = (from: string) =>
     setLevel({
@@ -183,6 +196,8 @@ export const TVLibrarySheet: React.FC<Props> = ({
       sublabel={card.sublabel}
       selected={card.selected}
       hasTVPreferredFocus={index === level.focusIndex}
+      focusable={!isWaiting || index === level.focusIndex}
+      onFocus={() => setFocusedLevel(level)}
       onPress={card.onPress}
       width={cardSize.width}
       height={cardSize.height}

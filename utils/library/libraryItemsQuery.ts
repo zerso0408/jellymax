@@ -1,7 +1,6 @@
 import type { LibraryApiGetItemsRequest } from "@jellyfin/sdk/lib/generated-client/api/library-api";
 import type {
   BaseItemDto,
-  BaseItemKind,
   ItemFilter,
   ItemSortBy,
   SortOrder,
@@ -10,6 +9,16 @@ import type { RawAxiosRequestConfig } from "axios";
 import { PLAY_QUEUE_MAX_ITEMS } from "@/constants/Playback";
 import { languageFilterRequestOptions } from "@/utils/jellyfin/languageFilters";
 import { sortsSeriesDatePlayedQuickly } from "@/utils/jellyfin/serverVersion";
+import {
+  type DetailFilters,
+  detailFilterQuery,
+} from "@/utils/library/detailFilters";
+import { getLibraryItemTypes } from "@/utils/library/libraryItemTypes";
+
+export {
+  getLibraryItemTypes,
+  ITEM_TYPE_BY_COLLECTION,
+} from "@/utils/library/libraryItemTypes";
 
 type CollectionType = BaseItemDto["CollectionType"];
 
@@ -35,35 +44,11 @@ export interface LibraryItemsFilter {
   tags: string[];
   audioLanguages?: string[];
   subtitleLanguages?: string[];
+  /** Resolution, rating, decade and the like. */
+  details?: DetailFilters;
   /** The Jellyfin server's version, for the keys only some versions handle well. */
   serverVersion?: string | null;
 }
-
-// Only one kind of item per library, when the library names one: the
-// underlying directory sometimes holds other kinds, and they must not show.
-export const ITEM_TYPE_BY_COLLECTION: Partial<
-  Record<NonNullable<CollectionType>, BaseItemKind>
-> = {
-  movies: "Movie",
-  tvshows: "Series",
-  boxsets: "BoxSet",
-  homevideos: "Video",
-  musicvideos: "MusicVideo",
-  playlists: "Playlist",
-};
-
-/**
- * The item kind named by a typed library. Jellyfin's ratings endpoint accepts
- * only an inclusion filter, so it also uses this mapping.
- */
-export const getLibraryItemTypes = (
-  collectionType: CollectionType | null | undefined,
-): BaseItemKind[] | undefined => {
-  const itemType = collectionType
-    ? ITEM_TYPE_BY_COLLECTION[collectionType]
-    : undefined;
-  return itemType ? [itemType] : undefined;
-};
 
 export const getLibraryItemTypeQuery = ({
   Type,
@@ -117,6 +102,7 @@ export const buildLibraryItemsQuery = ({
   officialRatings,
   years,
   tags,
+  details = {},
   serverVersion,
   isPlaylist,
 }: LibraryItemsFilter): LibraryApiGetItemsRequest => {
@@ -143,7 +129,7 @@ export const buildLibraryItemsQuery = ({
     genres,
     officialRatings,
     tags,
-    years: years.map((year) => Number.parseInt(year, 10)),
+    ...detailFilterQuery(details, years),
     ...getLibraryItemTypeQuery({
       Type: libraryType,
       CollectionType: collectionType,

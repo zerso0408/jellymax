@@ -15,3 +15,9 @@ export const TVSheetTiming = {
   /** Delay before a tab's content mounts, on opening and after a tab switch. */
   tabContentDelayMs: 50,
 } as const;
+
+/**
+ * How long a library sheet keeps every card but the one the focus belongs on
+ * out of reach, should that card never report the focus.
+ */
+export const TV_SHEET_FOCUS_WAIT_MS = 600;

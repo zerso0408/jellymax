@@ -1,9 +1,10 @@
 import type React from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
+import { TVPageScrollView } from "@/components/tv/TVPageScrollView";
 import { TVSeerrPosterCard } from "@/components/tv/TVSeerrPosterCard";
 import {
   SEERR_TV_BIOGRAPHY_LINES,
@@ -47,7 +48,7 @@ export const TVSeerrPersonPage: React.FC<{ personId: string }> = ({
   const [shown, setShown] = useState(SEERR_TV_PERSON_ROLES_STEP);
 
   return (
-    <ScrollView
+    <TVPageScrollView
       contentContainerStyle={{
         paddingTop: getTVContentTop(insets.top),
         paddingBottom: insets.bottom + 60,
@@ -146,6 +147,6 @@ export const TVSeerrPersonPage: React.FC<{ personId: string }> = ({
           />
         ))}
       </View>
-    </ScrollView>
+    </TVPageScrollView>
   );
 };

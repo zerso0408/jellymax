@@ -1,4 +1,5 @@
 import {
+  filtersFoldersByTheirFiles,
   honoursExcludedPersonTypes,
   sortsSeriesDatePlayedQuickly,
   supportsItemCollections,
@@ -124,4 +125,10 @@ test("sorts by the series date played only where the server does it quickly", ()
   expect(sortsSeriesDatePlayedQuickly("12.2.0")).toBe(true);
   expect(sortsSeriesDatePlayedQuickly(undefined)).toBe(false);
   expect(sortsSeriesDatePlayedQuickly("")).toBe(false);
+});
+
+test("finds series by their episodes' files on Jellyfin 12 or newer only", () => {
+  expect(filtersFoldersByTheirFiles("10.11.11")).toBe(false);
+  expect(filtersFoldersByTheirFiles("12.0.0")).toBe(true);
+  expect(filtersFoldersByTheirFiles(null)).toBe(false);
 });

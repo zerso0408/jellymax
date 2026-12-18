@@ -44,6 +44,7 @@ import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
 import { getTVContentTop } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import useRouter from "@/hooks/useAppRouter";
+import type { FilterEntry } from "@/hooks/useDetailFilterEntries";
 import { useFilterReset } from "@/hooks/useFilterReset";
 import type { useLibraryPlayQueue } from "@/hooks/useLibraryPlayQueue";
 import type { useLibraryTabs } from "@/hooks/useLibraryTabs";
@@ -72,8 +73,12 @@ import {
 import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
 import { ALPHABET } from "@/utils/jellyfin/alphabetJump";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
-import type { LanguageFilterOption } from "@/utils/jellyfin/languageFilters";
-import { ALL_OPTION, filterSummary } from "@/utils/library/librarySheet";
+import {
+  ALL_OPTION,
+  filterEntryGroup,
+  filterSummary,
+  toggled,
+} from "@/utils/library/librarySheet";
 import { libraryTabUsesFilterBar } from "@/utils/library/libraryTabs";
 import { withSelectedRatings } from "@/utils/library/officialRatings";
 import { defaultSortFor } from "@/utils/library/sortOption";
@@ -84,22 +89,6 @@ const TV_HORIZONTAL_PADDING = 60;
 const TV_PLAYLIST_SQUARE_SIZE = 180;
 const TV_BOTTOM_PADDING = 60;
 type TVSheetKind = "filters" | "sort" | "letters";
-
-/** A filter's picks after one more press: "all" clears, a pick toggles. */
-const toggled = (selected: string[], value: string): string[] =>
-  value === ALL_OPTION
-    ? []
-    : selected.includes(value)
-      ? selected.filter((picked) => picked !== value)
-      : [...selected, value];
-
-interface LanguageFilterEntry {
-  key: string;
-  title: string;
-  options: LanguageFilterOption[];
-  selected: string[];
-  set: (languages: string[]) => void;
-}
 
 type FilterControl<T = string> = [T[], (selection: T[]) => void];
 
@@ -123,7 +112,8 @@ interface Props {
     years: FilterControl;
     tags: FilterControl;
     officialRatings: FilterControl;
-    languages: LanguageFilterEntry[];
+    /** The filters described alike for the phone and the TV. */
+    extra: FilterEntry[];
     sortBy: FilterControl<SortByOption>;
     sortOrder: FilterControl<SortOrderOption>;
     filterBy: FilterControl<FilterByOption>;
@@ -173,7 +163,7 @@ export function TVLibraryContent({
     years: [selectedYears, setYears],
     tags: [selectedTags, setTags],
     officialRatings: [selectedOfficialRatings, setOfficialRatings],
-    languages: languageFilterEntries,
+    extra: extraEntries,
     sortBy: [sortBy, setSortBy],
     sortOrder: [sortOrder, setSortOrder],
     filterBy: [filterBy, setFilter],
@@ -365,8 +355,7 @@ export function TVLibraryContent({
     [router, showItemActions, api, typography, posterSizes.poster],
   );
 
-  // Filter bar reset and its visibility, shared with the mobile
-  // ResetFiltersButton so sort and order can't be forgotten on one path (they
+  // Filter bar reset and its visibility, shared with the phone's chips so sort and order can't be forgotten on one path (they
   // used to be reset on neither).
   const { hasActiveFilters, resetAllFilters } = useFilterReset(
     libraryId,
@@ -519,24 +508,7 @@ export function TVLibraryContent({
         tvOfficialRatingFilterOptions,
         (v) => setOfficialRatings(toggled(selectedOfficialRatings, v)),
       ),
-      ...languageFilterEntries.map((filter) =>
-        group(
-          filter.key,
-          filter.title,
-          [
-            {
-              label: all,
-              value: ALL_OPTION,
-              selected: filter.selected.length === 0,
-            },
-            ...filter.options.map((option) => ({
-              ...option,
-              selected: filter.selected.includes(option.value),
-            })),
-          ],
-          (v) => filter.set(toggled(filter.selected, v)),
-        ),
-      ),
+      ...extraEntries.map((entry) => filterEntryGroup(entry, labels)),
       group(
         "filterBy",
         t("library.filters.filter_by"),
@@ -555,7 +527,7 @@ export function TVLibraryContent({
     tvTagFilterOptions,
     tvOfficialRatingFilterOptions,
     tvFilterByOptions,
-    languageFilterEntries,
+    extraEntries,
     selectedGenres,
     selectedYears,
     selectedTags,

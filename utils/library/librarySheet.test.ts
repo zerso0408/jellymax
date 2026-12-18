@@ -1,5 +1,6 @@
 import {
   ALL_OPTION,
+  filterEntryGroup,
   filterSummary,
   tvLibrarySheetPlacement,
 } from "./librarySheet";
@@ -45,5 +46,50 @@ describe("filterSummary", () => {
         labels,
       ),
     ).toBe("2 selected");
+  });
+});
+
+describe("filterEntryGroup", () => {
+  const entry = (multiple: boolean, selected: string[]) => ({
+    key: "resolution",
+    title: "Resolution",
+    options: [
+      { value: "4k", label: "4K" },
+      { value: "hd", label: "HD" },
+    ],
+    selected,
+    set: jest.fn(),
+    multiple,
+  });
+
+  test("starts with an all that is picked while nothing else is", () => {
+    const group = filterEntryGroup(entry(false, []), labels);
+    expect(group.options.map(({ selected }) => selected)).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(group.summary).toBe("All");
+  });
+
+  test("a filter that takes one pick replaces it, and all clears it", () => {
+    const resolution = entry(false, ["4k"]);
+    const group = filterEntryGroup(resolution, labels);
+    expect(group).toMatchObject({ multi: false, summary: "4K" });
+
+    group.onSelect("hd");
+    expect(resolution.set).toHaveBeenLastCalledWith(["hd"]);
+    group.onSelect(ALL_OPTION);
+    expect(resolution.set).toHaveBeenLastCalledWith([]);
+  });
+
+  test("a filter that takes several adds a pick and takes it back", () => {
+    const features = entry(true, ["4k"]);
+    const group = filterEntryGroup(features, labels);
+
+    group.onSelect("hd");
+    expect(features.set).toHaveBeenLastCalledWith(["4k", "hd"]);
+    group.onSelect("4k");
+    expect(features.set).toHaveBeenLastCalledWith([]);
   });
 });

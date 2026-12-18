@@ -1035,7 +1035,16 @@
       "asc": "Ascending",
       "desc": "Descending",
       "remove_filter": "Remove {{filter}}",
-      "reset_all": "Reset all"
+      "reset_all": "Reset all",
+      "resolution": "Resolution",
+      "min_rating": "Rating",
+      "decades": "Decades",
+      "series_status": "Series status",
+      "features": "Features",
+      "studios": "Studios",
+      "kind": "Type",
+      "decade": "{{decade}}s",
+      "rating_from": "{{rating}} and up"
     },
     "overview": {
       "title": "Overview",
@@ -1058,7 +1067,19 @@
       "unplayed": "Unwatched",
       "played": "Watched",
       "favorite": "Favorite",
-      "resumable": "In progress"
+      "resumable": "In progress",
+      "resolution_4k": "4K",
+      "resolution_1080p": "Full HD (1080p)",
+      "resolution_720p": "HD (720p)",
+      "resolution_hd": "HD",
+      "resolution_sd": "SD",
+      "continuing": "Continuing",
+      "ended": "Ended",
+      "unreleased": "Not released yet",
+      "subtitles": "With subtitles",
+      "trailer": "With trailer",
+      "extras": "With bonus material",
+      "three_d": "3D"
     },
     "sort": "Sort",
     "sort_options": {

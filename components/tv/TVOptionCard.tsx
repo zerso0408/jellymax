@@ -12,6 +12,9 @@ export interface TVOptionCardProps {
   selected: boolean;
   hasTVPreferredFocus?: boolean;
   onPress: () => void;
+  onFocus?: () => void;
+  /** Off while another card is to take the focus. */
+  focusable?: boolean;
   width?: number;
   height?: number;
 }
@@ -24,6 +27,8 @@ export const TVOptionCard = React.forwardRef<ViewInstance, TVOptionCardProps>(
       selected,
       hasTVPreferredFocus = false,
       onPress,
+      onFocus,
+      focusable = true,
       width = 160,
       height = 75,
     },
@@ -37,7 +42,11 @@ export const TVOptionCard = React.forwardRef<ViewInstance, TVOptionCardProps>(
       <Pressable
         ref={ref}
         onPress={onPress}
-        onFocus={handleFocus}
+        onFocus={() => {
+          handleFocus();
+          onFocus?.();
+        }}
+        focusable={focusable}
         onBlur={handleBlur}
         hasTVPreferredFocus={hasTVPreferredFocus}
       >

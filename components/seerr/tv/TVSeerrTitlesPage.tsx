@@ -1,6 +1,7 @@
 import type React from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 import { Loader } from "@/components/Loader";
+import { TVPageScrollView } from "@/components/tv/TVPageScrollView";
 import { TVSeerrPosterCard } from "@/components/tv/TVSeerrPosterCard";
 import { SEERR_TV_ROW_CARD_GAP } from "@/constants/Seerr";
 import {
@@ -31,7 +32,7 @@ export const TVSeerrTitlesPage: React.FC<{
   const { titles, loadMore, isLoading } = useSeerrDiscoverTitles(source);
 
   return (
-    <ScrollView
+    <TVPageScrollView
       contentContainerStyle={{
         paddingTop: getTVContentTop(insets.top),
         paddingBottom: insets.bottom + 60,
@@ -75,6 +76,6 @@ export const TVSeerrTitlesPage: React.FC<{
           ))}
         </View>
       )}
-    </ScrollView>
+    </TVPageScrollView>
   );
 };

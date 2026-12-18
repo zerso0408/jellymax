@@ -3,6 +3,8 @@ import { useCallback } from "react";
 import {
   audioLanguageFilterAtom,
   audioLanguagePreferenceAtom,
+  detailFilterAtom,
+  detailFilterPreferenceAtom,
   FilterByPreferenceAtom,
   filterByAtom,
   genreFilterAtom,
@@ -22,15 +24,16 @@ import {
   yearFilterAtom,
   yearPreferenceAtom,
 } from "@/utils/atoms/filters";
+import { hasDetailFilters } from "@/utils/library/detailFilters";
 
 /**
  * Single source of truth for the library filter bar's reset action and its
- * visibility. The mobile ResetFiltersButton and the TV filter header both use
+ * visibility. The phone's active filter chips and the TV filter sheet both use
  * this so they can't drift: sort and order used to be reset on neither path, so
  * the reset (X) never reflected a changed sort.
  *
  * A reset clears the active filters AND the library's saved preferences (sort,
- * order, filterBy, genres, official ratings, years, tags, audio and subtitle languages);
+ * order, filterBy, genres, official ratings, years, tags, languages, details);
  * otherwise the stored preference resurfaces when the screen's focus effect
  * re-applies it the next time the screen gains focus.
  */
@@ -52,6 +55,8 @@ export const useFilterReset = (
   const [selectedSubtitleLanguages, setSelectedSubtitleLanguages] = useAtom(
     subtitleLanguageFilterAtom,
   );
+  const [details, setDetails] = useAtom(detailFilterAtom);
+  const [, setDetailPreference] = useAtom(detailFilterPreferenceAtom);
   const [filterBy, setFilterBy] = useAtom(filterByAtom);
   const [sortBy, setSortBy] = useAtom(sortByAtom);
   const [sortOrder, setSortOrder] = useAtom(sortOrderAtom);
@@ -76,6 +81,7 @@ export const useFilterReset = (
     selectedTags.length > 0 ||
     selectedAudioLanguages.length > 0 ||
     selectedSubtitleLanguages.length > 0 ||
+    hasDetailFilters(details) ||
     filterBy.length > 0 ||
     sortBy[0] !== defaultSortBy ||
     sortOrder[0] !== SortOrderOption.Ascending;
@@ -87,6 +93,7 @@ export const useFilterReset = (
     setSelectedTags([]);
     setSelectedAudioLanguages([]);
     setSelectedSubtitleLanguages([]);
+    setDetails({});
     setFilterBy([]);
     setSortBy([defaultSortBy]);
     setSortOrder([SortOrderOption.Ascending]);
@@ -106,6 +113,7 @@ export const useFilterReset = (
     setTagPreference(forget);
     setAudioLanguagePreference(forget);
     setSubtitleLanguagePreference(forget);
+    setDetailPreference(forget);
   }, [
     libraryId,
     defaultSortBy,
@@ -127,6 +135,8 @@ export const useFilterReset = (
     setTagPreference,
     setAudioLanguagePreference,
     setSubtitleLanguagePreference,
+    setDetails,
+    setDetailPreference,
   ]);
 
   return { hasActiveFilters, resetAllFilters };

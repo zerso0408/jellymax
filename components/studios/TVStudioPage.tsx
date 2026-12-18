@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 import { Text } from "@/components/common/Text";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
+import { TVTitleFilterToolbar } from "@/components/filters/TVTitleFilterToolbar";
 import { Loader } from "@/components/Loader";
+import { TVPageScrollView } from "@/components/tv/TVPageScrollView";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
 import {
   getTVContentTop,
@@ -18,12 +20,12 @@ import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
 import { scaleSize } from "@/utils/scaleSize";
 
 const BOTTOM_PADDING = 60;
-const HEADING_GAP = 40;
 
 /**
- * A studio's or a genre's movies and series on the TV: its name, then the posters in a
- * grid that grows as it is scrolled. The grid wraps in a ScrollView rather
- * than a FlatList with columns, which sizes its cells unevenly.
+ * A studio's or a genre's movies and series on the TV: its name with the sort
+ * and the filters, then the posters in a grid that grows as it is scrolled.
+ * The grid wraps in a ScrollView rather than a FlatList with columns, which
+ * sizes its cells unevenly.
  */
 export const TVStudioPage: React.FC<{
   studioId: string;
@@ -35,7 +37,14 @@ export const TVStudioPage: React.FC<{
   const typography = useScaledTVTypography();
   const router = useRouter();
   const { showItemActions } = useTVItemActionModal();
-  const { studio, items, isLoading, loadMore } = useStudioItems(studioId, by);
+  const { studio, items, isLoading, loadMore, filters } = useStudioItems(
+    studioId,
+    by,
+  );
+
+  // Stays set after a reset, which happens inside the sheet too.
+  const [wasFiltered, setWasFiltered] = useState(false);
+  if (filters.isTouched && !wasFiltered) setWasFiltered(true);
 
   // The next page is asked for as the grid is scrolled, and a page that does
   // not fill the screen cannot be: at the smallest poster size one page of
@@ -50,7 +59,7 @@ export const TVStudioPage: React.FC<{
   }, [viewportHeight, contentHeight, loadMore]);
 
   return (
-    <ScrollView
+    <TVPageScrollView
       testID='studio-grid'
       onLayout={(event) => setViewportHeight(event.nativeEvent.layout.height)}
       onContentSizeChange={(_width, height) => setContentHeight(height)}
@@ -70,17 +79,11 @@ export const TVStudioPage: React.FC<{
           loadMore();
       }}
     >
-      <Text
-        style={{
-          fontSize: typography.title,
-          fontWeight: "bold",
-          color: "white",
-          textAlign: "center",
-          marginBottom: HEADING_GAP,
-        }}
-      >
-        {studio?.Name}
-      </Text>
+      <TVTitleFilterToolbar
+        title={studio?.Name ?? ""}
+        filters={filters}
+        preferredFocus={false}
+      />
       {isLoading ? (
         <Loader />
       ) : items.length === 0 ? (
@@ -107,9 +110,10 @@ export const TVStudioPage: React.FC<{
               key={item.Id}
               item={item}
               orientation='vertical'
-              // The grid is the only focusable zone, so its first poster
-              // takes the initial focus.
-              hasTVPreferredFocus={index === 0}
+              // The page opens on its first poster. Once filtered or sorted
+              // the grid mounts again while the sheet is open, and must not
+              // take the focus out of it.
+              hasTVPreferredFocus={index === 0 && !wasFiltered}
               onPress={() =>
                 router.push(getItemNavigation(item, "(search)") as any)
               }
@@ -119,6 +123,6 @@ export const TVStudioPage: React.FC<{
           ))}
         </View>
       )}
-    </ScrollView>
+    </TVPageScrollView>
   );
 };

@@ -152,9 +152,6 @@ jest.mock("@/components/common/TouchableItemRouter", () => ({
 jest.mock("@/components/common/HeaderButton", () => ({
   HeaderButton: () => null,
 }));
-jest.mock("@/components/filters/ResetFiltersButton", () => ({
-  ResetFiltersButton: () => null,
-}));
 jest.mock("@/components/library/AlphabetRail", () => ({
   AlphabetRail: () => null,
 }));
@@ -188,6 +185,7 @@ const libraryServer = (
   pageSize = 36,
 ) => {
   const api = makeApi();
+  api.mock.onGet(/\/Studios\?/).reply(200, { Items: [] });
   api.mock.onGet(/\/Items\/Filters2?\?/).reply(200, { Genres: [], Years: [] });
   api.mock.onGet(new RegExp(`/Items/${LIBRARY_ID}\\?`)).reply(200, {
     Id: LIBRARY_ID,

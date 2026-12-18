@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useWindowDimensions, View } from "react-native";
 import { useCardGrid } from "@/components/cards/useCardGrid";
 import { Text } from "@/components/common/Text";
+import { TitleFilterHeader } from "@/components/filters/TitleFilterHeader";
 import { Loader } from "@/components/Loader";
 import { TITLE_GRID_MIN_COLUMN_WIDTH } from "@/constants/Search";
 import { useLargeWindow } from "@/hooks/useLargeWindow";
@@ -21,7 +22,10 @@ export const StudioPage: React.FC<{
   const { t } = useTranslation();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const { studio, items, isLoading, loadMore } = useStudioItems(studioId, by);
+  const { studio, items, count, isLoading, loadMore, filters } = useStudioItems(
+    studioId,
+    by,
+  );
   const { isLarge } = useLargeWindow();
   const { width: windowWidth } = useWindowDimensions();
   const columns = isLarge
@@ -38,23 +42,22 @@ export const StudioPage: React.FC<{
     enableActionSheet: true,
   });
 
-  if (isLoading) {
-    return (
-      <View className='w-full h-full flex items-center justify-center'>
-        <Loader />
-      </View>
-    );
-  }
-
   return (
     <>
       <FlashList
         ListEmptyComponent={
           <View className='flex flex-col items-center justify-center h-full'>
-            <Text className='font-bold text-xl text-neutral-500'>
-              {t("search.no_results")}
-            </Text>
+            {isLoading ? (
+              <Loader />
+            ) : (
+              <Text className='font-bold text-xl text-neutral-500'>
+                {t("search.no_results")}
+              </Text>
+            )}
           </View>
+        }
+        ListHeaderComponent={
+          <TitleFilterHeader id={studioId} filters={filters} count={count} />
         }
         contentInsetAdjustmentBehavior='automatic'
         data={grid.data}
@@ -67,7 +70,6 @@ export const StudioPage: React.FC<{
         onEndReachedThreshold={0.5}
         // The grid sizes its cards for the width between the side insets.
         contentContainerStyle={{
-          paddingTop: 16,
           paddingBottom: 24,
           paddingLeft: insets.left,
           paddingRight: insets.right,

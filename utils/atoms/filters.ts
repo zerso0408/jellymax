@@ -5,6 +5,7 @@ import {
 import i18next from "i18next";
 import { atom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
+import type { DetailFilters } from "../library/detailFilters";
 import { storage } from "../mmkv";
 
 export enum SortByOption {
@@ -163,6 +164,8 @@ export const yearFilterAtom = atom<string[]>([]);
 // Language tags as Filters2 reports them, not display names (Jellyfin 12+).
 export const audioLanguageFilterAtom = atom<string[]>([]);
 export const subtitleLanguageFilterAtom = atom<string[]>([]);
+// Resolution, rating, decade and the like, all in one: see detailFilters.ts.
+export const detailFilterAtom = atom<DetailFilters>({});
 export const sortByAtom = atom<SortByOption[]>([SortByOption.Default]);
 export const sortOrderAtom = atom<SortOrderOption[]>([
   SortOrderOption.Ascending,
@@ -192,6 +195,10 @@ export interface FilterPreference {
 // library remembers a list.
 export interface MultiFilterPreference {
   [libraryId: string]: string[];
+}
+
+export interface DetailFilterPreference {
+  [libraryId: string]: DetailFilters;
 }
 
 const defaultSortPreference: SortPreference = {};
@@ -296,6 +303,13 @@ export const subtitleLanguagePreferenceAtom =
     mmkvStorage<MultiFilterPreference>(),
   );
 
+export const detailFilterPreferenceAtom =
+  atomWithStorage<DetailFilterPreference>(
+    "detailFilterPreference",
+    {},
+    mmkvStorage<DetailFilterPreference>(),
+  );
+
 export const getSortByPreference = (
   libraryId: string,
   preferences: SortPreference,
@@ -324,3 +338,10 @@ export const getMultiFilterPreference = (
   libraryId: string,
   preferences: MultiFilterPreference,
 ) => preferences?.[libraryId] ?? [];
+
+const NO_DETAIL_FILTERS: DetailFilters = {};
+
+export const getDetailFilterPreference = (
+  libraryId: string,
+  preferences: DetailFilterPreference,
+): DetailFilters => preferences?.[libraryId] ?? NO_DETAIL_FILTERS;

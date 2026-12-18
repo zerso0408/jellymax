@@ -4,6 +4,8 @@ import { clearMmkv } from "@/test-utils/mmkv";
 import {
   audioLanguageFilterAtom,
   audioLanguagePreferenceAtom,
+  detailFilterAtom,
+  detailFilterPreferenceAtom,
   officialRatingFilterAtom,
   officialRatingPreferenceAtom,
   SortByOption,
@@ -88,6 +90,25 @@ test("a reset clears the official ratings and forgets only this library's memory
 
   expect(store.get(officialRatingFilterAtom)).toEqual([]);
   expect(store.get(officialRatingPreferenceAtom)).toEqual({ shows: ["TV-MA"] });
+  expect(result.current.hasActiveFilters).toBe(false);
+});
+
+test("a reset clears the resolution and forgets only this library's", async () => {
+  const store = libraryStore();
+  store.set(detailFilterAtom, { resolution: ["4k"] });
+  store.set(detailFilterPreferenceAtom, {
+    movies: { resolution: ["4k"] },
+    shows: { resolution: ["sd"] },
+  });
+  const result = await renderReset(store);
+  expect(result.current.hasActiveFilters).toBe(true);
+
+  await act(async () => result.current.resetAllFilters());
+
+  expect(store.get(detailFilterAtom)).toEqual({});
+  expect(store.get(detailFilterPreferenceAtom)).toEqual({
+    shows: { resolution: ["sd"] },
+  });
   expect(result.current.hasActiveFilters).toBe(false);
 });
 

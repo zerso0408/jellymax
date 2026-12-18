@@ -13,9 +13,12 @@ import { useCallback, useMemo } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { useCardGrid } from "@/components/cards/useCardGrid";
 import { Text } from "@/components/common/Text";
+import { TitleFilterHeader } from "@/components/filters/TitleFilterHeader";
 import { Loader } from "@/components/Loader";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { useTitleFilters } from "@/hooks/useTitleFilters";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
+import { SortByOption, sortOptionsFor } from "@/utils/atoms/filters";
 
 type FavoriteTypes =
   | "Series"
@@ -33,6 +36,11 @@ const favoriteTypes: readonly FavoriteTypes[] = [
   "BoxSet",
   "Playlist",
 ] as const;
+
+const FAVORITE_FILTERS = ["genres", "years", "officialRatings"] as const;
+const FAVORITE_SORTS = sortOptionsFor(undefined).filter(
+  ({ key }) => key !== SortByOption.Default,
+);
 
 function isFavoriteType(value: unknown): value is FavoriteTypes {
   return (
@@ -67,15 +75,32 @@ export default function FavoritesSeeAllScreen() {
 
   const pageSize = 50;
 
+  const kinds = useMemo(() => (itemType ? [itemType] : []), [itemType]);
+  const filters = useTitleFilters({
+    id: `favorites-${itemType}`,
+    kinds,
+    offers: FAVORITE_FILTERS,
+    sortOptions: FAVORITE_SORTS,
+    defaultSortBy: SortByOption.SortName,
+  });
+  const { request, key: filterKey } = filters;
+  const [sortBy] = filters.sort.sortBy;
+  const [sortOrder] = filters.sort.sortOrder;
+
   const fetchItems = useCallback(
     async ({ pageParam }: { pageParam: number }): Promise<BaseItemDto[]> => {
       if (!api || !user?.Id || !itemType) return [];
 
       const response = await getLibraryApi(api as Api).getItems({
         userId: user.Id,
-        sortBy: ["SeriesSortName", "SortName"],
-        sortOrder: ["Ascending"],
-        filters: ["IsFavorite"],
+        ...request,
+        sortBy:
+          sortBy === SortByOption.SortName
+            ? ["SeriesSortName", "SortName"]
+            : [sortBy, "SortName"],
+        sortOrder: [sortOrder],
+        // Not only favorites the filter names: the page lists nothing else.
+        filters: ["IsFavorite", ...(request.filters ?? [])],
         recursive: true,
         fields: ["PrimaryImageAspectRatio"],
         collapseBoxSetItems: false,
@@ -88,12 +113,12 @@ export default function FavoritesSeeAllScreen() {
 
       return response.data.Items || [];
     },
-    [api, itemType, user?.Id],
+    [api, itemType, user?.Id, request, sortBy, sortOrder],
   );
 
   const { data, isFetching, fetchNextPage, hasNextPage, isLoading } =
     useInfiniteQuery({
-      queryKey: ["favorites", "see-all", itemType],
+      queryKey: ["favorites", "see-all", itemType, filterKey],
       queryFn: ({ pageParam = 0 }) => fetchItems({ pageParam }),
       getNextPageParam: (lastPage, pages) => {
         if (!lastPage || lastPage.length < pageSize) return undefined;
@@ -141,10 +166,6 @@ export default function FavoritesSeeAllScreen() {
         <View className='flex-1 items-center justify-center px-6'>
           <Text className='text-neutral-500'>{t("favorites.noData")}</Text>
         </View>
-      ) : isLoading ? (
-        <View className='justify-center items-center h-full'>
-          <Loader />
-        </View>
       ) : (
         <FlashList
           data={grid.data}
@@ -162,12 +183,17 @@ export default function FavoritesSeeAllScreen() {
           ItemSeparatorComponent={() => (
             <View style={{ height: grid.rowGap }} />
           )}
+          ListHeaderComponent={
+            <TitleFilterHeader id={`favorites-${itemType}`} filters={filters} />
+          }
           ListEmptyComponent={
-            <View className='flex flex-col items-center justify-center h-full py-12'>
-              <Text className='font-bold text-xl text-neutral-500'>
-                {t("home.no_items")}
-              </Text>
-            </View>
+            isLoading ? null : (
+              <View className='flex flex-col items-center justify-center h-full py-12'>
+                <Text className='font-bold text-xl text-neutral-500'>
+                  {t("home.no_items")}
+                </Text>
+              </View>
+            )
           }
           ListFooterComponent={
             isFetching ? (

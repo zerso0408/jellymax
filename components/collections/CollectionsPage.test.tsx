@@ -9,13 +9,14 @@ import CollectionsPage from "@/app/(auth)/(tabs)/(home,libraries,search,more,tv-
 import type { CardData } from "@/components/cards/CardData";
 import { TVCollectionContent } from "@/components/collections/TVCollectionContent";
 import { TVOS_TAB_BAR_TOP_INSET } from "@/constants/Values";
+import type { TitleFilters } from "@/hooks/useTitleFilters";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
-import { useTVOptionModal } from "@/hooks/useTVOptionModal";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { makeApi } from "@/test-utils/jellyfinApi";
 import { UnderNativeTabs } from "@/test-utils/nativeTabs";
 import { createPerfWrapper } from "@/test-utils/queryWrapper";
 import { stubReactNative } from "@/test-utils/reactNative";
+import { SortByOption, SortOrderOption } from "@/utils/atoms/filters";
 import { scaleSize } from "@/utils/scaleSize";
 
 jest.mock("expo-router", () => ({
@@ -38,7 +39,7 @@ jest.mock("@/components/cards/CardArtwork", () => ({
 jest.mock("@/components/common/ItemActionSheetHost", () => ({
   ItemActionSheetHost: () => null,
 }));
-let mockWindowWidth = 1552;
+let mockWindowWidth = 1672;
 jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
   __esModule: true,
   default: () => ({
@@ -54,25 +55,33 @@ jest.mock("@/components/common/TouchableItemRouter", () => ({
 jest.mock("@/components/filters/FilterSheetContent", () => ({
   FilterSheetContent: () => null,
 }));
-jest.mock("@/components/tv", () =>
-  jest.requireActual("@/components/tv/TVFilterButton"),
-);
 jest.mock("@/components/tv/TVPosterCard", () => {
   const { Text } = jest.requireActual("react-native");
   return {
-    TVPosterCard: ({ item }: { item: { Name: string } }) => (
-      <Text>{item.Name}</Text>
+    TVPosterCard: ({
+      item,
+      hasTVPreferredFocus,
+      onFocus,
+    }: {
+      item: { Id: string; Name: string };
+      hasTVPreferredFocus?: boolean;
+      onFocus?: () => void;
+    }) => (
+      <Text testID={`poster-${item.Id}`} {...{ hasTVPreferredFocus, onFocus }}>
+        {item.Name}
+      </Text>
     ),
   };
 });
-jest.mock("@/constants/TVPosterSizes", () => ({
-  useScaledTVPosterSizes: () => ({ poster: 200 }),
+jest.mock("@/constants/TVSizes", () => ({
+  ...jest.requireActual("@/constants/TVSizes"),
+  useScaledTVSizes: () => ({
+    padding: { horizontal: 80 },
+    posters: { poster: 200 },
+  }),
 }));
 jest.mock("@/hooks/useTVItemActionModal", () => ({
   useTVItemActionModal: jest.fn(() => ({ showItemActions: jest.fn() })),
-}));
-jest.mock("@/hooks/useTVOptionModal", () => ({
-  useTVOptionModal: jest.fn(() => ({ showOptions: jest.fn() })),
 }));
 jest.mock("@/hooks/useServerVersion", () => ({
   useServerVersion: () => undefined,
@@ -81,8 +90,24 @@ jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 60, bottom: 60, left: 0, right: 0 }),
 }));
 
+const NO_FILTERS: TitleFilters = {
+  entries: [],
+  request: {},
+  key: "",
+  sort: {
+    options: [],
+    sortBy: [SortByOption.Default],
+    setSortBy: jest.fn(),
+    sortOrder: [SortOrderOption.Ascending],
+    setSortOrder: jest.fn(),
+  },
+  hasFilters: false,
+  isTouched: false,
+  reset: jest.fn(),
+};
+
 afterEach(() => {
-  mockWindowWidth = 1552;
+  mockWindowWidth = 1672;
 });
 
 const renderCollection = async (total: number, pageSize?: number) => {
@@ -93,6 +118,7 @@ const renderCollection = async (total: number, pageSize?: number) => {
     Type: "BoxSet",
   });
   api.mock.onGet(/\/Items\/Filters/).reply(200, {});
+  api.mock.onGet(/\/Studios\?/).reply(200, { Items: [] });
   api.mock.onGet(/\/Items\?/).reply(({ url }) => {
     const params = new URL(url!).searchParams;
     const offset = Number(params.get("startIndex"));
@@ -151,13 +177,13 @@ test("virtualizes collection rows below a scrolling filter header", async () => 
   expect(list.props.data[0].items).toHaveLength(7);
   expect(list.props.keyExtractor(list.props.data[0], 0)).toBe("item-1");
   expect(list.props.ListHeaderComponent).toBeTruthy();
-  expect(within(list).getByText("library.filters.genres")).toBeTruthy();
+  expect(within(list).getByText("library.filters.title")).toBeTruthy();
   expect(list.props.removeClippedSubviews).toBe(false);
   expect(list).toHaveStyle({ height: 900 });
   expect(list.props.contentContainerStyle).toMatchObject({
     paddingTop: scaleSize(TVOS_TAB_BAR_TOP_INSET) + scaleSize(24),
     paddingBottom: 120,
-    paddingHorizontal: 20,
+    paddingHorizontal: 80,
   });
   expect(list.props.contentInsetAdjustmentBehavior).toBe("never");
   expect(screen.queryByText("Movie 36")).toBeNull();
@@ -169,12 +195,12 @@ test("virtualizes collection rows below a scrolling filter header", async () => 
   expect(screen.root?.props.trapFocusDown).toBeFalsy();
 });
 
-// Seven 200pt posters with 16pt right margins exactly fill 1552pt minus 40pt padding.
+// Seven 200pt posters with 16pt right margins exactly fill 1672pt minus 160pt padding.
 test.each([37, 42, 43])(
   "keeps the TV collection poster mounted when appending to %i items",
   async (total) => {
     const scrollView = await renderTVCollection(total);
-    const genreFilter = screen.getByText("library.filters.genres");
+    const filterButton = screen.getByText("library.filters.title");
     await measureList(2400);
     const movie = await screen.findByText("Movie 36");
     const row = movie.parent?.parent;
@@ -184,14 +210,14 @@ test.each([37, 42, 43])(
 
     await fireEvent.scroll(scrollView, {
       nativeEvent: {
-        layoutMeasurement: { width: 1552, height: 800 },
+        layoutMeasurement: { width: 1672, height: 800 },
         contentOffset: { x: 0, y: 1200 },
-        contentSize: { width: 1552, height: 2400 },
+        contentSize: { width: 1672, height: 2400 },
       },
     });
 
     const lastRow = (await screen.findByText(`Movie ${total}`)).parent?.parent;
-    expect(screen.getByText("library.filters.genres")).toBe(genreFilter);
+    expect(screen.getByText("library.filters.title")).toBe(filterButton);
     expect(screen.getByText("Movie 36")).toBe(movie);
     expect(screen.getByText("Movie 36").parent?.parent).toBe(row);
     expect(screen.getByText("Movie 37").parent?.parent).toBe(row);
@@ -205,7 +231,7 @@ test.each([37, 42, 43])(
 );
 
 test("counts the trailing margin when wrapping the last Apple TV poster", async () => {
-  mockWindowWidth = 1551;
+  mockWindowWidth = 1671;
   await renderTVCollection(7);
   const sixth = screen.getByText("Movie 6").parent?.parent;
   const seventh = screen.getByText("Movie 7").parent?.parent;
@@ -255,11 +281,11 @@ test.each([
   const { Wrapper } = createPerfWrapper();
   await render(
     <TVCollectionContent
-      collectionId='collection-1'
       collection={{ Id: "collection-1", Type: "BoxSet" }}
       flatData={[{ Id: "item-1", Name: "Movie 1" }]}
       resultKey='collection-1'
       pagination={{ ...pagination, fetchNextPage, isFetchingNextPage: false }}
+      filters={NO_FILTERS}
       isLoading={false}
     />,
     { wrapper: Wrapper },
@@ -277,10 +303,10 @@ test.each([
   }
 });
 
-test("keeps the phone list and skips TV filters and modal hooks on a phone", async () => {
+test("keeps the phone list and skips the TV modal hook on a phone", async () => {
   mockWindowWidth = 430;
   stubReactNative({ OS: "ios", isTV: false });
-  const api = await renderCollection(4);
+  await renderCollection(4);
 
   expect(await screen.findByText("Movie 1")).toBeTruthy();
   const list = jest.mocked(FlashList<CardData>).mock.lastCall?.[0];
@@ -296,8 +322,19 @@ test("keeps the phone list and skips TV filters and modal hooks on a phone", asy
     contentContainerStyle: { paddingBottom: 24 },
   });
   expect(useTVItemActionModal).not.toHaveBeenCalled();
-  expect(useTVOptionModal).not.toHaveBeenCalled();
-  expect(
-    api.mock.history.get.some(({ url }) => url?.includes("/Items/Filters")),
-  ).toBe(false);
+});
+
+// The page opens on its first poster. The list mounts that poster again when it
+// is scrolled back to, and it must not take the focus a second time.
+test("gives its first poster the focus once", async () => {
+  await renderTVCollection(8);
+  const wantsFocus = () =>
+    screen.container
+      .queryAll((node) => node.props.hasTVPreferredFocus === true)
+      .map((node) => node.props.testID);
+  expect(wantsFocus()).toEqual(["poster-item-1"]);
+
+  await fireEvent(screen.getByTestId("poster-item-1"), "focus");
+
+  expect(wantsFocus()).toEqual([]);
 });

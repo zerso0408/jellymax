@@ -110,6 +110,17 @@ const FILTER_BAR_KEYS = [
   "officialRatings",
   "tags",
   "years",
+  "is4K",
+  "isHd",
+  "minWidth",
+  "maxWidth",
+  "minCommunityRating",
+  "seriesStatus",
+  "studios",
+  "hasSubtitles",
+  "hasTrailer",
+  "hasSpecialFeature",
+  "is3D",
 ] as const satisfies readonly (keyof LibraryApiGetItemsRequest)[];
 
 type FilterBarQuery = Pick<

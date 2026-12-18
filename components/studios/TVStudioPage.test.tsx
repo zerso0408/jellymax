@@ -8,6 +8,7 @@ import { TVStudioPage } from "./TVStudioPage";
 
 const mockLoadMore = jest.fn();
 let mockTopInset = 0;
+let mockIsTouched = false;
 
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({
@@ -24,11 +25,18 @@ jest.mock("@/hooks/useStudioItems", () => ({
     items: [{ Id: "a", Name: "a" }],
     isLoading: false,
     loadMore: mockLoadMore,
+    filters: { isTouched: mockIsTouched },
   }),
 }));
 // The poster is not what is under test, and it reaches for native modules.
 jest.mock("@/components/tv/TVPosterCard", () => ({
-  TVPosterCard: () => null,
+  TVPosterCard: ({ hasTVPreferredFocus }: { hasTVPreferredFocus: boolean }) => {
+    const { View } = jest.requireActual("react-native");
+    return <View testID='poster' hasTVPreferredFocus={hasTVPreferredFocus} />;
+  },
+}));
+jest.mock("@/components/filters/TVTitleFilterToolbar", () => ({
+  TVTitleFilterToolbar: () => null,
 }));
 jest.mock("@/components/common/TouchableItemRouter", () => ({
   getItemNavigation: () => "/",
@@ -65,6 +73,38 @@ describe("TVStudioPage", () => {
   beforeEach(() => {
     stubReactNative();
     mockTopInset = 0;
+    mockIsTouched = false;
+  });
+
+  // A filter mounts the grid again while its sheet is open: a poster asking
+  // for the focus then takes it out of the sheet.
+  test("opens on its first poster, and leaves the focus alone once filtered", async () => {
+    stubReactNative({ OS: "ios", isTV: true });
+    const page = <TVStudioPage studioId='studio-1' />;
+    const { rerender } = await render(page, { wrapper: UnderNativeTabs });
+    const poster = () => screen.getByTestId("poster").props;
+    expect(poster().hasTVPreferredFocus).toBe(true);
+
+    mockIsTouched = true;
+    await rerender(<TVStudioPage studioId='studio-1' by='studio' />);
+    expect(poster().hasTVPreferredFocus).toBe(false);
+
+    mockIsTouched = false;
+    await rerender(<TVStudioPage studioId='studio-1' />);
+    expect(poster().hasTVPreferredFocus).toBe(false);
+  });
+
+  // The native tabs inset a page's scroll view by the bar it already clears,
+  // which left a hole over the posters. They only look at first children.
+  test("keeps its scroll view out of the native tabs' reach", async () => {
+    stubReactNative({ OS: "ios", isTV: true });
+    await render(<TVStudioPage studioId='studio-1' />, {
+      wrapper: UnderNativeTabs,
+    });
+
+    const list = screen.getByTestId("studio-grid");
+    expect(list.props.contentInsetAdjustmentBehavior).toBe("never");
+    expect(list.parent?.children[0]).not.toBe(list);
   });
 
   test.each([60, 157])(

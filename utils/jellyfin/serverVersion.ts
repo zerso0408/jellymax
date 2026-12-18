@@ -52,6 +52,14 @@ export const supportsLanguageFilters = (version?: string | null) =>
   isServerMajorAtLeast(version, 12);
 
 /**
+ * Whether the resolution, subtitle, trailer and extras filters find a series
+ * by its episodes' files. Jellyfin 10.11 reads them off the series itself,
+ * which has no file, and lists nothing.
+ */
+export const filtersFoldersByTheirFiles = (version?: string | null) =>
+  isServerMajorAtLeast(version, 12);
+
+/**
  * Whether `/Persons` applies `excludePersonTypes`. Jellyfin 10.11 reads the
  * parameter and then filters on the include list instead, so the exclusion
  * silently does nothing there; 12 fixed it.

@@ -2,6 +2,7 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { useEffect, useMemo, useState } from "react";
 import {
   audioLanguageFilterAtom,
+  detailFilterAtom,
   type FilterByOption,
   filterByAtom,
   filterOwnerAtom,
@@ -15,6 +16,7 @@ import {
   tagsFilterAtom,
   yearFilterAtom,
 } from "@/utils/atoms/filters";
+import type { DetailFilters } from "@/utils/library/detailFilters";
 
 export interface LibraryFilters {
   genres: string[];
@@ -23,6 +25,7 @@ export interface LibraryFilters {
   tags: string[];
   audioLanguages: string[];
   subtitleLanguages: string[];
+  details: DetailFilters;
   sortBy: SortByOption[];
   sortOrder: SortOrderOption[];
   filterBy: FilterByOption[];
@@ -58,6 +61,7 @@ export const useLibraryFilters = (screenId: string): LibraryFilters | null => {
   const tags = useAtomValue(tagsFilterAtom);
   const audioLanguages = useAtomValue(audioLanguageFilterAtom);
   const subtitleLanguages = useAtomValue(subtitleLanguageFilterAtom);
+  const details = useAtomValue(detailFilterAtom);
   const sortBy = useAtomValue(sortByAtom);
   const sortOrder = useAtomValue(sortOrderAtom);
   const filterBy = useAtomValue(filterByAtom);
@@ -70,6 +74,7 @@ export const useLibraryFilters = (screenId: string): LibraryFilters | null => {
       tags,
       audioLanguages,
       subtitleLanguages,
+      details,
       sortBy,
       sortOrder,
       filterBy,
@@ -81,6 +86,7 @@ export const useLibraryFilters = (screenId: string): LibraryFilters | null => {
       tags,
       audioLanguages,
       subtitleLanguages,
+      details,
       sortBy,
       sortOrder,
       filterBy,

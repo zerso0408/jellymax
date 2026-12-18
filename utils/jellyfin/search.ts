@@ -1,4 +1,5 @@
 import type { Api } from "@jellyfin/sdk";
+import type { LibraryApiGetItemsRequest } from "@jellyfin/sdk/lib/generated-client/api/library-api";
 import {
   type BaseItemDto,
   type BaseItemDtoQueryResult,
@@ -23,7 +24,7 @@ import { logAndCaptureError } from "@/utils/log";
 import { honoursExcludedPersonTypes } from "./serverVersion";
 
 /** What a studio's page lists, and so what a studio must have to be found. */
-const STUDIO_ITEM_TYPES: BaseItemKind[] = ["Movie", "Series"];
+export const STUDIO_ITEM_TYPES: BaseItemKind[] = ["Movie", "Series"];
 
 type SearchRequest = {
   api?: Api | null;
@@ -155,12 +156,16 @@ export const searchStudios = ({
   });
 };
 
-/** One page of the movies and series of a studio, or of a genre, by name. */
+/**
+ * One page of the movies and series of a studio, or of a genre, by name unless
+ * the page's filters and sort, in `filter`, say otherwise.
+ */
 export const getStudioItems = async ({
   api,
   userId,
   studioId,
   genreId,
+  filter,
   startIndex,
   limit,
   signal,
@@ -169,6 +174,7 @@ export const getStudioItems = async ({
   userId?: string;
   studioId?: string;
   genreId?: string;
+  filter?: Partial<LibraryApiGetItemsRequest>;
   startIndex: number;
   limit: number;
   signal?: AbortSignal;
@@ -185,6 +191,7 @@ export const getStudioItems = async ({
       sortBy: ["SortName"],
       sortOrder: ["Ascending"],
       fields: ["PrimaryImageAspectRatio"],
+      ...filter,
       startIndex,
       limit,
     },

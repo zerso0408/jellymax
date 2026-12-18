@@ -1,4 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native";
+import { TV_SHEET_FOCUS_WAIT_MS } from "@/constants/TVSheet";
 import { pressTVBack } from "@/test-utils/tvBackPress";
 import type {
   TVLibrarySheetGroup,
@@ -156,3 +163,40 @@ describe.each(["bottom", "right"] as const)(
     });
   },
 );
+
+const cards = () =>
+  screen.container.queryAll((node) => node.props.accessible === true);
+
+// On Apple TV a card in a modal route cannot ask for the focus, and the system
+// takes the first one it can reach. After a pick that was a card scrolled out
+// of sight (seen with eight filters, 2026-12-18).
+test("only the card the focus belongs on can take it until it has it", async () => {
+  const focusable = () =>
+    cards().filter((card) => card.props.focusable !== false);
+  await renderSheet({
+    title: "Filters",
+    groups: [group({ key: "Genres" }), group({ key: "Resolution" })],
+  });
+  expect(focusable()).toHaveLength(1);
+
+  await fireEvent(screen.getByText("Genres"), "focus");
+  expect(focusable()).toHaveLength(2);
+
+  // Into a group and back by a pick: the same wait, on the group's own card.
+  await fireEvent.press(screen.getByText("Resolution"));
+  await fireEvent.press(screen.getByText("One"));
+  expect(focusable()).toHaveLength(1);
+  expect(within(focusable()[0]).getByText("Resolution")).toBeTruthy();
+});
+
+test("lets go of the other cards when the focus never reports", async () => {
+  jest.useFakeTimers();
+  await renderSheet({
+    title: "Filters",
+    groups: [group({ key: "Genres" }), group({ key: "Resolution" })],
+  });
+  await act(async () => jest.advanceTimersByTime(TV_SHEET_FOCUS_WAIT_MS));
+
+  for (const card of cards()) expect(card.props.focusable).not.toBe(false);
+  jest.useRealTimers();
+});
