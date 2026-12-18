@@ -64,4 +64,17 @@ describe("generateDeviceProfile", () => {
 
     expect(direct?.Container?.split(",")).toContain("hls");
   });
+
+  test("only AetherEngine's profile lets Dolby Vision play directly", () => {
+    const blocksDovi = (player: "mpv" | "aether") =>
+      generateDeviceProfile({ player, supportsAv1Transcode: false })
+        .CodecProfiles?.flatMap((codec) => codec.Conditions ?? [])
+        .some(
+          (condition) =>
+            condition.Property === "VideoRangeType" &&
+            condition.Value === "DOVI",
+        );
+    expect(blocksDovi("mpv")).toBe(true);
+    expect(blocksDovi("aether")).toBe(false);
+  });
 });

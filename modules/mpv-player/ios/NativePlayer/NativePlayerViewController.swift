@@ -123,8 +123,8 @@ final class NativePlayerViewController: UIViewController {
 		view.addSubview(videoContainerView)
 
 		if let rendering {
-			rendering.displayLayer.frame = view.bounds
-			videoContainerView.layer.addSublayer(rendering.displayLayer)
+			rendering.attachVideo(to: videoContainerView)
+			rendering.layoutVideo(frame: view.bounds, scale: SceneGeometry.displayScale(for: view))
 		}
 
 		#if os(tvOS)
@@ -317,8 +317,7 @@ final class NativePlayerViewController: UIViewController {
 		CATransaction.setDisableActions(true)
 		videoContainerView.frame = view.bounds
 		if let rendering {
-			rendering.displayLayer.frame = zoomAwareLayerFrame()
-			rendering.displayLayer.contentsScale = SceneGeometry.displayScale(for: view)
+			rendering.layoutVideo(frame: zoomAwareLayerFrame(), scale: SceneGeometry.displayScale(for: view))
 			rendering.syncSubtitleLayerFrame()
 		}
 		CATransaction.commit()

@@ -14,7 +14,12 @@ import {
 import { getSubtitleProfiles } from "./subtitles";
 
 export type PlatformType = "ios" | "android";
-export type PlayerType = "mpv" | "exoplayer";
+/**
+ * The engine a profile describes. AetherEngine shares mpv's containers and codecs on Apple
+ * devices and renders Dolby Vision itself (Profiles 5, 7 and 8 through AVFoundation), so its
+ * profile drops mpv's Dolby Vision gate and nothing else.
+ */
+export type PlayerType = "mpv" | "exoplayer" | "aether";
 export type AudioTranscodeModeType = "auto" | "stereo" | "5.1" | "passthrough";
 
 export interface ProfileOptions {
@@ -332,10 +337,11 @@ export const generateDeviceProfile = (options: ProfileOptions = {}) => {
   const videoCodecs = getMpvVideoCodecs(supportsAv1);
 
   /**
-   * Device profile for MPV player
+   * Device profile for MPV player, and for AetherEngine (see PlayerType)
    */
+  const rendersDolbyVision = player === "aether";
   const profile = {
-    Name: "1. MPV",
+    Name: rendersDolbyVision ? "1. AetherEngine" : "1. MPV",
     MaxStaticBitrate: 999_999_999,
     MaxStreamingBitrate: 999_999_999,
     CodecProfiles: [
@@ -353,12 +359,17 @@ export const generateDeviceProfile = (options: ProfileOptions = {}) => {
             Value: "153",
             IsRequired: false,
           },
-          {
-            Condition: "NotEquals",
-            Property: "VideoRangeType",
-            Value: "DOVI", //no dolby vision at all
-            IsRequired: true,
-          },
+          // mpv renders pure Dolby Vision (Profile 5) purple and green: the server transcodes it.
+          ...(rendersDolbyVision
+            ? []
+            : [
+                {
+                  Condition: "NotEquals" as const,
+                  Property: "VideoRangeType" as const,
+                  Value: "DOVI",
+                  IsRequired: true,
+                },
+              ]),
         ],
       },
       getAudioCodecProfile(platform),

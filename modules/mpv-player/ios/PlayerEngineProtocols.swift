@@ -1,4 +1,12 @@
 import AVFoundation
+#if canImport(UIKit)
+import UIKit
+/// The view a host puts the picture in. NSView where the native checks compile this file on a Mac.
+typealias VideoContainer = UIView
+#else
+import AppKit
+typealias VideoContainer = NSView
+#endif
 import Foundation
 
 /// Configuration for loading a video.
@@ -34,6 +42,50 @@ enum HDRMode {
 	case hlg
 }
 
+/// What the picture on screen is: the dynamic range the engine outputs (not merely the file's,
+/// mpv shows a Dolby Vision Profile 8 file as its HDR10 base layer) and the source resolution.
+struct PlaybackVideoFormat: Equatable {
+	enum Range: Equatable {
+		case sdr, hdr10, hdr10Plus, dolbyVision, hlg
+	}
+
+	let range: Range
+	/// The Dolby Vision profile, when the range is Dolby Vision and the engine knows it.
+	let dolbyVisionProfile: Int?
+	let width: Int
+	let height: Int
+
+	/// The discreet label the chrome shows, "DV P8 · 4K", "HDR10 · 1080p", "4K"; nil before the
+	/// engine knows the size.
+	var label: String? {
+		let parts = [rangeLabel, resolutionLabel].compactMap { $0 }
+		return parts.isEmpty ? nil : parts.joined(separator: " · ")
+	}
+
+	private var rangeLabel: String? {
+		switch range {
+		case .sdr: return nil
+		case .hdr10: return "HDR10"
+		case .hdr10Plus: return "HDR10+"
+		case .hlg: return "HLG"
+		case .dolbyVision: return dolbyVisionProfile.map { "DV P\($0)" } ?? "Dolby Vision"
+		}
+	}
+
+	/// By width first: a 2.39:1 film at 1920 × 800 is 1080p, and its height alone says 800p.
+	private var resolutionLabel: String? {
+		guard width > 0, height > 0 else { return nil }
+		switch (width, height) {
+		case let (w, h) where w >= 7_000 || h >= 4_000: return "8K"
+		case let (w, h) where w >= 3_200 || h >= 2_000: return "4K"
+		case let (w, h) where w >= 2_400 || h >= 1_400: return "1440p"
+		case let (w, h) where w >= 1_800 || h >= 1_000: return "1080p"
+		case let (w, h) where w >= 1_200 || h >= 700: return "720p"
+		default: return "\(height)p"
+		}
+	}
+}
+
 /// Engine → host callbacks, the same set for every engine. All callbacks arrive on
 /// the main thread. Typed on the transport face: a remote engine reports the same
 /// progress, pause and loading changes as a local decoder, with no layer behind them.
@@ -48,6 +100,8 @@ protocol PlayerEngineDelegate: AnyObject {
 	func engine(_ engine: TransportEngine, didFailWithError message: String)
 	func engine(_ engine: TransportEngine, didDetectHDRMode mode: HDRMode, fps: Double)
 	func engineDidReachEnd(_ engine: TransportEngine)
+	/// The picture's format, again whenever it changes. Hosts that show none ignore it.
+	func engine(_ engine: TransportEngine, didReportVideoFormat format: PlaybackVideoFormat)
 	/// Seeks the engine receives from the system — lock screen, Control
 	/// Center, PiP. A host that keeps its own position bookkeeping performs
 	/// the seek itself so it is treated like every other seek; the engine only
@@ -59,6 +113,8 @@ protocol PlayerEngineDelegate: AnyObject {
 
 /// Hosts without position bookkeeping of their own let the engine seek.
 extension PlayerEngineDelegate {
+	func engine(_ engine: TransportEngine, didReportVideoFormat format: PlaybackVideoFormat) {}
+
 	func engine(_ engine: TransportEngine, requestsPlaying playing: Bool) {
 		if playing { engine.play() } else { engine.pause() }
 	}
@@ -132,7 +188,14 @@ extension TransportEngine {
 /// picture, background playback, zoom, subtitle rendering and the technical readout.
 /// A remote target has none of it, and the chrome in remote mode never asks for it.
 protocol RenderingEngine: AnyObject {
-	var displayLayer: AVSampleBufferDisplayLayer { get }
+	/// Puts the picture into `container`, once, when the host builds its view. mpv draws into a
+	/// display layer, AetherEngine into a view of its own that swaps layers per session, so the
+	/// host never touches either directly.
+	func attachVideo(to container: VideoContainer)
+	/// Sizes the picture: `frame` in the container's coordinates, `scale` the screen's.
+	func layoutVideo(frame: CGRect, scale: CGFloat)
+	/// Where the picture is drawn, zero before the first layout.
+	var videoBounds: CGRect { get }
 	/// Off for a host that only shows a clip: the engine then takes no audio session and
 	/// offers no lock screen controls nor automatic picture in picture.
 	var backgroundPlayback: Bool { get set }

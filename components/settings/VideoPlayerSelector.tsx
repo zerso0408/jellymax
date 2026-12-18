@@ -5,7 +5,9 @@ import { useTranslation } from "react-i18next";
 import { View, type ViewProps } from "react-native";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
 import {
+  type AppleVideoEngine,
   getActiveVideoPlayer,
+  isAetherEngineSupported,
   isNativePlayerSupported,
   useSettings,
   VideoPlayer,
@@ -14,13 +16,17 @@ import { Text } from "../common/Text";
 import { ListGroup } from "../list/ListGroup";
 import { ListItem } from "../list/ListItem";
 
-// Labeled Native vs Classic, not "MPV": both players run the same MPV
-// engine, the choice is only which controls layer renders. The mpv/exoplayer
-// keys stay reserved for the Android TV selector, where they really do name
-// engines.
+// Labeled Native vs Classic, not "MPV": the choice is which controls layer
+// renders. The native player picks its engine in the row below; the classic
+// one always plays with MPV.
 const PLAYER_OPTIONS: { key: string; value: VideoPlayer }[] = [
   { key: "home.settings.video_player.native", value: VideoPlayer.Native },
   { key: "home.settings.video_player.classic", value: VideoPlayer.MPV },
+];
+
+const ENGINE_OPTIONS: { key: string; value: AppleVideoEngine }[] = [
+  { key: "home.settings.video_player.engine_aether", value: "aether" },
+  { key: "home.settings.video_player.engine_mpv", value: "mpv" },
 ];
 
 /**
@@ -52,6 +58,32 @@ export const VideoPlayerSelector: React.FC<ViewProps> = ({ ...props }) => {
     [activePlayer, t, updateSettings],
   );
 
+  // Unset means AetherEngine, as getActivePlayerType resolves it.
+  const activeEngine: AppleVideoEngine =
+    settings?.appleVideoEngine === "mpv" ? "mpv" : "aether";
+  const showsEngine =
+    isAetherEngineSupported && activePlayer === VideoPlayer.Native;
+
+  const engineOptionGroups = useMemo(
+    () => [
+      {
+        options: ENGINE_OPTIONS.map((option) => ({
+          type: "radio" as const,
+          label: t(option.key),
+          value: option.value,
+          selected: option.value === activeEngine,
+          onPress: () => updateSettings({ appleVideoEngine: option.value }),
+        })),
+      },
+    ],
+    [activeEngine, t, updateSettings],
+  );
+
+  const currentEngineLabel = t(
+    ENGINE_OPTIONS.find((o) => o.value === activeEngine)?.key ??
+      "home.settings.video_player.engine_aether",
+  );
+
   const currentPlayerLabel = useMemo(() => {
     const option = PLAYER_OPTIONS.find((o) => o.value === activePlayer);
     return option ? t(option.key) : t("home.settings.video_player.classic");
@@ -67,6 +99,9 @@ export const VideoPlayerSelector: React.FC<ViewProps> = ({ ...props }) => {
       description={
         <Text className='text-[#8E8D91] text-xs'>
           {t("home.settings.video_player.native_note")}
+          {showsEngine
+            ? `\n\n${t("home.settings.video_player.engine_note")}`
+            : ""}
         </Text>
       }
       {...props}
@@ -83,6 +118,26 @@ export const VideoPlayerSelector: React.FC<ViewProps> = ({ ...props }) => {
           title={t("home.settings.video_player.title")}
         />
       </ListItem>
+      {showsEngine && (
+        <ListItem title={t("home.settings.video_player.engine")}>
+          <PlatformDropdown
+            groups={engineOptionGroups}
+            trigger={
+              <View className='flex flex-row items-center justify-between py-1.5 pl-3'>
+                <Text className='mr-1 text-[#8E8D91]'>
+                  {currentEngineLabel}
+                </Text>
+                <Ionicons
+                  name='chevron-expand-sharp'
+                  size={18}
+                  color='#5A5960'
+                />
+              </View>
+            }
+            title={t("home.settings.video_player.engine")}
+          />
+        </ListItem>
+      )}
     </ListGroup>
   );
 };

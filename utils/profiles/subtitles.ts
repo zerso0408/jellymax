@@ -5,7 +5,9 @@
  */
 import type { SubtitleProfile } from "@jellyfin/sdk/lib/generated-client/models";
 
-export type SubtitleProfileTarget = "mpv" | "exoplayer" | "music";
+// AetherEngine takes mpv's list: it reads text and image tracks in the stream and loads sidecar
+// files the same way.
+export type SubtitleProfileTarget = "mpv" | "exoplayer" | "music" | "aether";
 
 // Image-based formats - these need to be burned in by Jellyfin (Encode method)
 // because MPV cannot load them externally over HTTP

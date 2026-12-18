@@ -274,6 +274,28 @@ export enum VideoPlayer {
 export const isExoPlayerSupported =
   Platform.OS === "android" && Platform.isTV === true;
 
+/** The engines the native player decodes with on Apple devices. */
+export type AppleVideoEngine = "aether" | "mpv";
+
+/** Whether an OS version string ("17.4", "26.1") is at least major.minor. */
+export const isOsVersionAtLeast = (
+  version: string | number,
+  major: number,
+  minor: number,
+): boolean => {
+  const [readMajor = 0, readMinor = 0] = String(version)
+    .split(".")
+    .map((part) => Number.parseInt(part, 10) || 0);
+  return readMajor > major || (readMajor === major && readMinor >= minor);
+};
+
+/**
+ * Whether AetherEngine runs here: iPhone, iPad, Mac and Apple TV on 17.4 or later, the
+ * engine's floor. It decodes in the native player only.
+ */
+export const isAetherEngineSupported =
+  Platform.OS === "ios" && isOsVersionAtLeast(Platform.Version, 17, 4);
+
 /**
  * Whether the fully-native player is available on the current platform.
  * It ships for iPhone/iPad and Android mobile/tablet (not TV); on iOS it is
@@ -315,7 +337,10 @@ export const getActiveVideoPlayerEngine = (
     | Partial<
         Pick<
           Settings,
-          "videoPlayer" | "nativeVideoPlayerTV" | "nativeVideoPlayerAndroidTV"
+          | "videoPlayer"
+          | "nativeVideoPlayerTV"
+          | "nativeVideoPlayerAndroidTV"
+          | "appleVideoEngine"
         >
       >
     | null
@@ -348,7 +373,10 @@ export const getActiveVideoPlayer = (
     | Partial<
         Pick<
           Settings,
-          "videoPlayer" | "nativeVideoPlayerTV" | "nativeVideoPlayerAndroidTV"
+          | "videoPlayer"
+          | "nativeVideoPlayerTV"
+          | "nativeVideoPlayerAndroidTV"
+          | "appleVideoEngine"
         >
       >
     | null
@@ -383,7 +411,10 @@ export const isNativeChromeActive = (
     | Partial<
         Pick<
           Settings,
-          "videoPlayer" | "nativeVideoPlayerTV" | "nativeVideoPlayerAndroidTV"
+          | "videoPlayer"
+          | "nativeVideoPlayerTV"
+          | "nativeVideoPlayerAndroidTV"
+          | "appleVideoEngine"
         >
       >
     | null
@@ -401,15 +432,27 @@ export const getActivePlayerType = (
     | Partial<
         Pick<
           Settings,
-          "videoPlayer" | "nativeVideoPlayerTV" | "nativeVideoPlayerAndroidTV"
+          | "videoPlayer"
+          | "nativeVideoPlayerTV"
+          | "nativeVideoPlayerAndroidTV"
+          | "appleVideoEngine"
         >
       >
     | null
     | undefined,
-): "mpv" | "exoplayer" => {
-  return getActiveVideoPlayerEngine(settings) === VideoPlayer.ExoPlayer
-    ? "exoplayer"
-    : "mpv";
+): "mpv" | "exoplayer" | "aether" => {
+  if (getActiveVideoPlayerEngine(settings) === VideoPlayer.ExoPlayer) {
+    return "exoplayer";
+  }
+  // AetherEngine decodes in the native chrome only: the JS route's view is mpv's.
+  if (
+    isAetherEngineSupported &&
+    settings?.appleVideoEngine !== "mpv" &&
+    isNativeChromeActive(settings)
+  ) {
+    return "aether";
+  }
+  return "mpv";
 };
 
 // TV Typography scale presets
@@ -609,6 +652,11 @@ export type Settings = {
   nativeVideoPlayerTV: boolean;
   /** Android TV only: use the fully-native Android TV player (opt-in; default off). */
   nativeVideoPlayerAndroidTV?: boolean;
+  /**
+   * iPhone, iPad, Mac and Apple TV: the engine the native player decodes with. AetherEngine
+   * unless set to mpv; mpv takes an item over by itself when AetherEngine cannot play it.
+   */
+  appleVideoEngine?: AppleVideoEngine;
   /**
    * Android TV only: switch the display to a refresh rate matching the
    * video's frame rate (default off — the mode switch is non-seamless on

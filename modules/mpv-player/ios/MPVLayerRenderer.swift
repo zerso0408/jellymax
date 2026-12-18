@@ -12,6 +12,7 @@ protocol MPVLayerRendererDelegate: AnyObject {
     func renderer(_ renderer: MPVLayerRenderer, didBecomeReadyToSeek: Bool)
     func renderer(_ renderer: MPVLayerRenderer, didBecomeTracksReady: Bool, loadGeneration: UInt)
     func renderer(_ renderer: MPVLayerRenderer, didDetectHDRMode mode: HDRMode, fps: Double)
+    func renderer(_ renderer: MPVLayerRenderer, didReportVideoFormat format: PlaybackVideoFormat)
     func renderer(_ renderer: MPVLayerRenderer, didSelectAudioOutput audioOutput: String)
     func rendererPlaybackDidRestart(_ renderer: MPVLayerRenderer, loadGeneration: UInt)
     /// Fired only for a genuine end-of-file (MPV_END_FILE_REASON_EOF) — never
@@ -2322,6 +2323,24 @@ final class MPVLayerRenderer {
         // Get video color properties
         let primaries = getStringProperty(handle: handle, name: "video-params/primaries")
         let gamma = getStringProperty(handle: handle, name: "video-params/gamma")
+
+        // What mpv outputs: it renders Dolby Vision as its base layer, so PQ reads as HDR10.
+        var width: Int64 = 0
+        var height: Int64 = 0
+        getProperty(handle: handle, name: "video-params/w", format: MPV_FORMAT_INT64, value: &width)
+        getProperty(handle: handle, name: "video-params/h", format: MPV_FORMAT_INT64, value: &height)
+        let range: PlaybackVideoFormat.Range
+        switch DisplayCriteriaDetector.classifyHDRMode(primaries: primaries, gamma: gamma) {
+        case .sdr: range = .sdr
+        case .hdr10: range = .hdr10
+        case .dolbyVision: range = .dolbyVision
+        case .hlg: range = .hlg
+        }
+        let format = PlaybackVideoFormat(range: range, dolbyVisionProfile: nil, width: Int(width), height: Int(height))
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.delegate?.renderer(self, didReportVideoFormat: format)
+        }
 
         // Get FPS for display criteria
         var fps: Double = 0

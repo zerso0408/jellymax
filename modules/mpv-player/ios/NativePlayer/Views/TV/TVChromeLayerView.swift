@@ -120,6 +120,9 @@ private struct TVMetadataHeader: View {
 				}
 			}
 			Spacer()
+			if let formatLabel = viewModel.videoFormat?.label {
+				VideoFormatBadge(label: formatLabel, fontSize: 22)
+			}
 		}
 	}
 }

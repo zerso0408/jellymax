@@ -9,7 +9,7 @@
     "userInterfaceStyle": "dark",
     "assetBundlePatterns": ["**/*"],
     "ios": {
-      "deploymentTarget": "16.4",
+      "deploymentTarget": "17.4",
       "requireFullScreen": true,
       "infoPlist": {
         "NSCameraUsageDescription": "The app needs access to your camera to scan barcodes.",
@@ -181,6 +181,7 @@
       ["./plugins/withGradleProperties.ts"],
       ["./plugins/withTVOSAppIcon.ts"],
       ["./plugins/withTVOSTopShelf.ts"],
+      "./plugins/withAetherEngine.ts",
       ["./plugins/withDownloadLiveActivity.ts"],
       ["./plugins/withTVXcodeEnv.ts"],
       [

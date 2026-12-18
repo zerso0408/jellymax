@@ -83,7 +83,7 @@ Playback and native player:
 - `mpv-avfoundation-composite-osd-ordering` | MUST follow vo=avfoundation, before hwdec options
 - `simulator-draws-image-subtitles-at-layer-size` | the Simulator and tvOS overlay subtitles at the display layer's size with no video margins, so PGS bitmaps are scaled as if the video filled it (oversized in portrait, gone after rotating); devices composite into the video frame. Judge PGS geometry on a device
 - `thread-safe-state-for-stop-flags` | Stop flags need synchronous setter (stateQueue.sync not async)
-- `engine-agnostic-native-chrome` | The native chrome holds a ChromeEngine (transport and queue faces, both platforms) and reaches rendering through a cast; the engine rides config.engine, an unknown one is refused at presentPlayer; resolvers split engine vs renderer; the phone chrome's controls follow ChromeCapabilities
+- `engine-agnostic-native-chrome` | The native chrome holds a ChromeEngine (transport and queue faces, both platforms) and reaches rendering through a cast; the engine rides config.engine (mpv, exoplayer or aether), the picture goes through attachVideo/layoutVideo, an unknown one is refused at presentPlayer; resolvers split engine vs renderer; the phone chrome's controls follow ChromeCapabilities
 - `amlogic-dts-decoder-silent` | Amlogic's platform DTS decoder emits silence on DTS-HD without erroring; on bitstream-capable output DTS decode is steered to FFmpeg via dtsExcludingMediaCodecSelector (twin files)
 - `native-player-ignores-js-controls` | the iPhone/iPad default player is a presented native view controller; Controls.tsx and its hooks never mount there, so input (keyboard) needs a native counterpart
 - `mpv-view-first-progress-tick-is-zero` | the MPV renderer emits its position cache once the duration is known; load() seeds it from startPosition, and JS player reports read resolveSessionPositionTicks, never progress.get()
@@ -93,6 +93,7 @@ Playback and native player:
 - `mpv-surface-loss-drops-video-track-and-seeks` | a detached surface fails mpv's VO, the video track is dropped and the refresh seek can restart at byte 0 of an unindexed MKV (20 s+ stall at 2h in); detachSurface attaches an offscreen ImageReader sink instead, on Android 10 and later only
 - `display-layer-interrupted-needs-flush` | iOS fails the player's AVSampleBufferDisplayLayer in the background, picture in picture included (Operation Interrupted, requiresFlushToResumeDecoding); it shows no frame until flushed. Resetting mpv's decoder cleared it only when the frame format changed, so the picture froze, sound on, until a seek
 - `download-subtitle-labels-follow-the-planned-stream` | PlaybackInfo labels subtitles for the stream it plans, even with no transcode on offer; the download profile states mpv's real capabilities, and an original file played or downloaded with no transcode on offer is labelled as direct play would. Image subtitles stay in the stream or are burned in, as in Jellyfin Media Player and Swiftfin: a PGS file cut out of the source comes only after the server extracts every track, and the app's MPVKit has no `sup` demuxer
+- `aether-engine-lives-in-its-own-dylib` | AetherEngine links into the dynamic `StreamyfinAether` package (`modules/mpv-player/aether-host`), never the app: MPVKit's static FFmpeg n8 symbols would win over its n9; library evolution, app-target link and embed come from `plugins/withAetherEngine.ts`
 - `track-player-queue-is-not-the-app-queue` | the native music queue only holds the tracks loaded so far, so a state queue index does not address it; on iOS `add` past the end rejects with the same message as `skip`
 
 Cast:
@@ -317,7 +318,9 @@ PersistQueryClientProvider
 
 `JotaiProvider` and `ActionSheetProvider` wrap the tree higher up, at the root layout.
 
-**Native modules** in `modules/`: `mpv-player` (the native player and the Cast support, iOS and Android),
+**Native modules** in `modules/`: `mpv-player` (the native player and the Cast support, iOS and Android;
+on Apple the native chrome decodes with AetherEngine, `FallbackPlayerEngine` handing an item it cannot
+play to mpv, which the JS hears as `onEngineFallback` and reports to Sentry),
 `exoplayer-player`, `background-downloader`, `book-pages` (PDF pages as images for the book reader), `hero-carousel`, `notification-settings-link`
 (the iOS Settings link to the Notifications screen), `system-volume`, `top-shelf-cache`,
 `tv-recommendations`, `tv-search`, `tv-user-profile`, `wifi-ssid`.

@@ -768,7 +768,11 @@ export async function buildNativePlayerConfig(params: {
             // renderer calibration, ExoPlayer its tested 0.6x Android TV
             // compensation (its SubtitleView renders larger). Calibrating the
             // exo chrome as mpv made its subtitles oversized.
-            getSubtitleBaseScaleMultiplier(getActivePlayerType(settings))
+            getSubtitleBaseScaleMultiplier(
+              getActivePlayerType(settings) === "exoplayer"
+                ? "exoplayer"
+                : "mpv",
+            )
           : undefined,
     },
     ui: {

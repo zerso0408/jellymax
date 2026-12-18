@@ -76,6 +76,7 @@ import {
   defaultValues,
   getActiveVideoPlayerEngine,
   InactivityTimeout,
+  isAetherEngineSupported,
   isNativeChromeActive,
   isNativePlayerSupportedTV,
   type MpvCacheMode,
@@ -1113,6 +1114,24 @@ function SettingsTVContent() {
                       <Text style={playerNoteStyle}>
                         {t("home.settings.video_player.native_tv_note")}
                       </Text>
+                      {/* The engine of the native player; the previous player is mpv's. */}
+                      {isAetherEngineSupported &&
+                        settings.nativeVideoPlayerTV !== false && (
+                          <>
+                            <TVSettingsToggle
+                              label={t("home.settings.video_player.aether_tv")}
+                              value={settings.appleVideoEngine !== "mpv"}
+                              onToggle={(value) =>
+                                updateSettings({
+                                  appleVideoEngine: value ? "aether" : "mpv",
+                                })
+                              }
+                            />
+                            <Text style={playerNoteStyle}>
+                              {t("home.settings.video_player.aether_tv_note")}
+                            </Text>
+                          </>
+                        )}
                     </>
                   )}
 

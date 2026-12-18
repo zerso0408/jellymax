@@ -1,7 +1,7 @@
 import Foundation
 
-// Which engine a config names: iOS builds mpv only, and refuses any other name instead of
-// starting mpv in its place.
+// Which engine a config names: iOS builds mpv and AetherEngine, and refuses any other name
+// instead of starting mpv in its place.
 @main
 enum NativeEngineKindTests {
 	static func main() {
@@ -17,6 +17,8 @@ enum NativeEngineKindTests {
 		expect("", .mpv)
 		expect("  ", .mpv)
 		expect("MPV", .mpv)
+		expect("aether", .aether)
+		expect("Aether", .aether)
 		// ExoPlayer does not ship on iOS, and no remote engine runs in the chrome yet.
 		expect("exoplayer", nil)
 		expect("cast", nil)
@@ -34,6 +36,7 @@ enum NativeEngineKindTests {
 		check(false, true, "mpv", .success(.mpv))
 		check(false, true, "MPV", .success(.mpv))
 		check(false, true, nil, .success(.mpv))
+		check(false, true, "aether", .success(.aether))
 		check(true, false, "cast", .failure(.alreadyPresented))
 		check(false, false, "cast", .failure(.invalidStream))
 

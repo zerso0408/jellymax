@@ -35,11 +35,19 @@ struct PlayerTopBar: View {
 						.foregroundStyle(.white)
 						.lineLimit(1)
 				}
-				if let subtitle = viewModel.metadata?.subtitle {
-					Text(subtitle)
-						.font(.caption)
-						.foregroundStyle(.white.opacity(0.7))
-						.lineLimit(1)
+				let formatLabel = viewModel.videoFormat?.label
+				if viewModel.metadata?.subtitle != nil || formatLabel != nil {
+					HStack(spacing: 6) {
+						if let subtitle = viewModel.metadata?.subtitle {
+							Text(subtitle)
+								.font(.caption)
+								.foregroundStyle(.white.opacity(0.7))
+								.lineLimit(1)
+						}
+						if let formatLabel {
+							VideoFormatBadge(label: formatLabel, fontSize: 10)
+						}
+					}
 				}
 				if let group = viewModel.syncPlay {
 					Text("\(group.groupName) · \(group.connected ? group.status : viewModel.syncStr("reconnecting", "Reconnecting"))")

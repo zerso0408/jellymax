@@ -467,6 +467,17 @@ final class MPVPlayerEngine: NSObject, PlayerEngine {
 		}
 	}
 
+	func attachVideo(to container: UIView) {
+		container.layer.addSublayer(displayLayer)
+	}
+
+	func layoutVideo(frame: CGRect, scale: CGFloat) {
+		displayLayer.frame = frame
+		displayLayer.contentsScale = scale
+	}
+
+	var videoBounds: CGRect { displayLayer.bounds }
+
 	func syncSubtitleLayerFrame() {
 		renderer?.syncSubtitleLayerFrame()
 	}
@@ -797,6 +808,10 @@ extension MPVPlayerEngine: MPVLayerRendererDelegate {
 			guard let self, loadGeneration == self.loadGeneration else { return }
 			self.delegate?.engine(self, didBecomeTracksReady: ready)
 		}
+	}
+
+	func renderer(_: MPVLayerRenderer, didReportVideoFormat format: PlaybackVideoFormat) {
+		delegate?.engine(self, didReportVideoFormat: format)
 	}
 
 	func renderer(_: MPVLayerRenderer, didDetectHDRMode mode: HDRMode, fps: Double) {

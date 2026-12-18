@@ -4,7 +4,8 @@ Pod::Spec.new do |s|
   s.summary          = 'MPV-based video player for Streamyfin (Expo module)'
   s.author           = 'Streamyfin'
   s.homepage         = 'https://github.com/streamyfin/streamyfin'
-  s.platforms        = { :ios => '15.1', :tvos => '15.1' }
+  # Spike: AetherEngine needs 17.4.
+  s.platforms        = { :ios => '17.4', :tvos => '17.4' }
   s.source           = { git: '' }
   s.static_framework = true
 
@@ -42,4 +43,12 @@ Pod::Spec.new do |s|
   }
 
   s.source_files = "**/*.{h,m,mm,swift,hpp,cpp}"
+
+  # Spike: AetherEngine as a second engine, behind its own dynamic framework (aether-host/Package.swift
+  # says why). React Native's helper adds the local package to the Pods project in post_install.
+  spm_dependency(s,
+    url: File.expand_path('../aether-host', __dir__),
+    requirement: {},
+    products: ['StreamyfinAether']
+  )
 end

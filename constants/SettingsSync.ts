@@ -79,6 +79,7 @@ export const DEVICE_SETTING_KEYS = [
   "videoPlayer",
   "nativeVideoPlayerTV",
   "nativeVideoPlayerAndroidTV",
+  "appleVideoEngine",
   "mpvVoDriver",
   "defaultBitrate",
   "autoBitrateRatio",

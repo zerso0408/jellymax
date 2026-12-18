@@ -150,6 +150,8 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	@Published var isHoldSpeedActive = false
 	@Published var isPipActive = false
 	@Published var errorMessage: String?
+	/// The picture's format as the engine outputs it, shown as a small label in the chrome.
+	@Published private(set) var videoFormat: PlaybackVideoFormat?
 	@Published var isZoomedToFill = false
 	@Published var subtitleScale: Double = 1.0
 	@Published var subtitleScaleLocked = false
@@ -1208,7 +1210,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 
 	private var playerSurfaceSize: CGSize {
 		guard let rendering else { return SceneGeometry.bounds().size }
-		let size = rendering.displayLayer.bounds.size
+		let size = rendering.videoBounds.size
 		return size.width > 0 && size.height > 0 ? size : SceneGeometry.bounds().size
 	}
 
@@ -1994,6 +1996,11 @@ extension PlayerViewModel: PlayerEngineDelegate {
 		showControls()
 		autoHideTask?.cancel()
 		emit?("onError", ["error": message])
+	}
+
+	func engine(_ engine: TransportEngine, didReportVideoFormat format: PlaybackVideoFormat) {
+		guard videoFormat != format else { return }
+		videoFormat = format
 	}
 
 	func engine(_ engine: TransportEngine, didDetectHDRMode mode: HDRMode, fps: Double) {

@@ -13,7 +13,8 @@ import UIKit
 // job is only RN embedding: layer hosting, layout, and mapping engine delegate
 // callbacks 1:1 onto the JS EventDispatchers.
 class MpvPlayerView: ExpoView {
-	private let engine: PlayerEngine = MPVPlayerEngine()
+	// The JS route draws mpv's display layer itself, so it holds mpv's engine, not the protocol.
+	private let engine = MPVPlayerEngine()
 	private var videoContainer: UIView!
 	let onLoad = EventDispatcher()
 	let onPlaybackStateChange = EventDispatcher()

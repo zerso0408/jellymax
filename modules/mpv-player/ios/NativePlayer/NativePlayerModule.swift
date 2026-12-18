@@ -92,7 +92,7 @@ public class NativePlayerModule: Module {
 			"onEpisodeSelected", "onPlaybackEnded", "onDismiss",
 			"onSubtitleSearchRequested", "onSubtitleDownloadRequested",
 			"onMuteStateChanged", "onSyncPlayAction", "onCastHandOffRequested",
-			"onPlayHereRequested"
+			"onPlayHereRequested", "onEngineFallback"
 		)
 
 		// MARK: - Lifecycle
@@ -111,7 +111,9 @@ public class NativePlayerModule: Module {
 				return
 			}
 			let session = NativePlayerSession(
-				engine: Self.makeEngine(kind),
+				engine: Self.makeEngine(kind, emit: { [weak self] name, payload in
+					self?.sendEvent(name, payload)
+				}),
 				emit: { [weak self] name, payload in
 					self?.sendEvent(name, payload)
 				},
@@ -363,9 +365,24 @@ public class NativePlayerModule: Module {
 
 	/// The engine a kind stands for. No default case: a kind added later does not compile here
 	/// until it is built.
-	private static func makeEngine(_ kind: NativeEngineKind) -> ChromeEngine {
+	private static func makeEngine(
+		_ kind: NativeEngineKind, emit: @escaping (String, [String: Any]) -> Void
+	) -> ChromeEngine {
 		switch kind {
-		case .mpv: return MPVPlayerEngine()
+		case .mpv:
+			return MPVPlayerEngine()
+		case .aether:
+			// presentPlayer runs on the main queue, where AetherEngine lives.
+			return MainActor.assumeIsolated {
+				// When the engine cannot be built, mpv plays and the JS hears why.
+				guard let aether = AetherPlayerEngine.make() else {
+					emit("onEngineFallback", ["from": "aether", "to": "mpv", "kind": "engineUnavailable", "beforeFirstFrame": true])
+					return MPVPlayerEngine()
+				}
+				return FallbackPlayerEngine(aether: aether) { report in
+					emit("onEngineFallback", report.payload)
+				}
+			}
 		}
 	}
 }

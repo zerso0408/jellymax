@@ -45,13 +45,15 @@ class RemoteOnlyEngine: TransportEngine, QueueEngine {
 
 // A local engine: the remote double plus a screen, which answers the chrome's rendering questions.
 final class LocalEngine: RemoteOnlyEngine, RenderingEngine {
-	let displayLayer = AVSampleBufferDisplayLayer()
+	let videoBounds = CGRect.zero
 	let pictureInPictureStopIsRestore = false
 	let isPictureInPictureStopping = false
 	let isPictureInPictureStarting = false
 	var supportsPictureInPicture = true
 	var backgroundPlayback = true
 
+	func attachVideo(to container: VideoContainer) {}
+	func layoutVideo(frame: CGRect, scale: CGFloat) {}
 	func syncSubtitleLayerFrame() {}
 	func setPictureInPictureAutoStartEnabled(_ enabled: Bool) {}
 	func setPictureInPictureHostVisible(_ visible: Bool) {}
@@ -161,6 +163,20 @@ enum EngineProtocolsTests {
 		precondition(!isRemoteEngine(LocalEngine()))
 		precondition(!isRemoteEngine(nil))
 
-		print("PASS: transport, rendering and queue faces, the chrome engine, its rendering questions, the background playback switch, the lock screen skip intervals, queue defaults, delegate play and seek defaults, speed and remote defaults")
+		// The chrome's format label: what the engine outputs, resolution by width first.
+		func label(_ range: PlaybackVideoFormat.Range, _ profile: Int?, _ w: Int, _ h: Int) -> String? {
+			PlaybackVideoFormat(range: range, dolbyVisionProfile: profile, width: w, height: h).label
+		}
+		precondition(label(.dolbyVision, 8, 3840, 2160) == "DV P8 · 4K")
+		precondition(label(.dolbyVision, nil, 3840, 1600) == "Dolby Vision · 4K")
+		precondition(label(.hdr10, nil, 1920, 800) == "HDR10 · 1080p", "a 2.39:1 film is 1080p")
+		precondition(label(.hdr10Plus, nil, 3840, 2076) == "HDR10+ · 4K")
+		precondition(label(.hlg, nil, 1280, 720) == "HLG · 720p")
+		precondition(label(.sdr, nil, 1920, 1080) == "1080p", "SDR names no range")
+		precondition(label(.sdr, nil, 720, 576) == "576p")
+		precondition(label(.sdr, nil, 0, 0) == nil, "nothing before the size is known")
+		precondition(label(.hdr10, nil, 0, 0) == "HDR10")
+
+		print("PASS: transport, rendering and queue faces, the chrome engine, its rendering questions, the background playback switch, the lock screen skip intervals, queue defaults, delegate play and seek defaults, speed and remote defaults, the video format label")
 	}
 }

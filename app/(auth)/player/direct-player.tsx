@@ -1873,7 +1873,8 @@ export default function DirectPlayerPage() {
       videoStream?.Height,
       windowWidth * PixelRatio.get(),
       windowHeight * PixelRatio.get(),
-      getActivePlayerType(settings),
+      // The JS route renders through mpv's or ExoPlayer's view, never AetherEngine's.
+      getActivePlayerType(settings) === "exoplayer" ? "exoplayer" : "mpv",
     );
     void applySubtitleStyle(
       videoRef.current,

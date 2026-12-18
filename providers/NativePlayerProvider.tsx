@@ -169,6 +169,7 @@ import {
   type PlayRequest,
   toDirectPlayerQuery,
 } from "@/utils/nativePlayer/playRequest";
+import { reportEngineFallback } from "@/utils/nativePlayer/reportEngineFallback";
 import {
   mayHandOff,
   nextStepAfterSend,
@@ -2897,6 +2898,20 @@ const NativePlayerProviderInner: React.FC<{
       addNativePlayerListener("onPictureInPictureChange", (payload) => {
         nativePipRef.current = payload.isActive;
         // Informational; reporting continues off onProgress either way.
+      }),
+
+      addNativePlayerListener("onEngineFallback", (payload) => {
+        const session = sessionRef.current;
+        const mediaSource = session?.stream?.mediaSource;
+        reportEngineFallback(payload, {
+          container: mediaSource?.Container,
+          videoRangeType: mediaSource?.MediaStreams?.find(
+            (stream) => stream.Type === "Video",
+          )?.VideoRangeType,
+          playMethod: session?.playMethod,
+          itemType: session?.item?.Type,
+          offline: session?.offline,
+        });
       }),
 
       addNativePlayerListener("onError", (payload) => {

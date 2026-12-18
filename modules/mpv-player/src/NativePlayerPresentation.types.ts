@@ -321,7 +321,7 @@ export type NativePlayerUIOptions = {
  * presented (ERR_UNSUPPORTED_ENGINE). Defaults to "mpv" when absent (older
  * configs, mobile).
  */
-export type NativePlayerEngine = "mpv" | "exoplayer";
+export type NativePlayerEngine = "mpv" | "exoplayer" | "aether";
 
 /** Server-owned SyncPlay state rendered by SwiftUI / Compose. */
 export type NativePlayerSyncPlayState = {
@@ -538,4 +538,29 @@ export type NativePlayerEvents = {
   }) => void;
   /** The remote player only: Play here under a failed send, from the TV's position. */
   onPlayHereRequested: (payload: { positionSec: number }) => void;
+  /** iOS: AetherEngine gave the item up and mpv took it over where it was. */
+  onEngineFallback: (payload: NativePlayerEngineFallback) => void;
+};
+
+/**
+ * Why AetherEngine gave an item up. `kind` is the engine's stable failure token
+ * (`engineUnavailable` when it could not even start), `message` its sentence for
+ * a human. Never carries the URL or the request headers.
+ */
+export type NativePlayerEngineFallback = {
+  from: "aether";
+  to: "mpv";
+  kind: string;
+  beforeFirstFrame: boolean;
+  message?: string;
+  engineVersion?: string;
+  route?: string;
+  videoFormat?: string;
+  videoCodec?: string;
+  container?: string;
+  dolbyVisionProfile?: number;
+  underlyingDomain?: string;
+  underlyingCode?: number;
+  ffmpegErrorCode?: number;
+  position?: number;
 };
