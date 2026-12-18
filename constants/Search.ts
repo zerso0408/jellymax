@@ -52,3 +52,25 @@ export const RECENT_SEARCHES_STORAGE_PREFIX = "search.recent.";
 
 /** How many titles the empty search screen suggests from the library. */
 export const SEARCH_SUGGESTIONS_LIMIT = 12;
+
+/**
+ * The search bar the page draws itself on iPad and Mac, in points: its field's
+ * height and widest width, the space around it, and from which window width
+ * the Library and Discover buttons sit beside the field instead of under it.
+ */
+export const SEARCH_BAR_HEIGHT = 44;
+export const SEARCH_BAR_MAX_WIDTH = 520;
+export const SEARCH_BAR_GAP = 12;
+export const SEARCH_BAR_ONE_ROW_MIN_WIDTH = 700;
+
+/** How many genres the empty search screen offers. */
+export const SEARCH_GENRES_LIMIT = 24;
+
+/** How long the empty search screen's rows and genres stand. */
+export const SEARCH_SHELF_STALE_MS = 5 * 60 * 1000;
+
+/** The narrowest poster column of a studio's or a genre's grid in a large window. */
+export const TITLE_GRID_MIN_COLUMN_WIDTH = 140;
+
+/** The fade under the TV's search field over a scrolled page, in points at 1080p. */
+export const SEARCH_TV_FADE_HEIGHT = 64;

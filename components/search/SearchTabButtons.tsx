@@ -17,16 +17,22 @@ interface SearchTabButtonsProps {
   searchType: SearchType;
   setSearchType: (type: SearchType) => void;
   t: (key: string) => string;
+  /** Only as wide as the buttons, to sit beside something else. */
+  fit?: boolean;
 }
 
 export const SearchTabButtons: React.FC<SearchTabButtonsProps> = ({
   searchType,
   setSearchType,
   t,
+  fit,
 }) => {
   if (Platform.OS === "ios" && !Platform.isTV) {
     return (
-      <Host style={{ height: SEARCH_TAB_ROW_HEIGHT, flex: 1 }}>
+      <Host
+        matchContents={fit}
+        style={fit ? undefined : { height: SEARCH_TAB_ROW_HEIGHT, flex: 1 }}
+      >
         <HStack spacing={8}>
           <Button
             modifiers={[
@@ -54,7 +60,7 @@ export const SearchTabButtons: React.FC<SearchTabButtonsProps> = ({
               {t("search.discover")}
             </Text>
           </Button>
-          <Spacer />
+          {fit ? null : <Spacer />}
         </HStack>
       </Host>
     );

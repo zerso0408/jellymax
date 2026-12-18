@@ -1,11 +1,13 @@
 import { useSegments } from "expo-router";
 import type React from "react";
 import { useCallback } from "react";
-import { TouchableOpacity, type ViewProps } from "react-native";
+import { type ViewProps } from "react-native";
+import { HoverTouchable } from "@/components/common/HoverTouchable";
 import GenericSlideCard from "@/components/seerr/discover/GenericSlideCard";
 import Slide, { type SlideProps } from "@/components/seerr/discover/Slide";
 import useRouter from "@/hooks/useAppRouter";
 import { useSeerr } from "@/hooks/useSeerr";
+import { useSeerrCardWidths } from "@/hooks/useSeerrCardWidths";
 import type { Studio } from "@/utils/seerr/data";
 import { COMPANY_LOGO_IMAGE_FILTER, type Network } from "@/utils/seerr/data";
 
@@ -14,6 +16,7 @@ const CompanySlide: React.FC<
 > = ({ slide, data, ...props }) => {
   const segments = useSegments();
   const { seerrApi } = useSeerr();
+  const { slideWidth } = useSeerrCardWidths();
   const router = useRouter();
   const from = (segments as string[])[2] || "(home)";
 
@@ -33,13 +36,14 @@ const CompanySlide: React.FC<
       data={data}
       keyExtractor={(item) => item.id.toString()}
       renderItem={(item, _index) => (
-        <TouchableOpacity className='mr-2' onPress={() => navigate(item)}>
+        <HoverTouchable className='mr-2' onPress={() => navigate(item)}>
           <GenericSlideCard
-            className='w-28 rounded-lg overflow-hidden border border-neutral-900 p-4'
+            style={{ width: slideWidth }}
+            className='rounded-lg overflow-hidden border border-neutral-900 p-4'
             id={item.id.toString()}
             url={seerrApi?.imageProxy(item.image, COMPANY_LOGO_IMAGE_FILTER)}
           />
-        </TouchableOpacity>
+        </HoverTouchable>
       )}
     />
   );

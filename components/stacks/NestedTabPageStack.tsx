@@ -52,6 +52,7 @@ export const commonScreenOptions: ICommonScreenOptions = {
 const routes = [
   "persons/[personId]",
   "studios/[studioId]",
+  "genres/[genreId]",
   "items/page",
   "series/[id]",
   // A season's own page, on TV and in a large window.

@@ -8,11 +8,15 @@ import { Text } from "@/components/common/Text";
 import { SeerrBadgeColors } from "@/constants/Colors";
 import { SEERR_MY_REQUESTS_LIMIT } from "@/constants/Seerr";
 import { useSeerr } from "@/hooks/useSeerr";
+import { useSeerrCardWidths } from "@/hooks/useSeerrCardWidths";
 import { useSeerrRequestCard } from "@/hooks/useSeerrRequestCard";
 import type { MediaRequest } from "@/utils/seerr/types";
 
 /** One request: its poster, its title and where it stands, in the badge's colour. */
-const MyRequestCard: React.FC<{ request: MediaRequest }> = ({ request }) => {
+const MyRequestCard: React.FC<{ request: MediaRequest; width: number }> = ({
+  request,
+  width,
+}) => {
   const {
     details,
     mediaType,
@@ -32,8 +36,8 @@ const MyRequestCard: React.FC<{ request: MediaRequest }> = ({ request }) => {
       posterSrc={posterSrc}
       mediaType={mediaType}
     >
-      <View className='w-28 mr-2'>
-        <View className='w-28 aspect-[10/15] rounded-lg overflow-hidden bg-neutral-900'>
+      <View className='mr-2' style={{ width }}>
+        <View className='w-full aspect-[10/15] rounded-lg overflow-hidden bg-neutral-900'>
           {posterSrc ? (
             <Image
               source={{ uri: posterSrc }}
@@ -69,6 +73,7 @@ const MyRequestCard: React.FC<{ request: MediaRequest }> = ({ request }) => {
 export const MyRequestsSlide: React.FC = () => {
   const { t } = useTranslation();
   const { seerrApi, seerrUser } = useSeerr();
+  const { posterWidth } = useSeerrCardWidths();
   const userId = seerrUser?.id;
 
   const { data: requests } = useQuery({
@@ -104,7 +109,9 @@ export const MyRequestsSlide: React.FC = () => {
         showsHorizontalScrollIndicator={false}
         data={requests}
         keyExtractor={(request) => request.id.toString()}
-        renderItem={({ item }) => <MyRequestCard request={item} />}
+        renderItem={({ item }) => (
+          <MyRequestCard request={item} width={posterWidth} />
+        )}
       />
     </View>
   );

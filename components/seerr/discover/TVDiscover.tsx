@@ -1,11 +1,13 @@
 import React, { useMemo } from "react";
 import { View } from "react-native";
+import { useDiscoverHeroTitles } from "@/hooks/useDiscoverHeroTitles";
 import { useSeerr } from "@/hooks/useSeerr";
 import { networks, studios } from "@/utils/seerr/data";
 import { discoverRows } from "@/utils/seerr/sliders";
 import type { DiscoverSlider } from "@/utils/seerr/types";
 import { DiscoverSliderType } from "@/utils/seerr/types";
 import { TVCompanySlide } from "./TVCompanySlide";
+import { TVDiscoverHero } from "./TVDiscoverHero";
 import { TVDiscoverSlide } from "./TVDiscoverSlide";
 import { TVGenreSlide } from "./TVGenreSlide";
 import { TVRecentlyAddedSlide } from "./TVRecentlyAddedSlide";
@@ -28,12 +30,18 @@ export const TVDiscover: React.FC<TVDiscoverProps> = ({ sliders }) => {
     [sliders, seerrUser],
   );
 
-  if (sortedSliders.length === 0) return null;
+  const hero = useDiscoverHeroTitles();
+
+  // One card takes the focus, the hero's first or the first row's: which of the
+  // two is known once the hero has its answer.
+  if (sortedSliders.length === 0 || hero.isLoading) return null;
+  const hasHero = hero.items.length > 0;
 
   return (
     <View>
+      {hasHero && <TVDiscoverHero titles={hero.titles} items={hero.items} />}
       {sortedSliders.map((slide, index) => {
-        const isFirstSlide = index === 0;
+        const isFirstSlide = !hasHero && index === 0;
         switch (slide.type) {
           case DiscoverSliderType.RECENTLY_ADDED:
             return (

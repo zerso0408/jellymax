@@ -14,6 +14,7 @@ import {
 } from "@/components/search/searchSort";
 import Discover from "@/components/seerr/discover/Discover";
 import { useSeerr } from "@/hooks/useSeerr";
+import { useSeerrCardWidths } from "@/hooks/useSeerrCardWidths";
 import { searchSeerr } from "@/utils/seerr/search";
 import { loadDiscoverSliders } from "@/utils/seerr/sliders";
 import type { MovieResult, PersonResult, TvResult } from "@/utils/seerr/types";
@@ -33,14 +34,18 @@ interface Props extends ViewProps {
   searchQuery: string;
   sortType?: SeerrSearchSort;
   order?: SortOrder;
+  /** The room above the page the Discover hero reaches up into. */
+  heroBleedTop?: number;
 }
 
 export const SeerrIndexPage: React.FC<Props> = ({
   searchQuery,
   sortType,
   order,
+  heroBleedTop,
 }) => {
   const { seerrApi } = useSeerr();
+  const { posterWidth } = useSeerrCardWidths();
   const opacity = useSharedValue(1);
   const { t } = useTranslation();
 
@@ -118,7 +123,7 @@ export const SeerrIndexPage: React.FC<Props> = ({
   if (!searchQuery.length)
     return (
       <View className='flex flex-col'>
-        <Discover sliders={seerrDiscoverSettings} />
+        <Discover sliders={seerrDiscoverSettings} heroBleedTop={heroBleedTop} />
       </View>
     );
 
@@ -148,14 +153,14 @@ export const SeerrIndexPage: React.FC<Props> = ({
           header={t("search.request_movies")}
           items={seerrMovieResults}
           renderItem={(item: MovieResult) => (
-            <SeerrPoster item={item} key={item.id} />
+            <SeerrPoster item={item} key={item.id} width={posterWidth} />
           )}
         />
         <SearchItemWrapper
           header={t("search.request_series")}
           items={seerrTvResults}
           renderItem={(item: TvResult) => (
-            <SeerrPoster item={item} key={item.id} />
+            <SeerrPoster item={item} key={item.id} width={posterWidth} />
           )}
         />
         <SearchItemWrapper

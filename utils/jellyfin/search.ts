@@ -155,18 +155,20 @@ export const searchStudios = ({
   });
 };
 
-/** One page of the movies and series a studio produced, by name. */
+/** One page of the movies and series of a studio, or of a genre, by name. */
 export const getStudioItems = async ({
   api,
   userId,
   studioId,
+  genreId,
   startIndex,
   limit,
   signal,
 }: {
   api: Api;
   userId?: string;
-  studioId: string;
+  studioId?: string;
+  genreId?: string;
   startIndex: number;
   limit: number;
   signal?: AbortSignal;
@@ -174,7 +176,8 @@ export const getStudioItems = async ({
   const response = await getLibraryApi(api).getItems(
     {
       userId,
-      studioIds: [studioId],
+      ...(studioId ? { studioIds: [studioId] } : {}),
+      ...(genreId ? { genreIds: [genreId] } : {}),
       includeItemTypes: STUDIO_ITEM_TYPES,
       recursive: true,
       // Or a server that groups movies into collections lists the box sets.

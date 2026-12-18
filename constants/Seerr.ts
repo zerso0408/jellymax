@@ -157,3 +157,31 @@ export const LEGACY_SEERR_HEADERS_NAME = "jellyseerr";
 
 /** How many of the person's own requests the Discover page's first row shows. */
 export const SEERR_MY_REQUESTS_LIMIT = 20;
+
+/**
+ * The Discover hero: how many trending titles it
+ * turns through, its height against the window's width and at most of its
+ * height, never less than its text takes, lower than the home's so that rows show below it in landscape too,
+ * and its backdrop's TMDB size, as a window is up to 2700 pixels wide.
+ */
+export const SEERR_HERO_ITEMS = 8;
+export const SEERR_HERO_HEIGHT_RATIO = 0.5;
+export const SEERR_HERO_MAX_HEIGHT_SHARE = 0.38;
+export const SEERR_HERO_MIN_HEIGHT = 290;
+export const SEERR_HERO_BACKDROP_SIZE = "w1920_and_h800_multi_faces";
+
+/** A genre's or a company's card in a phone Discover row, and in a large window's, before it grows with it. */
+export const SEERR_SLIDE_CARD_WIDTH = 112;
+export const SEERR_SLIDE_CARD_WIDTH_LARGE = 160;
+
+/** A genre's tile on a phone: wider than a company's, for its name to be large. */
+export const GENRE_TILE_WIDTH = 148;
+
+/**
+ * The TV Discover hero, in points at 1080p: the height of the picture with the
+ * title's text and cards, and the space between the text and the cards and under
+ * both. Low enough to stand whole under the search field with the Library and
+ * Discover buttons: taller, the focus scrolled those away and cut the picture.
+ */
+export const SEERR_TV_HERO_HEIGHT = 545;
+export const SEERR_TV_HERO_GAP = 28;

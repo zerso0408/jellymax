@@ -254,6 +254,21 @@ describe("getStudioItems", () => {
     expect(query.get("startIndex")).toBe("18");
     expect(query.get("limit")).toBe("18");
   });
+
+  test("asks for a genre's titles by the genre alone", async () => {
+    const api = makeApi({ Items: [] });
+    await getStudioItems({
+      api,
+      userId: "user-1",
+      genreId: "genre-1",
+      startIndex: 0,
+      limit: 18,
+    });
+
+    const { query } = sentRequest(api);
+    expect(query.get("genreIds")).toBe("genre-1");
+    expect(query.has("studioIds")).toBe(false);
+  });
 });
 
 describe("nextStartIndex", () => {

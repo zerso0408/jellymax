@@ -1,11 +1,12 @@
 import { useSegments } from "expo-router";
 import type React from "react";
 import { useCallback } from "react";
-import { TouchableOpacity, type ViewProps } from "react-native";
-import GenericSlideCard from "@/components/seerr/discover/GenericSlideCard";
+import { View, type ViewProps } from "react-native";
+import { GenreTile } from "@/components/common/GenreTile";
 import Slide, { type SlideProps } from "@/components/seerr/discover/Slide";
 import useRouter from "@/hooks/useAppRouter";
 import { useSeerr } from "@/hooks/useSeerr";
+import { useSeerrCardWidths } from "@/hooks/useSeerrCardWidths";
 import { useSeerrGenreSliders } from "@/hooks/useSeerrDiscoverData";
 import { genreColorMap } from "@/utils/seerr/data";
 import type { GenreSliderItem } from "@/utils/seerr/types";
@@ -13,6 +14,7 @@ import type { GenreSliderItem } from "@/utils/seerr/types";
 const GenreSlide: React.FC<SlideProps & ViewProps> = ({ slide, ...props }) => {
   const segments = useSegments();
   const { seerrApi } = useSeerr();
+  const { genreWidth } = useSeerrCardWidths();
   const router = useRouter();
   const from = (segments as string[])[2] || "(home)";
 
@@ -36,21 +38,19 @@ const GenreSlide: React.FC<SlideProps & ViewProps> = ({ slide, ...props }) => {
         data={data}
         keyExtractor={(item) => item.id.toString()}
         renderItem={(item, _index) => (
-          <TouchableOpacity className='mr-2' onPress={() => navigate(item)}>
-            <GenericSlideCard
-              className='w-28 rounded-lg overflow-hidden border border-neutral-900'
-              id={item.id.toString()}
+          <View className='mr-2'>
+            <GenreTile
               title={item.name}
-              colors={["transparent", "transparent"]}
-              contentFit={"cover"}
-              url={seerrApi?.imageProxy(
+              width={genreWidth}
+              onPress={() => navigate(item)}
+              imageUrl={seerrApi?.imageProxy(
                 item.backdrops?.[0],
                 `w780_filter(duotone,${
                   genreColorMap[item.id] ?? genreColorMap[0]
                 })`,
               )}
             />
-          </TouchableOpacity>
+          </View>
         )}
       />
     )

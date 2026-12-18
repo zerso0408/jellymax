@@ -24,11 +24,18 @@ import type {
 interface Props extends ViewProps {
   item?: MovieResult | TvResult | MovieDetails | TvDetails | PersonCreditCast;
   horizontal?: boolean;
+  /** The upright poster's width; a phone row's own when left out. */
+  width?: number;
   /** A menu of the page's own, such as the watchlist's. */
   onLongPress?: () => void;
 }
 
-const SeerrPoster: React.FC<Props> = ({ item, horizontal, onLongPress }) => {
+const SeerrPoster: React.FC<Props> = ({
+  item,
+  horizontal,
+  width,
+  onLongPress,
+}) => {
   const { seerrApi, getTitle, getYear, getMediaType } = useSeerr();
   const loadingOpacity = useSharedValue(1);
   const imageOpacity = useSharedValue(0);
@@ -89,6 +96,7 @@ const SeerrPoster: React.FC<Props> = ({ item, horizontal, onLongPress }) => {
       <View className={"flex flex-col mr-2 h-auto"}>
         <View
           className={`relative rounded-lg overflow-hidden border border-neutral-900 ${size} aspect-[${ratio}]`}
+          style={width ? { width } : undefined}
         >
           <Animated.View style={imageAnimatedStyle}>
             <Image
@@ -111,7 +119,10 @@ const SeerrPoster: React.FC<Props> = ({ item, horizontal, onLongPress }) => {
           <SeerrPosterBadgeView status={item?.mediaInfo?.status} />
         </View>
       </View>
-      <View className={`mt-2 flex flex-col ${horizontal ? "w-44" : "w-28"}`}>
+      <View
+        className={`mt-2 flex flex-col ${horizontal ? "w-44" : "w-28"}`}
+        style={width ? { width } : undefined}
+      >
         {/* One line: a row takes the height of its tallest poster, so a
             single long title left an empty line under every other one. */}
         <Text numberOfLines={1}>{title || ""}</Text>

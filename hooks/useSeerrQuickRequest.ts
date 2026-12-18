@@ -37,7 +37,7 @@ export const useSeerrQuickRequest = () => {
   const { seerrUser, requestMedia } = useSeerr();
 
   const openPage = useCallback(
-    (title: QuickRequestTitle, autoRequest: boolean) => {
+    (title: QuickRequestTitle, autoRequest = false) => {
       const from = seerrTabGroup(segments as string[]);
       if (!from) return;
       router.push({
@@ -102,5 +102,5 @@ export const useSeerrQuickRequest = () => {
     [t, showActionSheetWithOptions, request, openPage],
   );
 
-  return { request, showMenu };
+  return { request, showMenu, openPage };
 };

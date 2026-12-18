@@ -15,9 +15,11 @@ import { DiscoverSliderType } from "@/utils/seerr/types";
 
 interface Props {
   sliders?: DiscoverSlider[];
+  /** The room above the page the hero reaches up into. */
+  heroBleedTop?: number;
 }
 
-const Discover: React.FC<Props> = ({ sliders }) => {
+const Discover: React.FC<Props> = ({ sliders, heroBleedTop }) => {
   const { seerrUser } = useSeerr();
   // The rows the TV shows too (discoverRows).
   const sortedSliders = useMemo(
@@ -31,7 +33,7 @@ const Discover: React.FC<Props> = ({ sliders }) => {
     // One gap between rows, as the home screen spaces its own, set as a style:
     // a release build drops the space-y classes.
     <View style={{ gap: SEERR_DISCOVER_ROW_GAP, marginBottom: 32 }}>
-      <DiscoverHero />
+      <DiscoverHero bleedTop={heroBleedTop} />
       <MyRequestsSlide />
       {sortedSliders.map((slide) => {
         switch (slide.type) {

@@ -69,3 +69,11 @@ export const BACKGROUND_IMAGE_TRANSITION: ImageTransition = {
   duration: BACKGROUND_IMAGE_TRANSITION_DURATION,
   skipOnCacheHit: "all",
 };
+
+/**
+ * A genre's tile in Search and Discover: its shape, its name's size against
+ * its width, and the shade over its picture that keeps the name readable.
+ */
+export const GENRE_TILE_ASPECT_RATIO = 16 / 10;
+export const GENRE_TILE_FONT_RATIO = 0.125;
+export const GENRE_TILE_SHADE = "rgba(0,0,0,0.5)";

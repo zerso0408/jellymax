@@ -6,6 +6,7 @@ import type { ViewProps } from "react-native";
 import SeerrPoster from "@/components/posters/SeerrPoster";
 import Slide, { type SlideProps } from "@/components/seerr/discover/Slide";
 import { type DiscoverEndpoint, Endpoints, useSeerr } from "@/hooks/useSeerr";
+import { useSeerrCardWidths } from "@/hooks/useSeerrCardWidths";
 import { DiscoverSliderType } from "@/utils/seerr/types";
 
 const MovieTvSlide: React.FC<SlideProps & ViewProps> = ({
@@ -13,6 +14,7 @@ const MovieTvSlide: React.FC<SlideProps & ViewProps> = ({
   ...props
 }) => {
   const { seerrApi, isSeerrMovieOrTvResult } = useSeerr();
+  const { posterWidth } = useSeerrCardWidths();
 
   const { data, fetchNextPage, hasNextPage } = useInfiniteQuery({
     queryKey: ["seerr", "discover", slide.id],
@@ -78,7 +80,9 @@ const MovieTvSlide: React.FC<SlideProps & ViewProps> = ({
         onEndReached={() => {
           if (hasNextPage) fetchNextPage();
         }}
-        renderItem={(item) => <SeerrPoster item={item} key={item?.id} />}
+        renderItem={(item) => (
+          <SeerrPoster item={item} key={item?.id} width={posterWidth} />
+        )}
       />
     )
   );

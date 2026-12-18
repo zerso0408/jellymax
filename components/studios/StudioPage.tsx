@@ -2,21 +2,31 @@ import { FlashList } from "@shopify/flash-list";
 import { useNavigation } from "expo-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { useCardGrid } from "@/components/cards/useCardGrid";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
+import { TITLE_GRID_MIN_COLUMN_WIDTH } from "@/constants/Search";
+import { useLargeWindow } from "@/hooks/useLargeWindow";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useStudioItems } from "@/hooks/useStudioItems";
 
 const COLUMNS = 3;
 
-/** A studio's movies and series as a poster grid, titled with its name. */
-export const StudioPage: React.FC<{ studioId: string }> = ({ studioId }) => {
+/** A studio's or a genre's movies and series as a poster grid, titled with its name. */
+export const StudioPage: React.FC<{
+  studioId: string;
+  by?: "studio" | "genre";
+}> = ({ studioId, by }) => {
   const { t } = useTranslation();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const { studio, items, isLoading, loadMore } = useStudioItems(studioId);
+  const { studio, items, isLoading, loadMore } = useStudioItems(studioId, by);
+  const { isLarge } = useLargeWindow();
+  const { width: windowWidth } = useWindowDimensions();
+  const columns = isLarge
+    ? Math.floor(windowWidth / TITLE_GRID_MIN_COLUMN_WIDTH)
+    : COLUMNS;
 
   useEffect(() => {
     navigation.setOptions({ title: studio?.Name ?? "" });
@@ -24,7 +34,7 @@ export const StudioPage: React.FC<{ studioId: string }> = ({ studioId }) => {
 
   const grid = useCardGrid({
     items,
-    columns: COLUMNS,
+    columns,
     enableActionSheet: true,
   });
 
@@ -50,7 +60,9 @@ export const StudioPage: React.FC<{ studioId: string }> = ({ studioId }) => {
         data={grid.data}
         renderItem={grid.renderItem}
         keyExtractor={grid.keyExtractor}
-        numColumns={COLUMNS}
+        // FlashList keeps its old columns when the number changes.
+        key={columns}
+        numColumns={columns}
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
         // The grid sizes its cards for the width between the side insets.

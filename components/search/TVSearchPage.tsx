@@ -1,4 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
+import { LinearGradient } from "expo-linear-gradient";
 import { useAtom } from "jotai";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -6,10 +7,10 @@ import { Platform, ScrollView, TextInput, View } from "react-native";
 import { Text } from "@/components/common/Text";
 import { TVDiscover } from "@/components/seerr/discover/TVDiscover";
 import { TV_SKELETON } from "@/constants/Colors";
+import { SEARCH_TV_FADE_HEIGHT } from "@/constants/Search";
 import { getTVContentTop, useScaledTVSizes } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
-import { useSearchSuggestions } from "@/hooks/useSearchSuggestions";
 import { TvSearchView, tvSearchTextRequest } from "@/modules/tv-search";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
@@ -22,6 +23,7 @@ import type {
 } from "@/utils/seerr/types";
 import { TVRecentSearches } from "./TVRecentSearches";
 import { TVSearchSection } from "./TVSearchSection";
+import { TVSearchShelves } from "./TVSearchShelves";
 import {
   type TVSearchSortButtons,
   TVSearchTabBadges,
@@ -191,9 +193,9 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [api] = useAtom(apiAtom);
+  const [scrolled, setScrolled] = useState(false);
   const isEmptyLibrarySearch =
     searchType === "Library" && debouncedSearch.length === 0;
-  const suggestions = useSearchSuggestions();
 
   // A picked recent search goes into the native field, which reports it back as typed text.
   const textRequestId = useRef(0);
@@ -328,124 +330,94 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
         )}
       </View>
 
-      <ScrollView
-        nestedScrollEnabled
-        showsVerticalScrollIndicator={false}
-        keyboardDismissMode='on-drag'
-        contentContainerStyle={{
-          paddingBottom: insets.bottom + 60,
-        }}
-      >
-        {/* Search type tabs, and the sort of the results */}
-        {(showDiscover || sortButtons) && (
-          <View style={{ marginHorizontal: sizes.padding.horizontal }}>
-            <TVSearchTabBadges
-              searchType={searchType}
-              setSearchType={setSearchType}
-              showDiscover={showDiscover}
-              sortButtons={sortButtons}
-            />
-          </View>
-        )}
+      <View style={{ flex: 1 }}>
+        <ScrollView
+          nestedScrollEnabled
+          scrollEventThrottle={64}
+          onScroll={({ nativeEvent }) =>
+            setScrolled(nativeEvent.contentOffset.y > 0)
+          }
+          showsVerticalScrollIndicator={false}
+          keyboardDismissMode='on-drag'
+          contentContainerStyle={{
+            paddingBottom: insets.bottom + 60,
+          }}
+        >
+          {/* Search type tabs, and the sort of the results */}
+          {(showDiscover || sortButtons) && (
+            <View style={{ marginHorizontal: sizes.padding.horizontal }}>
+              <TVSearchTabBadges
+                searchType={searchType}
+                setSearchType={setSearchType}
+                showDiscover={showDiscover}
+                sortButtons={sortButtons}
+              />
+            </View>
+          )}
 
-        {/* Loading State */}
-        {currentLoading && (
-          <View style={{ gap: SECTION_GAP }}>
-            <TVLoadingSkeleton />
-            <TVLoadingSkeleton />
-          </View>
-        )}
+          {/* Loading State */}
+          {currentLoading && (
+            <View style={{ gap: SECTION_GAP }}>
+              <TVLoadingSkeleton />
+              <TVLoadingSkeleton />
+            </View>
+          )}
 
-        {/* Empty library search: the last searches, then titles to open. */}
-        {isEmptyLibrarySearch && (
-          <View style={{ gap: SECTION_GAP }}>
-            <TVRecentSearches
-              searches={recentSearches}
-              onPick={searchAgain}
-              onClear={() => onClearRecentSearches?.()}
-            />
-            {suggestions.data && suggestions.data.length > 0 && (
-              <TVSearchSection
-                title={t("search.suggestions")}
-                items={suggestions.data}
-                isFirstSection={false}
+          {/* Empty library search: the last searches, then titles to open. */}
+          {isEmptyLibrarySearch && (
+            <View style={{ gap: SECTION_GAP }}>
+              <TVRecentSearches
+                searches={recentSearches}
+                onPick={searchAgain}
+                onClear={() => onClearRecentSearches?.()}
+              />
+              <TVSearchShelves
                 onItemPress={onItemPress}
                 onItemLongPress={onItemLongPress}
               />
-            )}
-          </View>
-        )}
+            </View>
+          )}
 
-        {/* Library Search Results */}
-        {isLibraryMode && !loading && (
-          <View style={{ gap: SECTION_GAP }}>
-            {topHit && debouncedSearch.length > 0 && (
-              <TVSearchTopHit
-                item={topHit}
-                onPress={onItemPress}
-                onLongPress={onItemLongPress}
-              />
-            )}
-            {sections.map((section) => (
-              <TVSearchSection
-                key={section.key}
-                title={section.title}
-                items={section.items!}
-                orientation={section.orientation || "vertical"}
-                // Never auto-focus a result. The native search field owns focus
-                // while typing; `hasTVPreferredFocus` here would re-grab focus on
-                // every keystroke as results re-render. User navigates down to the
-                // grid manually.
-                isFirstSection={false}
-                onItemPress={onItemPress}
-                // The long press marks an item played, which a studio is not.
-                onItemLongPress={
-                  section.key === "studios" ? undefined : onItemLongPress
-                }
-                imageUrlGetter={
-                  ["artists", "albums", "songs", "playlists"].includes(
-                    section.key,
-                  )
-                    ? getImageUrl
-                    : undefined
-                }
-              />
-            ))}
-          </View>
-        )}
+          {/* Library Search Results */}
+          {isLibraryMode && !loading && (
+            <View style={{ gap: SECTION_GAP }}>
+              {topHit && debouncedSearch.length > 0 && (
+                <TVSearchTopHit
+                  item={topHit}
+                  onPress={onItemPress}
+                  onLongPress={onItemLongPress}
+                />
+              )}
+              {sections.map((section) => (
+                <TVSearchSection
+                  key={section.key}
+                  title={section.title}
+                  items={section.items!}
+                  orientation={section.orientation || "vertical"}
+                  // Never auto-focus a result. The native search field owns focus
+                  // while typing; `hasTVPreferredFocus` here would re-grab focus on
+                  // every keystroke as results re-render. User navigates down to the
+                  // grid manually.
+                  isFirstSection={false}
+                  onItemPress={onItemPress}
+                  // The long press marks an item played, which a studio is not.
+                  onItemLongPress={
+                    section.key === "studios" ? undefined : onItemLongPress
+                  }
+                  imageUrlGetter={
+                    ["artists", "albums", "songs", "playlists"].includes(
+                      section.key,
+                    )
+                      ? getImageUrl
+                      : undefined
+                  }
+                />
+              ))}
+            </View>
+          )}
 
-        {/* Seerr/Discover Search Results */}
-        {isDiscoverMode && !seerrLoading && debouncedSearch.length > 0 && (
-          <TVSeerrSearchResults
-            movieResults={seerrMovies}
-            tvResults={seerrTv}
-            personResults={seerrPersons}
-            loading={seerrLoading}
-            noResults={seerrNoResults}
-            searchQuery={debouncedSearch}
-            onMoviePress={onSeerrMoviePress || (() => {})}
-            onTvPress={onSeerrTvPress || (() => {})}
-            onPersonPress={onSeerrPersonPress || (() => {})}
-          />
-        )}
-
-        {/* Nothing in the library: Seerr's results, to request from */}
-        {isLibraryMode && seerrFallback && !seerrLoading && (
-          <View>
-            {!seerrNoResults && (
-              <Text
-                style={{
-                  fontSize: typography.heading,
-                  fontWeight: "bold",
-                  color: "#FFFFFF",
-                  textAlign: "center",
-                  marginTop: 24,
-                  marginBottom: 16,
-                }}
-              >
-                {t("search.not_in_library_seerr")}
-              </Text>
-            )}
+          {/* Seerr/Discover Search Results */}
+          {isDiscoverMode && !seerrLoading && debouncedSearch.length > 0 && (
             <TVSeerrSearchResults
               movieResults={seerrMovies}
               tvResults={seerrTv}
@@ -457,38 +429,86 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
               onTvPress={onSeerrTvPress || (() => {})}
               onPersonPress={onSeerrPersonPress || (() => {})}
             />
-          </View>
-        )}
+          )}
 
-        {/* Discover Content (when no search query in Discover mode) */}
-        {isDiscoverMode && !seerrLoading && debouncedSearch.length === 0 && (
-          <TVDiscover sliders={discoverSliders} />
-        )}
+          {/* Nothing in the library: Seerr's results, to request from */}
+          {isLibraryMode && seerrFallback && !seerrLoading && (
+            <View>
+              {!seerrNoResults && (
+                <Text
+                  style={{
+                    fontSize: typography.heading,
+                    fontWeight: "bold",
+                    color: "#FFFFFF",
+                    textAlign: "center",
+                    marginTop: 24,
+                    marginBottom: 16,
+                  }}
+                >
+                  {t("search.not_in_library_seerr")}
+                </Text>
+              )}
+              <TVSeerrSearchResults
+                movieResults={seerrMovies}
+                tvResults={seerrTv}
+                personResults={seerrPersons}
+                loading={seerrLoading}
+                noResults={seerrNoResults}
+                searchQuery={debouncedSearch}
+                onMoviePress={onSeerrMoviePress || (() => {})}
+                onTvPress={onSeerrTvPress || (() => {})}
+                onPersonPress={onSeerrPersonPress || (() => {})}
+              />
+            </View>
+          )}
 
-        {/* No Results State */}
-        {!currentLoading && currentNoResults && debouncedSearch.length > 0 && (
-          <View style={{ alignItems: "center", paddingTop: 40 }}>
-            <Text
-              style={{
-                fontSize: typography.heading,
-                fontWeight: "bold",
-                color: "#FFFFFF",
-                marginBottom: 8,
-              }}
-            >
-              {t("search.no_results_found_for")}
-            </Text>
-            <Text
-              style={{
-                fontSize: typography.body,
-                color: "rgba(255,255,255,0.6)",
-              }}
-            >
-              "{debouncedSearch}"
-            </Text>
-          </View>
+          {/* Discover Content (when no search query in Discover mode) */}
+          {isDiscoverMode && !seerrLoading && debouncedSearch.length === 0 && (
+            <TVDiscover sliders={discoverSliders} />
+          )}
+
+          {/* No Results State */}
+          {!currentLoading &&
+            currentNoResults &&
+            debouncedSearch.length > 0 && (
+              <View style={{ alignItems: "center", paddingTop: 40 }}>
+                <Text
+                  style={{
+                    fontSize: typography.heading,
+                    fontWeight: "bold",
+                    color: "#FFFFFF",
+                    marginBottom: 8,
+                  }}
+                >
+                  {t("search.no_results_found_for")}
+                </Text>
+                <Text
+                  style={{
+                    fontSize: typography.body,
+                    color: "rgba(255,255,255,0.6)",
+                  }}
+                >
+                  "{debouncedSearch}"
+                </Text>
+              </View>
+            )}
+        </ScrollView>
+        {/* What scrolls by under the search field fades out there: Discover's
+          hero ended in a hard edge. At rest it would dim the first buttons. */}
+        {scrolled && (
+          <LinearGradient
+            pointerEvents='none'
+            colors={["#000000", "transparent"]}
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              height: scaleSize(SEARCH_TV_FADE_HEIGHT),
+            }}
+          />
         )}
-      </ScrollView>
+      </View>
     </View>
   );
 };

@@ -6,9 +6,11 @@ import {
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useNavigation, useSegments } from "expo-router";
+import { HeaderHeightContext } from "expo-router/react-navigation";
 import { useAtom } from "jotai";
 import {
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -16,7 +18,14 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, RefreshControl, ScrollView, View } from "react-native";
+import {
+  Platform,
+  RefreshControl,
+  ScrollView,
+  type TextInputInstance,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { CardRow } from "@/components/cards/CardRow";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
@@ -26,10 +35,14 @@ import {
 } from "@/components/common/TouchableItemRouter";
 import { LoadingSkeleton } from "@/components/search/LoadingSkeleton";
 import { RecentSearches } from "@/components/search/RecentSearches";
+import {
+  SearchBarWide,
+  searchBarWideHeight,
+} from "@/components/search/SearchBarWide";
 import { SearchItemWrapper } from "@/components/search/SearchItemWrapper";
 import { SearchResultFilters } from "@/components/search/SearchResultFilters";
+import { SearchShelves } from "@/components/search/SearchShelves";
 import { SearchSortMenu } from "@/components/search/SearchSortMenu";
-import { SearchSuggestions } from "@/components/search/SearchSuggestions";
 import { SearchTabButtons } from "@/components/search/SearchTabButtons";
 import { SearchTopHit } from "@/components/search/SearchTopHit";
 import {
@@ -49,6 +62,7 @@ import {
   SeerrSearchSort,
 } from "@/components/seerr/SeerrIndexPage";
 import { SEARCH_RESULT_LIMIT } from "@/constants/Search";
+import { SEARCH_TAB_ROW_HEIGHT } from "@/constants/Values";
 import useRouter from "@/hooks/useAppRouter";
 import { useRecentSearches } from "@/hooks/useRecentSearches";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
@@ -95,6 +109,22 @@ export default function SearchPage() {
   const { showOptions } = useTVOptionModal();
   const segments = useSegments();
   const from = (segments as string[])[2] || "(search)";
+
+  const { width: windowWidth } = useWindowDimensions();
+  // Read from the context so a page with no header gets 0, as on the home.
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
+  // What the page's own bar takes on iPad and Mac, under the navigation bar,
+  // whose room the system adds to the scroll view by itself (the native tabs
+  // set that whatever the page asks for).
+  const barSpace = isLargeApple ? searchBarWideHeight(windowWidth) : 0;
+
+  // How far Discover's hero reaches up, to the screen's edge: past the bars, the
+  // buttons over it on a phone, and the 8 points above the block and the hero
+  // each. Android's header is opaque, and its hero starts below the buttons.
+  const heroBleedTop =
+    Platform.OS === "ios"
+      ? headerHeight + (isLargeApple ? barSpace : SEARCH_TAB_ROW_HEIGHT) + 16
+      : 0;
 
   const [user] = useAtom(userAtom);
 
@@ -296,8 +326,11 @@ export default function SearchPage() {
   };
 
   const searchBarRef = useRef<HeaderSearchBarRef>(null);
+  const searchFieldRef = useRef<TextInputInstance>(null);
   const navigation = useNavigation();
   useLayoutEffect(() => {
+    // iPad and Mac have the page's own field (SearchBarWide).
+    if (isLargeApple) return;
     navigation.setOptions({
       headerSearchBarOptions: {
         ref: searchBarRef,
@@ -308,12 +341,6 @@ export default function SearchPage() {
         },
         hideWhenScrolling: false,
         autoFocus: false,
-        // On iPad and Mac the tab bar sits in the navigation bar, which an
-        // active search hid with every tab in it until the search was
-        // cleared; there the field stays under the bar, which stays.
-        ...(isLargeApple
-          ? { hideNavigationBar: false, placement: "stacked" as const }
-          : {}),
         // Android: color of the user-typed text (was dark and unreadable on the dark header)
         textColor: "#fff",
         // Android: placeholder and icon color
@@ -325,18 +352,17 @@ export default function SearchPage() {
 
   useEffect(() => {
     const unsubscribe = eventBus.on("searchTabPressed", () => {
-      // Screen not active
-      if (!searchBarRef.current) {
-        return;
-      }
-      // Screen is active, focus search bar
+      // Only a press on the tab already open asks for the field: on the way in
+      // the keyboard would cover half of what the page has to show.
+      if (!navigation.isFocused()) return;
       searchBarRef.current?.focus();
+      searchFieldRef.current?.focus();
     });
 
     return () => {
       unsubscribe();
     };
-  }, []);
+  }, [navigation]);
 
   const { data: moviesFound, isFetching: l1 } = useQuery({
     queryKey: ["search", "movies", debouncedSearch],
@@ -850,16 +876,49 @@ export default function SearchPage() {
     );
   }
 
-  return (
+  // The tabs come with Seerr; the sort with any search, so the Library
+  // results sort without Seerr too.
+  const tabButtons = seerrApi ? (
+    <SearchTabButtons
+      searchType={searchType}
+      setSearchType={(type) => {
+        // With nothing typed the page is there to browse, not the keyboard.
+        if (!search) searchFieldRef.current?.blur();
+        setSearchType(type);
+      }}
+      t={t}
+      fit={isLargeApple}
+    />
+  ) : null;
+  // Covered by components/search/searchFilters.test.ts.
+  const sortButton = showSearchSort(debouncedSearch) ? (
+    <SearchSortMenu
+      sorts={sortMenu.sorts}
+      sort={sortMenu.sort}
+      onSort={sortMenu.onSort}
+      order={sortMenu.order}
+      onOrder={sortMenu.onOrder}
+      t={t}
+    />
+  ) : null;
+
+  const page = (
     <ScrollView
       keyboardDismissMode='on-drag'
+      keyboardShouldPersistTaps='handled'
       contentInsetAdjustmentBehavior='automatic'
+      scrollIndicatorInsets={{ top: barSpace }}
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={refresh} />
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={refresh}
+          progressViewOffset={barSpace}
+        />
       }
       contentContainerStyle={{
         paddingLeft: insets.left,
         paddingRight: insets.right,
+        paddingTop: barSpace,
         paddingBottom: 60,
       }}
     >
@@ -867,28 +926,11 @@ export default function SearchPage() {
         className='flex flex-col'
         style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}
       >
-        {/* The tabs come with Seerr; the sort with any search, so the Library
-            results sort without Seerr too. */}
-        {(seerrApi || showSearchSort(debouncedSearch)) && (
-          <View className='pl-4 pr-4 flex flex-row'>
-            {seerrApi && (
-              <SearchTabButtons
-                searchType={searchType}
-                setSearchType={setSearchType}
-                t={t}
-              />
-            )}
-            {/* Covered by components/search/searchFilters.test.ts. */}
-            {showSearchSort(debouncedSearch) && (
-              <SearchSortMenu
-                sorts={sortMenu.sorts}
-                sort={sortMenu.sort}
-                onSort={sortMenu.onSort}
-                order={sortMenu.order}
-                onOrder={sortMenu.onOrder}
-                t={t}
-              />
-            )}
+        {!isLargeApple && (tabButtons || sortButton) && (
+          // Over Discover's hero, whose picture reaches up behind it.
+          <View className='pl-4 pr-4 flex flex-row' style={{ zIndex: 1 }}>
+            {tabButtons}
+            {sortButton}
           </View>
         )}
 
@@ -1129,6 +1171,7 @@ export default function SearchPage() {
             searchQuery={debouncedSearch}
             sortType={seerrOrderBy}
             order={seerrSortOrder}
+            heroBleedTop={heroBleedTop}
           />
         )}
 
@@ -1166,10 +1209,29 @@ export default function SearchPage() {
                 onPick={searchFor}
                 onClear={clearRecent}
               />
-              <SearchSuggestions />
+              <SearchShelves />
             </View>
           ) : null)}
       </View>
     </ScrollView>
+  );
+
+  if (!isLargeApple) return page;
+  return (
+    <View style={{ flex: 1 }}>
+      {page}
+      <SearchBarWide
+        ref={searchFieldRef}
+        top={headerHeight}
+        value={search}
+        onChangeText={(text) => {
+          router.setParams({ q: "" });
+          setSearch(text);
+        }}
+      >
+        {tabButtons}
+        {sortButton}
+      </SearchBarWide>
+    </View>
   );
 }

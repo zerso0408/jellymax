@@ -50,6 +50,17 @@ let mockSuggestions: BaseItemDto[] = [];
 jest.mock("@/hooks/useSearchSuggestions", () => ({
   useSearchSuggestions: () => ({ data: mockSuggestions, isLoading: false }),
 }));
+let mockGenres: BaseItemDto[] = [];
+jest.mock("@/hooks/useSearchShelves", () => ({
+  useSearchGenres: () => ({ data: mockGenres }),
+  useSearchShelf: (shelf: string) => ({
+    data: [{ Id: shelf, Type: "Movie", Name: `a ${shelf} title` }],
+  }),
+}));
+jest.mock(
+  "@/hooks/useAppRouter",
+  () => jest.requireActual("@/test-utils/stubModules").appRouterModule,
+);
 jest.mock("@/components/seerr/discover/TVDiscover", () => ({
   TVDiscover: () => null,
 }));
@@ -182,6 +193,15 @@ describe("the empty search", () => {
     expect(screen.getByText("ncis")).toBeTruthy();
     expect(screen.getByText("search.suggestions")).toBeTruthy();
     expect(screen.getByText("Arrival")).toBeTruthy();
+  });
+
+  test("offers the genres and the rows the phone has", async () => {
+    mockGenres = [{ Id: "g1", Type: "Genre", Name: "Comedy" }];
+    await renderEmpty({});
+
+    expect(screen.getByText("Comedy")).toBeTruthy();
+    expect(screen.getByText("a unwatched title")).toBeTruthy();
+    expect(screen.getByText("a topRated title")).toBeTruthy();
   });
 
   test("a picked search goes into the field and is searched", async () => {

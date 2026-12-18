@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { Dimensions } from "react-native";
 import { RecentSearches } from "./RecentSearches";
 
 describe("RecentSearches", () => {
@@ -12,9 +13,9 @@ describe("RecentSearches", () => {
         onClear={onClear}
       />,
     );
-    fireEvent.press(screen.getByText("Alien"));
+    await fireEvent.press(screen.getByText("Alien"));
     expect(onPick).toHaveBeenCalledWith("Alien");
-    fireEvent.press(screen.getByText("search.clear_recent"));
+    await fireEvent.press(screen.getByText("search.clear_recent"));
     expect(onClear).toHaveBeenCalled();
   });
 
@@ -23,5 +24,22 @@ describe("RecentSearches", () => {
       <RecentSearches searches={[]} onPick={jest.fn()} onClear={jest.fn()} />,
     );
     expect(screen.queryByText("search.recent_searches")).toBeNull();
+  });
+
+  // Side by side there, where the phone has a list: either searches again.
+  test("a tap searches again in a large window too", async () => {
+    const window = Dimensions.get("window");
+    Dimensions.set({ window: { ...window, width: 820, height: 1180 } });
+    const onPick = jest.fn();
+    await render(
+      <RecentSearches
+        searches={["Dune", "Alien"]}
+        onPick={onPick}
+        onClear={jest.fn()}
+      />,
+    );
+    await fireEvent.press(screen.getByText("Dune"));
+    expect(onPick).toHaveBeenCalledWith("Dune");
+    Dimensions.set({ window });
   });
 });

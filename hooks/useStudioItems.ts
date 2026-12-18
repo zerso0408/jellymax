@@ -11,11 +11,14 @@ import { getStudioItems, nextStartIndex } from "@/utils/jellyfin/search";
 const STUDIO_STALE_TIME_MS = 60 * 1000;
 
 /**
- * A studio and the movies and series it produced, a page at a time. Shared by
+ * A studio, or a genre, and its movies and series, a page at a time. Shared by
  * the phone's and the TV's studio page, which only differ in how they lay the
  * posters out.
  */
-export const useStudioItems = (studioId: string) => {
+export const useStudioItems = (
+  studioId: string,
+  by: "studio" | "genre" = "studio",
+) => {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
   const enabled = !!api && !!user?.Id && !!studioId;
@@ -43,7 +46,7 @@ export const useStudioItems = (studioId: string) => {
         return getStudioItems({
           api,
           userId: user?.Id,
-          studioId,
+          ...(by === "genre" ? { genreId: studioId } : { studioId }),
           startIndex: pageParam,
           limit: Platform.isTV ? STUDIO_TV_PAGE_SIZE : STUDIO_PAGE_SIZE,
           signal,

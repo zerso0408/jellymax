@@ -21,18 +21,21 @@ const BOTTOM_PADDING = 60;
 const HEADING_GAP = 40;
 
 /**
- * A studio's movies and series on the TV: its name, then the posters in a
+ * A studio's or a genre's movies and series on the TV: its name, then the posters in a
  * grid that grows as it is scrolled. The grid wraps in a ScrollView rather
  * than a FlatList with columns, which sizes its cells unevenly.
  */
-export const TVStudioPage: React.FC<{ studioId: string }> = ({ studioId }) => {
+export const TVStudioPage: React.FC<{
+  studioId: string;
+  by?: "studio" | "genre";
+}> = ({ studioId, by }) => {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const sizes = useScaledTVSizes();
   const typography = useScaledTVTypography();
   const router = useRouter();
   const { showItemActions } = useTVItemActionModal();
-  const { studio, items, isLoading, loadMore } = useStudioItems(studioId);
+  const { studio, items, isLoading, loadMore } = useStudioItems(studioId, by);
 
   // The next page is asked for as the grid is scrolled, and a page that does
   // not fill the screen cannot be: at the smallest poster size one page of

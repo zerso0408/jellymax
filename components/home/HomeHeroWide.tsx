@@ -146,7 +146,8 @@ const HeroSlide: React.FC<{
   compact: boolean;
   bleedTop: number;
   onPress: (id: string) => void;
-}> = ({ item, width, height, layout, compact, bleedTop, onPress }) => (
+  action?: React.ReactNode;
+}> = ({ item, width, height, layout, compact, bleedTop, onPress, action }) => (
   <Pressable
     accessibilityRole='button'
     accessibilityLabel={item.title}
@@ -325,6 +326,7 @@ const HeroSlide: React.FC<{
           />
         </View>
       ) : null}
+      {action}
     </View>
   </Pressable>
 );
@@ -403,6 +405,10 @@ export const HomeHeroWide: React.FC<{
    * is opaque.
    */
   bleedTop?: number;
+  /** The slide's height below the bleed; the home's own when left out. */
+  slideHeight?: number;
+  /** Drawn under a slide's text: a button of the page's own. */
+  renderAction?: (id: string) => React.ReactNode;
 }> = ({
   items,
   filterSections,
@@ -410,9 +416,12 @@ export const HomeHeroWide: React.FC<{
   onItemPress,
   onFilterToggle,
   bleedTop = 0,
+  slideHeight,
+  renderAction,
 }) => {
   const { width, height: windowHeight } = useWindowDimensions();
-  const height = heroWideHeight(width, windowHeight) + bleedTop;
+  const height =
+    (slideHeight ?? heroWideHeight(width, windowHeight)) + bleedTop;
   const compact = width < HERO_COMPACT_MAX_WIDTH;
   const layout = compact ? LAYOUT.compact : LAYOUT.wide;
   const [index, setIndex] = useState(0);
@@ -523,6 +532,7 @@ export const HomeHeroWide: React.FC<{
               compact={compact}
               bleedTop={bleedTop}
               onPress={onItemPress}
+              action={renderAction?.(item.id)}
             />
           )}
         />

@@ -7,6 +7,7 @@ import { textShadowStyle } from "@/components/seerr/discover/GenericSlideCard";
 import { TVFocusablePoster } from "@/components/tv/TVFocusablePoster";
 import { SEERR_TV_SLIDE_CARD_WIDTH } from "@/constants/Seerr";
 import { useScaledTVTypography } from "@/constants/TVTypography";
+import { GENRE_TILE_SHADE } from "@/constants/Values";
 import { scaleSize } from "@/utils/scaleSize";
 
 /**
@@ -55,16 +56,23 @@ export const TVSeerrSlideCard: React.FC<{
               left: 0,
               alignItems: "center",
               justifyContent: "center",
+              // Darkened, for the name to be what one sees first.
+              backgroundColor: GENRE_TILE_SHADE,
             }}
           >
             <Text
+              // A single long word shrinks rather than breaks.
+              numberOfLines={/\s/.test(title.trim()) ? 2 : 1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
               style={[
                 textShadowStyle.shadow,
                 {
-                  fontSize: typography.heading,
-                  fontWeight: "bold",
+                  fontSize: typography.title,
+                  fontWeight: "800",
                   color: "white",
                   textAlign: "center",
+                  paddingHorizontal: scaleSize(12),
                 },
               ]}
             >
