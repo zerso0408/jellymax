@@ -56,7 +56,7 @@ cadence meant knowing both existed, and nothing would have failed if only one ha
 | `constants/StillWatching.ts` | The "Still watching?" presets, jellyfin-web 12's episode counts and session minutes |
 | `constants/Sentry.ts` | Error reporting policy: which builds report, the per session dedupe cap, the failure storm window |
 | `constants/Query.ts` | The app's query client: how many times a failed query is tried again |
-| `constants/Jellyfin.ts` | The Jellyfin server itself: the product name that identifies one in its public system info, how long that info is trusted, the two ways it writes an item id, the bracketed forms it also reads one in, and how long a sign-out lets it take to end the session |
+| `constants/Jellyfin.ts` | The Jellyfin server itself: the name the app gives itself there, the product name that identifies one in its public system info, how long that info is trusted, the two ways it writes an item id, the bracketed forms it also reads one in, and how long a sign-out lets it take to end the session |
 | `constants/Upcoming.ts` | Upcoming episodes: how many are asked per request, on the screen and in the home row |
 | `constants/Hover.ts` | The pointer's hover on iPad and Mac: how much cards, wide rows and buttons grow, the spring, the right-click gesture's hold on an unpatched build, and how long a card stays the anchor of the menu opened on it |
 | `constants/Hero.ts` | The home hero cards: the largest font scale they follow on a phone, and the window width from which they follow the system's |

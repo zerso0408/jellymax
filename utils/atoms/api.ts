@@ -1,6 +1,7 @@
 import { type Api, Jellyfin } from "@jellyfin/sdk";
 import type { UserDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { atom } from "jotai";
+import { JELLYFIN_CLIENT_NAME } from "@/constants/Jellyfin";
 import { getDeviceName, getOrSetDeviceId } from "@/utils/device";
 import { createApiWithCustomHeaders } from "@/utils/jellyfin/createApi";
 import { storage } from "@/utils/mmkv";
@@ -16,7 +17,7 @@ const initialApi = (() => {
       const id = getOrSetDeviceId();
       const deviceName = getDeviceName();
       const jellyfinInstance = new Jellyfin({
-        clientInfo: { name: "Streamyfin", version: APP_VERSION },
+        clientInfo: { name: JELLYFIN_CLIENT_NAME, version: APP_VERSION },
         deviceInfo: {
           name: deviceName,
           id,

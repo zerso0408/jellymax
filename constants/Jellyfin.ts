@@ -38,3 +38,10 @@ export const SERVER_INFO_STALE_TIME_MS = 12 * 60 * 60 * 1000;
  * went away would otherwise leave open.
  */
 export const SIGN_OUT_SESSION_END_TIMEOUT_MS = 15_000;
+
+/**
+ * The app's name on the server: what the dashboard, the sessions page and the
+ * activity log show beside the device. Settings sync has a client key of its
+ * own (`SETTINGS_SYNC_CLIENT`), so this can change without losing them.
+ */
+export const JELLYFIN_CLIENT_NAME = "JellyMax";
