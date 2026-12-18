@@ -8,6 +8,7 @@ import {
   FILTER_DECADES,
   MIN_RATING_STEPS,
   RESOLUTION_MIN_WIDTH,
+  RUNTIME_STEPS,
 } from "@/constants/Filters";
 import { filtersFoldersByTheirFiles } from "@/utils/jellyfin/serverVersion";
 import { getLibraryItemTypes } from "@/utils/library/libraryItemTypes";
@@ -15,6 +16,8 @@ import { getLibraryItemTypes } from "@/utils/library/libraryItemTypes";
 /** The filters on what a title is like, beside its genre, year and tags. */
 export type DetailFilterKey =
   | "resolution"
+  | "dynamicRange"
+  | "runtime"
   | "minRating"
   | "decades"
   | "seriesStatus"
@@ -24,9 +27,16 @@ export type DetailFilterKey =
 /** What each of them holds. A key without a pick is missing or empty. */
 export type DetailFilters = Partial<Record<DetailFilterKey, string[]>>;
 
+const SINGLE_FILTERS: ReadonlySet<DetailFilterKey> = new Set([
+  "resolution",
+  "dynamicRange",
+  "runtime",
+  "minRating",
+]);
+
 /** The ones that take a set of picks; the others take one. */
 export const isMultiDetailFilter = (key: DetailFilterKey): boolean =>
-  key !== "resolution" && key !== "minRating";
+  !SINGLE_FILTERS.has(key);
 
 export const hasDetailFilters = (details: DetailFilters): boolean =>
   Object.values(details).some((values) => values.length > 0);
@@ -130,6 +140,7 @@ export const detailFilterChoices = (
 ): { key: Exclude<DetailFilterKey, "studios">; values: string[] }[] => {
   const hasSeries = kinds.includes("Series");
   const hasTitles = hasSeries || kinds.includes("Movie");
+  const hasMovies = kinds.includes("Movie");
   const hasFiles =
     hasTitles ||
     kinds.some((kind) => ["Video", "MusicVideo", "Episode"].includes(kind));
@@ -148,6 +159,15 @@ export const detailFilterChoices = (
           },
         ]
       : []),
+    // Told by the film's own file, which a series has not: see localFilters.
+    ...(hasMovies
+      ? [{ key: "dynamicRange" as const, values: ["hdr", "dv", "hdr10plus"] }]
+      : []),
+    {
+      key: "runtime" as const,
+      values:
+        hasSeries && !hasMovies ? RUNTIME_STEPS.series : RUNTIME_STEPS.titles,
+    },
     { key: "decades" as const, values: FILTER_DECADES.map(String) },
     ...(hasTitles
       ? [{ key: "minRating" as const, values: MIN_RATING_STEPS }]

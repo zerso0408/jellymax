@@ -38,6 +38,8 @@ type TVCollectionContentProps = {
   resultKey: string;
   pagination: TVGridPagination;
   filters: TitleFilters;
+  count?: number | null;
+  fetchSuggestions?: () => Promise<BaseItemDto[]>;
   isLoading: boolean;
   loader?: React.ReactElement | null;
 };
@@ -48,6 +50,8 @@ export function TVCollectionContent({
   resultKey,
   pagination,
   filters,
+  count,
+  fetchSuggestions,
   isLoading,
   loader = null,
 }: TVCollectionContentProps) {
@@ -147,6 +151,8 @@ export function TVCollectionContent({
           <TVTitleFilterToolbar
             title={collection.Name ?? ""}
             filters={filters}
+            count={count}
+            fetchSuggestions={fetchSuggestions}
             preferredFocus={false}
           />
         }

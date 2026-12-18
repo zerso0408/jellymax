@@ -185,3 +185,6 @@ export const GENRE_TILE_WIDTH = 148;
  */
 export const SEERR_TV_HERO_HEIGHT = 545;
 export const SEERR_TV_HERO_GAP = 28;
+
+/** Stands for a genre's id on the page of all titles, whatever the genre. */
+export const SEERR_ALL_TITLES_ID = "all";

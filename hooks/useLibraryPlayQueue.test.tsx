@@ -6,7 +6,7 @@ import { createStore, Provider as JotaiProvider } from "jotai";
 import type { PropsWithChildren } from "react";
 import { toast } from "sonner-native";
 import { PLAY_QUEUE_MAX_ITEMS } from "@/constants/Playback";
-import { apiAtom } from "@/providers/JellyfinProvider";
+import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { makeApi } from "@/test-utils/jellyfinApi";
 import { shuffleQueueAtom } from "@/utils/atoms/shuffleQueue";
 import type { LibraryItemsFilter } from "@/utils/library/libraryItemsQuery";
@@ -72,6 +72,7 @@ const setup = (items: BaseItemDto[] | null) => {
   }
   const store = createStore();
   store.set(apiAtom, api);
+  store.set(userAtom, { Id: "user-1" });
   // No garbage collection timer nor retry: either keeps Jest from exiting.
   const client = new QueryClient({
     defaultOptions: {

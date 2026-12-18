@@ -22,6 +22,10 @@ import {
   getIntegrationHeaders,
 } from "@/utils/customHeaders";
 import { logAndCaptureError, writeErrorLog, writeToLog } from "@/utils/log";
+import {
+  type WatchProvider,
+  watchProvidersOf,
+} from "@/utils/seerr/discoverFilters";
 import { settleSeerrFailure } from "@/utils/seerr/errorReporting";
 import { episodeStillUrl, tmdbImageUrl } from "@/utils/seerr/images";
 import {
@@ -109,6 +113,7 @@ export enum Endpoints {
   NETWORK = "/network",
   STUDIO = "/studio",
   GENRE_SLIDER = "/genreslider",
+  WATCH_PROVIDERS = "/watchproviders",
   DISCOVER = "/discover",
   DISCOVER_TRENDING = `${DISCOVER}/trending`,
   DISCOVER_MOVIES = `${DISCOVER}/movies`,
@@ -400,6 +405,21 @@ export class SeerrApi {
       );
     }
     return genresOf(data);
+  }
+
+  /**
+   * The streaming services of a country, the biggest first, none when what
+   * answered is not a list of them.
+   */
+  async watchProviders(
+    kind: "movies" | "tv",
+    watchRegion: string,
+  ): Promise<WatchProvider[]> {
+    const { data } = await this.axios.get<unknown>(
+      `${Endpoints.API_V1}${Endpoints.WATCH_PROVIDERS}/${kind}`,
+      { params: { watchRegion } },
+    );
+    return watchProvidersOf(data);
   }
 
   /** What the server makes public: whether it shows specials, takes partial requests. */

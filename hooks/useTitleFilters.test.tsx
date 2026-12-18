@@ -58,6 +58,8 @@ test("offers only the filters that have choices, the watched state last", async 
     "kind",
     "genres",
     "resolution",
+    "dynamicRange",
+    "runtime",
     "decades",
     "minRating",
     "seriesStatus",

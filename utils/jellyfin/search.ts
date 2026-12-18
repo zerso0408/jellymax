@@ -7,11 +7,7 @@ import {
   ItemFields,
   PersonKind,
 } from "@jellyfin/sdk/lib/generated-client/models";
-import {
-  getLibraryApi,
-  getPersonApi,
-  getStudioApi,
-} from "@jellyfin/sdk/lib/utils/api";
+import { getPersonApi, getStudioApi } from "@jellyfin/sdk/lib/utils/api";
 import sortBy from "lodash/sortBy";
 import {
   SEARCH_EXCLUDED_PERSON_TYPES,
@@ -157,48 +153,32 @@ export const searchStudios = ({
 };
 
 /**
- * One page of the movies and series of a studio, or of a genre, by name unless
- * the page's filters and sort, in `filter`, say otherwise.
+ * The movies and series of a studio, or of a genre, by name unless the page's
+ * filters and sort, in `filter`, say otherwise.
  */
-export const getStudioItems = async ({
-  api,
+export const studioItemsRequest = ({
   userId,
   studioId,
   genreId,
   filter,
-  startIndex,
-  limit,
-  signal,
 }: {
-  api: Api;
   userId?: string;
   studioId?: string;
   genreId?: string;
   filter?: Partial<LibraryApiGetItemsRequest>;
-  startIndex: number;
-  limit: number;
-  signal?: AbortSignal;
-}): Promise<BaseItemDtoQueryResult> => {
-  const response = await getLibraryApi(api).getItems(
-    {
-      userId,
-      ...(studioId ? { studioIds: [studioId] } : {}),
-      ...(genreId ? { genreIds: [genreId] } : {}),
-      includeItemTypes: STUDIO_ITEM_TYPES,
-      recursive: true,
-      // Or a server that groups movies into collections lists the box sets.
-      collapseBoxSetItems: false,
-      sortBy: ["SortName"],
-      sortOrder: ["Ascending"],
-      fields: ["PrimaryImageAspectRatio"],
-      ...filter,
-      startIndex,
-      limit,
-    },
-    { signal },
-  );
-  return response.data;
-};
+}): LibraryApiGetItemsRequest => ({
+  userId,
+  ...(studioId ? { studioIds: [studioId] } : {}),
+  ...(genreId ? { genreIds: [genreId] } : {}),
+  includeItemTypes: STUDIO_ITEM_TYPES,
+  recursive: true,
+  // Or a server that groups movies into collections lists the box sets.
+  collapseBoxSetItems: false,
+  sortBy: ["SortName"],
+  sortOrder: ["Ascending"],
+  fields: ["PrimaryImageAspectRatio"],
+  ...filter,
+});
 
 /**
  * Where the next page of a paged item list starts, or undefined once every

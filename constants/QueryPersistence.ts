@@ -25,6 +25,8 @@ export const PERSISTED_QUERY_FAMILIES: readonly string[] = [
   "library",
   "library-count",
   "library-data",
+  // Which films are HDR: ids only, and seconds of work for the server to ask.
+  "hdr-movies",
   // Music browsing, which the cache is the only offline source for.
   "music-latest",
   "music-recently-played",

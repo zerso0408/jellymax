@@ -6,13 +6,15 @@ import { useCallback, useMemo } from "react";
 import { Platform } from "react-native";
 import { STUDIO_PAGE_SIZE, STUDIO_TV_PAGE_SIZE } from "@/constants/Search";
 import { useTitleFilters } from "@/hooks/useTitleFilters";
+import { useTitleSource } from "@/hooks/useTitleSource";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { SortByOption, sortOptionsFor } from "@/utils/atoms/filters";
 import {
-  getStudioItems,
   nextStartIndex,
   STUDIO_ITEM_TYPES,
+  studioItemsRequest,
 } from "@/utils/jellyfin/search";
+import { fetchSuggestions, fetchTitles } from "@/utils/library/localFilters";
 
 const STUDIO_STALE_TIME_MS = 60 * 1000;
 
@@ -48,6 +50,17 @@ export const useStudioItems = (
   });
   const [sortBy] = filters.sort.sortBy;
 
+  const source = useTitleSource();
+  const request = studioItemsRequest({
+    userId: user?.Id,
+    ...(by === "genre" ? { genreId: studioId } : { studioId }),
+    filter: {
+      ...filters.request,
+      sortBy: [...new Set([sortBy, SortByOption.SortName])],
+      sortOrder: filters.sort.sortOrder,
+    },
+  });
+
   const { data: studio } = useQuery({
     // Both are asked as the user, so both are cached as theirs.
     queryKey: ["studio", studioId, user?.Id],
@@ -67,20 +80,19 @@ export const useStudioItems = (
     useInfiniteQuery({
       queryKey: ["studio-items", studioId, user?.Id, filters.key],
       queryFn: ({ pageParam, signal }) => {
-        if (!api) return null;
-        return getStudioItems({
-          api,
-          userId: user?.Id,
-          ...(by === "genre" ? { genreId: studioId } : { studioId }),
-          filter: {
-            ...filters.request,
-            sortBy: [...new Set([sortBy, SortByOption.SortName])],
-            sortOrder: filters.sort.sortOrder,
+        if (!source) return null;
+        return fetchTitles(
+          source,
+          {
+            request: {
+              ...request,
+              startIndex: pageParam,
+              limit: Platform.isTV ? STUDIO_TV_PAGE_SIZE : STUDIO_PAGE_SIZE,
+            },
+            details: filters.details,
           },
-          startIndex: pageParam,
-          limit: Platform.isTV ? STUDIO_TV_PAGE_SIZE : STUDIO_PAGE_SIZE,
           signal,
-        });
+        );
       },
       initialPageParam: 0,
       getNextPageParam: (_lastPage, pages) => nextStartIndex(pages),
@@ -104,5 +116,8 @@ export const useStudioItems = (
     isLoading,
     loadMore,
     filters,
+    fetchSuggestions: source
+      ? () => fetchSuggestions(source, { request, details: filters.details })
+      : undefined,
   };
 };

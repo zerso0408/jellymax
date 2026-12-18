@@ -2,6 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { ScrollView, TouchableOpacity } from "react-native";
 import { Text } from "@/components/common/Text";
+import { useSavedFilterActions } from "@/components/filters/useSavedFilterActions";
+import type { SavedFilters } from "@/hooks/useSavedFilters";
 
 /** One value picked in one filter, and how to take it back out. */
 export type ActiveFilter = {
@@ -18,8 +20,12 @@ export type ActiveFilter = {
 export const ActiveFilterChips: React.FC<{
   filters: ActiveFilter[];
   onResetAll: () => void;
-}> = ({ filters, onResetAll }) => {
+  /** Offers to keep the picks, or to edit them when they are kept. */
+  saved?: SavedFilters;
+}> = ({ filters, onResetAll, saved }) => {
   const { t } = useTranslation();
+  const { saveNew, edit } = useSavedFilterActions(saved);
+  const active = saved?.active;
   if (filters.length === 0) return null;
   return (
     <ScrollView
@@ -32,6 +38,25 @@ export const ActiveFilterChips: React.FC<{
         alignItems: "center",
       }}
     >
+      {/* Ahead of the picks: behind them it would be off the screen. */}
+      {active || saved?.canSave ? (
+        <TouchableOpacity
+          testID='saved-filter-action'
+          accessibilityRole='button'
+          accessibilityLabel={
+            active ? t("library.saved.edit") : t("library.saved.save")
+          }
+          onPress={active ? () => edit(active) : saveNew}
+          hitSlop={8}
+          className='rounded-full bg-neutral-800 px-3 py-1.5'
+        >
+          <Ionicons
+            name={active ? "bookmark" : "bookmark-outline"}
+            size={16}
+            color='#FB923C'
+          />
+        </TouchableOpacity>
+      ) : null}
       {filters.map((filter) => (
         <TouchableOpacity
           key={filter.key}

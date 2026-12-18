@@ -124,6 +124,8 @@ jest.mock("@/hooks/useRefreshLibraryOnFocus", () => ({
 jest.mock("@/hooks/useOrientation", () => ({
   useOrientation: () => ({ orientation: 1 }),
 }));
+// A trailer plays in the native player, which Jest has none of.
+jest.mock("@/hooks/usePlayMedia", () => ({ usePlayMedia: () => () => {} }));
 jest.mock("@/hooks/useLibraryPlayQueue", () => ({
   useLibraryPlayQueue: () => ({
     playAll: () => {},
@@ -183,6 +185,7 @@ const VALIDATION_PROBLEM = {
 const libraryServer = (
   items: { Id: string; Name: string }[] = [],
   pageSize = 36,
+  library: Record<string, string | undefined> = {},
 ) => {
   const api = makeApi();
   api.mock.onGet(/\/Studios\?/).reply(200, { Items: [] });
@@ -192,6 +195,7 @@ const libraryServer = (
     Name: "Films",
     Type: "CollectionFolder",
     CollectionType: "movies",
+    ...library,
   });
   api.mock.onGet(/\/Items\/[^/?]+\?/).reply(400, VALIDATION_PROBLEM);
   api.mock.onGet(/\/Items\?/).reply(({ url }) => {
@@ -214,9 +218,10 @@ const renderLibrary = async (
   items: { Id: string; Name: string }[] = [],
   pageSize?: number,
   extraParams: Record<string, string> = {},
+  library: Record<string, string | undefined> = {},
 ) => {
   mockParams.current = { libraryId, ...extraParams };
-  const api = libraryServer(items, pageSize);
+  const api = libraryServer(items, pageSize, library);
   const errors: Error[] = [];
   // No retry, and nothing collected: either keeps Jest from exiting.
   const client = new QueryClient({
@@ -605,4 +610,33 @@ test("keeps left and right presses inside the TV grid", async () => {
   );
   expect(grid?.props?.trapFocusUp).toBeFalsy();
   expect(grid?.props?.trapFocusDown).toBeFalsy();
+});
+
+test("a TV library shuffles, suggests and says how many titles it has", async () => {
+  stubReactNative({ OS: "ios", isTV: true });
+  await renderLibrary(LIBRARY_ID, shows(36));
+  await screen.findByText("Show 1");
+
+  expect(screen.getByText("library.shuffle")).toBeTruthy();
+  expect(screen.getByText("library.suggest.button")).toBeTruthy();
+  expect(screen.getByText("library.item_count")).toBeTruthy();
+  expect(screen.queryByText("library.play_all")).toBeNull();
+});
+
+// The only way to start a playlist in its own order.
+test("a playlist keeps Play All on a TV", async () => {
+  stubReactNative({ OS: "ios", isTV: true });
+  await renderLibrary(
+    LIBRARY_ID,
+    shows(36),
+    undefined,
+    {},
+    {
+      Type: "Playlist",
+      CollectionType: undefined,
+    },
+  );
+  await screen.findByText("Show 1");
+
+  expect(screen.getByText("library.play_all")).toBeTruthy();
 });

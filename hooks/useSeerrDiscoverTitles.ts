@@ -11,11 +11,13 @@ import {
 
 /** Where a genre's or a company's titles come from on Seerr. */
 export type SeerrTitlesSource =
+  | { kind: "all"; type: DiscoverSliderType; id: string }
   | { kind: "genre"; type: DiscoverSliderType; id: string }
   | { kind: "company"; type: DiscoverSliderType; id: string };
 
 const endpointOf = (
   source: SeerrTitlesSource,
+  isFiltered: boolean,
 ): { endpoint: string; params: Record<string, unknown> } => {
   // The type arrives as a string when it came through a route's params.
   const type = Number(source.type);
@@ -27,6 +29,19 @@ const endpointOf = (
           : Endpoints.DISCOVER_TV,
       params: { genre: source.id },
     };
+  if (source.kind === "all")
+    return {
+      endpoint:
+        type === DiscoverSliderType.MOVIE_GENRES
+          ? Endpoints.DISCOVER_MOVIES
+          : Endpoints.DISCOVER_TV,
+      params: {},
+    };
+  // A company's own list takes no filters, the general one takes a company.
+  if (isFiltered)
+    return type === DiscoverSliderType.NETWORKS
+      ? { endpoint: Endpoints.DISCOVER_TV, params: { network: source.id } }
+      : { endpoint: Endpoints.DISCOVER_MOVIES, params: { studio: source.id } };
   return {
     endpoint: `${
       type === DiscoverSliderType.NETWORKS
@@ -37,20 +52,30 @@ const endpointOf = (
   };
 };
 
+const NO_FILTERS: Record<string, string | number> = {};
+
 /**
- * The titles of a genre, a network or a studio, page after page, for the
- * phone's pages and the TV's alike.
+ * The titles of a genre, a network or a studio, or all there are, page after
+ * page, for the phone's pages and the TV's alike. `filters` are the query of
+ * useSeerrTitleFilters.
  */
-export const useSeerrDiscoverTitles = (source: SeerrTitlesSource) => {
+export const useSeerrDiscoverTitles = (
+  source: SeerrTitlesSource,
+  filters = NO_FILTERS,
+) => {
   const { seerrApi, isSeerrMovieOrTvResult } = useSeerr();
-  const { endpoint, params } = endpointOf(source);
+  const { endpoint, params } = endpointOf(
+    source,
+    Object.keys(filters).length > 0,
+  );
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
     useInfiniteQuery({
-      queryKey: ["seerr", source.kind, source.type, source.id],
+      queryKey: ["seerr", source.kind, source.type, source.id, filters],
       queryFn: async ({ pageParam }) =>
         seerrApi?.discover(endpoint, {
           ...params,
+          ...filters,
           page: Number(pageParam),
         }),
       enabled: !!seerrApi && !!source.id,

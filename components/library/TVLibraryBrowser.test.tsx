@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import { Platform } from "react-native";
 import {
@@ -31,11 +37,31 @@ jest.mock("@/utils/atoms/settings", () =>
 // Moves the native focus engine, which Jest has none of: the spec asserts
 // where the focus was sent.
 jest.mock("@/utils/requestTVFocus", () => ({ requestTVFocus: jest.fn() }));
+const mockShuffle = jest.fn();
 // The full grid is the route's page, with its own spec: here it shows what it
 // was handed.
 jest.mock("@/app/(auth)/(tabs)/(libraries)/[libraryId]", () => ({
-  LibraryPage: ({ params }: { params: object }) => {
+  LibraryPage: ({
+    params,
+    embedded,
+  }: {
+    params: object;
+    embedded?: { setHeaderActions: (actions: object[]) => void };
+  }) => {
+    const { useEffect } = require("react");
     const { Text } = require("react-native");
+    const setHeaderActions = embedded?.setHeaderActions;
+    useEffect(() => {
+      setHeaderActions?.([
+        {
+          key: "shuffle",
+          icon: "shuffle",
+          label: "Shuffle",
+          onPress: mockShuffle,
+        },
+      ]);
+      return () => setHeaderActions?.([]);
+    }, [setHeaderActions]);
     return <Text testID='library-page'>{JSON.stringify(params)}</Text>;
   },
 }));
@@ -188,6 +214,21 @@ test("All shows the library's grid in the pane, the sidebar beside it", async ()
   );
   expect(sidebarItem("Movies")).toBeTruthy();
   expect(segment("library.overview.all")).toBeSelected();
+});
+
+test("the grid's buttons stand in the pane's header, and leave with it", async () => {
+  await renderBrowser([MOVIES]);
+  expect(await screen.findByLabelText("library.overview.all")).toBeTruthy();
+  expect(screen.queryByText("Shuffle")).toBeNull();
+
+  await fireEvent.press(segment("library.overview.all"));
+  await layOutAll();
+  const header = within(screen.getByTestId("tv-library-header"));
+  await fireEvent.press(header.getByText("Shuffle"));
+  expect(mockShuffle).toHaveBeenCalledTimes(1);
+
+  await fireEvent.press(segment("library.overview.title"));
+  expect(screen.queryByText("Shuffle")).toBeNull();
 });
 
 test("a row's See all opens the grid in that row's order", async () => {

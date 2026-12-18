@@ -46,16 +46,18 @@ import { useScaledTVTypography } from "@/constants/TVTypography";
 import useRouter from "@/hooks/useAppRouter";
 import type { FilterEntry } from "@/hooks/useDetailFilterEntries";
 import { useFilterReset } from "@/hooks/useFilterReset";
-import type { useLibraryPlayQueue } from "@/hooks/useLibraryPlayQueue";
 import type { useLibraryTabs } from "@/hooks/useLibraryTabs";
 import { useOfficialRatingOptions } from "@/hooks/useOfficialRatingOptions";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import type { SavedFilters } from "@/hooks/useSavedFilters";
+import { useSuggestion } from "@/hooks/useSuggestion";
 import {
   type TVGridPagination,
   useTVGridPaging,
 } from "@/hooks/useTVGridPaging";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
 import { useTVLibrarySheet } from "@/hooks/useTVLibrarySheet";
+import { useTVSavedFilterSheet } from "@/hooks/useTVSavedFilterSheet";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import {
   type FilterByOption,
@@ -95,6 +97,8 @@ type FilterControl<T = string> = [T[], (selection: T[]) => void];
 export interface TVLibraryEmbedding {
   width: number;
   height: number;
+  /** Takes the buttons that belong in the pane's header. Must be stable. */
+  setHeaderActions: (actions: TVLibraryToolbarAction[]) => void;
 }
 
 interface Props {
@@ -104,6 +108,10 @@ interface Props {
   ready: boolean;
   tabState: ReturnType<typeof useLibraryTabs>;
   flatData: BaseItemDto[];
+  /** How many titles there are; unknown hides it. */
+  count?: number | null;
+  saved?: SavedFilters;
+  fetchSuggestions?: () => Promise<BaseItemDto[]>;
   pagination: TVGridPagination &
     Pick<UseInfiniteQueryResult, "isLoading" | "isPlaceholderData">;
   resultKey: string;
@@ -119,7 +127,11 @@ interface Props {
     filterBy: FilterControl<FilterByOption>;
     options: ReturnType<typeof useFilterOptions>;
   };
-  queue?: Pick<ReturnType<typeof useLibraryPlayQueue>, "playAll" | "shuffle">;
+  queue?: {
+    shuffle: () => void;
+    /** Only for a list whose order means something: a playlist. */
+    playAll?: () => void;
+  };
   openUpcoming?: () => void;
   jumpLetter: string | null;
   jumpTo?: (letter: string) => void;
@@ -138,6 +150,9 @@ export function TVLibraryContent({
   ready,
   tabState,
   flatData,
+  count,
+  saved,
+  fetchSuggestions,
   pagination,
   resultKey,
   filters,
@@ -180,6 +195,8 @@ export function TVLibraryContent({
   const { t } = useTranslation();
   const router = useRouter();
   const { openSheet } = useTVLibrarySheet();
+  const { suggest, isLoading: isSuggesting } = useSuggestion(fetchSuggestions);
+  const savedSheet = useTVSavedFilterSheet(saved);
 
   // When this library detail was opened from the home "See All" button, its
   // libraries stack is just [detail], so the default TV Back would exit to home.
@@ -550,7 +567,8 @@ export function TVLibraryContent({
       if (kind === "filters") {
         return {
           title: t("library.filters.title"),
-          groups: tvFilterGroups,
+          groups: [...savedSheet.groups, ...tvFilterGroups],
+          actions: savedSheet.actions,
           onReset: hasActiveFilters ? resetAllFilters : undefined,
           onClose,
         };
@@ -599,6 +617,9 @@ export function TVLibraryContent({
     [
       t,
       tvFilterGroups,
+      // The sheet of the saved filters is built from these two.
+      saved?.saved,
+      saved?.active,
       hasActiveFilters,
       resetAllFilters,
       tvSortByOptions,
@@ -629,10 +650,10 @@ export function TVLibraryContent({
       (option) => option.selected && option.value !== ALL_OPTION,
     ),
   );
-  // A show library gets Upcoming and is never queueable, so the row stays
-  // five buttons wide at most.
-  const tvActions: TVLibraryToolbarAction[] = [
-    ...(queue
+  // What plays or picks from the list, rather than arranging it. In the pane
+  // they stand in the header, on the line of the segments.
+  const listActions: TVLibraryToolbarAction[] = [
+    ...(queue?.playAll
       ? [
           {
             key: "play",
@@ -641,15 +662,60 @@ export function TVLibraryContent({
             onPress: queue.playAll,
             disabled: isEmpty,
           },
+        ]
+      : []),
+    ...(queue
+      ? [
           {
             key: "shuffle",
             icon: "shuffle" as const,
-            label: t("player.shuffle"),
+            // Short: the button has no room for "Zufallswiedergabe".
+            label: t("library.shuffle"),
             onPress: queue.shuffle,
             disabled: isEmpty,
           },
         ]
       : []),
+    ...(suggest
+      ? [
+          {
+            key: "suggest",
+            icon: "dice-outline" as const,
+            label: t("library.suggest.button"),
+            onPress: suggest,
+            disabled: isEmpty || isSuggesting,
+          },
+        ]
+      : []),
+  ];
+  // Handed over only when a button changes to the eye: their handlers are new
+  // on every render, and the header's render comes back down here.
+  const listActionsRef = useRef(listActions);
+  listActionsRef.current = listActions;
+  const setHeaderActions = embedded?.setHeaderActions;
+  const headerActionsKey = hasFilterBar
+    ? JSON.stringify(
+        listActions.map(({ key, label, disabled }) => [key, label, disabled]),
+      )
+    : "";
+  useEffect(() => {
+    if (!setHeaderActions) return;
+    setHeaderActions(
+      headerActionsKey
+        ? listActionsRef.current.map((action) => ({
+            ...action,
+            onPress: () =>
+              listActionsRef.current
+                .find(({ key }) => key === action.key)
+                ?.onPress(),
+          }))
+        : [],
+    );
+  }, [setHeaderActions, headerActionsKey]);
+  useEffect(() => () => setHeaderActions?.([]), [setHeaderActions]);
+
+  const tvActions: TVLibraryToolbarAction[] = [
+    ...(embedded ? [] : listActions),
     ...(openUpcoming
       ? [
           {
@@ -733,6 +799,8 @@ export function TVLibraryContent({
     <TVLibraryToolbar
       // In the Libraries pane the name stands in the pane's header above.
       title={embedded ? undefined : (library?.Name ?? "")}
+      // Its count too, but that one is of the whole library.
+      count={embedded && tvActiveFilters.length === 0 ? null : count}
       tabs={
         hasTabs ? (
           <TVLibraryTabs

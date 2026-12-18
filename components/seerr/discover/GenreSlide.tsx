@@ -4,12 +4,15 @@ import { useCallback } from "react";
 import { View, type ViewProps } from "react-native";
 import { GenreTile } from "@/components/common/GenreTile";
 import Slide, { type SlideProps } from "@/components/seerr/discover/Slide";
+import {
+  type GenreTileItem,
+  useAllTitlesGenre,
+} from "@/hooks/useAllTitlesGenre";
 import useRouter from "@/hooks/useAppRouter";
 import { useSeerr } from "@/hooks/useSeerr";
 import { useSeerrCardWidths } from "@/hooks/useSeerrCardWidths";
 import { useSeerrGenreSliders } from "@/hooks/useSeerrDiscoverData";
 import { genreColorMap } from "@/utils/seerr/data";
-import type { GenreSliderItem } from "@/utils/seerr/types";
 
 const GenreSlide: React.FC<SlideProps & ViewProps> = ({ slide, ...props }) => {
   const segments = useSegments();
@@ -19,7 +22,7 @@ const GenreSlide: React.FC<SlideProps & ViewProps> = ({ slide, ...props }) => {
   const from = (segments as string[])[2] || "(home)";
 
   const navigate = useCallback(
-    (genre: GenreSliderItem) =>
+    (genre: GenreTileItem) =>
       router.push({
         pathname: `/(auth)/(tabs)/${from}/seerr/genre/${genre.id}` as any,
         params: { type: slide.type, name: genre.name },
@@ -27,7 +30,9 @@ const GenreSlide: React.FC<SlideProps & ViewProps> = ({ slide, ...props }) => {
     [slide],
   );
 
-  const { data } = useSeerrGenreSliders(slide);
+  const { data: genres } = useSeerrGenreSliders(slide);
+  const allTitles = useAllTitlesGenre(slide.type, genres);
+  const data = genres?.length ? [allTitles, ...genres] : undefined;
 
   return (
     // No genres, no row, as on the TV: a heading over nothing reads as broken.
@@ -46,7 +51,7 @@ const GenreSlide: React.FC<SlideProps & ViewProps> = ({ slide, ...props }) => {
               imageUrl={seerrApi?.imageProxy(
                 item.backdrops?.[0],
                 `w780_filter(duotone,${
-                  genreColorMap[item.id] ?? genreColorMap[0]
+                  genreColorMap[Number(item.id)] ?? genreColorMap[0]
                 })`,
               )}
             />

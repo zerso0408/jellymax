@@ -2,6 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
 import { Platform } from "react-native";
 import { Image } from "@/components/common/ServerImage";
+import { TitleFilterHeader } from "@/components/filters/TitleFilterHeader";
 import SeerrPoster from "@/components/posters/SeerrPoster";
 import ParallaxSlideShow from "@/components/seerr/ParallaxSlideShow";
 import { TVSeerrTitlesHeading } from "@/components/seerr/tv/TVSeerrTitlesHeading";
@@ -9,6 +10,7 @@ import { TVSeerrTitlesPage } from "@/components/seerr/tv/TVSeerrTitlesPage";
 import { SEERR_BACKDROP_SIZE } from "@/constants/Seerr";
 import { useSeerr } from "@/hooks/useSeerr";
 import { useSeerrDiscoverTitles } from "@/hooks/useSeerrDiscoverTitles";
+import { useSeerrTitleFilters } from "@/hooks/useSeerrTitleFilters";
 import { COMPANY_LOGO_IMAGE_FILTER } from "@/utils/seerr/data";
 import {
   DiscoverSliderType,
@@ -46,11 +48,13 @@ function MobileCompanyPage() {
     type: DiscoverSliderType; //This gets converted to a string because it's a url param
   };
 
+  const source = { kind: "company", type, id: companyId } as const;
+  const { filters, params } = useSeerrTitleFilters(source);
   const {
     titles: flatData,
     loadMore,
     isLoading,
-  } = useSeerrDiscoverTitles({ kind: "company", type, id: companyId });
+  } = useSeerrDiscoverTitles(source, params);
 
   const backdrops = useMemo(
     () =>
@@ -73,6 +77,7 @@ function MobileCompanyPage() {
       keyExtractor={(item) => item.id.toString()}
       onEndReached={loadMore}
       isLoading={isLoading}
+      toolbar={<TitleFilterHeader id={companyId} filters={filters} />}
       logo={
         <Image
           id={companyId}

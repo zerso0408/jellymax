@@ -83,6 +83,11 @@ jest.mock("@/constants/TVSizes", () => ({
 jest.mock("@/hooks/useTVItemActionModal", () => ({
   useTVItemActionModal: jest.fn(() => ({ showItemActions: jest.fn() })),
 }));
+jest.mock("@/providers/GlobalModalProvider", () => ({
+  useGlobalModal: () => ({ showModal: jest.fn(), hideModal: jest.fn() }),
+}));
+// A trailer plays in the native player, which Jest has none of.
+jest.mock("@/hooks/usePlayMedia", () => ({ usePlayMedia: () => () => {} }));
 jest.mock("@/hooks/useServerVersion", () => ({
   useServerVersion: () => undefined,
 }));
@@ -93,6 +98,17 @@ jest.mock("react-native-safe-area-context", () => ({
 const NO_FILTERS: TitleFilters = {
   entries: [],
   request: {},
+  details: {},
+  saved: {
+    saved: [],
+    active: undefined,
+    canSave: false,
+    suggestedName: "",
+    toggle: jest.fn(),
+    save: jest.fn(),
+    rename: jest.fn(),
+    remove: jest.fn(),
+  },
   key: "",
   sort: {
     options: [],

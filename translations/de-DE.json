@@ -1040,7 +1040,13 @@
       "studios": "Studios",
       "kind": "Art",
       "decade": "{{decade}}er",
-      "rating_from": "Ab {{rating}}"
+      "rating_from": "Ab {{rating}}",
+      "dynamic_range": "HDR",
+      "dynamic_range_movies": "HDR (Filme)",
+      "runtime": "Laufzeit",
+      "runtime_under": "Bis {{minutes}} Min.",
+      "runtime_over": "Über {{minutes}} Min.",
+      "dynamic_range_first_time": "Deine HDR-Filme werden gesucht. Das dauert beim ersten Mal ein paar Sekunden."
     },
     "overview": {
       "title": "Übersicht",
@@ -1075,7 +1081,10 @@
       "subtitles": "Mit Untertiteln",
       "trailer": "Mit Trailer",
       "extras": "Mit Bonusmaterial",
-      "three_d": "3D"
+      "three_d": "3D",
+      "hdr": "HDR (alle Arten)",
+      "dolby_vision": "Dolby Vision",
+      "hdr10_plus": "HDR10+"
     },
     "sort": "Sortieren",
     "sort_options": {
@@ -1098,7 +1107,23 @@
       "date_playlist_updated": "Playlist geändert am",
       "date_episode_added": "Neueste Folge",
       "date_show_added": "Serie hinzugefügt am"
-    }
+    },
+    "saved": {
+      "title": "Gespeicherte Filter",
+      "none": "Keiner",
+      "save": "Filter speichern",
+      "edit": "Filter bearbeiten",
+      "rename": "Umbenennen",
+      "delete": "Gespeicherten Filter löschen",
+      "name": "Name",
+      "hint": "Du findest ihn auf jeder passenden Liste, auf allen deinen Geräten."
+    },
+    "suggest": {
+      "button": "Vorschlag",
+      "open": "Zum Titel",
+      "next": "Nächster Vorschlag"
+    },
+    "shuffle": "Zufällig"
   },
   "upcoming": {
     "title": "Demnächst",
@@ -1500,6 +1525,12 @@
       "required_season_requests_one": "Für eine Anfrage zu dieser Serie muss noch mindestens {{count}} Staffelanfrage übrig sein.",
       "required_season_requests_other": "Für eine Anfrage zu dieser Serie müssen noch mindestens {{count}} Staffelanfragen übrig sein.",
       "required_season_requests": "Für eine Anfrage zu dieser Serie müssen noch mindestens {{count}} Staffelanfragen übrig sein."
+    },
+    "filters": {
+      "providers": "Streaming-Dienst",
+      "popularity": "Beliebtheit",
+      "all_movies": "Alle Filme",
+      "all_series": "Alle Serien"
     }
   },
   "awards": {

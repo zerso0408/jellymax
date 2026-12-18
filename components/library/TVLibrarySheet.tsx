@@ -49,7 +49,17 @@ interface Props {
   sheet: NonNullable<TVLibrarySheetState>;
   placement: TVLibrarySheetPlacement;
   onClose: () => void;
+  /** Shows this group alone; Back and a single pick then close the sheet. */
+  group?: string;
+  /** Opens a group on top of the sheet instead of in its place. */
+  onOpenGroup?: (key: string) => void;
+  /** A group is open on top, and this sheet would show around it. */
+  isCovered?: boolean;
 }
+
+// Out of sight, yet not gone: the system hands the focus back to the card that
+// had it as the group on top closes, and skips a view it counts as hidden.
+const COVERED_OPACITY = 0.02;
 
 const firstSelected = (group: TVLibrarySheetGroup) =>
   Math.max(
@@ -66,17 +76,22 @@ export const TVLibrarySheet: React.FC<Props> = ({
   sheet,
   placement,
   onClose,
+  group: shownGroup,
+  onOpenGroup,
+  isCovered = false,
 }) => {
   const { t } = useTranslation();
   const typography = useScaledTVTypography();
-  const isSingleGroup = sheet.groups.length === 1;
+  const alone = shownGroup
+    ? sheet.groups.find(({ key }) => key === shownGroup)
+    : sheet.groups.length === 1
+      ? sheet.groups[0]
+      : undefined;
+  const isSingleGroup = !!alone;
 
   const [level, setLevel] = useState<Level>(() =>
-    isSingleGroup
-      ? {
-          group: sheet.groups[0].key,
-          focusIndex: firstSelected(sheet.groups[0]),
-        }
+    alone
+      ? { group: alone.key, focusIndex: firstSelected(alone) }
       : { group: null, focusIndex: 0 },
   );
   const openGroup = sheet.groups.find((group) => group.key === level.group);
@@ -159,7 +174,18 @@ export const TVLibrarySheet: React.FC<Props> = ({
           sublabel: group.summary,
           selected: false,
           onPress: () =>
-            setLevel({ group: group.key, focusIndex: firstSelected(group) }),
+            onOpenGroup
+              ? onOpenGroup(group.key)
+              : setLevel({
+                  group: group.key,
+                  focusIndex: firstSelected(group),
+                }),
+        })),
+        ...(sheet.actions ?? []).map((action) => ({
+          key: action.key,
+          label: action.label,
+          selected: false,
+          onPress: action.onPress,
         })),
         ...(sheet.onReset
           ? [
@@ -184,7 +210,7 @@ export const TVLibrarySheet: React.FC<Props> = ({
       ? OPTION_CARD
       : GROUP_CARD;
   const title =
-    openGroup && !isSingleGroup
+    openGroup && sheet.groups.length > 1
       ? `${sheet.title} · ${openGroup.label}`
       : sheet.title;
 
@@ -211,6 +237,8 @@ export const TVLibrarySheet: React.FC<Props> = ({
       style={[
         styles.overlay,
         isRight ? styles.overlayRight : styles.overlayBottom,
+        // The sheet below has already darkened the page.
+        shownGroup ? styles.overlayOnTop : null,
         { opacity: overlayOpacity },
       ]}
     >
@@ -222,6 +250,7 @@ export const TVLibrarySheet: React.FC<Props> = ({
               isRight ? { translateX: slide } : { translateY: slide },
             ],
           },
+          isCovered ? { opacity: COVERED_OPACITY } : null,
         ]}
       >
         <BlurView
@@ -281,6 +310,7 @@ export const TVLibrarySheet: React.FC<Props> = ({
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: "rgba(0, 0, 0, 0.5)" },
+  overlayOnTop: { backgroundColor: "transparent" },
   overlayBottom: { justifyContent: "flex-end" },
   overlayRight: { flexDirection: "row", justifyContent: "flex-end" },
   sheet: { width: "100%" },

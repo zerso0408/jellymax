@@ -1044,7 +1044,13 @@
       "studios": "Studios",
       "kind": "Type",
       "decade": "{{decade}}s",
-      "rating_from": "{{rating}} and up"
+      "rating_from": "{{rating}} and up",
+      "dynamic_range": "HDR",
+      "dynamic_range_movies": "HDR (movies)",
+      "runtime": "Runtime",
+      "runtime_under": "Up to {{minutes}} min",
+      "runtime_over": "Over {{minutes}} min",
+      "dynamic_range_first_time": "Looking for your HDR movies. This takes a few seconds the first time."
     },
     "overview": {
       "title": "Overview",
@@ -1079,7 +1085,10 @@
       "subtitles": "With subtitles",
       "trailer": "With trailer",
       "extras": "With bonus material",
-      "three_d": "3D"
+      "three_d": "3D",
+      "hdr": "Any HDR",
+      "dolby_vision": "Dolby Vision",
+      "hdr10_plus": "HDR10+"
     },
     "sort": "Sort",
     "sort_options": {
@@ -1102,7 +1111,23 @@
       "date_playlist_updated": "Date playlist updated",
       "date_episode_added": "Date episode added",
       "date_show_added": "Date show added"
-    }
+    },
+    "saved": {
+      "title": "Saved filters",
+      "none": "None",
+      "save": "Save filter",
+      "edit": "Edit filter",
+      "rename": "Rename",
+      "delete": "Delete saved filter",
+      "name": "Name",
+      "hint": "You find it on every list it fits, on all your devices."
+    },
+    "suggest": {
+      "button": "Suggest",
+      "open": "Go to title",
+      "next": "Next suggestion"
+    },
+    "shuffle": "Shuffle"
   },
   "upcoming": {
     "title": "Upcoming",
@@ -1508,6 +1533,12 @@
       "required_season_requests_one": "You need to have at least {{count}} season request remaining in order to submit a request for this series.",
       "required_season_requests_other": "You need to have at least {{count}} season requests remaining in order to submit a request for this series.",
       "required_season_requests": "You need to have at least {{count}} season requests remaining in order to submit a request for this series."
+    },
+    "filters": {
+      "providers": "Streaming service",
+      "popularity": "Popularity",
+      "all_movies": "All movies",
+      "all_series": "All series"
     }
   },
   "awards": {

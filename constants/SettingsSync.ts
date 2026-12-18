@@ -35,6 +35,7 @@ export const SYNCED_SETTING_KEYS = [
   "syncPlayIgnoreWait",
   "hiddenLibraries",
   "libraryOptions",
+  "savedFilters",
   "mergeNextUpAndContinueWatching",
   "showUpcomingOnHome",
   "hiddenHomeHeroSections",

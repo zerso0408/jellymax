@@ -26,6 +26,8 @@ export type TVLibrarySheetGroup = {
 export type TVLibrarySheetState = {
   title: string;
   groups: TVLibrarySheetGroup[];
+  /** What can be done with the picks as a whole, after the groups. */
+  actions?: { key: string; label: string; onPress: () => void }[];
   /** Clears every group. Only offered while something is set. */
   onReset?: () => void;
   /** The sheet has left the screen, however it was closed. */

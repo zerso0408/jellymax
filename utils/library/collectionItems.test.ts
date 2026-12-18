@@ -1,6 +1,13 @@
+import { QueryClient } from "@tanstack/react-query";
 import { COLLECTION_IDS_PER_REQUEST } from "@/constants/Filters";
 import { makeApi } from "@/test-utils/jellyfinApi";
 import { fetchFilteredCollection } from "./collectionItems";
+
+const sourceOf = (api: ReturnType<typeof makeApi>) => ({
+  api,
+  queryClient: new QueryClient(),
+  userId: "viewer",
+});
 
 const params = (url?: string) => new URL(url!).searchParams;
 
@@ -32,7 +39,7 @@ test("keeps what the filter names, in the collection's order", async () => {
   const api = collectionServer(5, ["item-2", "item-4"]);
 
   const result = await fetchFilteredCollection(
-    api,
+    sourceOf(api),
     { userId: "viewer", parentId: "collection", startIndex: 0, limit: 2 },
     { is4K: true },
   );
@@ -55,7 +62,7 @@ test("names a long collection's titles in several requests", async () => {
   ]);
 
   const result = await fetchFilteredCollection(
-    api,
+    sourceOf(api),
     { parentId: "collection" },
     { is4K: true },
   );
@@ -69,7 +76,7 @@ test("asks nothing more of an empty collection", async () => {
   const api = collectionServer(0, []);
 
   const result = await fetchFilteredCollection(
-    api,
+    sourceOf(api),
     { parentId: "collection" },
     { is4K: true },
   );

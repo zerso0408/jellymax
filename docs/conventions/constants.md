@@ -37,7 +37,7 @@ cadence meant knowing both existed, and nothing would have failed if only one ha
 | `constants/TVLaunch.ts` | Android TV launch background color, logo dp size and asset path shared by `plugins/withAndroidTVLaunchBackground.ts` and `components/tv/TVLaunchCover.tsx` |
 | `constants/TVTypography.ts` | TV type scale and the `useScaledTVTypography` hook |
 | `constants/TVSheet.ts` | How TV sheets come in: backdrop fade, slide, and the delays before their cards mount and take focus, and how long a library sheet holds the others back for it |
-| `constants/Filters.ts` | The filters on lists of titles: the widths that tell resolutions apart, the rating steps and decades offered, how many of a collection's titles are read for its choices and how many are named in one request |
+| `constants/Filters.ts` | The filters on lists of titles: the widths that tell resolutions apart, the rating steps and decades offered, how many of a collection's titles are read for its choices and how many are named in one request, the running times offered, how the HDR films are looked up and how long the answer lasts, how many titles a suggestion draws from, how many picks name a saved filter, and for Seerr's lists the votes a rating needs and which streaming services come first |
 | `constants/TVPosterSizes.ts` | TV poster size keys |
 | `constants/TVDetailLayout.ts` | A TV detail page's layout shares of the window: the poster beside the header, the overview's widest, the header's lowest, which the loading skeleton reads too |
 | `constants/LiveTVGuide.ts` | The phone's Live TV guide: an hour's width, the channel column, and how far before a program's end its pinned title stops |

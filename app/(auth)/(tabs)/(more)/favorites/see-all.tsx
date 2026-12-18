@@ -1,9 +1,8 @@
-import type { Api } from "@jellyfin/sdk";
 import type {
   BaseItemDto,
   BaseItemKind,
 } from "@jellyfin/sdk/lib/generated-client";
-import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
+import type { LibraryApiGetItemsRequest } from "@jellyfin/sdk/lib/generated-client/api/library-api";
 import { FlashList } from "@shopify/flash-list";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Stack, useLocalSearchParams } from "expo-router";
@@ -17,8 +16,10 @@ import { TitleFilterHeader } from "@/components/filters/TitleFilterHeader";
 import { Loader } from "@/components/Loader";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useTitleFilters } from "@/hooks/useTitleFilters";
+import { useTitleSource } from "@/hooks/useTitleSource";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { SortByOption, sortOptionsFor } from "@/utils/atoms/filters";
+import { fetchSuggestions, fetchTitles } from "@/utils/library/localFilters";
 
 type FavoriteTypes =
   | "Series"
@@ -83,37 +84,42 @@ export default function FavoritesSeeAllScreen() {
     sortOptions: FAVORITE_SORTS,
     defaultSortBy: SortByOption.SortName,
   });
-  const { request, key: filterKey } = filters;
+  const { request, details, key: filterKey } = filters;
+  const source = useTitleSource();
   const [sortBy] = filters.sort.sortBy;
   const [sortOrder] = filters.sort.sortOrder;
 
+  const list = useMemo(
+    (): LibraryApiGetItemsRequest => ({
+      userId: user?.Id,
+      ...request,
+      sortBy:
+        sortBy === SortByOption.SortName
+          ? ["SeriesSortName", "SortName"]
+          : [sortBy, "SortName"],
+      sortOrder: [sortOrder],
+      // Not only favorites the filter names: the page lists nothing else.
+      filters: ["IsFavorite", ...(request.filters ?? [])],
+      recursive: true,
+      fields: ["PrimaryImageAspectRatio"],
+      collapseBoxSetItems: false,
+      excludeLocationTypes: ["Virtual"],
+      enableTotalRecordCount: true,
+      includeItemTypes: kinds,
+    }),
+    [user?.Id, request, sortBy, sortOrder, kinds],
+  );
+
   const fetchItems = useCallback(
     async ({ pageParam }: { pageParam: number }): Promise<BaseItemDto[]> => {
-      if (!api || !user?.Id || !itemType) return [];
-
-      const response = await getLibraryApi(api as Api).getItems({
-        userId: user.Id,
-        ...request,
-        sortBy:
-          sortBy === SortByOption.SortName
-            ? ["SeriesSortName", "SortName"]
-            : [sortBy, "SortName"],
-        sortOrder: [sortOrder],
-        // Not only favorites the filter names: the page lists nothing else.
-        filters: ["IsFavorite", ...(request.filters ?? [])],
-        recursive: true,
-        fields: ["PrimaryImageAspectRatio"],
-        collapseBoxSetItems: false,
-        excludeLocationTypes: ["Virtual"],
-        enableTotalRecordCount: true,
-        startIndex: pageParam,
-        limit: pageSize,
-        includeItemTypes: [itemType],
+      if (!source || !itemType) return [];
+      const { Items } = await fetchTitles(source, {
+        request: { ...list, startIndex: pageParam, limit: pageSize },
+        details,
       });
-
-      return response.data.Items || [];
+      return Items || [];
     },
-    [api, itemType, user?.Id, request, sortBy, sortOrder],
+    [source, itemType, list, details],
   );
 
   const { data, isFetching, fetchNextPage, hasNextPage, isLoading } =
@@ -184,7 +190,15 @@ export default function FavoritesSeeAllScreen() {
             <View style={{ height: grid.rowGap }} />
           )}
           ListHeaderComponent={
-            <TitleFilterHeader id={`favorites-${itemType}`} filters={filters} />
+            <TitleFilterHeader
+              id={`favorites-${itemType}`}
+              filters={filters}
+              fetchSuggestions={
+                source
+                  ? () => fetchSuggestions(source, { request: list, details })
+                  : undefined
+              }
+            />
           }
           ListEmptyComponent={
             isLoading ? null : (

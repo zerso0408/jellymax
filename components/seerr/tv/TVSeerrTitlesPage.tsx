@@ -1,5 +1,9 @@
 import type React from "react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
+import { Text } from "@/components/common/Text";
+import { TVTitleFilterToolbar } from "@/components/filters/TVTitleFilterToolbar";
 import { Loader } from "@/components/Loader";
 import { TVPageScrollView } from "@/components/tv/TVPageScrollView";
 import { TVSeerrPosterCard } from "@/components/tv/TVSeerrPosterCard";
@@ -9,12 +13,14 @@ import {
   TV_GRID_LOAD_MORE_DISTANCE,
   useScaledTVSizes,
 } from "@/constants/TVSizes";
+import { useScaledTVTypography } from "@/constants/TVTypography";
 import useRouter from "@/hooks/useAppRouter";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import {
   type SeerrTitlesSource,
   useSeerrDiscoverTitles,
 } from "@/hooks/useSeerrDiscoverTitles";
+import { useSeerrTitleFilters } from "@/hooks/useSeerrTitleFilters";
 import { scaleSize } from "@/utils/scaleSize";
 
 /**
@@ -24,12 +30,25 @@ import { scaleSize } from "@/utils/scaleSize";
  */
 export const TVSeerrTitlesPage: React.FC<{
   source: SeerrTitlesSource;
-  heading: React.ReactNode;
-}> = ({ source, heading }) => {
+  /** The name, where no logo stands for it. */
+  title?: string;
+  heading?: React.ReactNode;
+}> = ({ source, title, heading }) => {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const sizes = useScaledTVSizes();
+  const typography = useScaledTVTypography();
   const router = useRouter();
-  const { titles, loadMore, isLoading } = useSeerrDiscoverTitles(source);
+  const { filters, params, isTouched } = useSeerrTitleFilters(source);
+  const { titles, loadMore, isLoading } = useSeerrDiscoverTitles(
+    source,
+    params,
+  );
+
+  // Once filtered or sorted, the grid mounts again while the sheet is open,
+  // and its first poster must not take the focus out of it.
+  const [wasFiltered, setWasFiltered] = useState(false);
+  if (isTouched && !wasFiltered) setWasFiltered(true);
 
   return (
     <TVPageScrollView
@@ -49,9 +68,24 @@ export const TVSeerrTitlesPage: React.FC<{
           loadMore();
       }}
     >
-      <View style={{ marginBottom: 40 }}>{heading}</View>
+      {heading}
+      <TVTitleFilterToolbar
+        title={title}
+        filters={filters}
+        preferredFocus={false}
+      />
       {isLoading ? (
         <Loader />
+      ) : titles.length === 0 ? (
+        <Text
+          style={{
+            fontSize: typography.body,
+            color: "#737373",
+            textAlign: "center",
+          }}
+        >
+          {t("library.no_results")}
+        </Text>
       ) : (
         <View
           style={{
@@ -65,7 +99,7 @@ export const TVSeerrTitlesPage: React.FC<{
             <TVSeerrPosterCard
               key={item.id}
               item={item}
-              hasTVPreferredFocus={index === 0}
+              hasTVPreferredFocus={index === 0 && !wasFiltered}
               onPress={() =>
                 router.push({
                   pathname: "/(auth)/(tabs)/(search)/seerr/page",

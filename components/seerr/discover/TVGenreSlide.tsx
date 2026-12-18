@@ -2,6 +2,10 @@ import type React from "react";
 import { useTranslation } from "react-i18next";
 import { TVSeerrRow } from "@/components/seerr/discover/TVSeerrRow";
 import { TVSeerrSlideCard } from "@/components/seerr/tv/TVSeerrSlideCard";
+import {
+  type GenreTileItem,
+  useAllTitlesGenre,
+} from "@/hooks/useAllTitlesGenre";
 import useRouter from "@/hooks/useAppRouter";
 import { useSeerr } from "@/hooks/useSeerr";
 import { useSeerrGenreSliders } from "@/hooks/useSeerrDiscoverData";
@@ -20,9 +24,11 @@ export const TVGenreSlide: React.FC<{
   const router = useRouter();
   const { seerrApi } = useSeerr();
 
-  const { data } = useSeerrGenreSliders(slide);
+  const { data: genres } = useSeerrGenreSliders(slide);
+  const allTitles = useAllTitlesGenre(slide.type, genres);
 
-  if (!data?.length) return null;
+  if (!genres?.length) return null;
+  const data: GenreTileItem[] = [allTitles, ...genres];
 
   return (
     <TVSeerrRow
@@ -38,7 +44,7 @@ export const TVGenreSlide: React.FC<{
           hasTVPreferredFocus={isFirstSlide && index === 0}
           imageUrl={seerrApi?.imageProxy(
             genre.backdrops?.[0],
-            `w780_filter(duotone,${genreColorMap[genre.id] ?? genreColorMap[0]})`,
+            `w780_filter(duotone,${genreColorMap[Number(genre.id)] ?? genreColorMap[0]})`,
           )}
           onPress={() =>
             router.push({

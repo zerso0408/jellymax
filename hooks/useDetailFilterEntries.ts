@@ -3,10 +3,11 @@ import type {
   NameValuePair,
 } from "@jellyfin/sdk/lib/generated-client/models";
 import { getStudioApi } from "@jellyfin/sdk/lib/utils/api";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner-native";
 import { useServerVersion } from "@/hooks/useServerVersion";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import {
@@ -19,6 +20,7 @@ import {
   detailFilterChoices,
   isMultiDetailFilter,
 } from "@/utils/library/detailFilters";
+import { knowsHdrMovies } from "@/utils/library/localFilters";
 
 /** One filter of a list: its name, its choices, its picks and how to set them. */
 export interface FilterEntry {
@@ -54,6 +56,7 @@ export const useDetailFilterEntries = ({
   const { t } = useTranslation();
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
+  const queryClient = useQueryClient();
   const serverVersion = useServerVersion();
   const kindsKey = kinds.join(",");
 
@@ -81,9 +84,25 @@ export const useDetailFilterEntries = ({
     enabled: !!api && !!user?.Id && !!studiosOf && studioKinds.length > 0,
   });
 
+  // The first time takes seconds, where every other filter is instant. Told
+  // from the picks, so that a saved filter says it too.
+  const hasRange = !!details.dynamicRange?.length;
+  useEffect(() => {
+    if (hasRange && !knowsHdrMovies(queryClient, user?.Id)) {
+      toast(t("library.filters.dynamic_range_first_time"), {
+        id: "hdr-first-time",
+      });
+    }
+  }, [hasRange, queryClient, user?.Id, t]);
+
   return useMemo(() => {
     const titles: Record<DetailFilterKey, string> = {
       resolution: t("library.filters.resolution"),
+      // A series has no file to tell it by, and a list with both says so.
+      dynamicRange: kindsKey.includes("Series")
+        ? t("library.filters.dynamic_range_movies")
+        : t("library.filters.dynamic_range"),
+      runtime: t("library.filters.runtime"),
       minRating: t("library.filters.min_rating"),
       decades: t("library.filters.decades"),
       seriesStatus: t("library.filters.series_status"),
@@ -97,6 +116,9 @@ export const useDetailFilterEntries = ({
       "720p": t("library.filter_options.resolution_720p"),
       hd: t("library.filter_options.resolution_hd"),
       sd: t("library.filter_options.resolution_sd"),
+      hdr: t("library.filter_options.hdr"),
+      dv: t("library.filter_options.dolby_vision"),
+      hdr10plus: t("library.filter_options.hdr10_plus"),
       Continuing: t("library.filter_options.continuing"),
       Ended: t("library.filter_options.ended"),
       Unreleased: t("library.filter_options.unreleased"),
@@ -110,6 +132,12 @@ export const useDetailFilterEntries = ({
         return t("library.filters.decade", { decade: value });
       if (key === "minRating")
         return t("library.filters.rating_from", { rating: value });
+      if (key === "runtime") {
+        const [bound, minutes] = value.split(":");
+        return bound === "over"
+          ? t("library.filters.runtime_over", { minutes })
+          : t("library.filters.runtime_under", { minutes });
+      }
       return names[value] ?? value;
     };
     const entry = (

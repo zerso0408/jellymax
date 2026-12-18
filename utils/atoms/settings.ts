@@ -54,6 +54,7 @@ import {
   readStoredSettings,
   SETTINGS_KEY,
 } from "@/utils/storedSettings";
+import type { SavedFilter } from "../library/savedFilters";
 import { storage } from "../mmkv";
 import type { PhoneTab } from "../phoneTabs";
 import {
@@ -551,6 +552,8 @@ export type Settings = {
   /** Auto: steps down when a stream stalls, and back up once the link allows. */
   autoBitrateAdapt: boolean;
   libraryOptions: LibraryOptions;
+  /** Filter picks the user named, offered on every list they fit. */
+  savedFilters: SavedFilter[];
   defaultAudioLanguage: CultureDto | null;
   playDefaultAudioTrack: boolean;
   rememberAudioSelections: boolean;
@@ -798,6 +801,7 @@ export const defaultValues: Settings = {
   autoBitrateTtlMinutes: BITRATE_DETECTION_TTL_MS / 60_000,
   autoBitrateInNetworkMin: IN_NETWORK_MIN_BITRATE,
   autoBitrateAdapt: true,
+  savedFilters: [],
   libraryOptions: {
     display: "list",
     cardStyle: "detailed",

@@ -30,6 +30,8 @@ interface Props<T> {
   keyExtractor: (item: T) => string;
   onEndReached?: (() => void) | null | undefined;
   isLoading?: boolean;
+  /** A bar across the page, over the titles. */
+  toolbar?: React.ReactElement;
 }
 
 const ParallaxSlideShow = <T,>({
@@ -43,6 +45,7 @@ const ParallaxSlideShow = <T,>({
   keyExtractor,
   onEndReached,
   isLoading = false,
+  toolbar,
 }: PropsWithChildren<Props<T> & ViewProps>) => {
   const insets = useSafeAreaInsets();
 
@@ -93,6 +96,10 @@ const ParallaxSlideShow = <T,>({
     currentIndex,
   ]);
 
+  const heading = listHeader ? (
+    <Text className='text-lg font-bold my-2'>{listHeader}</Text>
+  ) : null;
+
   return (
     <View
       className='flex-1 relative'
@@ -126,10 +133,11 @@ const ParallaxSlideShow = <T,>({
             <View className='flex flex-col w-full'>{HeaderContent?.()}</View>
           </View>
           {MainContent?.()}
+          {toolbar ? <View className='-mx-4'>{toolbar}</View> : null}
           <View>
             {isLoading ? (
               <View>
-                <Text className='text-lg font-bold my-2'>{listHeader}</Text>
+                {heading}
                 <View className='px-4'>
                   <View className='flex flex-row flex-wrap'>
                     {Array.from({ length: 9 }, (_, i) => (
@@ -149,9 +157,7 @@ const ParallaxSlideShow = <T,>({
                   </View>
                 }
                 contentInsetAdjustmentBehavior='automatic'
-                ListHeaderComponent={
-                  <Text className='text-lg font-bold my-2'>{listHeader}</Text>
-                }
+                ListHeaderComponent={heading}
                 nestedScrollEnabled
                 showsVerticalScrollIndicator={false}
                 //@ts-expect-error

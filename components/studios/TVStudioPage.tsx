@@ -37,10 +37,15 @@ export const TVStudioPage: React.FC<{
   const typography = useScaledTVTypography();
   const router = useRouter();
   const { showItemActions } = useTVItemActionModal();
-  const { studio, items, isLoading, loadMore, filters } = useStudioItems(
-    studioId,
-    by,
-  );
+  const {
+    studio,
+    items,
+    count,
+    isLoading,
+    loadMore,
+    filters,
+    fetchSuggestions,
+  } = useStudioItems(studioId, by);
 
   // Stays set after a reset, which happens inside the sheet too.
   const [wasFiltered, setWasFiltered] = useState(false);
@@ -82,6 +87,8 @@ export const TVStudioPage: React.FC<{
       <TVTitleFilterToolbar
         title={studio?.Name ?? ""}
         filters={filters}
+        count={count}
+        fetchSuggestions={fetchSuggestions}
         preferredFocus={false}
       />
       {isLoading ? (

@@ -1,12 +1,11 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { Alert } from "react-native";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { ItemActionCell } from "@/components/item/ItemActionCell";
 import { RoundButton } from "@/components/RoundButton";
-import { openRemoteTrailer, useItemTrailer } from "@/hooks/useItemTrailer";
-import { usePlayMedia } from "@/hooks/usePlayMedia";
+import { useItemTrailer } from "@/hooks/useItemTrailer";
+import { useOpenTrailer } from "@/hooks/useOpenTrailer";
 
 /**
  * The trailer, as one of the actions under Play: its file plays in the app's
@@ -18,28 +17,13 @@ export const ItemTrailerButton: React.FC<{
 }> = ({ item, isOffline }) => {
   const { t } = useTranslation();
   const trailer = useItemTrailer(item, { offline: isOffline });
-  const playMedia = usePlayMedia();
+  const openTrailer = useOpenTrailer();
 
   if (!trailer) return null;
 
-  const onPress = async () => {
-    if (trailer.kind === "local") {
-      void playMedia(
-        { itemId: trailer.item.Id!, offline: false, playbackPositionTicks: 0 },
-        { item: trailer.item },
-      );
-      return;
-    }
-    try {
-      await openRemoteTrailer(trailer.url);
-    } catch {
-      Alert.alert(t("common.no_trailer_available"));
-    }
-  };
-
   return (
     <ItemActionCell label={t("item_card.actions.trailer")}>
-      <RoundButton size='large' onPress={onPress}>
+      <RoundButton size='large' onPress={() => openTrailer(trailer)}>
         <HeaderIcon name='trailer' />
       </RoundButton>
     </ItemActionCell>

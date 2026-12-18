@@ -14,6 +14,7 @@ import { LibraryPage } from "@/app/(auth)/(tabs)/(libraries)/[libraryId]";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { InfiniteScrollingCollectionList } from "@/components/home/InfiniteScrollingCollectionList.tv";
+import { TV_ALPHABET_RAIL_WIDTH } from "@/components/tv/TVAlphabetRail";
 import { TVSegmentedControl } from "@/components/tv/TVSegmentedControl";
 import {
   LIBRARY_OVERVIEW_PAGE_SIZE,
@@ -39,6 +40,10 @@ import {
 import { requestTVFocus } from "@/utils/requestTVFocus";
 import { scaleSize } from "@/utils/scaleSize";
 import { TVLibraryGenres } from "./TVLibraryGenres";
+import {
+  TVLibraryActionButton,
+  type TVLibraryToolbarAction,
+} from "./TVLibraryToolbar";
 
 type SeeAll = { sortBy: SortByOption; sortOrder: SortOrderOption };
 /** How "All" opens: a row's sort, or a genre from the Genres row. */
@@ -231,6 +236,11 @@ export const TVLibraryOverview: React.FC<Props> = ({
   const [allWidth, setAllWidth] = useState<number>();
   const [headerHeight, setHeaderHeight] = useState<number>();
   const [segmentFocused, setSegmentFocused] = useState(false);
+  // The grid's shuffle and suggestion, and whether one of them has the focus.
+  const [headerActions, setHeaderActions] = useState<TVLibraryToolbarAction[]>(
+    [],
+  );
+  const [focusedAction, setFocusedAction] = useState<string | null>(null);
   const selectedRef = useCallback(
     (node: ViewInstance | null) => {
       setSegmentRef(node);
@@ -381,13 +391,37 @@ export const TVLibraryOverview: React.FC<Props> = ({
           </Text>
         </View>
         {segmentControl}
-        <View style={{ flex: 1 }} />
+        {/* Its own view: padding on the column would push the segments off the
+            middle. */}
+        <View style={{ flex: 1 }}>
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "flex-end",
+              gap: scaleSize(12),
+              // Ends where the grid's own buttons do, left of the letters: past
+              // them, a press down would land on the letters.
+              paddingRight: TV_ALPHABET_RAIL_WIDTH,
+            }}
+          >
+            {headerActions.map((action) => (
+              <TVLibraryActionButton
+                key={action.key}
+                action={action}
+                onFocus={() => setFocusedAction(action.key)}
+                onBlur={() =>
+                  setFocusedAction((key) => (key === action.key ? null : key))
+                }
+              />
+            ))}
+          </View>
+        </View>
       </View>
-      {/* Off while the segments hold the focus, or down would lead back. */}
+      {/* Off while this line holds the focus, or down would lead back. */}
       {segmentRef && (
         <TVFocusGuideView
           destinations={[segmentRef]}
-          enabled={!segmentFocused}
+          enabled={!segmentFocused && !focusedAction}
           style={{ height: 1, width: "100%" }}
         />
       )}
@@ -480,7 +514,11 @@ export const TVLibraryOverview: React.FC<Props> = ({
             <LibraryPage
               key={JSON.stringify(mode.seeAll ?? {})}
               params={{ libraryId: library.Id!, ...mode.seeAll }}
-              embedded={{ width: allWidth, height: height - headerHeight }}
+              embedded={{
+                width: allWidth,
+                height: height - headerHeight,
+                setHeaderActions,
+              }}
             />
           )}
         </View>

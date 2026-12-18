@@ -38,6 +38,7 @@ import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Text } from "@/components/common/Text";
 import { FilterButton } from "@/components/filters/FilterButton";
 import { OfficialRatingsFilterButton } from "@/components/filters/OfficialRatingsFilterButton";
+import { SavedFilterChip } from "@/components/filters/SavedFilterChip";
 import { Loader } from "@/components/Loader";
 import {
   type ActiveFilter,
@@ -67,7 +68,9 @@ import { useOrientation } from "@/hooks/useOrientation";
 import { useRemoveFromPlaylist } from "@/hooks/usePlaylistMutations";
 import { useRefreshLibraryOnFocus } from "@/hooks/useRefreshLibraryOnFocus";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { useSavedFilters } from "@/hooks/useSavedFilters";
 import { useServerVersion } from "@/hooks/useServerVersion";
+import { useTitleSource } from "@/hooks/useTitleSource";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import {
   audioLanguageFilterAtom,
@@ -128,6 +131,8 @@ import {
   type LibraryTab,
   libraryTabUsesFilterBar,
 } from "@/utils/library/libraryTabs";
+import { fetchSuggestions, fetchTitles } from "@/utils/library/localFilters";
+import type { FilterPicks } from "@/utils/library/savedFilters";
 import {
   defaultSortFor,
   shouldSelectPlaylistDefault,
@@ -656,20 +661,21 @@ export const LibraryPage = ({
     ],
   );
 
+  const source = useTitleSource();
   const fetchItems = useCallback(
     async ({
       pageParam,
     }: {
       pageParam: number;
     }): Promise<BaseItemDtoQueryResult | null> => {
-      if (!api || !library || !libraryFilter) return null;
+      if (!source || !library || !libraryFilter) return null;
 
       // The filter bar's part comes from the filter Play All queues from, so
       // the two cannot drift apart. A collections or playlists tab swaps it,
       // and the item type, for its own.
       const itemsQuery = buildLibraryItemsQuery(libraryFilter);
-      const response = await getLibraryApi(api).getItems(
-        {
+      return fetchTitles(source, {
+        request: {
           userId: itemsQuery.userId,
           parentId: itemsQuery.parentId,
           recursive: itemsQuery.recursive,
@@ -682,14 +688,15 @@ export const LibraryPage = ({
           imageTypeLimit: 1,
           fields: ["PrimaryImageAspectRatio", "SortName"],
         },
-        // The language filters are part of the filter bar: off the items tab
-        // they apply as little as its genres do.
-        hasFilterBar ? libraryLanguageOptions(libraryFilter) : undefined,
-      );
-
-      return response.data || null;
+        // These are part of the filter bar: off the items tab they apply as
+        // little as its genres do.
+        details: hasFilterBar ? (libraryFilter.details ?? {}) : {},
+        options: hasFilterBar
+          ? libraryLanguageOptions(libraryFilter)
+          : undefined,
+      });
     },
-    [api, library, libraryFilter, activeTab, hasFilterBar, jumpParams],
+    [source, library, libraryFilter, activeTab, hasFilterBar, jumpParams],
   );
 
   const itemsQueryKey = [
@@ -963,52 +970,6 @@ export const LibraryPage = ({
     ],
   );
 
-  // Where the row of chips stands: a pick starts the list over, header
-  // included, and the chip just used would be out of sight again.
-  const filterBarOffset = useRef(0);
-  const FilterBar = useCallback(
-    () => (
-      <FlatList
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentOffset={{ x: filterBarOffset.current, y: 0 }}
-        scrollEventThrottle={64}
-        onScroll={({ nativeEvent }) => {
-          filterBarOffset.current = nativeEvent.contentOffset.x;
-        }}
-        contentContainerStyle={{
-          display: "flex",
-          paddingHorizontal: 15,
-          paddingVertical: LIST_HEADER_GAP,
-          flexDirection: "row",
-        }}
-        data={[
-          // Collections and playlists, where the library has them.
-          ...tabs
-            .filter(
-              (tab): tab is Exclude<LibraryTab, "items"> => tab !== "items",
-            )
-            .map((tab) => ({
-              key: `tab-${tab}`,
-              component: (
-                <LibraryTabChip
-                  tab={tab}
-                  selected={activeTab === tab}
-                  onSelect={setActiveTab}
-                />
-              ),
-            })),
-          // A collections or playlists tab lists containers, which the
-          // filters do not apply to.
-          ...(hasFilterBar ? filterEntries : []),
-        ]}
-        renderItem={({ item }) => item.component}
-        keyExtractor={(item) => item.key}
-      />
-    ),
-    [tabs, activeTab, setActiveTab, hasFilterBar, filterEntries],
-  );
-
   // Every value the filters hold, each with a cross to take it out again.
   const { resetAllFilters } = useFilterReset(libraryId, defaultSortBy);
   const activeFilters = useMemo((): ActiveFilter[] => {
@@ -1058,12 +1019,145 @@ export const LibraryPage = ({
     generalFilters,
   ]);
 
+  // The picks as a whole, to be kept under a name and set again at once.
+  const applyPicks = useCallback(
+    ({
+      kind: _kind,
+      genres = [],
+      years = [],
+      tags = [],
+      officialRatings = [],
+      filterBy = [],
+      audioLanguages = [],
+      subtitleLanguages = [],
+      ...details
+    }: FilterPicks) => {
+      setGenres(genres);
+      setYears(years);
+      setTags(tags);
+      setOfficialRatings(officialRatings);
+      setFilter(filterBy as FilterByOption[]);
+      setAudioLanguages(audioLanguages);
+      setSubtitleLanguages(subtitleLanguages);
+      setDetails(() => details);
+    },
+    [
+      setGenres,
+      setYears,
+      setTags,
+      setOfficialRatings,
+      setFilter,
+      setAudioLanguages,
+      setSubtitleLanguages,
+      setDetails,
+    ],
+  );
+  const savedFilters = useSavedFilters({
+    offered: [
+      "genres",
+      "years",
+      "tags",
+      "officialRatings",
+      "filterBy",
+      ...detailEntries.map(({ key }) => key),
+      ...(languageFilters.enabled
+        ? ["audioLanguages", "subtitleLanguages"]
+        : []),
+    ],
+    picks: {
+      genres: selectedGenres,
+      years: selectedYears,
+      tags: selectedTags,
+      officialRatings: selectedOfficialRatings,
+      filterBy,
+      audioLanguages: selectedAudioLanguages,
+      subtitleLanguages: selectedSubtitleLanguages,
+      ...selectedDetails,
+    },
+    labels: activeFilters.map(({ label }) => label),
+    apply: applyPicks,
+  });
+
+  const suggestions = useCallback(
+    () =>
+      source && libraryFilter
+        ? fetchSuggestions(source, {
+            request: buildLibraryItemsQuery(libraryFilter),
+            details: libraryFilter.details ?? {},
+            options: libraryLanguageOptions(libraryFilter),
+          })
+        : Promise.resolve([]),
+    [source, libraryFilter],
+  );
+  const canSuggest = hasFilterBar && !!library;
+  // A letter jump narrows the list to a stretch of the alphabet, and its
+  // count would read as the library's.
+  const count =
+    jumpLetter === null ? (data?.pages[0]?.TotalRecordCount ?? null) : null;
+
+  // Where the row of chips stands: a pick starts the list over, header
+  // included, and the chip just used would be out of sight again.
+  const filterBarOffset = useRef(0);
+  const FilterBar = useCallback(
+    () => (
+      <FlatList
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentOffset={{ x: filterBarOffset.current, y: 0 }}
+        scrollEventThrottle={64}
+        onScroll={({ nativeEvent }) => {
+          filterBarOffset.current = nativeEvent.contentOffset.x;
+        }}
+        contentContainerStyle={{
+          display: "flex",
+          paddingHorizontal: 15,
+          paddingVertical: LIST_HEADER_GAP,
+          flexDirection: "row",
+        }}
+        data={[
+          // Collections and playlists, where the library has them.
+          ...tabs
+            .filter(
+              (tab): tab is Exclude<LibraryTab, "items"> => tab !== "items",
+            )
+            .map((tab) => ({
+              key: `tab-${tab}`,
+              component: (
+                <LibraryTabChip
+                  tab={tab}
+                  selected={activeTab === tab}
+                  onSelect={setActiveTab}
+                />
+              ),
+            })),
+          // A collections or playlists tab lists containers, which the
+          // filters do not apply to.
+          ...(hasFilterBar
+            ? [
+                ...savedFilters.saved.map((filter) => ({
+                  key: `saved-${filter.id}`,
+                  component: (
+                    <SavedFilterChip filter={filter} saved={savedFilters} />
+                  ),
+                })),
+                ...filterEntries,
+              ]
+            : []),
+        ]}
+        renderItem={({ item }) => item.component}
+        keyExtractor={(item) => item.key}
+      />
+    ),
+    [tabs, activeTab, setActiveTab, hasFilterBar, filterEntries, savedFilters],
+  );
+
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   // The tabs and the filter bar, which the letter rail has to start below.
   const [listHeaderHeight, setListHeaderHeight] = useState(0);
 
-  // Play All and Shuffle. Covered by hooks/useLibraryPlayQueue.test.tsx.
+  // Shuffle, and Play All where the order is the user's own: a playlist.
+  // Covered by hooks/useLibraryPlayQueue.test.tsx.
   const { playAll, shuffle, isStarting } = useLibraryPlayQueue(libraryFilter);
   // The queue is the items tab's list: a collections or playlists tab lists
   // containers, which no player opens one after another.
@@ -1110,7 +1204,6 @@ export const LibraryPage = ({
           : canQueue
             ? () => (
                 <LibraryPlayButtons
-                  onPlayAll={playAll}
                   onShuffle={shuffle}
                   disabled={isEmpty || isStarting}
                 />
@@ -1140,6 +1233,9 @@ export const LibraryPage = ({
         ready={!isLibraryLoading && !!ownFilters}
         tabState={tabState}
         flatData={flatData}
+        count={count}
+        saved={savedFilters}
+        fetchSuggestions={canSuggest ? suggestions : undefined}
         pagination={pagination}
         resultKey={JSON.stringify([...itemsQueryKey, jump?.serial ?? 0])}
         filters={{
@@ -1153,7 +1249,11 @@ export const LibraryPage = ({
           filterBy: [filterBy, setFilter],
           options: generalFilters,
         }}
-        queue={canQueue ? { playAll, shuffle } : undefined}
+        queue={
+          canQueue
+            ? { shuffle, playAll: isPlaylistPage ? playAll : undefined }
+            : undefined
+        }
         openUpcoming={showUpcoming ? openUpcoming : undefined}
         jumpLetter={jumpLetter}
         jumpTo={canJumpToLetter ? jumpTo : undefined}
@@ -1225,15 +1325,11 @@ export const LibraryPage = ({
             <ActiveFilterChips
               filters={activeFilters}
               onResetAll={resetAllFilters}
+              saved={savedFilters}
             />
             <LibraryResultsBar
-              // A letter jump narrows the list to a stretch of the alphabet,
-              // and its count would read as the library's.
-              count={
-                jumpLetter === null
-                  ? (data?.pages[0]?.TotalRecordCount ?? null)
-                  : null
-              }
+              count={count}
+              fetchSuggestions={canSuggest ? suggestions : undefined}
               sort={
                 hasFilterBar
                   ? {

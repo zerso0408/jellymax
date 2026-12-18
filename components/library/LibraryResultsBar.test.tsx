@@ -1,4 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
 import {
   SortByOption,
   type SortOption,
@@ -12,6 +17,18 @@ jest.mock("@/providers/GlobalModalProvider", () => ({
 }));
 jest.mock("@/components/filters/FilterSheetContent", () => ({
   FilterSheetContent: () => null,
+}));
+
+// Where a title leads, whose module loads the downloads and the player.
+jest.mock("@/components/common/TouchableItemRouter", () => ({
+  getItemNavigation: () => ({}),
+}));
+jest.mock("@/components/suggestion/SuggestionSheet", () => ({
+  SuggestionSheet: () => null,
+}));
+jest.mock("@/hooks/useAppRouter", () => ({
+  __esModule: true,
+  default: () => ({ push: jest.fn() }),
 }));
 
 const OPTIONS: SortOption[] = [
@@ -61,5 +78,21 @@ describe("LibraryResultsBar", () => {
   test("nothing without a count or a sort", async () => {
     await render(<LibraryResultsBar count={null} />);
     expect(screen.queryByTestId("library-item-count")).toBeNull();
+  });
+
+  test("offers a suggestion out of the list, and none of an empty one", async () => {
+    const fetchSuggestions = jest.fn(async () => [{ Id: "a", Name: "A" }]);
+    const { rerender } = await render(
+      <LibraryResultsBar count={3} fetchSuggestions={fetchSuggestions} />,
+    );
+    mockShowModal.mockClear();
+    await fireEvent.press(screen.getByTestId("library-suggest"));
+    expect(fetchSuggestions).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mockShowModal).toHaveBeenCalled());
+
+    await rerender(
+      <LibraryResultsBar count={0} fetchSuggestions={fetchSuggestions} />,
+    );
+    expect(screen.queryByTestId("library-suggest")).toBeNull();
   });
 });

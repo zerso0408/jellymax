@@ -1,11 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { useTranslation } from "react-i18next";
-import { Alert } from "react-native";
 import { Text } from "@/components/common/Text";
 import { useScaledTVTypography } from "@/constants/TVTypography";
-import { openRemoteTrailer, useItemTrailer } from "@/hooks/useItemTrailer";
-import { usePlayMedia } from "@/hooks/usePlayMedia";
+import { useItemTrailer } from "@/hooks/useItemTrailer";
+import { useOpenTrailer } from "@/hooks/useOpenTrailer";
 import { scaleSize } from "@/utils/scaleSize";
 import { TVButton } from "./TVButton";
 
@@ -25,27 +24,12 @@ export const TVTrailerButton: React.FC<TVTrailerButtonProps> = ({
   const { t } = useTranslation();
   const typography = useScaledTVTypography();
   const trailer = useItemTrailer(item, { offline: isOffline });
-  const playMedia = usePlayMedia();
+  const openTrailer = useOpenTrailer();
 
   if (!trailer) return null;
 
-  const onPress = async () => {
-    if (trailer.kind === "local") {
-      void playMedia(
-        { itemId: trailer.item.Id!, offline: false, playbackPositionTicks: 0 },
-        { item: trailer.item },
-      );
-      return;
-    }
-    try {
-      await openRemoteTrailer(trailer.url);
-    } catch {
-      Alert.alert(t("common.no_trailer_available"));
-    }
-  };
-
   return (
-    <TVButton onPress={onPress} variant='glass'>
+    <TVButton onPress={() => openTrailer(trailer)} variant='glass'>
       <Ionicons
         name='film-outline'
         size={scaleSize(28)}

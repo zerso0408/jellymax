@@ -200,3 +200,41 @@ test("lets go of the other cards when the focus never reports", async () => {
   for (const card of cards()) expect(card.props.focusable).not.toBe(false);
   jest.useRealTimers();
 });
+
+// Apple TV closes a presented screen on Back by itself, so a group there is a
+// route of its own on top of the sheet.
+describe("a group as a route of its own", () => {
+  const groups = () => [group({ key: "Genres" }), group({ key: "Years" })];
+
+  test("a press opens it there, and the sheet keeps its groups", async () => {
+    const onOpenGroup = jest.fn();
+    await render(
+      <TVLibrarySheet
+        sheet={{ title: "Filters", groups: groups() }}
+        placement='bottom'
+        onClose={jest.fn()}
+        onOpenGroup={onOpenGroup}
+      />,
+    );
+    await fireEvent.press(screen.getByText("Years"));
+    expect(onOpenGroup).toHaveBeenCalledWith("Years");
+    expect(screen.queryByText("One")).toBeNull();
+  });
+
+  test("shows that group alone, and a single pick closes it", async () => {
+    const onClose = jest.fn();
+    const [genres, years] = groups();
+    await render(
+      <TVLibrarySheet
+        sheet={{ title: "Filters", groups: [genres, years] }}
+        placement='bottom'
+        onClose={onClose}
+        group='Years'
+      />,
+    );
+    expect(screen.queryByText("Genres")).toBeNull();
+    await fireEvent.press(screen.getByText("One"));
+    expect(years.onSelect).toHaveBeenCalledWith("one");
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});

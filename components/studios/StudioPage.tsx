@@ -22,10 +22,15 @@ export const StudioPage: React.FC<{
   const { t } = useTranslation();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const { studio, items, count, isLoading, loadMore, filters } = useStudioItems(
-    studioId,
-    by,
-  );
+  const {
+    studio,
+    items,
+    count,
+    isLoading,
+    loadMore,
+    filters,
+    fetchSuggestions,
+  } = useStudioItems(studioId, by);
   const { isLarge } = useLargeWindow();
   const { width: windowWidth } = useWindowDimensions();
   const columns = isLarge
@@ -57,7 +62,12 @@ export const StudioPage: React.FC<{
           </View>
         }
         ListHeaderComponent={
-          <TitleFilterHeader id={studioId} filters={filters} count={count} />
+          <TitleFilterHeader
+            id={studioId}
+            filters={filters}
+            count={count}
+            fetchSuggestions={fetchSuggestions}
+          />
         }
         contentInsetAdjustmentBehavior='automatic'
         data={grid.data}

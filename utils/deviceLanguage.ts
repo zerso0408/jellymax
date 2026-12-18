@@ -40,3 +40,6 @@ export const deviceAppLanguage = (
     language
   );
 };
+
+/** The country the device is set to, for what differs by country. */
+export const deviceRegion = (): string => getLocales()[0]?.regionCode || "US";

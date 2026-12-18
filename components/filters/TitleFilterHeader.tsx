@@ -1,3 +1,4 @@
+import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useRef } from "react";
 import { ScrollView, View } from "react-native";
 import {
@@ -5,9 +6,10 @@ import {
   ActiveFilterChips,
 } from "@/components/library/ActiveFilterChips";
 import { LibraryResultsBar } from "@/components/library/LibraryResultsBar";
-import type { TitleFilters } from "@/hooks/useTitleFilters";
+import type { ListFilters } from "@/hooks/useTitleFilters";
 import { getLanguageFilterLabel } from "@/utils/jellyfin/languageFilters";
 import { FilterButton } from "./FilterButton";
+import { SavedFilterChip } from "./SavedFilterChip";
 
 /**
  * What a phone or tablet shows over a list of titles, as a library does: the
@@ -16,11 +18,12 @@ import { FilterButton } from "./FilterButton";
  */
 export const TitleFilterHeader: React.FC<{
   id: string;
-  filters: TitleFilters;
+  filters: ListFilters;
   /** How many titles there are; unknown hides it. */
   count?: number | null;
-}> = ({ id, filters, count }) => {
-  const { entries, reset, sort } = filters;
+  fetchSuggestions?: () => Promise<BaseItemDto[]>;
+}> = ({ id, filters, count, fetchSuggestions }) => {
+  const { entries, reset, sort, saved } = filters;
   // A list that starts over under new filters mounts its header again, and
   // the chip just used would be out of sight.
   const offset = useRef(0);
@@ -47,6 +50,9 @@ export const TitleFilterHeader: React.FC<{
         }}
         contentContainerStyle={{ paddingHorizontal: 15, paddingVertical: 16 }}
       >
+        {saved?.saved.map((filter) => (
+          <SavedFilterChip key={filter.id} filter={filter} saved={saved} />
+        ))}
         {entries.map((entry) => (
           <FilterButton
             key={entry.key}
@@ -64,8 +70,12 @@ export const TitleFilterHeader: React.FC<{
           />
         ))}
       </ScrollView>
-      <ActiveFilterChips filters={active} onResetAll={reset} />
-      <LibraryResultsBar count={count} sort={sort} />
+      <ActiveFilterChips filters={active} onResetAll={reset} saved={saved} />
+      <LibraryResultsBar
+        count={count}
+        sort={sort}
+        fetchSuggestions={fetchSuggestions}
+      />
     </View>
   );
 };

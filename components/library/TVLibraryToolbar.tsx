@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import type React from "react";
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Platform,
   TVFocusGuideView,
@@ -31,6 +32,8 @@ export interface TVLibraryToolbarAction {
 interface Props {
   /** Left out where the page above already names the library. */
   title?: string;
+  /** How many titles the list holds; unknown hides it. */
+  count?: number | null;
   /** The library's tabs, when it has more than one. */
   tabs?: React.ReactNode;
   actions: TVLibraryToolbarAction[];
@@ -56,6 +59,50 @@ interface Props {
   preferredFocus?: boolean;
 }
 
+/** A button of the toolbar, and of the Libraries pane's header. */
+export const TVLibraryActionButton: React.FC<{
+  action: TVLibraryToolbarAction;
+  hasTVPreferredFocus?: boolean;
+  refSetter?: (ref: ViewInstance | null) => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
+}> = ({ action, hasTVPreferredFocus, refSetter, onFocus, onBlur }) => {
+  const typography = useScaledTVTypography();
+  return (
+    <TVButton
+      onPress={action.onPress}
+      disabled={action.disabled}
+      variant='glass'
+      hasTVPreferredFocus={hasTVPreferredFocus}
+      refSetter={refSetter}
+      onFocus={onFocus}
+      onBlur={onBlur}
+      style={{
+        width: ACTION_WIDTH,
+        opacity: action.disabled ? DISABLED_OPACITY : 1,
+      }}
+    >
+      <Ionicons
+        name={action.icon}
+        size={scaleSize(24)}
+        color='#FFFFFF'
+        style={{ marginRight: scaleSize(8) }}
+      />
+      <Text
+        numberOfLines={1}
+        style={{
+          fontSize: typography.callout,
+          fontWeight: "bold",
+          color: "#FFFFFF",
+          flexShrink: 1,
+        }}
+      >
+        {action.label}
+      </Text>
+    </TVButton>
+  );
+};
+
 /**
  * The one row above a TV library's posters: its name, its tabs and its
  * actions. Everything an action sets lives in a sheet, so the posters start
@@ -64,6 +111,7 @@ interface Props {
  */
 export const TVLibraryToolbar: React.FC<Props> = ({
   title,
+  count,
   tabs,
   actions,
   actionsHidden = false,
@@ -72,13 +120,16 @@ export const TVLibraryToolbar: React.FC<Props> = ({
   preferredFocus = true,
 }) => {
   const typography = useScaledTVTypography();
+  const { t, i18n } = useTranslation();
   const buttons = useRef<Record<string, ViewInstance | null>>({});
 
-  // A disabled Play all cannot take preferred focus while the movie grid loads;
+  // A disabled Play all or Shuffle cannot take preferred focus while the movie grid loads;
   // tvOS can then fall back to Home's native tab (docs/conventions/tv.md).
   const preferredActionKey = !preferredFocus
     ? undefined
-    : Platform.isTV && Platform.OS === "ios" && actions[0]?.key === "play"
+    : Platform.isTV &&
+        Platform.OS === "ios" &&
+        ["play", "shuffle"].includes(actions[0]?.key)
       ? (
           actions.find((action) => action.key === "sort" && !action.disabled) ??
           actions.find((action) => !action.disabled)
@@ -117,6 +168,20 @@ export const TVLibraryToolbar: React.FC<Props> = ({
             {title}
           </Text>
         ) : null}
+        {count != null ? (
+          <Text
+            numberOfLines={1}
+            style={{
+              fontSize: typography.callout,
+              color: "rgba(255,255,255,0.6)",
+            }}
+          >
+            {t("library.item_count", {
+              count,
+              formatted: count.toLocaleString(i18n.language),
+            })}
+          </Text>
+        ) : null}
         {tabs}
         <View style={{ flex: 1 }} />
         <View
@@ -126,39 +191,15 @@ export const TVLibraryToolbar: React.FC<Props> = ({
             gap: scaleSize(12),
           }}
         >
-          {actions.map(({ key, icon, label, onPress, disabled }) => (
-            <TVButton
-              key={key}
-              onPress={onPress}
-              disabled={disabled}
-              variant='glass'
-              hasTVPreferredFocus={key === preferredActionKey}
+          {actions.map((action) => (
+            <TVLibraryActionButton
+              key={action.key}
+              action={action}
+              hasTVPreferredFocus={action.key === preferredActionKey}
               refSetter={(ref) => {
-                buttons.current[key] = ref;
+                buttons.current[action.key] = ref;
               }}
-              style={{
-                width: ACTION_WIDTH,
-                opacity: disabled ? DISABLED_OPACITY : 1,
-              }}
-            >
-              <Ionicons
-                name={icon}
-                size={scaleSize(24)}
-                color='#FFFFFF'
-                style={{ marginRight: scaleSize(8) }}
-              />
-              <Text
-                numberOfLines={1}
-                style={{
-                  fontSize: typography.callout,
-                  fontWeight: "bold",
-                  color: "#FFFFFF",
-                  flexShrink: 1,
-                }}
-              >
-                {label}
-              </Text>
-            </TVButton>
+            />
           ))}
         </View>
       </TVFocusGuideView>

@@ -74,6 +74,7 @@ State and data:
 - `shared-value-js-write-lands-later` | a shared value set from JS is applied later on the UI thread, the next JS read still gets the old one; keep JS-only state in a ref
 - `jellyfin-unknown-parent-answers-400` | GET /Items with a parentId the server no longer has is a 400 "Error processing request.", not a 404; a renamed library has a new id, and the cache restores the old one for a day. Not reported nor retried, one WARN line in the local log
 - `jellyfin-collection-ignores-most-filters` | under a collection or playlist GET /Items drops filters like is4K silently; list it, then filter by `ids`. GET /Items/Filters answers empty lists without a parentId and for a collection
+- `jellyfin-has-no-runtime-or-hdr-filter` | `GET /Items` filters neither by running time nor by HDR (12.0); `utils/library/localFilters.ts` lists slim and matches in the app, with the HDR films looked up once and kept
 - `unobserved-query-reports-its-first-failure` | a query whose key changed under it has no observer left, so React Query cancels its retries and its first failure goes to Sentry; one failing request and an instant event in the breadcrumbs is that
 - `polling-query-rewrites-persisted-cache` | a persisted query with `refetchInterval` re-serializes the whole persisted cache every tick, even when its data never changes (`withoutRedundantSaves` only skips the ticks of queries that are not persisted); enable it only while a consumer is focused, with `gcTime: 0`
 
@@ -126,6 +127,7 @@ Native iOS and Android:
 
 TV platform:
 - `tv-modals-must-use-navigation-pattern` | Use atom+router.push(), never overlay/absolute modals
+- `tvos-closes-presented-screen-on-menu` | tvOS dismisses a presented route on Menu by itself and JS never hears the press, so a sheet's levels must be routes of their own; a push from a page under a modal is dropped until the modal is gone
 - `tv-grid-layout-pattern` | Paginated TV grids use a FlatList of rows packed by packTVRows. Avoid numColumns for mixed-width cards.
 - `tv-horizontal-padding-standard` | TV_HORIZONTAL_PADDING=60, not old TV_SCALE_PADDING=20
 - `streamystats-components-location` | components/home/Streamystats*.tv.tsx, watchlists/[watchlistId].tsx

@@ -2,11 +2,11 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { makeApi } from "@/test-utils/jellyfinApi";
 import { logAndCaptureError } from "@/utils/log";
 import {
-  getStudioItems,
   nextStartIndex,
   rankByName,
   searchPeople,
   searchStudios,
+  studioItemsRequest,
 } from "./search";
 
 /** The one request the api sent: its path and its query. */
@@ -230,44 +230,34 @@ describe("searchStudios", () => {
   });
 });
 
-describe("getStudioItems", () => {
-  test("asks for the studio's movies and series across every library", async () => {
-    const page = { Items: [{ Id: "movie-1" }], TotalRecordCount: 40 };
-    const api = makeApi(page);
-
-    const result = await getStudioItems({
-      api,
+describe("studioItemsRequest", () => {
+  test("names the studio's movies and series across every library", () => {
+    expect(
+      studioItemsRequest({ userId: "user-1", studioId: "studio-1" }),
+    ).toMatchObject({
       userId: "user-1",
-      studioId: "studio-1",
-      startIndex: 18,
-      limit: 18,
+      studioIds: ["studio-1"],
+      includeItemTypes: ["Movie", "Series"],
+      recursive: true,
+      // The server's "group movies into collections" must not swap box sets in.
+      collapseBoxSetItems: false,
+      sortBy: ["SortName"],
     });
-
-    expect(result).toEqual(page);
-    const { path, query } = sentRequest(api);
-    expect(path).toBe("/Items");
-    expect(query.get("studioIds")).toBe("studio-1");
-    expect(query.getAll("includeItemTypes")).toEqual(["Movie", "Series"]);
-    expect(query.get("recursive")).toBe("true");
-    // The server's "group movies into collections" must not swap box sets in.
-    expect(query.get("collapseBoxSetItems")).toBe("false");
-    expect(query.get("startIndex")).toBe("18");
-    expect(query.get("limit")).toBe("18");
   });
 
-  test("asks for a genre's titles by the genre alone", async () => {
-    const api = makeApi({ Items: [] });
-    await getStudioItems({
-      api,
-      userId: "user-1",
-      genreId: "genre-1",
-      startIndex: 0,
-      limit: 18,
-    });
+  test("names a genre's titles by the genre alone", () => {
+    const request = studioItemsRequest({ genreId: "genre-1" });
+    expect(request.genreIds).toEqual(["genre-1"]);
+    expect(request).not.toHaveProperty("studioIds");
+  });
 
-    const { query } = sentRequest(api);
-    expect(query.get("genreIds")).toBe("genre-1");
-    expect(query.has("studioIds")).toBe(false);
+  test("the page's own filters and sort win over the defaults", () => {
+    expect(
+      studioItemsRequest({
+        studioId: "studio-1",
+        filter: { includeItemTypes: ["Movie"], sortBy: ["DateCreated"] },
+      }),
+    ).toMatchObject({ includeItemTypes: ["Movie"], sortBy: ["DateCreated"] });
   });
 });
 

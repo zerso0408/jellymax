@@ -8,6 +8,7 @@ import {
   type FilterEntry,
   useDetailFilterEntries,
 } from "@/hooks/useDetailFilterEntries";
+import { useSavedFilters } from "@/hooks/useSavedFilters";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import {
   type FilterByOption,
@@ -16,12 +17,16 @@ import {
   SortOrderOption,
   useFilterOptions,
 } from "@/utils/atoms/filters";
-import { withSelectedLanguages } from "@/utils/jellyfin/languageFilters";
+import {
+  getLanguageFilterLabel,
+  withSelectedLanguages,
+} from "@/utils/jellyfin/languageFilters";
 import {
   type DetailFilters,
   detailFilterQuery,
   detailFiltersKey,
 } from "@/utils/library/detailFilters";
+import type { FilterPicks } from "@/utils/library/savedFilters";
 import { fetchTitleFilterChoices } from "@/utils/library/titleFilterChoices";
 
 /** The filters whose choices the server lists, or that are the same anywhere. */
@@ -183,7 +188,7 @@ export const useTitleFilters = ({
   // Identifies the list on screen, for its query key and its place on screen.
   const key = [
     ...Object.entries(plain)
-      .filter(([, values]) => values.length > 0)
+      .filter(([, values]) => values?.length)
       .map(([name, values]) => `${name}=${[...values].sort().join(",")}`)
       .sort(),
     detailFiltersKey(details),
@@ -205,9 +210,42 @@ export const useTitleFilters = ({
     [plain, details],
   );
 
+  const apply = useCallback(
+    ({
+      kind,
+      genres,
+      years,
+      tags,
+      officialRatings,
+      filterBy,
+      audioLanguages: _audio,
+      subtitleLanguages: _subtitles,
+      ...details
+    }: FilterPicks) =>
+      setSelection((previous) => ({
+        ...previous,
+        plain: { kind, genres, years, tags, officialRatings, filterBy },
+        details,
+      })),
+    [],
+  );
+  const saved = useSavedFilters({
+    offered: entries.map(({ key }) => key),
+    picks: { ...plain, ...details },
+    labels: entries.flatMap((entry) =>
+      entry.selected.map((value) =>
+        getLanguageFilterLabel(entry.options, value),
+      ),
+    ),
+    apply,
+  });
+
   return {
     entries,
     request,
+    /** The picks the request cannot carry are among these: see fetchTitles. */
+    details,
+    saved,
     key,
     sort: {
       options: sortOptions,
@@ -226,3 +264,12 @@ export const useTitleFilters = ({
 };
 
 export type TitleFilters = ReturnType<typeof useTitleFilters>;
+
+/**
+ * What the filter bars read of a list's filters. Seerr's lists have them too,
+ * over other choices and without saved ones (useSeerrTitleFilters).
+ */
+export type ListFilters = Pick<
+  TitleFilters,
+  "entries" | "key" | "hasFilters" | "reset" | "sort"
+> & { saved?: TitleFilters["saved"] };

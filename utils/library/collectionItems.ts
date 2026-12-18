@@ -1,8 +1,12 @@
-import type { Api } from "@jellyfin/sdk";
 import type { LibraryApiGetItemsRequest } from "@jellyfin/sdk/lib/generated-client/api/library-api";
 import type { BaseItemDtoQueryResult } from "@jellyfin/sdk/lib/generated-client/models";
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { COLLECTION_IDS_PER_REQUEST } from "@/constants/Filters";
+import type { DetailFilters } from "@/utils/library/detailFilters";
+import {
+  keepLocalMatches,
+  type TitleSource,
+} from "@/utils/library/localFilters";
 
 /**
  * A collection's titles under filters, all in one page and in the order
@@ -15,10 +19,12 @@ import { COLLECTION_IDS_PER_REQUEST } from "@/constants/Filters";
  * its ids, and what both name is kept.
  */
 export const fetchFilteredCollection = async (
-  api: Api,
+  source: TitleSource,
   list: LibraryApiGetItemsRequest,
   filter: Partial<LibraryApiGetItemsRequest>,
+  details: DetailFilters = {},
 ): Promise<BaseItemDtoQueryResult> => {
+  const { api } = source;
   const all = await getLibraryApi(api).getItems({
     ...list,
     startIndex: undefined,
@@ -51,6 +57,10 @@ export const fetchFilteredCollection = async (
   const matching = new Set(
     answers.flatMap(({ data }) => (data.Items ?? []).map(({ Id }) => Id)),
   );
-  const kept = items.filter(({ Id }) => matching.has(Id));
+  const kept = await keepLocalMatches(
+    source,
+    items.filter(({ Id }) => matching.has(Id)),
+    details,
+  );
   return { Items: kept, TotalRecordCount: kept.length, StartIndex: 0 };
 };

@@ -90,6 +90,7 @@ describe("detailFilterChoices", () => {
   // Jellyfin 10.11 looks for the file on the series itself and lists nothing.
   test("an older server gets no file filters on a list with series", () => {
     expect(keys(["Series"], "10.11.11")).toEqual([
+      "runtime",
       "decades",
       "minRating",
       "seriesStatus",

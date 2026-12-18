@@ -1,8 +1,11 @@
+import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TVLibraryToolbar } from "@/components/library/TVLibraryToolbar";
-import type { TitleFilters } from "@/hooks/useTitleFilters";
+import { useSuggestion } from "@/hooks/useSuggestion";
+import type { ListFilters } from "@/hooks/useTitleFilters";
 import { useTVLibrarySheet } from "@/hooks/useTVLibrarySheet";
+import { useTVSavedFilterSheet } from "@/hooks/useTVSavedFilterSheet";
 import {
   type SortByOption,
   type SortOrderOption,
@@ -22,14 +25,19 @@ type SheetKind = "filters" | "sort";
  * the filters, each in its sheet.
  */
 export const TVTitleFilterToolbar: React.FC<{
-  title: string;
-  filters: TitleFilters;
+  title?: string;
+  filters: ListFilters;
+  /** How many titles there are; unknown hides it. */
+  count?: number | null;
+  fetchSuggestions?: () => Promise<BaseItemDto[]>;
   /** Off where the page gives the focus to its first poster. */
   preferredFocus?: boolean;
-}> = ({ title, filters, preferredFocus }) => {
+}> = ({ title, filters, count, fetchSuggestions, preferredFocus }) => {
   const { t } = useTranslation();
   const { openSheet } = useTVLibrarySheet();
-  const { entries, hasFilters, reset, sort } = filters;
+  const { entries, hasFilters, reset, sort, saved } = filters;
+  const { suggest, isLoading: isSuggesting } = useSuggestion(fetchSuggestions);
+  const savedSheet = useTVSavedFilterSheet(saved);
   const [open, setOpen] = useState<SheetKind | null>(null);
   const [focusRequest, setFocusRequest] = useState<{ key: SheetKind } | null>(
     null,
@@ -50,7 +58,8 @@ export const TVTitleFilterToolbar: React.FC<{
     if (kind === "filters") {
       return {
         title: t("library.filters.title"),
-        groups,
+        groups: [...savedSheet.groups, ...groups],
+        actions: savedSheet.actions,
         onReset: hasFilters ? reset : undefined,
         onClose,
       };
@@ -90,7 +99,7 @@ export const TVTitleFilterToolbar: React.FC<{
   // entries change with every pick, the sort's key with every sort.
   useEffect(() => {
     if (open) store.set(tvLibrarySheetAtom, buildSheet(open));
-  }, [open, entries, filters.key]);
+  }, [open, entries, filters.key, saved?.saved]);
 
   const show = (kind: SheetKind) => {
     setOpen(kind);
@@ -101,9 +110,21 @@ export const TVTitleFilterToolbar: React.FC<{
   return (
     <TVLibraryToolbar
       title={title}
+      count={count}
       preferredFocus={preferredFocus}
       focusRequest={focusRequest}
       actions={[
+        ...(suggest
+          ? [
+              {
+                key: "suggest",
+                icon: "dice-outline" as const,
+                label: t("library.suggest.button"),
+                onPress: suggest,
+                disabled: isSuggesting || count === 0,
+              },
+            ]
+          : []),
         {
           key: "sort",
           icon: "swap-vertical",

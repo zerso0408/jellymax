@@ -21,11 +21,17 @@ import { TitleFilterHeader } from "@/components/filters/TitleFilterHeader";
 import { Loader } from "@/components/Loader";
 import { useServerVersion } from "@/hooks/useServerVersion";
 import { useTitleFilters } from "@/hooks/useTitleFilters";
+import { useTitleSource } from "@/hooks/useTitleSource";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { SortByOption, sortOptionsFor } from "@/utils/atoms/filters";
 import { nextStartIndex } from "@/utils/jellyfin/search";
 import { fetchFilteredCollection } from "@/utils/library/collectionItems";
 import { serverSortBy } from "@/utils/library/libraryItemsQuery";
+import {
+  fetchSuggestions,
+  fetchTitles,
+  sampleTitles,
+} from "@/utils/library/localFilters";
 import { resolveSortKey } from "@/utils/library/sortOption";
 
 const COLLECTION_KINDS: BaseItemKind[] = ["Movie", "Series"];
@@ -93,7 +99,8 @@ const page: React.FC = () => {
     ),
     enabled: !!collection,
   });
-  const { request, key: filterKey, hasFilters } = filters;
+  const { request, details, key: filterKey, hasFilters } = filters;
+  const source = useTitleSource();
   const [sortBy] = filters.sort.sortBy;
   const [sortOrder] = filters.sort.sortOrder;
 
@@ -103,7 +110,7 @@ const page: React.FC = () => {
     }: {
       pageParam: number;
     }): Promise<BaseItemDtoQueryResult | null> => {
-      if (!api || !collection) return null;
+      if (!source || !collection) return null;
 
       const list: LibraryApiGetItemsRequest = {
         userId: user?.Id,
@@ -126,21 +133,21 @@ const page: React.FC = () => {
         includeItemTypes: ["Movie", "Series", "Season"],
       };
       if (hasFilters && collection.Type === "BoxSet") {
-        return fetchFilteredCollection(api, list, request);
+        return fetchFilteredCollection(source, list, request, details);
       }
 
-      const response = await getLibraryApi(api).getItems({
-        ...list,
-        ...request,
+      return fetchTitles(source, {
+        request: { ...list, ...request },
+        details,
       });
-      return response.data || null;
     },
     [
-      api,
+      source,
       user?.Id,
       collection,
       collectionId,
       request,
+      details,
       hasFilters,
       sortBy,
       sortOrder,
@@ -164,6 +171,34 @@ const page: React.FC = () => {
   });
 
   const { data, fetchNextPage, hasNextPage, isLoading } = pagination;
+  const count = data?.pages[0]?.TotalRecordCount;
+
+  const suggestions = useCallback(async () => {
+    if (!source || !collection) return [];
+    const list: LibraryApiGetItemsRequest = {
+      userId: user?.Id,
+      parentId: collectionId,
+      includeItemTypes: COLLECTION_KINDS,
+    };
+    // A collection is sorted by its links whatever is asked for, so the draw
+    // is made here.
+    if (collection.Type === "BoxSet") {
+      const { Items } = await fetchFilteredCollection(
+        source,
+        list,
+        request,
+        details,
+      );
+      return sampleTitles(
+        source,
+        (Items ?? []).flatMap(({ Id }) => (Id ? [Id] : [])),
+      );
+    }
+    return fetchSuggestions(source, {
+      request: { ...list, recursive: true, ...request },
+      details,
+    });
+  }, [source, collection, collectionId, user?.Id, request, details]);
 
   const flatData = useMemo(() => {
     return (
@@ -188,6 +223,8 @@ const page: React.FC = () => {
         resultKey={JSON.stringify(itemsQueryKey)}
         isLoading={isLoading || isCollectionLoading}
         filters={filters}
+        count={count}
+        fetchSuggestions={suggestions}
         loader={<CollectionLoader />}
       />
     );
@@ -225,7 +262,8 @@ const page: React.FC = () => {
           <TitleFilterHeader
             id={collectionId}
             filters={filters}
-            count={data?.pages[0]?.TotalRecordCount}
+            count={count}
+            fetchSuggestions={suggestions}
           />
         }
         contentContainerStyle={{ paddingBottom: 24 }}

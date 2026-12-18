@@ -1,16 +1,15 @@
-import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { NavigationContext } from "expo-router/react-navigation";
-import { useAtomValue } from "jotai";
 import { useCallback, useContext, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner-native";
 import { useShuffleQueue } from "@/hooks/useShuffleQueue";
-import { apiAtom } from "@/providers/JellyfinProvider";
+import { useTitleSource } from "@/hooks/useTitleSource";
 import {
   buildLibraryQueueQuery,
   type LibraryItemsFilter,
   libraryLanguageOptions,
 } from "@/utils/library/libraryItemsQuery";
+import { fetchTitles } from "@/utils/library/localFilters";
 import { writeErrorLog } from "@/utils/log";
 
 /**
@@ -18,7 +17,7 @@ import { writeErrorLog } from "@/utils/log";
  * filters currently select, queues it and starts the first item.
  */
 export const useLibraryPlayQueue = (filter: LibraryItemsFilter | null) => {
-  const api = useAtomValue(apiAtom);
+  const source = useTitleSource();
   const { t } = useTranslation();
   const { startQueue } = useShuffleQueue();
   const navigation = useContext(NavigationContext);
@@ -29,21 +28,22 @@ export const useLibraryPlayQueue = (filter: LibraryItemsFilter | null) => {
 
   const start = useCallback(
     async (shuffle: boolean) => {
-      if (!api || !filter || startingRef.current) return;
+      if (!source || !filter || startingRef.current) return;
       startingRef.current = true;
       setIsStarting(true);
       try {
-        const response = await getLibraryApi(api).getItems(
-          buildLibraryQueueQuery(filter, { shuffle }),
-          libraryLanguageOptions(filter),
-        );
+        const { Items } = await fetchTitles(source, {
+          request: buildLibraryQueueQuery(filter, { shuffle }),
+          details: filter.details ?? {},
+          options: libraryLanguageOptions(filter),
+        });
         // The answer can arrive after the user left the page, or after an
         // earlier tap already opened the player. Starting then would present
         // a player nobody asked for, or swap the queue under the one playing.
         if (navigation?.isFocused?.() === false) return;
         // The grid can show items while the queue comes back empty: an audio
         // playlist, or a library whose last match was just deleted.
-        if (!startQueue(response.data.Items ?? [])) {
+        if (!startQueue(Items ?? [])) {
           toast(t("library.no_results"));
         }
       } catch (error) {
@@ -54,7 +54,7 @@ export const useLibraryPlayQueue = (filter: LibraryItemsFilter | null) => {
         setIsStarting(false);
       }
     },
-    [api, filter, startQueue, t, navigation],
+    [source, filter, startQueue, t, navigation],
   );
 
   const playAll = useCallback(() => start(false), [start]);
