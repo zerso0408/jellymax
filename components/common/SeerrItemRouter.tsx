@@ -1,7 +1,10 @@
 import { useSegments } from "expo-router";
 import type React from "react";
 import { type PropsWithChildren } from "react";
-import { TouchableOpacity, type TouchableOpacityProps } from "react-native";
+import {
+  HoverTouchable,
+  type HoverTouchableProps,
+} from "@/components/common/HoverTouchable";
 import useRouter from "@/hooks/useAppRouter";
 import { seerrTabGroup } from "@/utils/seerr/navigation";
 import type {
@@ -12,7 +15,7 @@ import type {
 } from "@/utils/seerr/types";
 import { MediaType, type PersonCreditCast } from "@/utils/seerr/types";
 
-interface Props extends TouchableOpacityProps {
+interface Props extends HoverTouchableProps {
   result?: MovieResult | TvResult | MovieDetails | TvDetails | PersonCreditCast;
   mediaTitle?: string;
   releaseYear?: number;
@@ -38,7 +41,7 @@ export const TouchableSeerrRouter: React.FC<PropsWithChildren<Props>> = ({
   if (!from) return null;
 
   return (
-    <TouchableOpacity
+    <HoverTouchable
       onPress={() => {
         if (!result) return;
 
@@ -58,6 +61,6 @@ export const TouchableSeerrRouter: React.FC<PropsWithChildren<Props>> = ({
       {...props}
     >
       {children}
-    </TouchableOpacity>
+    </HoverTouchable>
   );
 };

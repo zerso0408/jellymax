@@ -1,7 +1,8 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useAtom } from "jotai";
 import React, { useCallback, useMemo } from "react";
-import { TouchableOpacity, View } from "react-native";
+import { View } from "react-native";
+import { HoverTouchable } from "@/components/common/HoverTouchable";
 import { Text } from "@/components/common/Text";
 import { ArtworkImage } from "@/components/music/ArtworkImage";
 import useRouter from "@/hooks/useAppRouter";
@@ -30,7 +31,7 @@ export const MusicAlbumCard: React.FC<Props> = ({ album, width = 130 }) => {
   }, [router, album.Id]);
 
   return (
-    <TouchableOpacity
+    <HoverTouchable
       onPress={handlePress}
       style={{ width }}
       className='flex flex-col'
@@ -63,6 +64,6 @@ export const MusicAlbumCard: React.FC<Props> = ({ album, width = 130 }) => {
       <Text numberOfLines={1} className='text-neutral-400 text-xs'>
         {album.AlbumArtist || album.Artists?.join(", ")}
       </Text>
-    </TouchableOpacity>
+    </HoverTouchable>
   );
 };

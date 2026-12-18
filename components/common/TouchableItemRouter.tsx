@@ -1,15 +1,15 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useSegments } from "expo-router";
 import { type PropsWithChildren, useCallback } from "react";
+import { Platform } from "react-native";
 import {
-  Platform,
-  TouchableOpacity,
-  type TouchableOpacityProps,
-} from "react-native";
+  HoverTouchable,
+  type HoverTouchableProps,
+} from "@/components/common/HoverTouchable";
 import useRouter from "@/hooks/useAppRouter";
 import { useItemActionSheet } from "@/hooks/useItemActionSheet";
 
-interface Props extends TouchableOpacityProps {
+interface Props extends HoverTouchableProps {
   item: BaseItemDto;
 }
 
@@ -252,13 +252,13 @@ export const TouchableItemRouter: React.FC<PropsWithChildren<Props>> = ({
     from === "(tv-watchlists)"
   )
     return (
-      <TouchableOpacity
+      <HoverTouchable
         onLongPress={showActionSheet}
         onPress={handlePress}
         {...props}
       >
         {children}
-      </TouchableOpacity>
+      </HoverTouchable>
     );
 
   return null;

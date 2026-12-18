@@ -11,9 +11,10 @@ import {
   Platform,
   Pressable,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { HoverTouchable } from "@/components/common/HoverTouchable";
+import { HOVER_SCALE_BUTTON } from "@/constants/Hover";
 import { useHaptic } from "@/hooks/useHaptic";
 import { scaleSize } from "@/utils/scaleSize";
 import { Loader } from "./Loader";
@@ -71,7 +72,7 @@ const getColorClasses = (
 };
 
 export interface ButtonProps
-  extends React.ComponentProps<typeof TouchableOpacity> {
+  extends React.ComponentProps<typeof HoverTouchable> {
   onPress?: () => void;
   className?: string;
   textClassName?: string;
@@ -162,7 +163,8 @@ export const Button: React.FC<PropsWithChildren<ButtonProps>> = ({
       </Animated.View>
     </Pressable>
   ) : (
-    <TouchableOpacity
+    <HoverTouchable
+      hoverScale={HOVER_SCALE_BUTTON}
       className={`
         p-3 rounded-xl items-center justify-center
         ${(loading || disabled) && "opacity-50"}
@@ -210,6 +212,6 @@ export const Button: React.FC<PropsWithChildren<ButtonProps>> = ({
           {iconRight ?? (justify === "between" && <View className='w-4' />)}
         </View>
       )}
-    </TouchableOpacity>
+    </HoverTouchable>
   );
 };

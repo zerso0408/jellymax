@@ -1,7 +1,8 @@
 import { LinearGradient } from "expo-linear-gradient";
 import isEqual from "lodash/isEqual";
 import { memo, useCallback } from "react";
-import { TouchableOpacity, View } from "react-native";
+import { View } from "react-native";
+import { HoverTouchable } from "@/components/common/HoverTouchable";
 import { Text } from "@/components/common/Text";
 import { Colors } from "@/constants/Colors";
 import { CardArtwork } from "./CardArtwork";
@@ -77,7 +78,7 @@ const CardComponent: React.FC<CardProps> = ({
   );
 
   return (
-    <TouchableOpacity
+    <HoverTouchable
       onPress={handlePress}
       onLongPress={onLongPress ? handleLongPress : undefined}
       style={{ width: cardWidth, opacity: card.dimmed ? 0.5 : 1 }}
@@ -176,7 +177,7 @@ const CardComponent: React.FC<CardProps> = ({
       )}
 
       {slots?.footer?.(card)}
-    </TouchableOpacity>
+    </HoverTouchable>
   );
 };
 

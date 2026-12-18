@@ -1,9 +1,11 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useAtom } from "jotai";
 import React, { useCallback, useMemo } from "react";
-import { TouchableOpacity, View } from "react-native";
+import { View } from "react-native";
+import { HoverTouchable } from "@/components/common/HoverTouchable";
 import { Text } from "@/components/common/Text";
 import { ArtworkImage } from "@/components/music/ArtworkImage";
+import { HOVER_SCALE_WIDE } from "@/constants/Hover";
 import { POSTER_IMAGE_TRANSITION } from "@/constants/Values";
 import useRouter from "@/hooks/useAppRouter";
 import { apiAtom } from "@/providers/JellyfinProvider";
@@ -32,7 +34,8 @@ export const MusicAlbumRowCard: React.FC<Props> = ({ album }) => {
   }, [router, album.Id]);
 
   return (
-    <TouchableOpacity
+    <HoverTouchable
+      hoverScale={HOVER_SCALE_WIDE}
       onPress={handlePress}
       className='flex-row items-center py-2'
     >
@@ -68,6 +71,6 @@ export const MusicAlbumRowCard: React.FC<Props> = ({ album }) => {
           {album.AlbumArtist || album.Artists?.join(", ")}
         </Text>
       </View>
-    </TouchableOpacity>
+    </HoverTouchable>
   );
 };

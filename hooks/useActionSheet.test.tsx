@@ -29,7 +29,7 @@ describe("useActionSheet", () => {
   test("keeps the sheet above the navigation bar", async () => {
     await keepInsets({ top: 0, right: 0, bottom: 48, left: 0 });
     const { result } = await renderHook(() => useActionSheet());
-    const callback = () => {};
+    const callback = jest.fn();
 
     result.current.showActionSheetWithOptions(
       { options: ["Cancel"] },
@@ -50,8 +50,10 @@ describe("useActionSheet", () => {
         messageTextStyle: { color: "#9ba1a6" },
         destructiveColor: "#EF4444",
       },
-      callback,
+      expect.any(Function),
     );
+    mockShowActionSheet.mock.calls[0][1](0);
+    expect(callback).toHaveBeenCalledWith(0);
   });
 
   // Landscape with three-button navigation puts the bar on a side, with no

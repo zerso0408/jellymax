@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
+import { HOVER_SCALE_WIDE } from "@/constants/Hover";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useSettings } from "@/utils/atoms/settings";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
@@ -137,7 +138,11 @@ export const LibraryItemCard: React.FC<Props> = ({ library, ...props }) => {
 
   if (settings?.libraryOptions?.display === "row") {
     return (
-      <TouchableItemRouter item={library} className='w-full px-4'>
+      <TouchableItemRouter
+        item={library}
+        hoverScale={HOVER_SCALE_WIDE}
+        className='w-full px-4'
+      >
         <View className='flex flex-row items-center w-full relative '>
           <Ionicons
             name={icons[library.CollectionType!] || "folder"}
@@ -159,7 +164,11 @@ export const LibraryItemCard: React.FC<Props> = ({ library, ...props }) => {
 
   if (isCover) {
     return (
-      <TouchableItemRouter item={library} className='w-full'>
+      <TouchableItemRouter
+        item={library}
+        hoverScale={HOVER_SCALE_WIDE}
+        className='w-full'
+      >
         <View className='flex justify-center rounded-xl w-full relative border border-neutral-900 h-20 '>
           <View
             style={{
@@ -210,7 +219,11 @@ export const LibraryItemCard: React.FC<Props> = ({ library, ...props }) => {
   }
 
   return (
-    <TouchableItemRouter item={library} {...props}>
+    <TouchableItemRouter
+      item={library}
+      hoverScale={HOVER_SCALE_WIDE}
+      {...props}
+    >
       <View className='flex flex-row items-center justify-between rounded-xl w-full relative border bg-neutral-900 border-neutral-900 h-20'>
         <View className='flex flex-col'>
           <Text className='font-bold text-lg text-start px-4'>

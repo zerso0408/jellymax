@@ -1,5 +1,7 @@
-import { TouchableOpacity, View } from "react-native";
+import { View } from "react-native";
+import { HoverTouchable } from "@/components/common/HoverTouchable";
 import { Text } from "@/components/common/Text";
+import { HOVER_SCALE_WIDE } from "@/constants/Hover";
 import { CardArtwork } from "./CardArtwork";
 import {
   CARD_LAYOUTS,
@@ -35,7 +37,8 @@ export const CardListRow: React.FC<Props> = ({
   const height = width / (card.aspectRatio ?? layout.aspectRatio);
 
   return (
-    <TouchableOpacity
+    <HoverTouchable
+      hoverScale={HOVER_SCALE_WIDE}
       onPress={onPress}
       onLongPress={onLongPress}
       style={{ opacity: card.dimmed ? 0.5 : 1 }}
@@ -78,6 +81,6 @@ export const CardListRow: React.FC<Props> = ({
       </View>
 
       {slots?.footer?.(card)}
-    </TouchableOpacity>
+    </HoverTouchable>
   );
 };

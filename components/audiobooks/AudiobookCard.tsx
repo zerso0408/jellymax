@@ -2,8 +2,9 @@ import { Ionicons } from "@expo/vector-icons";
 import type React from "react";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { TouchableOpacity, View } from "react-native";
+import { View } from "react-native";
 import { AudiobookCover } from "@/components/audiobooks/AudiobookCover";
+import { HoverTouchable } from "@/components/common/HoverTouchable";
 import { Text } from "@/components/common/Text";
 import { Colors } from "@/constants/Colors";
 import useRouter from "@/hooks/useAppRouter";
@@ -45,7 +46,7 @@ export const AudiobookCard: React.FC<Props> = ({
   const started = !finished && (progress ?? 0) > 0;
 
   return (
-    <TouchableOpacity
+    <HoverTouchable
       onPress={open}
       onLongPress={() => showOptions(book, { finished })}
       style={{ width }}
@@ -74,6 +75,6 @@ export const AudiobookCard: React.FC<Props> = ({
           </Text>
         </View>
       )}
-    </TouchableOpacity>
+    </HoverTouchable>
   );
 };

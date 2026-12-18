@@ -6,6 +6,7 @@ import { useCallback, useEffect } from "react";
 import { type EdgeInsets } from "react-native-safe-area-context";
 import { Colors, SheetColors } from "@/constants/Colors";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { setMenuSheetOpen, takeMenuAnchor } from "@/utils/menuAnchor";
 import { sideInsetPadding } from "@/utils/sideInsetPadding";
 
 // The insets a sheet is padded with, read when it opens. One component keeps
@@ -34,10 +35,14 @@ export const useActionSheet = (): ActionSheetProps => {
   const { showActionSheetWithOptions } = useLibraryActionSheet();
 
   const show = useCallback<ActionSheetProps["showActionSheetWithOptions"]>(
-    (options, callback) =>
+    (options, callback) => {
+      setMenuSheetOpen(true);
       showActionSheetWithOptions(
         {
           ...options,
+          // iPad and Mac draw the sheet as a popover: beside the card it was
+          // opened from, where there is one.
+          anchor: options.anchor ?? takeMenuAnchor(),
           containerStyle: {
             backgroundColor: SheetColors.background,
             paddingBottom: currentInsets.bottom,
@@ -56,8 +61,12 @@ export const useActionSheet = (): ActionSheetProps => {
           // Colors.live is the app's red, used here for destructive rows.
           destructiveColor: options.destructiveColor ?? Colors.live,
         },
-        callback,
-      ),
+        (index) => {
+          setMenuSheetOpen(false);
+          return callback(index);
+        },
+      );
+    },
     [showActionSheetWithOptions],
   );
 

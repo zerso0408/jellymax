@@ -3,10 +3,12 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useAtom } from "jotai";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, TouchableOpacity, View } from "react-native";
+import { HoverTouchable } from "@/components/common/HoverTouchable";
 import { Text } from "@/components/common/Text";
 import { AnimatedEqualizer } from "@/components/music/AnimatedEqualizer";
 import { ArtworkImage } from "@/components/music/ArtworkImage";
 import { Colors } from "@/constants/Colors";
+import { HOVER_SCALE_WIDE } from "@/constants/Hover";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import {
@@ -128,7 +130,8 @@ export const MusicTrackItem: React.FC<Props> = ({
   }, [haptic, onOptionsPress, track]);
 
   return (
-    <TouchableOpacity
+    <HoverTouchable
+      hoverScale={HOVER_SCALE_WIDE}
       onPress={handlePress}
       onLongPress={handleLongPress}
       delayLongPress={300}
@@ -225,6 +228,6 @@ export const MusicTrackItem: React.FC<Props> = ({
           <Ionicons name='ellipsis-vertical' size={16} color='#737373' />
         </TouchableOpacity>
       )}
-    </TouchableOpacity>
+    </HoverTouchable>
   );
 };

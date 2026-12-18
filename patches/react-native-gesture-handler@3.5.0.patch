@@ -1,0 +1,111 @@
+diff --git a/apple/Handlers/RNLongPressHandler.m b/apple/Handlers/RNLongPressHandler.m
+index b6e3a50b92e222f989bd73d26e1bc3c95eff3da9..578d6890f17ff8d68cd449a00a15379820ac1ad2 100644
+--- a/apple/Handlers/RNLongPressHandler.m
++++ b/apple/Handlers/RNLongPressHandler.m
+@@ -23,6 +23,11 @@
+   CFTimeInterval previousTime;
+ }
+ 
++#if !TARGET_OS_OSX && !TARGET_OS_TV
++/// The mouse buttons this answers to, as a UIEventButtonMask; 0 takes any touch.
++@property (nonatomic, assign) NSInteger mouseButton;
++#endif
++
+ #if TARGET_OS_OSX
+ @property (nonatomic, assign) double minimumPressDuration;
+ @property (nonatomic, assign) double allowableMovement;
+@@ -92,6 +97,27 @@
+ 
+ - (void)touchesBegan:(NSSet<RNGHUITouch *> *)touches withEvent:(UIEvent *)event
+ {
++#if !TARGET_OS_TV
++  if (self.mouseButton != 0 &&
++      (touches.anyObject.type != UITouchTypeIndirectPointer || (event.buttonMask & self.mouseButton) == 0)) {
++    self.state = UIGestureRecognizerStateFailed;
++    return;
++  }
++
++  // UILongPressGestureRecognizer fails on any but the primary button, so super
++  // never sees the right one. It acts as it goes down, as a context menu does.
++  if (self.mouseButton == UIEventButtonMaskSecondary) {
++    [_gestureHandler setCurrentPointerTypeForEvent:event];
++    [_gestureHandler.pointerTracker touchesBegan:touches withEvent:event];
++    _initPosition = [self locationInView:self.view];
++    startTime = CACurrentMediaTime();
++    [_gestureHandler reset];
++    [self triggerAction];
++    self.state = UIGestureRecognizerStateBegan;
++    return;
++  }
++#endif
++
+   [_gestureHandler setCurrentPointerTypeForEvent:event];
+   [super touchesBegan:touches withEvent:event];
+ 
+@@ -112,6 +138,12 @@
+ 
+ - (void)touchesMoved:(NSSet<RNGHUITouch *> *)touches withEvent:(UIEvent *)event
+ {
++#if !TARGET_OS_TV
++  if (self.mouseButton == UIEventButtonMaskSecondary) {
++    return;
++  }
++#endif
++
+   [super touchesMoved:touches withEvent:event];
+   [_gestureHandler.pointerTracker touchesMoved:touches withEvent:event];
+ 
+@@ -124,12 +156,28 @@
+ 
+ - (void)touchesEnded:(NSSet<RNGHUITouch *> *)touches withEvent:(UIEvent *)event
+ {
++#if !TARGET_OS_TV
++  if (self.mouseButton == UIEventButtonMaskSecondary) {
++    [_gestureHandler.pointerTracker touchesEnded:touches withEvent:event];
++    self.state = UIGestureRecognizerStateEnded;
++    return;
++  }
++#endif
++
+   [super touchesEnded:touches withEvent:event];
+   [_gestureHandler.pointerTracker touchesEnded:touches withEvent:event];
+ }
+ 
+ - (void)touchesCancelled:(NSSet<RNGHUITouch *> *)touches withEvent:(UIEvent *)event
+ {
++#if !TARGET_OS_TV
++  if (self.mouseButton == UIEventButtonMaskSecondary) {
++    [_gestureHandler.pointerTracker touchesCancelled:touches withEvent:event];
++    self.state = UIGestureRecognizerStateCancelled;
++    return;
++  }
++#endif
++
+   [super touchesCancelled:touches withEvent:event];
+   [_gestureHandler.pointerTracker touchesCancelled:touches withEvent:event];
+ }
+@@ -240,6 +288,9 @@
+ #if !TARGET_OS_TV
+   recognizer.numberOfTouchesRequired = 1;
+ #endif
++#if !TARGET_OS_OSX && !TARGET_OS_TV
++  recognizer.mouseButton = 0;
++#endif
+ }
+ 
+ - (void)updateConfig:(NSDictionary *)config
+@@ -252,6 +303,14 @@
+     recognizer.minimumPressDuration = [RCTConvert CGFloat:prop] / 1000.0;
+   }
+ 
++#if !TARGET_OS_OSX && !TARGET_OS_TV
++  // MouseButton has the bits of UIEventButtonMask.
++  prop = config[@"mouseButton"];
++  if (prop != nil) {
++    recognizer.mouseButton = [RCTConvert NSInteger:prop];
++  }
++#endif
++
+   prop = config[@"maxDist"];
+   if (prop != nil) {
+     recognizer.allowableMovement = [RCTConvert CGFloat:prop];

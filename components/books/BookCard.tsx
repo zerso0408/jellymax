@@ -1,8 +1,8 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type React from "react";
 import { useCallback } from "react";
-import { TouchableOpacity } from "react-native";
 import { BookCover } from "@/components/books/BookCover";
+import { HoverTouchable } from "@/components/common/HoverTouchable";
 import { Text } from "@/components/common/Text";
 import useRouter from "@/hooks/useAppRouter";
 import { bookAuthors } from "@/utils/books/library";
@@ -34,7 +34,7 @@ export const BookCard: React.FC<Props> = ({
   const authors = bookAuthors(item);
 
   return (
-    <TouchableOpacity
+    <HoverTouchable
       onPress={open}
       style={{ width }}
       accessibilityRole='button'
@@ -55,6 +55,6 @@ export const BookCard: React.FC<Props> = ({
           {authors.join(", ")}
         </Text>
       )}
-    </TouchableOpacity>
+    </HoverTouchable>
   );
 };

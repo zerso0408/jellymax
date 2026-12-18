@@ -3,13 +3,7 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { useAtom, useAtomValue, useStore } from "jotai";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Alert,
-  Platform,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Alert, Platform, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   interpolate,
@@ -20,7 +14,9 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { HoverTouchable } from "@/components/common/HoverTouchable";
 import { SheetScrollView } from "@/components/common/SheetContent";
+import { HOVER_SCALE_BUTTON } from "@/constants/Hover";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import { useHaptic } from "@/hooks/useHaptic";
 import type { ThemeColors } from "@/hooks/useImageColorsReturn";
@@ -59,7 +55,7 @@ import { Text } from "./common/Text";
 import type { SelectedOptions } from "./ItemContent";
 import { Loader } from "./Loader";
 
-interface Props extends React.ComponentProps<typeof TouchableOpacity> {
+interface Props extends React.ComponentProps<typeof HoverTouchable> {
   item: BaseItemDto;
   selectedOptions: SelectedOptions;
   colors?: ThemeColors;
@@ -600,7 +596,8 @@ export const PlayButton: React.FC<Props> = ({
 
   return (
     <View className='flex-1'>
-      <TouchableOpacity
+      <HoverTouchable
+        hoverScale={HOVER_SCALE_BUTTON}
         disabled={!item || !!disabled || waitingForItem}
         accessibilityLabel={t("accessibility.play_button")}
         accessibilityHint={t("accessibility.play_hint")}
@@ -710,7 +707,7 @@ export const PlayButton: React.FC<Props> = ({
             )}
           </View>
         </View>
-      </TouchableOpacity>
+      </HoverTouchable>
       {downloadHere && (
         <Text className='text-xs text-neutral-400 text-center mt-1'>
           {t("player.download_plays_here")}

@@ -4,9 +4,11 @@ import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
 import { useAtom } from "jotai";
 import React, { useCallback, useMemo } from "react";
-import { TouchableOpacity, View } from "react-native";
+import { View } from "react-native";
+import { HoverTouchable } from "@/components/common/HoverTouchable";
 import { Text } from "@/components/common/Text";
 import { ArtworkImage } from "@/components/music/ArtworkImage";
+import { HOVER_SCALE_WIDE } from "@/constants/Hover";
 import useRouter from "@/hooks/useAppRouter";
 import { getLocalPath } from "@/providers/AudioStorage";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
@@ -68,7 +70,8 @@ export const MusicPlaylistCard: React.FC<Props> = ({ playlist }) => {
   }, [router, playlist.Id]);
 
   return (
-    <TouchableOpacity
+    <HoverTouchable
+      hoverScale={HOVER_SCALE_WIDE}
       onPress={handlePress}
       className='flex-row items-center py-2'
     >
@@ -115,6 +118,6 @@ export const MusicPlaylistCard: React.FC<Props> = ({ playlist }) => {
           {downloadStatus.downloaded}/{downloadStatus.total}
         </Text>
       ) : null}
-    </TouchableOpacity>
+    </HoverTouchable>
   );
 };

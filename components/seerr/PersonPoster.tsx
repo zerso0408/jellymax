@@ -1,6 +1,7 @@
 import { useSegments } from "expo-router";
 import type React from "react";
-import { TouchableOpacity, View, type ViewProps } from "react-native";
+import { View, type ViewProps } from "react-native";
+import { HoverTouchable } from "@/components/common/HoverTouchable";
 import { Text } from "@/components/common/Text";
 import Poster from "@/components/posters/Poster";
 import useRouter from "@/hooks/useAppRouter";
@@ -28,7 +29,7 @@ const PersonPoster: React.FC<Props & ViewProps> = ({
   if (!from) return null;
 
   return (
-    <TouchableOpacity
+    <HoverTouchable
       onPress={() => router.push(`/(auth)/(tabs)/${from}/seerr/person/${id}`)}
     >
       <View className='flex flex-col w-28' {...props}>
@@ -39,7 +40,7 @@ const PersonPoster: React.FC<Props & ViewProps> = ({
         <Text className='mt-2'>{name}</Text>
         {subName && <Text className='text-xs opacity-50'>{subName}</Text>}
       </View>
-    </TouchableOpacity>
+    </HoverTouchable>
   );
 };
 
