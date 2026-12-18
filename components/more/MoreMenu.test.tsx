@@ -85,6 +85,7 @@ describe("More menu, phone", () => {
     await render(<MoreMenu />);
 
     expect(screen.queryByText("tabs.settings")).toBeNull();
+    expect(screen.queryByText("remote.title")).toBeNull();
     expect(screen.getByText("tabs.favorites")).toBeTruthy();
   });
 
@@ -111,6 +112,7 @@ describe("More menu, phone", () => {
     for (const [label, href] of [
       ["tabs.favorites", "/(auth)/(tabs)/(more)/favorites"],
       ["watchlists.title", "/(auth)/(tabs)/(more)/watchlists"],
+      ["remote.title", "/(auth)/(tabs)/(more)/remote"],
       ["home.sessions.title", "/(auth)/(tabs)/(more)/sessions"],
       ["server_admin.title", "/(auth)/(tabs)/(more)/server"],
       ["tabs.settings", "/(auth)/(tabs)/(more)/settings"],

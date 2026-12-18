@@ -53,6 +53,7 @@ cadence meant knowing both existed, and nothing would have failed if only one ha
 | `constants/Streamystats.ts` | Streamystats server: how long a watchlists request waits for an answer, and how many times a refresh behind lists already shown is retried |
 | `constants/Search.ts` | Library search: results asked for per section, the person types the People section leaves out, a studio page's size |
 | `constants/ServerAdmin.ts` | Managing the server: how often its state and tasks are polled, the key of the library scan task, from when a disk counts as nearly full, the activity log's page size, and how large a log file the app opens and how much of it is listed |
+| `constants/RemoteControl.ts` | The phone as a remote: how often the devices are asked what they play, how soon after a command, how long a search waits, how many titles it lists |
 | `constants/Inactivity.ts` | The TV inactivity sign-out's storage key for the last activity |
 | `constants/StillWatching.ts` | The "Still watching?" presets, jellyfin-web 12's episode counts and session minutes |
 | `constants/Sentry.ts` | Error reporting policy: which builds report, the per session dedupe cap, the failure storm window |

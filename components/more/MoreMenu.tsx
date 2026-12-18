@@ -83,6 +83,12 @@ export const MoreMenu: React.FC = () => {
 
         {!kidsMode && (
           <ListGroup>
+            <ListItem
+              icon='phone-portrait'
+              title={t("remote.title")}
+              showArrow
+              onPress={() => router.push("/(auth)/(tabs)/(more)/remote")}
+            />
             {user?.Policy?.IsAdministrator && (
               <ListItem
                 icon='play-circle'

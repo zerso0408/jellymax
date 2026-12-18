@@ -386,6 +386,16 @@ Plan und Details: [docs/research/books-and-comics.md](docs/research/books-and-co
 
 ---
 
+## 16. Fernbedienung (Handy steuert den Fernseher)
+
+Unter Mehr → „Fernbedienung“, für alle außer Kinderprofilen. Die Geräte kommen vom Server: die eigenen, mit dem Recht „andere Nutzer fernsteuern“ auch fremde.
+
+- ✅ Handy (`components/remote/`, `hooks/useRemoteSessions.ts`): Geräteliste, was läuft, Pause, Spulen, Vor/Zurück, Stumm, Tonspur, Untertitel, Stopp. Darunter „Weiterschauen“ und eine Suche, ein Tipp startet den Titel auf dem Gerät. Eine Serie startet mit der nächsten Folge. Der Knopf auf der Titelseite war nur für Admins und ist jetzt für alle da.
+- ✅ TV (`app/(auth)/player/direct-player.tsx`, `utils/directPlayer/openDirectPlayer.ts`): Der Player von Android TV konnte per Fernsteuerung weder spulen noch die Folge oder Spur wechseln, und ein neuer Titel öffnete einen zweiten Player über dem ersten. Der TV braucht dafür die neue Version.
+- Offen: auf echten Geräten testen. Die App auf dem TV muss offen sein, starten kann das Handy sie nicht.
+
+---
+
 ## Offene Plugin-Änderungen (werden am Ende gesammelt gebaut)
 
 Entschieden am 16.12.2026: Plugin-Änderungen sammeln wir und baut der Nutzer erst am Ende, damit alles in einem Rutsch auf den Server kommt. Bis dahin muss die App ohne sie funktionieren.

@@ -85,6 +85,7 @@ import {
   withDefaultBitrate,
 } from "@/utils/bitrate";
 import { getJellyfinHeadersForUrl } from "@/utils/customHeaders";
+import { usePlayerPageOpen } from "@/utils/directPlayer/openDirectPlayer";
 import { resolveRouteTrackIndexes } from "@/utils/directPlayer/routeTrackIndexes";
 import {
   isPlaceholderTick,
@@ -126,6 +127,7 @@ import {
 } from "@/utils/jellyfin/subtitleUtils";
 import { logAndCaptureError, writeToLog } from "@/utils/log";
 import { mpvCacheConfig } from "@/utils/mpvCacheConfig";
+import { resetStillWatchingSession } from "@/utils/stillWatching";
 import {
   getEffectiveSubtitleMarginY,
   getEffectiveSubtitleScale,
@@ -144,7 +146,7 @@ import {
   applySubtitleStyle,
   buildSubtitleStyle,
 } from "@/utils/subtitles/subtitleStyle";
-import { msToTicks, ticksToSeconds } from "@/utils/time";
+import { msToTicks, ticksToMs, ticksToSeconds } from "@/utils/time";
 import { useVideoSession } from "@/utils/videoSession";
 import { generateDeviceProfile } from "../../../utils/profiles/native";
 
@@ -268,6 +270,7 @@ export default function DirectPlayerPage() {
   // A video is on screen for as long as this page is: the music player reads
   // it to leave a remote's shuffle or repeat command to the video.
   useVideoSession();
+  usePlayerPageOpen();
 
   const offline = offlineStr === "true";
 
@@ -1294,17 +1297,6 @@ export default function DirectPlayerPage() {
     [remoteVolume],
   );
 
-  useWebSocket({
-    isPlaying: isPlaying,
-    togglePlay: togglePlay,
-    stopPlayback: stop,
-    offline,
-    toggleMute: toggleMuteCb,
-    volumeUp: volumeUpCb,
-    volumeDown: volumeDownCb,
-    setVolume: setVolumeCb,
-  });
-
   /** Playback state handler for MPV */
   const onPlaybackStateChanged = useCallback(
     async (e: { nativeEvent: MpvOnPlaybackStateChangePayload }) => {
@@ -1852,6 +1844,38 @@ export default function DirectPlayerPage() {
     offline,
     serverVersion,
   ]);
+
+  // What another client may ask of this player. The track handlers are the TV
+  // ones, and only a TV offers them (supportedCommands).
+  useWebSocket({
+    isPlaying: isPlaying,
+    togglePlay: togglePlay,
+    stopPlayback: stop,
+    offline,
+    toggleMute: toggleMuteCb,
+    volumeUp: volumeUpCb,
+    volumeDown: volumeDownCb,
+    setVolume: setVolumeCb,
+    seekPlayback: (positionTicks) => {
+      // A channel has nowhere to seek to.
+      if (!isLiveTvItem(item)) seek(ticksToMs(positionTicks));
+    },
+    // Picked from another client: plays someone chose, new sessions.
+    nextTrack: () => {
+      if (!nextItem) return;
+      resetStillWatchingSession();
+      goToNextItem();
+    },
+    previousTrack: () => {
+      if (!previousItem) return;
+      resetStillWatchingSession();
+      goToPreviousItem();
+    },
+    setAudioStreamIndex: Platform.isTV ? handleAudioIndexChange : undefined,
+    setSubtitleStreamIndex: Platform.isTV
+      ? (index) => void handleSubtitleIndexChange(index)
+      : undefined,
+  });
 
   // Apply subtitle settings after MPV has enumerated tracks; applying them on
   // load is too early for ASS override/alignment on Android.

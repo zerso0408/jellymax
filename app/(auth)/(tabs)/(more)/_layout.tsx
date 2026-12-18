@@ -60,6 +60,26 @@ export default function MoreLayout() {
         }}
       />
       <Stack.Screen
+        name='remote/index'
+        options={{
+          title: t("remote.title"),
+          headerShown: !Platform.isTV,
+          headerBlurEffect: "none",
+          headerTransparent: Platform.OS === "ios",
+          headerShadowVisible: false,
+        }}
+      />
+      <Stack.Screen
+        name='remote/[sessionId]'
+        options={{
+          title: t("remote.title"),
+          headerShown: !Platform.isTV,
+          headerBlurEffect: "none",
+          headerTransparent: Platform.OS === "ios",
+          headerShadowVisible: false,
+        }}
+      />
+      <Stack.Screen
         name='server/index'
         options={{
           title: t("server_admin.title"),

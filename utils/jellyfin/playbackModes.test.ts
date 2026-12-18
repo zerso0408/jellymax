@@ -97,7 +97,12 @@ describe("supportedCommands", () => {
   });
 
   // The music player is a stub on TV: a button there would do nothing.
-  test("a TV only takes Play", () => {
-    expect(supportedCommands(true)).toEqual(["Play"]);
+  test("a TV takes Play, mute and the tracks", () => {
+    expect(supportedCommands(true)).toEqual([
+      "Play",
+      "ToggleMute",
+      "SetAudioStreamIndex",
+      "SetSubtitleStreamIndex",
+    ]);
   });
 });

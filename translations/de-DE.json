@@ -1606,6 +1606,26 @@
     "settings": "Einstellungen",
     "more": "Mehr"
   },
+  "remote": {
+    "title": "Fernbedienung",
+    "no_devices": "Kein Gerät zum Steuern. Öffne die App auf deinem Fernseher und melde dich dort an.",
+    "devices_unavailable": "Die Geräte konnten nicht geladen werden",
+    "device_gone": "Dieses Gerät ist nicht mehr verbunden",
+    "nothing_playing": "Es läuft nichts",
+    "command_failed": "Das Gerät war nicht erreichbar",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "back_seconds": "{{seconds}} Sekunden zurück",
+    "forward_seconds": "{{seconds}} Sekunden vor",
+    "pause": "Pause",
+    "mute": "Stumm",
+    "volume_up": "Lauter",
+    "volume_down": "Leiser",
+    "search_placeholder": "Film oder Serie zum Abspielen suchen",
+    "continue_watching": "Weiterschauen",
+    "titles_unavailable": "Die Titel konnten nicht geladen werden",
+    "playing_on": "{{title}} startet auf {{device}}"
+  },
   "server_admin": {
     "title": "Server verwalten",
     "online": "Online",

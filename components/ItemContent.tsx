@@ -37,13 +37,14 @@ import { LOGO_HEIGHT } from "@/constants/Images";
 import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
 import { useEndsAt } from "@/hooks/useEndsAt";
 import { useItemQueryOptions } from "@/hooks/useItemQuery";
+import { useKidsMode } from "@/hooks/useKidsMode";
 import { useLargeWindow } from "@/hooks/useLargeWindow";
 import { useOrientation } from "@/hooks/useOrientation";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useVersionItemState } from "@/hooks/useVersionItem";
 import * as ScreenOrientation from "@/packages/expo-screen-orientation";
 import { useDownload } from "@/providers/DownloadProvider";
-import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
+import { apiAtom } from "@/providers/JellyfinProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSettings } from "@/utils/atoms/settings";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
@@ -107,7 +108,7 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
   const { orientation } = useOrientation();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const [user] = useAtom(userAtom);
+  const kidsMode = useKidsMode();
 
   // Play and its neighbours wear the app's accent, so the page's main action
   // stands out the same on every item, whatever its artwork's colors.
@@ -251,7 +252,7 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
                   action row under Play. */}
               {item.Type !== "Program" &&
                 canPlayInRemoteSession(item) &&
-                user?.Policy?.IsAdministrator &&
+                !kidsMode &&
                 !settings.hideRemoteSessionButton && (
                   <PlayInRemoteSessionButton item={item} size='large' />
                 )}
@@ -262,7 +263,7 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
   }, [
     item,
     navigation,
-    user,
+    kidsMode,
     itemWithSources,
     isOffline,
     settings.hideRemoteSessionButton,

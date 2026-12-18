@@ -1614,6 +1614,26 @@
     "settings": "Settings",
     "more": "More"
   },
+  "remote": {
+    "title": "Remote control",
+    "no_devices": "No device to control. Open the app on your TV and sign in there.",
+    "devices_unavailable": "The devices could not be loaded",
+    "device_gone": "This device is no longer connected",
+    "nothing_playing": "Nothing is playing",
+    "command_failed": "The device could not be reached",
+    "previous": "Previous",
+    "next": "Next",
+    "back_seconds": "Back {{seconds}} seconds",
+    "forward_seconds": "Forward {{seconds}} seconds",
+    "pause": "Pause",
+    "mute": "Mute",
+    "volume_up": "Louder",
+    "volume_down": "Quieter",
+    "search_placeholder": "Search for a movie or series to play",
+    "continue_watching": "Continue watching",
+    "titles_unavailable": "The titles could not be loaded",
+    "playing_on": "{{title}} starts on {{device}}"
+  },
   "server_admin": {
     "title": "Manage server",
     "online": "Online",

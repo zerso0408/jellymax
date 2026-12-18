@@ -87,11 +87,17 @@ export const nextRepeatMode = (
 /**
  * What other clients may send this one. A remote control offers a button only
  * for a command listed here, so the list must not promise more than the app
- * acts on: repeat and shuffle belong to the music player, which TV lacks.
+ * acts on: repeat and shuffle belong to the music player, which TV lacks. The
+ * volume is left out on TV, where the app has no say in it.
  */
 export const supportedCommands = (isTV: boolean): GeneralCommandType[] =>
   isTV
-    ? [GeneralCommandType.Play]
+    ? [
+        GeneralCommandType.Play,
+        GeneralCommandType.ToggleMute,
+        GeneralCommandType.SetAudioStreamIndex,
+        GeneralCommandType.SetSubtitleStreamIndex,
+      ]
     : [
         GeneralCommandType.Play,
         GeneralCommandType.SetRepeatMode,

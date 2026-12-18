@@ -1,10 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
-import {
-  type BaseItemDto,
-  PlayCommand,
+import type {
+  BaseItemDto,
+  SessionInfoDto,
 } from "@jellyfin/sdk/lib/generated-client/models";
-import { getSessionApi } from "@jellyfin/sdk/lib/utils/api/session-api";
-import { useAtomValue } from "jotai";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -14,8 +12,12 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { useAllSessions, type useSessionsProps } from "@/hooks/useSessions";
-import { apiAtom } from "@/providers/JellyfinProvider";
+import { toast } from "sonner-native";
+import {
+  useRemoteCommands,
+  useRemoteSessions,
+} from "@/hooks/useRemoteSessions";
+import { remoteTitleLines } from "@/utils/jellyfin/remoteSessions";
 import { HeaderIcon } from "./common/HeaderIcon";
 import { Text } from "./common/Text";
 import { Loader } from "./Loader";
@@ -31,24 +33,20 @@ export const PlayInRemoteSessionButton: React.FC<Props> = ({
   ...props
 }) => {
   const [modalVisible, setModalVisible] = useState(false);
-  const api = useAtomValue(apiAtom);
-  const { sessions, isLoading } = useAllSessions({} as useSessionsProps);
+  const { data: sessions, isError } = useRemoteSessions(modalVisible);
+  const { play } = useRemoteCommands();
   const { t } = useTranslation();
-  const handlePlayInSession = async (sessionId: string) => {
-    if (!api || !item.Id) return;
 
-    try {
-      console.log(`Playing ${item.Name} in session ${sessionId}`);
-      getSessionApi(api).play({
-        sessionId,
-        itemIds: [item.Id],
-        playCommand: PlayCommand.PlayNow,
-      });
-
-      setModalVisible(false);
-    } catch (error) {
-      console.error("Error playing in remote session:", error);
-    }
+  const handlePlayInSession = async (session: SessionInfoDto) => {
+    if (!item.Id) return;
+    setModalVisible(false);
+    if (await play(session, item))
+      toast.success(
+        t("remote.playing_on", {
+          title: remoteTitleLines(item).title,
+          device: session.DeviceName,
+        }),
+      );
   };
 
   return (
@@ -78,13 +76,15 @@ export const PlayInRemoteSessionButton: React.FC<Props> = ({
             </View>
 
             <View style={styles.modalContent}>
-              {isLoading ? (
+              {!sessions && !isError ? (
                 <View style={styles.loadingContainer}>
                   <Loader />
                 </View>
-              ) : !sessions || sessions.length === 0 ? (
+              ) : !sessions?.length ? (
                 <Text style={styles.noSessionsText}>
-                  {t("home.sessions.no_active_sessions")}
+                  {sessions
+                    ? t("remote.no_devices")
+                    : t("remote.devices_unavailable")}
                 </Text>
               ) : (
                 <FlatList
@@ -93,7 +93,7 @@ export const PlayInRemoteSessionButton: React.FC<Props> = ({
                   renderItem={({ item: session }) => (
                     <TouchableOpacity
                       style={styles.sessionItem}
-                      onPress={() => handlePlayInSession(session.Id || "")}
+                      onPress={() => void handlePlayInSession(session)}
                     >
                       <View style={styles.sessionInfo}>
                         <Text style={styles.sessionName}>

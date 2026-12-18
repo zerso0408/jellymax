@@ -9,7 +9,6 @@ import {
   getSessionApi,
   getShowApi,
 } from "@jellyfin/sdk/lib/utils/api";
-import { router } from "expo-router";
 import { useAtomValue, useStore } from "jotai";
 import type React from "react";
 import {
@@ -131,6 +130,7 @@ import {
   isLatestPlayChoice,
 } from "@/utils/cast/playTarget";
 import { sendToReceiver } from "@/utils/cast/sendToReceiver";
+import { openDirectPlayer } from "@/utils/directPlayer/openDirectPlayer";
 import { autoBitrateOptions } from "@/utils/jellyfin/autoBitrateOptions";
 import { detectBitrate, keepPlaybackRate } from "@/utils/jellyfin/bitrateTest";
 import {
@@ -165,10 +165,7 @@ import {
   fetchExternalSubtitle,
 } from "@/utils/nativePlayer/externalSubtitles";
 import { NativePlaybackReportQueue } from "@/utils/nativePlayer/playbackReportQueue";
-import {
-  type PlayRequest,
-  toDirectPlayerQuery,
-} from "@/utils/nativePlayer/playRequest";
+import type { PlayRequest } from "@/utils/nativePlayer/playRequest";
 import { reportEngineFallback } from "@/utils/nativePlayer/reportEngineFallback";
 import {
   mayHandOff,
@@ -498,9 +495,7 @@ const PlayCommandRouteFallback: React.FC<{
         if (!req) return;
         // Someone chose this play, from another client: a new session.
         resetStillWatchingSession();
-        router.push(
-          `/(auth)/player/direct-player?${toDirectPlayerQuery(req)}` as any,
-        );
+        openDirectPlayer(req);
       }),
     [subscribe],
   );
@@ -3137,9 +3132,7 @@ const NativePlayerProviderInner: React.FC<{
             if (token !== playRequestTokenRef.current) return;
             // Never stack the JS route under a still-presented native player.
             if (isNativePlayerPresented()) return;
-            router.push(
-              `/(auth)/player/direct-player?${toDirectPlayerQuery(req)}` as any,
-            );
+            openDirectPlayer(req);
           }
         })();
       }),

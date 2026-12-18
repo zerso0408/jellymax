@@ -138,6 +138,10 @@ let mockSocketCommands: {
   volumeUp?: () => Promise<void>;
   volumeDown?: () => Promise<void>;
   stopPlayback?: () => void;
+  seekPlayback?: (positionTicks: number) => void;
+  nextTrack?: () => void;
+  previousTrack?: () => void;
+  setAudioStreamIndex?: (index: number) => void;
 } = {};
 /** What the page did with the device volume: reads and writes, in order. */
 const mockVolumeCalls: string[] = [];
@@ -1363,6 +1367,16 @@ describe("direct player stop report", () => {
     } finally {
       mockParams.playbackPosition = String(RESUME_TICKS);
     }
+  });
+
+  // The page answered a remote's pause and stop only, so a phone could not
+  // move a film on an Android TV.
+  test("seeks where a remote asks", async () => {
+    await openPlayer();
+
+    await act(async () => mockSocketCommands.seekPlayback?.(420_000_000));
+
+    expect(mockPlayer.seekTo).toHaveBeenLastCalledWith(42);
   });
 
   // The synchronous read is a round trip to the audio server on iOS, which
