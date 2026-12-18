@@ -35,9 +35,14 @@ struct TVTrickplayCard: View {
 			Color.black.opacity(0.6)
 
 			if let image {
+				// Framed to the card: left free, a filled frame wider than 16:9 (a 2.39:1 film)
+				// widened the ZStack past the card, and the time, aligned to its leading edge,
+				// was cut off by the clip shape.
 				Image(uiImage: image)
 					.resizable()
 					.aspectRatio(contentMode: .fill)
+					.frame(width: Self.width, height: Self.height)
+					.clipped()
 			}
 
 			TVPosterScrim()
