@@ -1119,6 +1119,9 @@ function SettingsTVContent() {
                         settings.nativeVideoPlayerTV !== false && (
                           <>
                             <TVSettingsToggle
+                              disabledByAdmin={
+                                pluginSettings?.appleVideoEngine?.locked
+                              }
                               label={t("home.settings.video_player.aether_tv")}
                               value={settings.appleVideoEngine !== "mpv"}
                               onToggle={(value) =>

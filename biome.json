@@ -10,6 +10,8 @@
       "!utils/seerr/generated",
       "!expo-env.d.ts",
       "!modules/**/android/build",
+      "!modules/mpv-player/aether-host/.build",
+      "!modules/mpv-player/aether-host/.swiftpm",
       "!.expo",
       "!e2e/.venv",
       "!e2e/reports",

@@ -68,7 +68,9 @@ describe("generateDeviceProfile", () => {
   test("only AetherEngine's profile lets Dolby Vision play directly", () => {
     const blocksDovi = (player: "mpv" | "aether") =>
       generateDeviceProfile({ player, supportsAv1Transcode: false })
-        .CodecProfiles?.flatMap((codec) => codec.Conditions ?? [])
+        .CodecProfiles?.flatMap((codec) =>
+          "Conditions" in codec ? (codec.Conditions ?? []) : [],
+        )
         .some(
           (condition) =>
             condition.Property === "VideoRangeType" &&
