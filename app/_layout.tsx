@@ -16,6 +16,7 @@ import * as BackgroundTask from "expo-background-task";
 import { Image } from "expo-image";
 import { Platform } from "react-native";
 import { GlobalModal } from "@/components/GlobalModal";
+import { AppBadge } from "@/components/notifications/AppBadge";
 import { OfflineProgressSync } from "@/components/OfflineProgressSync";
 import { PendingAccountSaveModal } from "@/components/PendingAccountSaveModal";
 import { SeerrAutoLogin } from "@/components/seerr/SeerrAutoLogin";
@@ -30,7 +31,7 @@ import { DownloadProvider } from "@/providers/DownloadProvider";
 import { GlobalModalProvider } from "@/providers/GlobalModalProvider";
 import { InactivityProvider } from "@/providers/InactivityProvider";
 import { IntroSheetProvider } from "@/providers/IntroSheetProvider";
-import { apiAtom, JellyfinProvider } from "@/providers/JellyfinProvider";
+import { JellyfinProvider } from "@/providers/JellyfinProvider";
 import { MusicPlayerProvider } from "@/providers/MusicPlayerProvider";
 import { NativePlayerProvider } from "@/providers/NativePlayerProvider";
 import { NetworkStatusProvider } from "@/providers/NetworkStatusProvider";
@@ -85,7 +86,6 @@ const TVLaunchCover = isAndroidTV
   ? require("@/components/tv/TVLaunchCover").TVLaunchCover
   : null;
 
-import { getSessionApi } from "@jellyfin/sdk/lib/utils/api/session-api";
 import { DarkTheme, Stack, ThemeProvider, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import * as TaskManager from "expo-task-manager";
@@ -114,7 +114,7 @@ import {
   initializeSentryIfConsented,
   wrapRootIfSentryEnabled,
 } from "@/utils/sentry";
-import { store as jotaiStore, store } from "@/utils/store";
+import { store as jotaiStore } from "@/utils/store";
 import "react-native-reanimated";
 import {
   configureReanimatedLogger,
@@ -220,19 +220,10 @@ function useNotificationObserver() {
 }
 
 if (!Platform.isTV) {
+  // Earlier builds put the number of sessions playing on the app icon from
+  // here. useNotificationRegistration takes the task off; until it has, a run
+  // iOS or Android still starts finds the name defined and does nothing.
   TaskManager.defineTask(BACKGROUND_FETCH_TASK_SESSIONS, async () => {
-    console.log("TaskManager ~ sessions trigger");
-
-    const api = store.get(apiAtom);
-    if (api === null || api === undefined) return;
-
-    const response = await getSessionApi(api).getSessions({
-      activeWithinSeconds: 360,
-    });
-
-    const result = response.data.filter((s) => s.NowPlayingItem);
-    Notifications.setBadgeCountAsync(result.length);
-
     return BackgroundTask.BackgroundTaskResult.Success;
   });
 
@@ -374,6 +365,7 @@ function Layout() {
                         <DownloadProvider>
                           <NativePlayerProvider>
                             <SyncPlayPlaybackBridge />
+                            {!Platform.isTV && <AppBadge />}
                             <MusicPlayerProvider>
                               <AudiobookPlayerProvider>
                                 <GlobalModalProvider>

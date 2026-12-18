@@ -11,6 +11,7 @@ import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { storage } from "@/utils/mmkv";
 import {
   getNotificationHistory,
+  markNotificationHistorySeen,
   unreadCount,
 } from "@/utils/notificationHistory";
 import { readPluginRoute, retryPluginRead } from "@/utils/pluginReads";
@@ -43,12 +44,15 @@ export const useNotificationHistory = () => {
     const now = Date.now();
     storage.set(seenKey, now);
     setSeenAt((current) => ({ ...current, [seenKey]: now }));
-  }, [seenKey, setSeenAt]);
+    // The plugin counts the app icon's number from the last visit it knows of.
+    if (api) void markNotificationHistorySeen(api);
+  }, [api, seenKey, setSeenAt]);
 
   return {
     entries: query.data,
     available: query.data !== undefined,
     isLoading: query.isLoading,
+    error: query.error,
     isRefetching: query.isRefetching,
     refetch: query.refetch,
     lastSeen,

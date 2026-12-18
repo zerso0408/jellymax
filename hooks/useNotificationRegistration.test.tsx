@@ -3,10 +3,7 @@ import * as Notifications from "expo-notifications";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import type { ReactNode } from "react";
 import { Platform } from "react-native";
-import {
-  registerBackgroundFetchAsyncSessions,
-  unregisterBackgroundFetchAsyncSessions,
-} from "@/utils/background-tasks";
+import { unregisterBackgroundFetchAsyncSessions } from "@/utils/background-tasks";
 import { offerSettingsLinkOnce } from "@/utils/notificationPermissions";
 import { useNotificationRegistration } from "./useNotificationRegistration";
 
@@ -26,7 +23,6 @@ jest.mock("@/hooks/useAppRouter", () => ({
   default: () => ({ push: mockPush }),
 }));
 jest.mock("@/utils/background-tasks", () => ({
-  registerBackgroundFetchAsyncSessions: jest.fn(async () => {}),
   unregisterBackgroundFetchAsyncSessions: jest.fn(async () => {}),
 }));
 jest.mock("@/utils/notificationPermissions", () => ({
@@ -136,17 +132,15 @@ test("a new Id re-runs the registration but not the token fetch", async () => {
   ).toHaveBeenCalledTimes(1);
 });
 
-test("the admin flag flipping re-runs the registration", async () => {
+test("the admin flag flipping re-runs nothing", async () => {
   await signIn({ Id: "u1" });
   await renderHook(() => useNotificationRegistration(), { wrapper });
   await settle();
-  expect(registerBackgroundFetchAsyncSessions).not.toHaveBeenCalled();
 
   await signIn(admin("u1"));
   await settle();
 
-  expect(mockNotifications.getPermissionsAsync).toHaveBeenCalledTimes(2);
-  expect(registerBackgroundFetchAsyncSessions).toHaveBeenCalledTimes(1);
+  expect(mockNotifications.getPermissionsAsync).toHaveBeenCalledTimes(1);
 });
 
 test("a failed token fetch is tried again on the next run", async () => {
@@ -200,18 +194,6 @@ test("a tapped notification opens its route through the latest router", async ()
   });
 
   expect(mockPush).toHaveBeenCalledTimes(1);
-});
-
-test("a non-admin account unregisters the sessions task", async () => {
-  await signIn(admin("u1"));
-  await renderHook(() => useNotificationRegistration(), { wrapper });
-  await settle();
-  expect(registerBackgroundFetchAsyncSessions).toHaveBeenCalledTimes(1);
-
-  await signIn({ Id: "u2" });
-  await settle();
-
-  expect(unregisterBackgroundFetchAsyncSessions).toHaveBeenCalledTimes(1);
 });
 
 test("a rolled device token refreshes the expo token", async () => {
@@ -284,29 +266,24 @@ test("a device token arriving before any expo token fetches nothing", async () =
   expect(result.current).toBeUndefined();
 });
 
-// A revoked permission must not keep the task polling sessions under the
-// account that signed in after an admin.
-test("a non-admin account unregisters the sessions task without notifications", async () => {
-  mockNotifications.getPermissionsAsync.mockResolvedValue({ status: "denied" });
-  await signIn({ Id: "u1" });
-  await renderHook(() => useNotificationRegistration(), { wrapper });
-  await settle();
+// Earlier builds registered it for administrators, and it put the number of
+// sessions playing on the server on the app icon, where it read as unread
+// notifications and stayed. It is taken off, admin or not, permission or not.
+test.each([
+  ["an admin", admin("a1"), "granted"],
+  ["an admin without notifications", admin("a1"), "denied"],
+  ["another account", { Id: "u1" }, "granted"],
+])(
+  "the sessions task of an earlier build is unregistered for %s",
+  async (_, user, status) => {
+    mockNotifications.getPermissionsAsync.mockResolvedValue({ status });
+    await signIn(user);
+    await renderHook(() => useNotificationRegistration(), { wrapper });
+    await settle();
 
-  expect(unregisterBackgroundFetchAsyncSessions).toHaveBeenCalled();
-  expect(registerBackgroundFetchAsyncSessions).not.toHaveBeenCalled();
-});
-
-// The task only sets the app badge, which shows nothing without the
-// permission, and it would keep polling sessions in the background.
-test("an admin without notifications unregisters the sessions task", async () => {
-  mockNotifications.getPermissionsAsync.mockResolvedValue({ status: "denied" });
-  await signIn(admin("a1"));
-  await renderHook(() => useNotificationRegistration(), { wrapper });
-  await settle();
-
-  expect(unregisterBackgroundFetchAsyncSessions).toHaveBeenCalled();
-  expect(registerBackgroundFetchAsyncSessions).not.toHaveBeenCalled();
-});
+    expect(unregisterBackgroundFetchAsyncSessions).toHaveBeenCalledTimes(1);
+  },
+);
 
 test("does nothing on TV", async () => {
   setTV(true);

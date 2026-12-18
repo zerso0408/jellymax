@@ -1,5 +1,8 @@
 import type { Api } from "@jellyfin/sdk";
-import { PUSH_HISTORY_PATH } from "@/constants/Notifications";
+import {
+  PUSH_HISTORY_PATH,
+  PUSH_HISTORY_SEEN_PATH,
+} from "@/constants/Notifications";
 
 /** What a notification was about, as the push-notifications plugin names it. */
 export type PushNotificationKind =
@@ -86,6 +89,18 @@ export const getNotificationHistory = async (
   api: Api,
 ): Promise<PushNotificationEntry[]> =>
   toNotificationEntries((await api.pluginGet<unknown>(PUSH_HISTORY_PATH)).data);
+
+/**
+ * Tells the plugin the person opened the list, so the count it puts on the app icon with the
+ * next push starts from there. An older plugin answers 404; that is no error to report.
+ */
+export const markNotificationHistorySeen = async (api: Api): Promise<void> => {
+  try {
+    await api.pluginPost(PUSH_HISTORY_SEEN_PATH, {});
+  } catch {
+    // The icon then counts from the last visit the plugin knows of, until the next one.
+  }
+};
 
 /** How many were sent after the person last opened the list. */
 export const unreadCount = (

@@ -35,6 +35,13 @@ export const PUSH_PREFERENCES_QUERY = "pushPreferences";
  */
 export const PUSH_HISTORY_PATH = `${PUSH_PREFERENCES_PATH}/History`;
 
+/**
+ * Where the app tells the push-notifications plugin the person opened the notification
+ * center, so the count the plugin puts on the app icon with each push starts again from
+ * there. An older build of the plugin answers 404 and sends no count.
+ */
+export const PUSH_HISTORY_SEEN_PATH = `${PUSH_HISTORY_PATH}/Seen`;
+
 /** The query name of the notification center's list. */
 export const PUSH_HISTORY_QUERY = "pushHistory";
 
@@ -67,18 +74,9 @@ export const MY_NOTIFICATIONS_QUERY = "myNotifications";
 export const NOTIFICATIONS_SETTINGS_ROUTE = "/settings/notifications/page";
 
 /**
- * How often the background task that counts the server's sessions for the app
- * badge asks to run, in minutes: expo-background-task reads minimumInterval in
- * minutes, not seconds. 15 is the shortest Android's WorkManager allows, and
- * iOS treats it as a minimum and picks its own moment.
- */
-export const SESSIONS_TASK_INTERVAL_MINUTES = 15;
-
-/**
- * The interval the sessions task was last registered with. A registration
- * restarts the schedule on Android, so the task is registered again only when
- * this differs, which also moves installs off the hours-long interval earlier
- * builds registered.
+ * The interval earlier builds registered the sessions task with. The task put the
+ * number of running sessions on the app icon, where it read as unread
+ * notifications; it is only unregistered now, and the key removed with it.
  */
 export const SESSIONS_TASK_INTERVAL_KEY = "sessionsTaskIntervalMinutes";
 

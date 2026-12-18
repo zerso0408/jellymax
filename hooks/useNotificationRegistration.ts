@@ -18,10 +18,7 @@ import {
 } from "@/constants/Notifications";
 import useRouter from "@/hooks/useAppRouter";
 import { userAtom } from "@/providers/JellyfinProvider";
-import {
-  registerBackgroundFetchAsyncSessions,
-  unregisterBackgroundFetchAsyncSessions,
-} from "@/utils/background-tasks";
+import { unregisterBackgroundFetchAsyncSessions } from "@/utils/background-tasks";
 import { writeErrorLog, writeInfoLog, writeToLog } from "@/utils/log";
 import { storage } from "@/utils/mmkv";
 import { offerSettingsLinkOnce } from "@/utils/notificationPermissions";
@@ -82,16 +79,14 @@ const checkAndRequestPermissions = async (Notifications: any) => {
  * must never be missed. The registration runs in the effect, not after the
  * first paint: React Native's `InteractionManager` runs its task through
  * `setImmediate`, which is a microtask, so deferring through it changes
- * nothing. It re-runs for a different user or a changed admin flag only, not
- * for each new `user` object: `userAtom` takes a new object with the same Id
- * twice per launch. The push token is fetched once per mount of the hook, not
- * per process. A failed fetch is retried only when the user or the admin flag
- * changes.
+ * nothing. It re-runs for a different user only, not for each new `user`
+ * object: `userAtom` takes a new object with the same Id twice per launch. The
+ * push token is fetched once per mount of the hook, not per process. A failed
+ * fetch is retried only when the user changes.
  */
 export const useNotificationRegistration = (): ExpoPushToken | undefined => {
   const user = useAtomValue(userAtom);
   const userId = user?.Id;
-  const isAdministrator = !!user?.Policy?.IsAdministrator;
 
   const router = useRouter();
   // The response listener outlives any one router.
@@ -176,16 +171,10 @@ export const useNotificationRegistration = (): ExpoPushToken | undefined => {
 
     const registerNotifications = async () => {
       const run = ++registrationRunRef.current;
-      // The task survives an admin signing out or switching to a non-admin
-      // account, and would keep polling sessions under the wrong one. Before
-      // the permission check: a revoked permission must not keep it running.
-      if (!isAdministrator) {
-        void unregisterBackgroundFetchAsyncSessions().then((unregistered) => {
-          if (!unregistered) {
-            console.warn("Failed to unregister the sessions background task");
-          }
-        });
-      }
+      // Earlier builds registered a task for administrators that put the
+      // number of running sessions on the app icon, where it stuck and read
+      // as unread notifications. Taken off on every install that still has it.
+      void unregisterBackgroundFetchAsyncSessions();
       if (Platform.OS === "android") {
         await Notifications.setNotificationChannelAsync("default", {
           name: "default",
@@ -202,11 +191,6 @@ export const useNotificationRegistration = (): ExpoPushToken | undefined => {
 
       const granted = await checkAndRequestPermissions(Notifications);
       if (!granted) {
-        // The task only sets the app badge, which shows nothing without the
-        // permission, and it would keep polling sessions in the background.
-        if (isAdministrator && run === registrationRunRef.current) {
-          void unregisterBackgroundFetchAsyncSessions();
-        }
         console.log(
           "Notification permissions not granted, skipping background fetch and push token registration.",
         );
@@ -215,10 +199,6 @@ export const useNotificationRegistration = (): ExpoPushToken | undefined => {
       // A newer run started while the permission check was out: it owns
       // whatever comes next.
       if (run !== registrationRunRef.current) return;
-
-      if (isAdministrator) {
-        await registerBackgroundFetchAsyncSessions();
-      }
 
       // only create push token for real devices (pointless for emulators)
       if (Device.isDevice && tokenFetch.current === "idle") {
@@ -247,7 +227,7 @@ export const useNotificationRegistration = (): ExpoPushToken | undefined => {
     };
 
     void registerNotifications();
-  }, [userId, isAdministrator]);
+  }, [userId]);
 
   return expoPushToken;
 };
