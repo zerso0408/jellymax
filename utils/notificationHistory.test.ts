@@ -1,5 +1,8 @@
+import type { Api } from "@jellyfin/sdk";
+import { PUSH_HISTORY_SEEN_PATH } from "@/constants/Notifications";
 import {
   groupByDay,
+  markNotificationHistorySeen,
   type PushNotificationEntry,
   toNotificationEntries,
   unreadCount,
@@ -83,6 +86,26 @@ describe("unread notifications", () => {
   test("are all of them when it was never opened, none while loading", () => {
     expect(unreadCount([entry(1)], undefined)).toBe(1);
     expect(unreadCount(undefined, undefined)).toBe(0);
+  });
+});
+
+describe("opening the list", () => {
+  test("tells the plugin, which counts the app icon's number from there", async () => {
+    const pluginPost = jest.fn(async () => ({}));
+
+    await markNotificationHistorySeen({ pluginPost } as unknown as Api);
+
+    expect(pluginPost).toHaveBeenCalledWith(PUSH_HISTORY_SEEN_PATH, {});
+  });
+
+  test("is no error on an older plugin without the route", async () => {
+    const pluginPost = jest.fn(async () => {
+      throw { response: { status: 404 } };
+    });
+
+    await expect(
+      markNotificationHistorySeen({ pluginPost } as unknown as Api),
+    ).resolves.toBeUndefined();
   });
 });
 
