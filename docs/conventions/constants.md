@@ -52,6 +52,7 @@ cadence meant knowing both existed, and nothing would have failed if only one ha
 | `constants/Books.ts` | Reading policy for e-books and comics: how jellyfin-web stores a reader's place in ticks, the library page size and row length, how long the reader waits before saving, when a book counts as finished, how many comic pages are prepared ahead, the PDF render width cap, page zoom limits, the EPUB text sizes, what Send to Kindle accepts, the storage folders and keys, the fields a book list asks for |
 | `constants/Streamystats.ts` | Streamystats server: how long a watchlists request waits for an answer, and how many times a refresh behind lists already shown is retried |
 | `constants/Search.ts` | Library search: results asked for per section, the person types the People section leaves out, a studio page's size |
+| `constants/ServerAdmin.ts` | Managing the server: how often its state and tasks are polled, the key of the library scan task, from when a disk counts as nearly full, the activity log's page size, and how large a log file the app opens and how much of it is listed |
 | `constants/Inactivity.ts` | The TV inactivity sign-out's storage key for the last activity |
 | `constants/StillWatching.ts` | The "Still watching?" presets, jellyfin-web 12's episode counts and session minutes |
 | `constants/Sentry.ts` | Error reporting policy: which builds report, the per session dedupe cap, the failure storm window |

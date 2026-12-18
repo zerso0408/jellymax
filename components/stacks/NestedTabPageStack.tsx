@@ -70,6 +70,8 @@ const routes = [
   "seerr/company/[companyId]",
   "seerr/genre/[genreId]",
   "watchlists/[watchlistId]",
+  // An administrator's metadata page, from an item's quick menu.
+  "metadata/[itemId]",
 ];
 
 export const nestedTabPageScreenOptions: Record<string, ICommonScreenOptions> =

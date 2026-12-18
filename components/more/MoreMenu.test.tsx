@@ -112,6 +112,7 @@ describe("More menu, phone", () => {
       ["tabs.favorites", "/(auth)/(tabs)/(more)/favorites"],
       ["watchlists.title", "/(auth)/(tabs)/(more)/watchlists"],
       ["home.sessions.title", "/(auth)/(tabs)/(more)/sessions"],
+      ["server_admin.title", "/(auth)/(tabs)/(more)/server"],
       ["tabs.settings", "/(auth)/(tabs)/(more)/settings"],
     ]) {
       await fireEvent.press(screen.getByText(label));
@@ -146,9 +147,10 @@ describe("More menu, phone", () => {
   });
 
   // Sessions was a header button on Home that only administrators had.
-  test("shows sessions to an administrator only", async () => {
+  test("shows sessions and the server to an administrator only", async () => {
     const view = await render(<MoreMenu />);
     expect(screen.queryByText("home.sessions.title")).toBeNull();
+    expect(screen.queryByText("server_admin.title")).toBeNull();
     await view.unmount();
 
     getDefaultStore().set(userAtom, {
@@ -157,6 +159,7 @@ describe("More menu, phone", () => {
     } as never);
     await render(<MoreMenu />);
     expect(screen.getByText("home.sessions.title")).toBeTruthy();
+    expect(screen.getByText("server_admin.title")).toBeTruthy();
   });
 
   // Signing in another device moved here from the settings.

@@ -9,11 +9,14 @@ const _Notifications = !Platform.isTV ? require("expo-notifications") : null;
 export interface useSessionsProps {
   refetchInterval: number;
   activeWithinSeconds: number;
+  /** False while nobody looks at the sessions, which stops the poll. */
+  enabled?: boolean;
 }
 
 export const useSessions = ({
   refetchInterval = 5 * 1000,
   activeWithinSeconds = 360,
+  enabled = true,
 }: useSessionsProps) => {
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
@@ -43,6 +46,7 @@ export const useSessions = ({
       return result;
     },
     refetchInterval: refetchInterval,
+    enabled,
   });
 
   return { sessions: data, isLoading };

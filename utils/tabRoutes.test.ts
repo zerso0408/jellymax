@@ -103,6 +103,10 @@ describe("tab routes", () => {
       ["/favorites/see-all", "favorites/see-all"],
       ["/watchlists", "watchlists/index"],
       ["/sessions", "sessions/index"],
+      ["/server", "server/index"],
+      ["/server/users/new", "server/users/new"],
+      ["/server/users/1", "server/users/[userId]"],
+      ["/server/logs/log_20261218.log", "server/logs/[name]"],
       ["/settings", "settings"],
       ["/settings/logs/page", "settings/logs/page"],
       ["/companion-login", "companion-login"],
@@ -112,6 +116,13 @@ describe("tab routes", () => {
         screen,
       });
     }
+  });
+
+  test("an item's metadata opens in the tab of its quick menu", () => {
+    expect(landing("/metadata/1", IN("(libraries)", "[libraryId]"))).toEqual({
+      tab: "(libraries)",
+      screen: "metadata/[itemId]",
+    });
   });
 
   test("a watchlist and its sheets open over the tab that asked for them", () => {

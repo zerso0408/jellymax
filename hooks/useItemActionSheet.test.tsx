@@ -4,6 +4,7 @@ import type {
 } from "@jellyfin/sdk/lib/generated-client/models";
 import { renderHook } from "@testing-library/react-native";
 import { showActionSheetWithOptions } from "@/test-utils/actionSheet";
+import { appRouter } from "@/test-utils/stubModules";
 import { useItemActionSheet } from "./useItemActionSheet";
 
 type SheetCallback = (selectedIndex?: number) => void | Promise<void>;
@@ -16,6 +17,10 @@ const mockShowActionSheet = jest.mocked(
 );
 const mockMarkAsPlayed = jest.fn(async (_played: boolean) => {});
 
+jest.mock(
+  "@/hooks/useAppRouter",
+  () => jest.requireActual("@/test-utils/stubModules").appRouterModule,
+);
 jest.mock("@/hooks/useMarkAsPlayed", () => ({
   useMarkAsPlayed: () => mockMarkAsPlayed,
 }));
@@ -115,12 +120,13 @@ describe("useItemActionSheet", () => {
       "common.mark_as_played",
       "common.mark_as_not_played",
       "music.track_options.add_to_favorites",
+      "server_admin.metadata",
       "item_card.delete_from_server",
       "common.cancel",
     ]);
-    expect(destructiveButtonIndex).toBe(3);
+    expect(destructiveButtonIndex).toBe(4);
 
-    await mockShowActionSheet.mock.calls[0][1](3);
+    await mockShowActionSheet.mock.calls[0][1](4);
     await closed;
     expect(mockConfirmDelete).toHaveBeenCalledWith(
       expect.objectContaining({ Id: "item-1" }),
@@ -188,5 +194,21 @@ describe("useItemActionSheet", () => {
         "music.track_options.remove_from_playlist",
       );
     });
+  });
+});
+
+test("opens the metadata for whoever may delete the item, nobody else", async () => {
+  await present("Movie");
+  expect(mockShowActionSheet.mock.calls.at(-1)?.[0].options).not.toContain(
+    "server_admin.metadata",
+  );
+
+  mockCanDelete.mockReturnValueOnce(true);
+  await present("Movie");
+  const [{ options }, choose] = mockShowActionSheet.mock.calls.at(-1)!;
+  await choose(options.indexOf("server_admin.metadata"));
+  expect(appRouter.push).toHaveBeenCalledWith({
+    pathname: "/metadata/[itemId]",
+    params: { itemId: "item-1" },
   });
 });

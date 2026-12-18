@@ -5,6 +5,7 @@ import type {
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useActionSheet } from "@/hooks/useActionSheet";
+import useRouter from "@/hooks/useAppRouter";
 import { useDeleteItem } from "@/hooks/useDeleteItem";
 import { useFavorite } from "@/hooks/useFavorite";
 import { useMarkAsPlayed } from "@/hooks/useMarkAsPlayed";
@@ -27,7 +28,7 @@ const ACTION_SHEET_ITEM_TYPES: ReadonlySet<BaseItemKind> = new Set([
 /**
  * The long-press action sheet for a media item: played state, favorite, and —
  * offline — deleting the download, or — online, for an administrator —
- * deleting the item from the server, after a confirmation.
+ * its metadata and deleting the item from the server, after a confirmation.
  *
  * Returns a function that presents the sheet and resolves once it closes, so a
  * caller that mounts it on demand knows when to unmount again. Unsupported item
@@ -46,6 +47,7 @@ export function useItemActionSheet(
   const isOffline = useOfflineMode();
   const { deleteFile } = useDownload();
   const { canDelete, confirmDelete } = useDeleteItem();
+  const router = useRouter();
 
   return useCallback((): Promise<void> => {
     if (!item.Type || !ACTION_SHEET_ITEM_TYPES.has(item.Type)) {
@@ -68,6 +70,19 @@ export function useItemActionSheet(
         run: toggleFavorite,
       },
     ];
+    // Whoever may delete an item, an administrator, may edit it.
+    const isManageable = !isOffline && canDelete(item);
+    if (isManageable && item.Id) {
+      const itemId = item.Id;
+      actions.push({
+        label: t("server_admin.metadata"),
+        run: () =>
+          router.push({
+            pathname: "/metadata/[itemId]",
+            params: { itemId },
+          }),
+      });
+    }
     // The destructive rows: deleting the download offline or the item online
     // (one of the two at most), then removing the entry from its playlist.
     const destructives: { label: string; run: () => unknown }[] = [];
@@ -77,7 +92,7 @@ export function useItemActionSheet(
         label: t("home.downloads.delete_download"),
         run: () => deleteFile(id),
       });
-    } else if (!isOffline && canDelete(item)) {
+    } else if (isManageable) {
       destructives.push({
         label: t("item_card.delete_from_server"),
         run: () => confirmDelete(item),
@@ -129,6 +144,7 @@ export function useItemActionSheet(
     confirmDelete,
     onRemoveFromPlaylist,
     item,
+    router,
     t,
   ]);
 }

@@ -376,6 +376,16 @@ Plan und Details: [docs/research/books-and-comics.md](docs/research/books-and-co
 
 **Später:** echtes RAR (CBR) und MOBI/AZW3 lesen, Webtoon-Scrollmodus.
 
+## 15. Server verwalten (Admin, Handy und iPad)
+
+**Entschieden am 18.12.2026:** eigener Bereich „Server verwalten“ unter Mehr, nur für Admins, nur Handy und iPad (TV bleibt unverändert). Wir bauen ihn Seite für Seite. Plugins und Backups sind nicht dabei.
+
+1. ✅ Übersicht und Aufgaben (`components/server-admin/`, `hooks/useServerAdmin.ts`): Name, Version, erreichbar oder nicht, Hinweis auf nötigen Neustart, aktive Streams, Bibliotheks-Scan und geplante Aufgaben starten/stoppen mit Fortschritt, Belegung je Festplatte (ab Jellyfin 10.11), Neustart und Herunterfahren mit Rückfrage. Im Simulator angesehen; Neustart, Herunterfahren und das Starten von Aufgaben dort bewusst nicht ausgelöst (echter Server). Neustart und Starten/Stoppen von Aufgaben sind in Tests geprüft, Herunterfahren nicht.
+2. ✅ Benutzer und Geräte (`ServerUsersPage`, `ServerUserPage`, `ServerNewUserPage`, `ServerDevicesPage`, `hooks/useServerUsers.ts`, `hooks/useServerDevices.ts`): anlegen, sperren, zum Admin machen, löschen, neues Passwort setzen, Bibliothekszugriff, höchste Altersfreigabe, Geräte abmelden. Auf der eigenen Seite fehlen Sperren, Admin-Recht, Passwort und Löschen. Änderungen gehen auf die Rechte, die der Server gerade hat, damit nichts zurückgesetzt wird. Im iPhone-Simulator nur angesehen, Änderungen sind nur in Tests geprüft (echter Server); auf dem iPad noch nicht angesehen.
+3. ✅ Protokolle und Metadaten (`ServerActivityPage`, `ServerLogsPage`, `ServerLogPage`, `ItemMetadataPage`, `hooks/useServerLogs.ts`, `hooks/useItemMetadata.ts`): Aktivitätsverlauf, Log-Dateien lesen (neueste Einträge zuerst, höchstens 1.000, Schalter „Nur Warnungen und Fehler“, Dateien über 30 MB werden nicht geöffnet), dazu „Metadaten“ im Schnellmenü eines Titels: aus dem Internet aktualisieren, von Hand bearbeiten, sperren. Nicht dabei: Bilder, Mitwirkende und die Zuordnung zu TMDB und Co. Im iPhone-Simulator nur angesehen, Speichern und Aktualisieren sind nur in Tests geprüft (echter Server); auf dem iPad noch nicht angesehen.
+
+---
+
 ## Offene Plugin-Änderungen (werden am Ende gesammelt gebaut)
 
 Entschieden am 16.12.2026: Plugin-Änderungen sammeln wir und baut der Nutzer erst am Ende, damit alles in einem Rutsch auf den Server kommt. Bis dahin muss die App ohne sie funktionieren.

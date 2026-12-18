@@ -91,6 +91,14 @@ export const MoreMenu: React.FC = () => {
                 onPress={() => router.push("/(auth)/(tabs)/(more)/sessions")}
               />
             )}
+            {user?.Policy?.IsAdministrator && (
+              <ListItem
+                icon='server'
+                title={t("server_admin.title")}
+                showArrow
+                onPress={() => router.push("/(auth)/(tabs)/(more)/server")}
+              />
+            )}
             <ListItem
               icon='settings'
               title={t("tabs.settings")}
