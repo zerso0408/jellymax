@@ -94,6 +94,7 @@ export const DEVICE_SETTING_KEYS = [
   "remotePlaybackQuality",
   "deviceProfile",
   "audioTranscodeMode",
+  "bufferMinutes",
   "mpvCacheEnabled",
   "mpvCacheSeconds",
   "mpvDemuxerMaxBytes",

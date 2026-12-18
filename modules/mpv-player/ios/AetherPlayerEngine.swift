@@ -157,7 +157,8 @@ final class AetherPlayerEngine: NSObject, @preconcurrency PlayerEngine {
 			audioStreamIndex: nil,
 			subtitleStreamIndex: nil,
 			externalSubtitles: (config.externalSubtitles ?? []).compactMap(URL.init(string:)),
-			isLive: config.isLive
+			isLive: config.isLive,
+			bufferSeconds: config.bufferSeconds
 		)
 	}
 

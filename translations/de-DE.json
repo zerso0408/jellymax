@@ -318,6 +318,7 @@
         "cache_yes": "Aktiviert",
         "cache_no": "Deaktiviert",
         "buffer_duration": "Pufferdauer",
+        "buffer_duration_hint": "So weit wird vorgeladen, damit die Wiedergabe bei schwacher Verbindung weiterläuft. Im Mobilfunk zählt auch mit, was du nicht ansiehst.",
         "max_cache_size": "Maximale Cache-Größe",
         "max_backward_cache": "Maximaler Rückwärts-Cache"
       },

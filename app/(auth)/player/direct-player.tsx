@@ -125,6 +125,7 @@ import {
   resolveAudioSwitch,
 } from "@/utils/jellyfin/subtitleUtils";
 import { logAndCaptureError, writeToLog } from "@/utils/log";
+import { mpvCacheConfig } from "@/utils/mpvCacheConfig";
 import {
   getEffectiveSubtitleMarginY,
   getEffectiveSubtitleScale,
@@ -1187,12 +1188,7 @@ export default function DirectPlayerPage() {
       autoplay: true,
       initialAudioId,
       // Pass cache/buffer settings from user preferences
-      cacheConfig: {
-        enabled: settings.mpvCacheEnabled,
-        cacheSeconds: settings.mpvCacheSeconds,
-        maxBytes: settings.mpvDemuxerMaxBytes,
-        maxBackBytes: settings.mpvDemuxerMaxBackBytes,
-      },
+      cacheConfig: mpvCacheConfig(settings),
       // Pass VO driver setting (Android only)
       voDriver: settings.mpvVoDriver,
       // The setting's row shows on phones only: on TV its default would apply
@@ -1257,6 +1253,7 @@ export default function DirectPlayerPage() {
     api?.accessToken,
     audioIndex,
     offline,
+    settings.bufferMinutes,
     settings.mpvCacheEnabled,
     settings.mpvCacheSeconds,
     settings.mpvDemuxerMaxBytes,

@@ -58,6 +58,7 @@ import {
 } from "@/utils/jellyfin/subtitleUtils";
 import { streamLanguageName } from "@/utils/jellyfin/trackLabel";
 import { logAndCaptureError } from "@/utils/log";
+import { appleBufferSeconds, mpvCacheConfig } from "@/utils/mpvCacheConfig";
 import { COMMON_SUBTITLE_LANGUAGES } from "@/utils/opensubtitles/api";
 import { resolvePlayerGestures } from "@/utils/playerGestures";
 import { generateDeviceProfile } from "@/utils/profiles/native";
@@ -683,18 +684,16 @@ export async function buildNativePlayerConfig(params: {
       initialAudioMpvId: initialAudioId,
       playMethod,
       transcodeReasons: parseTranscodeReasons(mediaSource.TranscodingUrl),
-      // MPV-only: mpv's demuxer-cache knobs. ExoPlayer derives its
-      // LoadControl internally and the settings UI hides these when it is
-      // the engine — sending them would imply stale hidden values still
-      // steer Exo playback.
+      // mpv's demuxer cache, also for AetherEngine, whose items mpv takes over
+      // when it cannot play them. ExoPlayer derives its LoadControl internally
+      // and the settings UI hides these when it is the engine: sending them
+      // would imply stale hidden values still steer Exo playback.
       cacheConfig:
-        engine === "mpv"
-          ? {
-              enabled: settings.mpvCacheEnabled,
-              cacheSeconds: settings.mpvCacheSeconds,
-              maxBytes: settings.mpvDemuxerMaxBytes,
-              maxBackBytes: settings.mpvDemuxerMaxBackBytes,
-            }
+        engine === "exoplayer" ? undefined : mpvCacheConfig(settings),
+      // A downloaded file is on the disk already.
+      bufferSeconds:
+        engine === "aether" && !offline
+          ? appleBufferSeconds(settings)
           : undefined,
       videoWidth: videoDimensions.width,
       videoHeight: videoDimensions.height,

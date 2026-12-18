@@ -320,6 +320,7 @@
         "cache_yes": "Enabled",
         "cache_no": "Disabled",
         "buffer_duration": "Buffer duration",
+        "buffer_duration_hint": "Loads this far ahead so playback survives a weak connection. On mobile data, what you do not watch counts too.",
         "max_cache_size": "Max cache size",
         "max_backward_cache": "Max backward cache"
       },

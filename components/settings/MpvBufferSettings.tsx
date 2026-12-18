@@ -2,9 +2,10 @@ import { Ionicons } from "@expo/vector-icons";
 import type React from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { Stepper } from "@/components/inputs/Stepper";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
+import { APPLE_BUFFER_MINUTES } from "@/constants/Playback";
 import {
   getActiveVideoPlayerEngine,
   type MpvCacheMode,
@@ -22,7 +23,7 @@ const CACHE_MODE_OPTIONS: { key: string; value: MpvCacheMode }[] = [
 ];
 
 export const MpvBufferSettings: React.FC = () => {
-  const { settings, updateSettings } = useSettings();
+  const { settings, updateSettings, pluginSettings } = useSettings();
   const { t } = useTranslation();
 
   const cacheModeOptions = useMemo(
@@ -54,6 +55,30 @@ export const MpvBufferSettings: React.FC = () => {
   // persisted value must not appear to steer playback it cannot affect.
   if (getActiveVideoPlayerEngine(settings) === VideoPlayer.ExoPlayer) {
     return null;
+  }
+
+  // One length for both of Apple's engines: the player must not buffer less
+  // because the other one is picked.
+  if (Platform.OS === "ios") {
+    return (
+      <ListGroup title={t("home.settings.buffer.title")} className='mb-4'>
+        <ListItem
+          title={t("home.settings.buffer.buffer_duration")}
+          subtitle={t("home.settings.buffer.buffer_duration_hint")}
+          disabled={pluginSettings?.bufferMinutes?.locked}
+        >
+          <Stepper
+            value={settings.bufferMinutes ?? APPLE_BUFFER_MINUTES.default}
+            disabled={pluginSettings?.bufferMinutes?.locked}
+            step={1}
+            min={APPLE_BUFFER_MINUTES.min}
+            max={APPLE_BUFFER_MINUTES.max}
+            onUpdate={(value) => updateSettings({ bufferMinutes: value })}
+            appendValue=' min'
+          />
+        </ListItem>
+      </ListGroup>
+    );
   }
 
   return (

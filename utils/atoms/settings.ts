@@ -29,7 +29,7 @@ import {
   DEFAULT_MUSIC_NORMALIZATION_MODE,
   type MusicNormalizationMode,
 } from "@/constants/Music";
-import type { Bitrate } from "@/constants/Playback";
+import { APPLE_BUFFER_MINUTES, type Bitrate } from "@/constants/Playback";
 import { REDACTED_PLACEHOLDER } from "@/constants/Privacy";
 import {
   DEFAULT_STILL_WATCHING_PRESET,
@@ -660,6 +660,8 @@ export type Settings = {
    * unless set to mpv; mpv takes an item over by itself when AetherEngine cannot play it.
    */
   appleVideoEngine?: AppleVideoEngine;
+  /** Apple devices: how many minutes the player reads ahead. Elsewhere the mpvCache ones count. */
+  bufferMinutes?: number;
   /**
    * Android TV only: switch the display to a refresh rate matching the
    * video's frame rate (default off — the mode switch is non-seamless on
@@ -858,6 +860,7 @@ export const defaultValues: Settings = {
   // retention) the larger mobile budget pushes 2 GB Android TV boxes
   // into swap death during 4K HDR playback. Apple TV has more RAM and
   // keeps the full budget. Users can override via the settings screen.
+  bufferMinutes: APPLE_BUFFER_MINUTES.default,
   mpvCacheEnabled: "auto",
   mpvCacheSeconds: 10,
   mpvDemuxerMaxBytes: Platform.isTV && Platform.OS === "android" ? 75 : 150, // MB

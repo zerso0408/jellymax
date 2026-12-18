@@ -66,6 +66,9 @@ public struct AetherVideoFormat: Equatable, Sendable {
 /// AetherEngine behind plain types. One instance per playback surface, driven from the main actor.
 @MainActor
 public final class AetherPlayback {
+    /// How long the engine cuts a segment, the unit it counts its buffer in.
+    private static let segmentSeconds = 4.0
+
     private let engine: AetherEngine
     public let view: UIView
     private var subscriptions = Set<AnyCancellable>()
@@ -110,7 +113,8 @@ public final class AetherPlayback {
         audioStreamIndex: Int?,
         subtitleStreamIndex: Int?,
         externalSubtitles: [URL],
-        isLive: Bool
+        isLive: Bool,
+        bufferSeconds: Int?
     ) {
         loadTask?.cancel()
         hasStarted = false
@@ -118,6 +122,10 @@ public final class AetherPlayback {
         options.httpHeaders = headers
         options.autoplay = autoplay
         options.isLive = isLive
+        // A channel is paced by its own edge, with nothing further ahead to read.
+        if let bufferSeconds, !isLive {
+            options.forwardBufferSegments = Int((Double(bufferSeconds) / Self.segmentSeconds).rounded(.up))
+        }
         // AVKit draws these in picture in picture, on AirPlay and on an external display, where
         // the host's overlay cannot follow.
         options.prepareNativeSubtitles = true

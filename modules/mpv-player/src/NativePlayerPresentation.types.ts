@@ -30,6 +30,8 @@ export type NativePlayerStreamConfig = {
     maxBytes?: number;
     maxBackBytes?: number;
   };
+  /** How far AetherEngine reads ahead, in seconds (Apple only); mpv has `cacheConfig`. */
+  bufferSeconds?: number;
   /** Source video dimensions (for zoom-to-fill subtitle compensation). */
   videoWidth?: number;
   videoHeight?: number;

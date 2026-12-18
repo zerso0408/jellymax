@@ -24,6 +24,8 @@ struct StreamConfigRecord: Record {
 	@Field var playMethod: String?     // "DirectPlay" | "DirectStream" | "Transcode"
 	@Field var transcodeReasons: [String] = []
 	@Field var cacheConfig: CacheConfigRecord?
+	/// How far AetherEngine reads ahead.
+	@Field var bufferSeconds: Int?
 	/// Source video dimensions (for zoom-to-fill subtitle compensation).
 	@Field var videoWidth: Int?
 	@Field var videoHeight: Int?
@@ -316,6 +318,7 @@ extension StreamConfigRecord {
 			cacheSeconds: cacheConfig?.cacheSeconds,
 			demuxerMaxBytes: cacheConfig?.maxBytes,
 			demuxerMaxBackBytes: cacheConfig?.maxBackBytes,
+			bufferSeconds: bufferSeconds,
 			isLive: isLive
 		)
 	}

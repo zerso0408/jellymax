@@ -47,6 +47,7 @@ import {
 } from "@/components/tv/TVSidebar";
 import { PERMISSION_ASKED_KEY } from "@/constants/Notifications";
 import {
+  APPLE_BUFFER_MINUTES,
   SAVED_SUBTITLES_CACHE_DIR,
   SUBTITLE_PREFETCH_CACHE_DIR,
 } from "@/constants/Playback";
@@ -395,6 +396,9 @@ function SettingsTVContent() {
   const isAndroidTv = Platform.OS === "android" && Platform.isTV;
   const currentVideoPlayer = getActiveVideoPlayerEngine(settings);
   const isMpv = currentVideoPlayer !== VideoPlayer.ExoPlayer;
+  // One buffer length for both of its engines; mpv has its own elsewhere.
+  const isAppleTV = Platform.OS === "ios";
+  const bufferMinutes = settings.bufferMinutes ?? APPLE_BUFFER_MINUTES.default;
 
   // Shared style for the ExoPlayer / MPV limitation notes shown under the
   // selector when the respective player is active. All pixel values scaled
@@ -1621,7 +1625,36 @@ function SettingsTVContent() {
               concept; ExoPlayer derives its LoadControl internally, so with
               it selected these settings would be dead, and a stale value
               could imply it still steers playback. */}
-                  {isMpv && (
+                  {isAppleTV && (
+                    <>
+                      <TVSectionHeader
+                        title={t("home.settings.buffer.title")}
+                      />
+                      <TVSettingsStepper
+                        label={t("home.settings.buffer.buffer_duration")}
+                        value={bufferMinutes}
+                        disabledByAdmin={pluginSettings?.bufferMinutes?.locked}
+                        onDecrease={() =>
+                          updateSettings({
+                            bufferMinutes: Math.max(
+                              APPLE_BUFFER_MINUTES.min,
+                              bufferMinutes - 1,
+                            ),
+                          })
+                        }
+                        onIncrease={() =>
+                          updateSettings({
+                            bufferMinutes: Math.min(
+                              APPLE_BUFFER_MINUTES.max,
+                              bufferMinutes + 1,
+                            ),
+                          })
+                        }
+                        formatValue={(v) => `${v} min`}
+                      />
+                    </>
+                  )}
+                  {isMpv && !isAppleTV && (
                     <>
                       <TVSectionHeader
                         title={t("home.settings.buffer.title")}

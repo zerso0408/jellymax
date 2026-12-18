@@ -453,7 +453,12 @@ const adaptiveAutoFor = (
     cap: seed.maxStreamingBitrate,
     streamBitrate: streamBitrateOf(seed.playMethod, seed.stream.mediaSource),
     mediaBitrate: seed.stream.mediaSource.Bitrate ?? undefined,
-    cacheTarget: settings.mpvCacheSeconds ?? ADAPTIVE_CACHE_TARGET_SECONDS,
+    // An Apple device reads minutes ahead, but a cache this deep already
+    // shows that the link keeps up: waiting for all of it would never probe.
+    cacheTarget:
+      Platform.OS === "ios"
+        ? ADAPTIVE_CACHE_TARGET_SECONDS
+        : (settings.mpvCacheSeconds ?? ADAPTIVE_CACHE_TARGET_SECONDS),
   });
   return adaptive;
 };

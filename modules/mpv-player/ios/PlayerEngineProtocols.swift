@@ -30,6 +30,8 @@ struct VideoLoadConfig {
 	var cacheSeconds: Int?     // Seconds of video to buffer
 	var demuxerMaxBytes: Int?  // Max cache size in MB
 	var demuxerMaxBackBytes: Int?  // Max backward cache size in MB
+	/// How far AetherEngine reads ahead; nil leaves its own 40 seconds. mpv has the fields above.
+	var bufferSeconds: Int?
 	/// A Live TV channel: the stream starts where it is, no seek to its start.
 	var isLive = false
 }

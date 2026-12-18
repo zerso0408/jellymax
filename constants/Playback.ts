@@ -160,3 +160,21 @@ export const PLAYBACK_PROGRESS_QUERY_KEYS: readonly (readonly string[])[] = [
  * re-rendering the page every second.
  */
 export const ENDS_AT_REFRESH_INTERVAL = 60_000;
+
+/**
+ * How many minutes of a title the player reads ahead on Apple devices, with
+ * either engine. AetherEngine's own default is 40 seconds. It keeps them on
+ * disk, some 150 MB a minute for a 4K film, and stops sooner when the disk is
+ * short. Past ten minutes it lifts its 2 GB cap on that and fills up to a
+ * quarter of the free space.
+ */
+export const APPLE_BUFFER_MINUTES = { default: 5, min: 1, max: 10 };
+
+/**
+ * The memory mpv may fill with them on Apple devices, ahead and behind. Its
+ * cache on disk is no way out: that file only grows until the player closes.
+ * Five minutes of a 1080p film took some 270 MB (2026-12-18); a 4K one gets
+ * less time out of it.
+ */
+export const APPLE_MPV_BUFFER_MB = 300;
+export const APPLE_MPV_BUFFER_BACK_MB = 50;
