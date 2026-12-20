@@ -2,7 +2,7 @@
 
 Fork von [Streamyfin](https://github.com/streamyfin/streamyfin). Hier steht, was wir ändern wollen, wo im Code es ansetzt und in welcher Reihenfolge.
 
-Stand: 16.12.2026, Basis `upstream/develop` @ `c81cfdd0`.
+Stand: 20.12.2026, Basis `upstream/develop` @ `c81cfdd0`, dazu einzeln übernommen: #2705 (HLS-Untertitel). Noch nicht übernommen: #2641 (Cast-Fernbedienung, Teil 4 von 5; warten auf Teil 5, dann beide zusammen), #2694 (nur GitHub-CI, wir bauen über EAS).
 
 ## Reihenfolge
 
@@ -16,9 +16,9 @@ Stand: 16.12.2026, Basis `upstream/develop` @ `c81cfdd0`.
 | 5 | Seerr | 4 Watchlist, 6 Benachrichtigungen | Braucht die Ergebnisse aus Phase 1 und eigene Push-Zugänge aus Phase 0. |
 | ∞ | Laufend | 9 Performance | Bei jeder Änderung mitmessen. |
 
-## Wo es weitergeht (Stand 16.12.2026)
+## Wo es weitergeht (Stand 20.12.2026)
 
-**Erledigt:** 5 Umbenennen, 1 Logo, Akzentfarbe Orange, 3 Home über Home Screen Sections mit Editor pro Nutzer, 10 Profile (Handy und TV, Kindermodus, Profil beim Start), TV mit dem Handy einrichten (QR-Code), 2 Design Seite für Seite auf Handy, TV und iPad (Punkt 13), 4 Watchlist mit Seerr, 6 Mitteilungszentrale, 11 Einstellungen pro Nutzer, 12 Serienseite und Schnellmenü.
+**Erledigt:** 5 Umbenennen, 1 Logo, Akzentfarbe Orange, 3 Home über Home Screen Sections mit Editor pro Nutzer, 10 Profile (Handy und TV, Kindermodus, Profil beim Start), TV mit dem Handy einrichten (QR-Code), 2 Design Seite für Seite auf Handy, TV und iPad (Punkt 13), 4 Watchlist mit Seerr, 6 Mitteilungszentrale, 11 Einstellungen pro Nutzer, 12 Serienseite und Schnellmenü, 14 Bücher und Comics, 15 Server verwalten, 16 Fernbedienung.
 
 **Offen aus der letzten Sitzung:**
 - ✅ TV-Profile im Apple-TV-Simulator angeschaut: „Profil wechseln“ und „Beim Start“ öffnen und schließen sauber, der Fokus kommt auf die Zeile zurück. Mit nur einem Profil kommt beim Start bewusst keine Auswahl (`utils/startProfile.ts`). Der TV-Metro läuft mit `EXPO_TV=1 bunx expo start --port 8082`, der Handy-Metro auf 8081.
@@ -145,10 +145,6 @@ Zuerst, weil vieles am Bundle-Identifier hängt.
 
 **Schritt 2 erledigt:** Akzent ist jetzt **Orange** (Tailwind-Orange-Skala, `Colors.primary` = `#ea580c`, das Logo-Orange `#f97316` ist `accent-500`). Rot bleibt allein für gefährliche Aktionen (Löschen, Abmelden), damit man die Knöpfe nicht verwechselt. Andere Farbe später: `constants/accentPalette.json` tauschen, `bun run test:unit constants` zeigt die nativen Stellen, die mitmüssen, dann Metro mit `--clear` neu starten.
 
-**Ursprünglicher Plan:**
-1. **Erst zentralisieren, dann umfärben.** Eigene Farben in `tailwind.config.js` anlegen (`accent`, `surface` …), alle `purple-*`-Klassen und Hex-Werte darauf umstellen. Danach ist ein neues Farbschema eine Zeile. Das ist eine mechanische Änderung über viele Dateien, deshalb als eigener PR mit Screenshots vorher/nachher.
-2. **Dann das eigentliche Design:** Am besten zuerst ein Entwurf (Mockup) der wichtigsten Bildschirme (Home, Bibliothek, Detailseite, Player), bevor wir Code anfassen.
-
 **Entschieden:** dunkel, Akzent Orange, Seite für Seite gemeinsam umgestaltet; Handy, TV und iPad/Mac siehe Punkt 13. Schalter bleiben auf dem Handy iOS-grün, auf dem TV weiß.
 
 ---
@@ -175,17 +171,6 @@ Zuerst, weil vieles am Bundle-Identifier hängt.
 - ✅ Genres-Zeile (Handy und TV, Filme und Serien): eine Kachel pro Genre mit dem Collage-Bild des Servers; ein Tipp öffnet „Alle“ mit dem Genre als Filter, gespeichert wie ein Filter aus dem Sheet (`components/library/LibraryGenres.tsx`, `TVLibraryGenres.tsx`, Parameter `genre` an `LibraryPage`). Handy im Simulator geprüft, TV nur in Tests.
 - Musik-, Hörbuch- und Buchbibliotheken (Hörbücher, Bücher, Comics, Musik, Manga) bleiben auf TV ausgeblendet, weil TV sie weder abspielen noch öffnen kann. Erst einblenden, wenn Musik oder Hörbücher auf TV abspielbar sind.
 
---- | --- |
-| Weiterschauen (nur diese Bibliothek) | `getItemsApi.getResumeItems` mit `parentId` |
-| Nächste Folgen (Serien) | `getTvShowsApi.getNextUp` mit `parentId` |
-| Zuletzt hinzugefügt | `getUserLibraryApi.getLatestMedia` mit `parentId` |
-| Zuletzt erschienen | Items, sortiert nach `PremiereDate` absteigend |
-| Neueste Folgen (Serien) | Episoden, sortiert nach `DateCreated` absteigend |
-| Empfehlungen | `/Movies/Recommendations` mit `parentId`, oder Streamystats, wenn vorhanden |
-| Genres, Sammlungen | Genre-Kacheln, Sammlungen der Bibliothek |
-
-Die Zeilen-Komponenten vom Home (`components/home/ScrollingCollectionList.tsx`, `InfiniteScrollingCollectionList.tsx`) können wir wiederverwenden. Auf TV muss es dieselben Zeilen geben (siehe `docs/conventions/tv.md`, Fokus-Regeln). Die Zeilen sollten konfigurierbar sein, als Vorbereitung für Punkt 3.
-
 ---
 
 ## 3. Home pro Nutzer, geräteübergreifend
@@ -206,7 +191,7 @@ Die Zeilen-Komponenten vom Home (`components/home/ScrollingCollectionList.tsx`, 
 **Schritte:**
 1. ✅ App: HSS erkennen und die Startseite daraus bauen (Handy und TV, `hooks/useHomeScreenSections.ts`, `utils/homeScreenSections.ts`). Fallback auf die Reihen des Streamyfin-Plugins, dann die eigene Startseite. Titel kommen jetzt auf Deutsch.
 2. ✅ App: Editor „Startseite“ in den Einstellungen (`components/settings/HomeScreenSettings.tsx`): Reihen ein/aus, mit Pfeilen sortieren, „Auf Server-Standard zurücksetzen“. Gesperrte Reihen zeigen ein Schloss statt Schalter, lassen sich aber verschieben. Die saisonalen Reihen von Home Sections Plus (`hsp-season-*`) sind eine Zeile „Events“. Speichert sofort über `/ModularHomeViews/UserSettings`.
-3. ✏️ Plugin (HSS-Fork): `SectionOrder` pro Nutzer (`Helpers/UserSectionOrder.cs`, `ModularHomeUserSettings.SectionOrder`, angewendet in `HomeScreenSectionService.CacheSectionsForUser`). Geschrieben, aber **noch nicht gebaut und installiert**; bis dahin speichert der Server die Reihenfolge nicht, Ein/Aus geht schon.
+3. ✅ Plugin (HSS-Fork): `SectionOrder` pro Nutzer (`Helpers/UserSectionOrder.cs`, `ModularHomeUserSettings.SectionOrder`, angewendet in `HomeScreenSectionService.CacheSectionsForUser`). Gebaut in 3.0.4.8 und installiert am 16.12.2026 (siehe Plugin-Tabelle).
 4. Zeilen ohne Bibliotheksobjekte (z. B. Seerr „Entdecken“) bekommen eine eigene Darstellung.
 
 Hinweis: Das Streamyfin-Plugin im Clone ist unverändert (nur Zeilenenden). Was die Startseite heute mit HSS verbindet, ist der `StreamyfinConfigFilter` im HSS-Fork.
@@ -215,16 +200,7 @@ Hinweis: Das Streamyfin-Plugin im Clone ist unverändert (nur Zeilenenden). Was 
 
 ## 4. Richtige Watchlist, am besten mit Seerr
 
-**✅ Umgesetzt (16.12.2026, noch nicht committet):** Watchlist aus Seerr (`utils/seerr/watchlist.ts`, `hooks/useSeerrWatchlist.ts`), Knopf auf den Detailseiten (`components/watchlists/SeerrWatchlistButton.tsx`, TV `components/tv/TVSeerrWatchlistButton.tsx`), eigene Watchlist-Seite auf Handy und TV (`components/watchlists/SeerrWatchlistPage.tsx`, `TVSeerrWatchlistPage.tsx`). Die Streamystats-Watchlists bleiben als eigene Seite (`components/watchlists/StreamystatsWatchlistsPage.tsx`).
-
-**Ist-Zustand:** Die Watchlists der App kommen aus **Streamystats**, einem externen Dienst (`app/(auth)/(tabs)/(more)/watchlists/`, `components/AddToWatchlist.tsx`). Ohne Streamystats gibt es keine Watchlist. Seerrs Datenmodell kennt schon eine Nutzer-Watchlist: Das Feld `onUserWatchlist` und das Recht `WATCHLIST_VIEW` stehen in `utils/seerr/`.
-
-**Plan:**
-1. Prüfen, welche Watchlist-API deine Seerr-Version anbietet (eigene Watchlist pro Nutzer; ab welcher Version).
-2. Eine Watchlist-Quelle mit **Seerr** hinter einer gemeinsamen Schnittstelle, damit Streamystats als zweite Quelle möglich bleibt.
-3. „Auf die Watchlist“-Knopf auf **jeder** Detailseite, also auch für Titel, die schon in Jellyfin sind. Zuordnung über die TMDB-ID.
-4. Watchlist-Seite: was schon verfügbar ist (direkt abspielbar), was angefragt ist, was fehlt (mit „Anfragen“-Knopf).
-5. Optional: die Watchlist als Zeile im Home (Punkt 3).
+**✅ Umgesetzt (16.12.2026, `3e49f78da`):** Watchlist aus Seerr (`utils/seerr/watchlist.ts`, `hooks/useSeerrWatchlist.ts`), Knopf auf den Detailseiten (`components/watchlists/SeerrWatchlistButton.tsx`, TV `components/tv/TVSeerrWatchlistButton.tsx`), eigene Watchlist-Seite auf Handy und TV (`components/watchlists/SeerrWatchlistPage.tsx`, `TVSeerrWatchlistPage.tsx`). Die Streamystats-Watchlists bleiben als eigene Seite (`components/watchlists/StreamystatsWatchlistsPage.tsx`).
 
 ---
 
@@ -300,14 +276,6 @@ Schon über das Benutzerprofil synchron und hier nicht doppelt: die `SERVER_BACK
 - Hinweis oben in den Einstellungen (Handy und TV). Im Apple-TV-Simulator geprüft: Hinweis sichtbar, erster Upload gelaufen.
 - ✅ Mit zwei Geräten getestet (iPhone- und Apple-TV-Simulator, gleicher Nutzer): „Nicht auf dieses Gerät warten“ am Handy eingeschaltet, am TV nach dem Start übernommen; am TV ausgeschaltet, am Handy beim Zurückholen in den Vordergrund übernommen.
 - Offen: Der Hinweis ist nur auf Englisch in `en.json`, die Übersetzung kommt über Crowdin. Feiner wäre ein Hinweis pro Einstellung statt einer für alle.
-
-**Plan (ursprünglich):**
-1. Schlüsselliste als Konstante festlegen (`constants/`), mit Test, dass jede Einstellung genau einer Seite zugeordnet ist. Eine neue Einstellung ohne Zuordnung lässt den Test fehlschlagen.
-2. Laden: nach Anmeldung und Profilwechsel die DisplayPreferences lesen und über die lokalen Werte legen. Admin-Sperren aus dem Plugin gelten weiter vorrangig (`resolveEffectiveSettings`).
-3. Schreiben: Änderungen an synchronisierten Schlüsseln gebündelt (Debounce) zurückschreiben. Offline in eine Warteschlange, beim nächsten Netz senden. Bei Konflikt gewinnt der neuere Zeitstempel.
-4. Erste Anmeldung auf einem Server, auf dem noch nichts liegt: die lokalen Werte einmal hochladen, damit nichts verloren geht.
-5. Kindermodus: Kinderprofile ändern keine Einstellungen, lesen sie aber; der Admin kann sie für das Kinderkonto in Jellyfin vorgeben.
-6. In den Einstellungen ein Hinweis „Wird mit deinem Konto synchronisiert“ bzw. „Nur auf diesem Gerät“.
 
 ---
 
