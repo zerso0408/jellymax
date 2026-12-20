@@ -34,7 +34,11 @@ import {
 } from "@/hooks/useBooks";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
-import { type BookSort, continueReading } from "@/utils/books/library";
+import {
+  type BookSort,
+  continueReading,
+  opensOnAudiobooks,
+} from "@/utils/books/library";
 
 const MIN_CARD_WIDTH = 110;
 const GRID_PADDING = 16;
@@ -51,8 +55,9 @@ const audiobooksHref = (libraryId: string) =>
 
 /**
  * A `books` library: its e-books and comics, page by page, with what is
- * being read on top. A library of audiobooks only goes on to the audiobook screens, which
- * opened every `books` library before e-books could be read. The logic of
+ * being read on top. A library of mostly audiobooks goes on to the audiobook
+ * screens (see opensOnAudiobooks), which opened every `books` library before
+ * e-books could be read. The logic of
  * the lists is covered by utils/books/library.test.ts.
  */
 export default function BookLibraryScreen() {
@@ -115,13 +120,13 @@ export default function BookLibraryScreen() {
   });
 
   const audiobookCount = kinds.data?.audiobooks ?? 0;
-  const onlyAudiobooks = kinds.data?.books === 0 && audiobookCount > 0;
+  const showAudiobooks = opensOnAudiobooks(kinds.data);
 
   useEffect(() => {
-    if (onlyAudiobooks) {
+    if (showAudiobooks) {
       router.replace(audiobooksHref(libraryId));
     }
-  }, [onlyAudiobooks, router, libraryId]);
+  }, [showAudiobooks, router, libraryId]);
 
   const sortGroups = useMemo(
     () => [
@@ -196,7 +201,7 @@ export default function BookLibraryScreen() {
     [beingRead.data, progress],
   );
 
-  if ((isLoading && items.length === 0) || onlyAudiobooks) {
+  if ((isLoading && items.length === 0) || showAudiobooks) {
     return (
       <View className='flex-1 justify-center items-center bg-black'>
         <Loader />

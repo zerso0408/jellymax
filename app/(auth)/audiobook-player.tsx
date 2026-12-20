@@ -377,7 +377,7 @@ const PlayerView: React.FC<
               <MacAirPlayButton
                 onPhone
                 size={22}
-                scale={1.6}
+                scale={1.25}
                 tintColor='#ffffff'
                 activeTintColor={ACCENT}
               />

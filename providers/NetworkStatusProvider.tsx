@@ -1,4 +1,4 @@
-import NetInfo from "@react-native-community/netinfo";
+import NetInfo, { type NetInfoState } from "@react-native-community/netinfo";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAtom } from "jotai";
 import {
@@ -66,24 +66,34 @@ export function NetworkStatusProvider({ children }: { children: ReactNode }) {
     // customHeadersVersion: re-probe with the headers the user just saved.
   }, [api?.basePath, customHeadersVersion]);
 
+  // NetInfo can keep answering "not connected" while requests go through: the
+  // iOS Simulator does, and so can a device whose network changed under it.
+  // Offline shows at once, and a server that still answers overrules it.
+  const applyNetState = useCallback(
+    async (state: Pick<NetInfoState, "isConnected">) => {
+      if (state.isConnected) {
+        setIsConnected(true);
+        await validateConnection();
+        return;
+      }
+      setIsConnected(false);
+      setServerConnected(false);
+      if (await validateConnection()) setIsConnected(true);
+    },
+    [validateConnection],
+  );
+
   const retryCheck = useCallback(async () => {
     setLoading(true);
-    await validateConnection();
+    // Read the network again: a stale "not connected" never sends an event.
+    await applyNetState(await NetInfo.refresh());
     setLoading(false);
-  }, [validateConnection]);
+  }, [applyNetState]);
 
   useEffect(() => {
-    const unsubscribe = NetInfo.addEventListener(async (state) => {
-      setIsConnected(!!state.isConnected);
-      if (state.isConnected) {
-        await validateConnection();
-      } else {
-        setServerConnected(false);
-      }
-    });
-
+    const unsubscribe = NetInfo.addEventListener(applyNetState);
     return () => unsubscribe();
-  }, [validateConnection]);
+  }, [applyNetState]);
 
   // Refetch active queries when server becomes reachable
   useEffect(() => {

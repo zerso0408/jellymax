@@ -1,5 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { bookAuthors, continueReading } from "./library";
+import { bookAuthors, continueReading, opensOnAudiobooks } from "./library";
 import type { LocalBookProgress } from "./progress";
 
 const book = (
@@ -75,5 +75,24 @@ describe("continue reading", () => {
   test("leaves out a book read to its end on the device", () => {
     const local = new Map([["x", progress("x", 1, 5)]]);
     expect(continueReading([book("x", "X")], local, 10)).toEqual([]);
+  });
+});
+
+describe("opensOnAudiobooks", () => {
+  it("opens a library of audiobooks with a few e-books on its audiobooks", () => {
+    expect(opensOnAudiobooks({ books: 2, audiobooks: 14 })).toBe(true);
+  });
+
+  it("opens a library of audiobooks alone on its audiobooks", () => {
+    expect(opensOnAudiobooks({ books: 0, audiobooks: 3 })).toBe(true);
+  });
+
+  it("keeps a library of mostly e-books on its e-books", () => {
+    expect(opensOnAudiobooks({ books: 40, audiobooks: 2 })).toBe(false);
+  });
+
+  it("keeps a library with no audiobooks, or not counted yet, on its e-books", () => {
+    expect(opensOnAudiobooks({ books: 0, audiobooks: 0 })).toBe(false);
+    expect(opensOnAudiobooks(undefined)).toBe(false);
   });
 });

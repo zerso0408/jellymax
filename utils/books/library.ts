@@ -49,3 +49,18 @@ export const continueReading = (
         lastRead(a, progress.get(a.Id ?? "")),
     )
     .slice(0, limit);
+
+/** How many of each a `books` library holds, as useBookLibraryKinds counts them. */
+export interface BookLibraryKinds {
+  books: number;
+  audiobooks: number;
+}
+
+/**
+ * Whether a `books` library opens on its audiobook screens rather than its
+ * e-books. A library of audiobooks often holds a few e-books besides, the
+ * text of a book it also has as audio, or a file the server took for one: it
+ * is still an audiobook library, and opens as one.
+ */
+export const opensOnAudiobooks = (kinds: BookLibraryKinds | undefined) =>
+  !!kinds && kinds.audiobooks > 0 && kinds.audiobooks >= kinds.books;
