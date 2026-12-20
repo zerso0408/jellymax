@@ -10,6 +10,7 @@ import { useMMKVString } from "react-native-mmkv";
 import { Colors } from "@/constants/Colors";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { useJellyfin } from "@/providers/JellyfinProvider";
+import { forgetAllServers } from "@/utils/forgetAllServers";
 import {
   getPreviousServers,
   getServerCustomHeaders,
@@ -321,8 +322,9 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
           />
         ))}
         <ListItem
-          onPress={() => {
-            setPreviousServers("[]");
+          onPress={async () => {
+            await forgetAllServers(previousServers, removeSavedServer);
+            refreshServers();
           }}
           title={t("server.clear_button")}
           textColor='red'
