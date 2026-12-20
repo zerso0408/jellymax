@@ -1268,6 +1268,7 @@
   },
   "item_card": {
     "next_up": "Als Nächstes",
+    "season_unknown": "Unbekannte Staffel",
     "no_items_to_display": "Keine Elemente",
     "cast_and_crew": "Besetzung und Crew",
     "series": "Serien",
@@ -1828,6 +1829,9 @@
     "continue_listening": "Weiterhören",
     "recently_added": "Neu hinzugefügt",
     "downloaded": "Heruntergeladen",
+    "something_new": "Etwas Neues anfangen",
+    "more_by": "Mehr von {{author}}",
+    "heard_to_the_end": "Zu Ende gehört",
     "no_books": "In dieser Bibliothek gibt es keine Hörbücher",
     "no_downloaded_books": "Keine heruntergeladenen Hörbücher. Lade ein Buch herunter, um offline zu hören.",
     "no_authors": "Keine Autoren gefunden. Autoren kommen aus dem Albumkünstler-Tag der Dateien.",

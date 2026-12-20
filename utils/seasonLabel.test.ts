@@ -1,4 +1,5 @@
 import i18next from "i18next";
+import { UNKNOWN_SEASON_NUMBER } from "@/constants/Series";
 import { seasonHeading, seasonLabel } from "@/utils/seasonLabel";
 
 beforeAll(() =>
@@ -8,6 +9,7 @@ beforeAll(() =>
       fr: {
         translation: {
           seerr: { season_number: "Saison {{season_number}}" },
+          item_card: { season_unknown: "Saison inconnue" },
         },
       },
     },
@@ -37,4 +39,15 @@ test("the heading is the selected season's name once the seasons are known", () 
   ];
   expect(seasonHeading(i18next.t, seasons, 0)).toBe("Specials");
   expect(seasonHeading(i18next.t, seasons, 2)).toBe("Saison 2");
+});
+
+// Upstream #2704: the offline season of episodes without a season number has
+// a stand-in number that must never show as "Season 9007199254740991".
+test("names the season of episodes without a season number", () => {
+  expect(seasonLabel(i18next.t, undefined, UNKNOWN_SEASON_NUMBER)).toBe(
+    "Saison inconnue",
+  );
+  expect(seasonLabel(i18next.t, "Season Unknown", UNKNOWN_SEASON_NUMBER)).toBe(
+    "Season Unknown",
+  );
 });

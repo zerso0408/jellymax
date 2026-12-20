@@ -1,8 +1,11 @@
 import i18next from "i18next";
+import { UNKNOWN_SEASON_NUMBER } from "@/constants/Series";
 import type { DownloadedItem } from "@/providers/Downloads/types";
 import {
   buildOfflineSeasons,
   downloadsKeyPart,
+  getDownloadedEpisodesForSeason,
+  getDownloadedSeasonNumbers,
   keepThroughDownloadRefresh,
 } from "./offline-series";
 
@@ -132,5 +135,61 @@ describe("keepThroughDownloadRefresh", () => {
   test("has nothing to keep on the first fetch", () => {
     const keep = keepThroughDownloadRefresh(["seasons", "series-1", true, 0]);
     expect(keep(undefined, undefined)).toBeUndefined();
+  });
+});
+
+// Upstream #2704: episodes the server files under "Season Unknown" carry no
+// season number. Offline the series page built no season for them and waited
+// for one for good, so the downloaded episodes could not be opened.
+describe("episodes without a season number", () => {
+  const unnumbered = (episodeNumber: number, seasonName?: string) =>
+    ({
+      item: {
+        Id: `unknown-${episodeNumber}`,
+        Type: "Episode",
+        SeriesId: "series-1",
+        IndexNumber: episodeNumber,
+        SeasonName: seasonName,
+      },
+    }) as DownloadedItem;
+
+  const downloads = [
+    episode(1),
+    unnumbered(2),
+    unnumbered(1, "Season Unknown"),
+  ];
+
+  test("get a season of their own, after the numbered ones", () => {
+    const seasons = buildOfflineSeasons(downloads, "series-1");
+    expect(seasons.map((s) => s.IndexNumber)).toEqual([
+      1,
+      UNKNOWN_SEASON_NUMBER,
+    ]);
+    expect(seasons[1].Name).toBe("Season Unknown");
+  });
+
+  test("are the episodes of that season, in episode order", () => {
+    expect(
+      getDownloadedEpisodesForSeason(
+        downloads,
+        "series-1",
+        UNKNOWN_SEASON_NUMBER,
+      ).map((e) => e.Id),
+    ).toEqual(["unknown-1", "unknown-2"]);
+  });
+
+  test("count as a season for the player's episode list", () => {
+    expect(getDownloadedSeasonNumbers(downloads, "series-1")).toEqual([
+      1,
+      UNKNOWN_SEASON_NUMBER,
+    ]);
+  });
+
+  test("a series of nothing but them still has a season", () => {
+    expect(
+      buildOfflineSeasons([unnumbered(1)], "series-1").map(
+        (s) => s.IndexNumber,
+      ),
+    ).toEqual([UNKNOWN_SEASON_NUMBER]);
   });
 });

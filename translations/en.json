@@ -1269,6 +1269,7 @@
   },
   "item_card": {
     "next_up": "Next up",
+    "season_unknown": "Unknown season",
     "no_items_to_display": "No items to display",
     "cast_and_crew": "Cast & crew",
     "directing_and_writing": "Directing & writing",

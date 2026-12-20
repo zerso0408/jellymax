@@ -4,11 +4,20 @@
  */
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { hashKey, type QueryKey } from "@tanstack/react-query";
+import { UNKNOWN_SEASON_NUMBER } from "@/constants/Series";
 import type { DownloadedItem } from "@/providers/Downloads/types";
+
+/**
+ * The season a downloaded episode is shown under offline: its number, or
+ * UNKNOWN_SEASON_NUMBER for one the server files under "Season Unknown"
+ * (upstream #2704).
+ */
+const offlineSeasonNumber = (episode: BaseItemDto): number =>
+  episode.ParentIndexNumber ?? UNKNOWN_SEASON_NUMBER;
 
 /** Sort episodes by season then episode number */
 const sortByEpisodeOrder = (a: BaseItemDto, b: BaseItemDto) =>
-  (a.ParentIndexNumber ?? 0) - (b.ParentIndexNumber ?? 0) ||
+  offlineSeasonNumber(a) - offlineSeasonNumber(b) ||
   (a.IndexNumber ?? 0) - (b.IndexNumber ?? 0);
 
 /**
@@ -34,7 +43,7 @@ export function getDownloadedEpisodesForSeason(
   seasonNumber: number,
 ): BaseItemDto[] {
   return getDownloadedEpisodesForSeries(downloadedItems, seriesId).filter(
-    (ep) => ep.ParentIndexNumber === seasonNumber,
+    (ep) => offlineSeasonNumber(ep) === seasonNumber,
   );
 }
 
@@ -60,13 +69,7 @@ export function getDownloadedSeasonNumbers(
   seriesId: string,
 ): number[] {
   const episodes = getDownloadedEpisodesForSeries(downloadedItems, seriesId);
-  return [
-    ...new Set(
-      episodes
-        .map((ep) => ep.ParentIndexNumber)
-        .filter((n): n is number => n != null),
-    ),
-  ].sort((a, b) => a - b);
+  return [...new Set(episodes.map(offlineSeasonNumber))].sort((a, b) => a - b);
 }
 
 /**
@@ -82,8 +85,8 @@ export function buildOfflineSeasons(
   const seasons: BaseItemDto[] = [];
 
   for (const episode of episodes) {
-    const seasonNum = episode.ParentIndexNumber;
-    if (seasonNum == null || seen.has(seasonNum)) continue;
+    const seasonNum = offlineSeasonNumber(episode);
+    if (seen.has(seasonNum)) continue;
     seen.add(seasonNum);
     seasons.push({
       Id: `offline-season-${seasonNum}`,
