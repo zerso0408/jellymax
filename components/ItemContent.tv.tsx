@@ -79,6 +79,7 @@ import { useSyncPlay } from "@/providers/SyncPlayProvider";
 import { useSettings } from "@/utils/atoms/settings";
 import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
 import { bitrateLabel, toBitrateRequest } from "@/utils/bitrate";
+import { getVersionTrackDefaults } from "@/utils/jellyfin/getDefaultPlaySettings";
 import {
   getItemImageUrl,
   getRelatedPosterUrl,
@@ -507,24 +508,22 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
 
     const handleMediaSourceChange = useCallback(
       (mediaSource: MediaSourceInfo) => {
-        const defaultAudio = mediaSource.MediaStreams?.find(
-          (s) => s.Type === "Audio" && s.IsDefault,
-        );
-        const defaultSubtitle = mediaSource.MediaStreams?.find(
-          (s) => s.Type === "Subtitle" && s.IsDefault,
-        );
+        const source = itemWithSources ?? item;
+        if (!source) return;
+        const tracks = getVersionTrackDefaults(source, mediaSource, settings);
         setSelectedOptions((prev) =>
           prev
             ? {
                 ...prev,
                 mediaSource,
-                audioIndex: defaultAudio?.Index ?? prev.audioIndex,
-                subtitleIndex: defaultSubtitle?.Index ?? -1,
+                audioIndex: tracks.audioIndex ?? prev.audioIndex,
+                subtitleIndex: tracks.subtitleIndex,
+                subtitlePath: undefined,
               }
             : undefined,
         );
       },
-      [],
+      [item, itemWithSources, settings],
     );
 
     const handleQualityChange = useCallback((bitrate: Bitrate) => {

@@ -16,6 +16,7 @@ import { rememberSeriesTrack } from "@/utils/seriesTrackMemory";
 import {
   getAdjacentStartTicks,
   getDefaultPlaySettings,
+  getVersionTrackDefaults,
 } from "./getDefaultPlaySettings";
 
 const audio = (
@@ -780,5 +781,54 @@ describe("the quality", () => {
       getDefaultPlaySettings(movie, { defaultBitrate: eight } as Settings)
         .bitrate,
     ).toBe(eight);
+  });
+});
+
+// Upstream #2686: picking another version on the TV item page took the first
+// default-flagged subtitle, often a forced one, and ignored the subtitle mode
+// and language the page had opened with.
+describe("getVersionTrackDefaults", () => {
+  const first = source([audio(0, "eng"), sub(2, "deu")], {
+    audio: 0,
+    subtitle: 2,
+  });
+  const second: MediaSourceInfo = {
+    ...source(
+      [
+        audio(0, "eng", { IsDefault: true }),
+        sub(3, "deu", { IsDefault: true, IsForced: true }),
+        sub(4, "deu"),
+      ],
+      { audio: 0, subtitle: 3 },
+    ),
+    Id: "src-2",
+  };
+  const movie: BaseItemDto = {
+    Id: "movie-1",
+    Type: "Movie",
+    MediaSources: [first, second],
+  };
+
+  test("applies the subtitle mode and language to the version picked", () => {
+    expect(
+      getVersionTrackDefaults(
+        movie,
+        second,
+        settingsWith({
+          subtitleMode: "Always" as never,
+          defaultSubtitleLanguage: lang("deu"),
+        }),
+      ),
+    ).toEqual({ audioIndex: 0, subtitleIndex: 4 });
+  });
+
+  test("keeps subtitles off when the mode turns them off", () => {
+    expect(
+      getVersionTrackDefaults(
+        movie,
+        second,
+        settingsWith({ subtitleMode: "None" as never }),
+      ).subtitleIndex,
+    ).toBe(-1);
   });
 });

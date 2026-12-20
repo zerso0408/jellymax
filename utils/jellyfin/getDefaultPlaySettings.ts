@@ -421,3 +421,22 @@ export function getDefaultPlaySettings(
     carried: { audio: matchedPreviousAudio, subtitle: matchedPreviousSubtitle },
   };
 }
+
+/**
+ * The tracks to select when the user picks `mediaSource` on the item page.
+ *
+ * The same rules as when the page opens (subtitle mode, preferred languages,
+ * series memory), so a version change cannot fall back to a default-flagged
+ * forced subtitle the page itself would have skipped (upstream #2686).
+ */
+export function getVersionTrackDefaults(
+  item: BaseItemDto,
+  mediaSource: MediaSourceInfo,
+  settings: Settings | null,
+): { audioIndex?: number; subtitleIndex: number } {
+  const { audioIndex, subtitleIndex } = getDefaultPlaySettings(
+    { ...item, MediaSources: [mediaSource] },
+    settings,
+  );
+  return { audioIndex, subtitleIndex: subtitleIndex ?? -1 };
+}
