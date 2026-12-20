@@ -1,5 +1,70 @@
 # Upstream-PRs von Streamyfin: was JellyMax übernimmt
 
+## Dritte Runde: neue Commits, offene Bugs und neue PRs (20./21.12.2026)
+
+Durchgesehen: die 4 neuen Commits auf `upstream/develop` seit `c81cfdd0`, alle 254 offenen
+Issues (135 Bugs) und die PRs #2698–#2716. Die PRs bis #2697 sind unten bewertet und wurden
+nicht noch einmal geprüft. Jeder Bug, der übernommen wurde, kam mit einem Test, der ihn vorher
+zeigte; die Commits tragen `(upstream #N)` im Titel.
+
+### Übernommen
+
+| Upstream | Was | Commit | Anmerkung |
+| --- | --- | --- | --- |
+| #2705 (Commit) | HLS-Untertitel werden über die Sprache zugeordnet | `a1a0f195a` | Cherry-Pick ohne Konflikte |
+| #2685 (Issue) | „Immer“ und „Smart“ nehmen ohne Sprachtreffer eine volle Spur statt der ersten Forced-Spur | `960ca3999` | eigener Fix, upstream noch offen |
+| #2686 (Issue) | Versionswechsel auf der TV-Titelseite wählt die Spuren nach den Regeln der Seite | `b6fb91b1c` | eigener Fix, `getVersionTrackDefaults` |
+| #2525 (Issue) | „Alle löschen“ in der Serverliste entfernt Zugangsdaten, Seerr-Passwörter und Sitzungen | `a31cbad7b` | Teil 1 (Seerr-Passwort) war schon behoben. Offen: späte 401 nach dem Abmelden, die Seerr-Sitzung auf Jellyfin |
+| #1407 (Issue) | Downloads, Trickplay, Bücher und Musik raus aus dem iCloud-Backup | `9857cec4f` | nativ bei jedem fertigen Download und als Durchlauf beim Start. Neue Swift-Datei, braucht `pod install`. Ein neu angelegter Bücher-Ordner wird erst beim nächsten Start ausgenommen |
+| #2704 (Issue) | Folgen ohne Staffelnummer („Season Unknown“) öffnen offline, eigene Staffel „Unbekannte Staffel“ | `eb196626b` | `UNKNOWN_SEASON_NUMBER` in `constants/Series.ts` |
+| #2412 (Issue) | Pause, Spulen, Tempo und Stumm auf Android nicht mehr auf dem UI-Thread (ANR auf schwachen TV-Geräten) | `0db1563c0` | `MpvTransportQueue`, Learned Fact `mpv-android-transport-off-the-ui-thread` |
+
+#2696 (AirPlay-Text) war schon in der ersten Runde übernommen.
+
+Geprüft: `bun run typecheck`, `bun run check`, `bun run i18n:check`, `bun run test:unit`
+(678 Suites), der Swift-Check `scripts/ios/test-backup-exclusion.sh` und
+`:mpv-player:testDebugUnitTest` (993 Tests). Gradle läuft auf diesem Mac nur mit
+`JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home` und
+`ANDROID_HOME=~/Library/Android/sdk`. Nicht auf Geräten geprüft: #1407 (iPhone, iCloud-Backup)
+und #2412 (schwaches Android-TV-Gerät mit 10-Bit-HEVC).
+
+### Abwarten
+
+- **#2641** Cast-Fernbedienung Teil 4 von 5 (11 Konflikte in `buildNativePlayerConfig.ts`,
+  `NativePlayerProvider.tsx`, `NativePlayerModule.swift`, `CLAUDE.md`): mit Teil 5 zusammen
+  übernehmen, sonst lösen wir dieselben Konflikte zweimal. Dazu die Cast- und Audio-Drafts
+  #2711–#2716.
+- **#2710** Nachrichten aus dem Dashboard auf Handys (2 Konflikte): upstream will Änderungen.
+- **#2702** JS-Player auf Android TV rechnet bei ausgeblendeter Steuerung nicht dauernd
+  (0 Konflikte): lohnt sich, wartet auf das Review.
+- **#2703**, **#2709** Performance (5 bzw. 16 Konflikte mit unserem Umbau).
+- **#2699**, **#2700**, **#2701** iOS-Bild-im-Bild und schwarzes Bild nach dem Sperren (#2654):
+  nur der mpv-Pfad, auf Apple läuft bei uns meist AetherEngine.
+- **#2390** App vergisst Server und Konto: ein Upstream-Entwickler arbeitet daran.
+- **#2694** iOS auf Linux signieren: nur GitHub-CI, wir bauen über EAS.
+
+### Bugs, die bei uns stecken und noch offen sind
+
+| Issue | Was | Aufwand |
+| --- | --- | --- |
+| #2534 | Leere Elternordner in Hörbuch-Bibliotheken (unsere Bücher-Bibliothek ist nicht betroffen) | mittel |
+| #1306 | HTML in Personenbeschreibungen, `OverviewText` zeigt den Text roh | klein |
+| #2456 | Endloses Laden, wenn das Transcoding auf dem Server scheitert (HLS-Segmente mit 500) | mittel |
+
+Nicht verfolgt: die Bugs von 2025 (#379, #442, #974 und andere), meist vor dem Player-Umbau
+gemeldet und ohne Rückmeldung der Maintainer. #1701 ist mit `pendingDownloads.ts`, #2663 und
+#2664 erledigt, #2450 mit #2536, #2607 mit #2633.
+
+### Ideen aus den Issues
+
+- Untertitelsprache je nach Tonsprache (#2287): deutscher Ton ohne Untertitel, englischer mit
+  deutschen.
+- Schlaf-Timer für Musik und Hörbücher (#2488), getrennte Qualitätsgrenzen für WLAN und
+  Mobilfunk (#2012), Extras auf der Titelseite (#1531), „Problem melden“ an Seerr (#1255),
+  Top Shelf im Vollbild-Karussell (#2389), Tailscale in der App (#2719, groß).
+
+## Erste und zweite Runde: offene PRs (16.12.2026)
+
 Stand 16.12.2026. Durchgesehen wurden alle 108 offenen PRs auf `streamyfin/streamyfin`.
 Unser `develop` war zu dem Zeitpunkt identisch mit `upstream/develop`, die Fork-Arbeit liegt
 auf `feat/library-recommended`. Der Branch `chore/upstream-prs` setzt darauf auf.

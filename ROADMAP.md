@@ -2,7 +2,7 @@
 
 Fork von [Streamyfin](https://github.com/streamyfin/streamyfin). Hier steht, was wir ändern wollen, wo im Code es ansetzt und in welcher Reihenfolge.
 
-Stand: 20.12.2026, Basis `upstream/develop` @ `c81cfdd0`, dazu einzeln übernommen: #2705 (HLS-Untertitel). Noch nicht übernommen: #2641 (Cast-Fernbedienung, Teil 4 von 5; warten auf Teil 5, dann beide zusammen), #2694 (nur GitHub-CI, wir bauen über EAS).
+Stand: 21.12.2026, Basis `upstream/develop` @ `c81cfdd0`, dazu einzeln übernommen: #2705 (HLS-Untertitel) und eigene Fixes zu Upstream-Bugs (#2685, #2686, #2525, #1407, #2704, #2412). Noch nicht übernommen: #2641 (Cast-Fernbedienung, Teil 4 von 5; warten auf Teil 5, dann beide zusammen), #2694 (nur GitHub-CI, wir bauen über EAS). Was übernommen, offen und abzuwarten ist: [docs/research/upstream-prs-2026-12.md](docs/research/upstream-prs-2026-12.md).
 
 ## Reihenfolge
 
@@ -23,6 +23,7 @@ Stand: 20.12.2026, Basis `upstream/develop` @ `c81cfdd0`, dazu einzeln übernomm
 **Offen aus der letzten Sitzung:**
 - ✅ TV-Profile im Apple-TV-Simulator angeschaut: „Profil wechseln“ und „Beim Start“ öffnen und schließen sauber, der Fokus kommt auf die Zeile zurück. Mit nur einem Profil kommt beim Start bewusst keine Auswahl (`utils/startProfile.ts`). Der TV-Metro läuft mit `EXPO_TV=1 bunx expo start --port 8082`, der Handy-Metro auf 8081.
 - TV-Einrichtung per Handy auf einem echten iPhone mit Kamera testen (Scan in der App und mit der Kamera-App).
+- Upstream-Fixes vom 20./21.12.2026 auf Geräten prüfen: iCloud-Backup (#1407, neuer iOS-Build mit `pod install`, dann Einstellungen → iCloud → Backups), Pause und Spulen auf einem schwachen Android-TV-Gerät mit 10-Bit-HEVC (#2412), Untertitel (#2685, #2686), „Alle löschen“ in der Serverliste (#2525), „Unbekannte Staffel“ offline (#2704).
 - Lokal ist `ios/` gerade für tvOS gebaut. Für das Handy: `bun run prebuild`, dann `cd ios && LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 pod install`. Für den TV: `bun run prebuild:tv`, dann `pod install` mit `EXPO_TV=1` und demselben Locale.
 
 **Als Nächstes (in dieser Reihenfolge vorgeschlagen):**
