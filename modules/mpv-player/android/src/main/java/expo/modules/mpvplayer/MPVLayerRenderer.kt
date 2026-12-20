@@ -91,6 +91,13 @@ class MPVLayerRenderer(
         // gets there.
         const val AUDIO_ONLY_DELAY_MS = 3_000L
 
+        // Pause, play, seek, speed and mute wait for the player core, which a
+        // weak TV can keep busy for seconds: never on the UI thread, where a
+        // remote key's wait was an ANR (upstream #2412). See MpvTransportQueue.
+        private val transportExecutor = Executors.newSingleThreadExecutor { task ->
+            Thread(task, "mpv-transport").apply { isDaemon = true }
+        }
+
         // One writer for the CA file, off the main thread; see start().
         private val caFileExecutor = Executors.newSingleThreadExecutor { task ->
             Thread(task, "mpv-ca-file").apply { isDaemon = true }
@@ -150,6 +157,8 @@ class MPVLayerRenderer(
     // renders at a time; the next one can start while the last handle is
     // still being destroyed on its own thread.
     @Volatile private var mpv: MPVLib? = null
+
+    private val transport = MpvTransportQueue(transportExecutor, warn = { Log.w(TAG, it) })
 
     /** Retained across mpv re-creation; see setMute. */
     private var isMuted = false
@@ -472,6 +481,7 @@ class MPVLayerRenderer(
 
     override fun stop() {
         invalidateSeekReports()
+        transport.endForNextFile()
         mainHandler.removeCallbacks(enterAudioOnlyRunnable)
         videoTrack.endForNextFile(null)
         startupPause.clear()
@@ -823,6 +833,8 @@ class MPVLayerRenderer(
         isReadyToSeek = false
         mainHandler.post { delegate?.onLoadingChanged(true) }
 
+        // Seeks still queued were for the file being replaced.
+        transport.endForNextFile()
         // Stop previous playback
         mpv?.command(arrayOf("stop"))
 
@@ -953,12 +965,12 @@ class MPVLayerRenderer(
     
     override fun play() {
         if (holdBeforeFirstLoad(paused = false)) return
-        mpv?.setPropertyBoolean("pause", false)
+        transport.submit { mpv?.setPropertyBoolean("pause", false) }
     }
     
     override fun pause() {
         if (holdBeforeFirstLoad(paused = true)) return
-        mpv?.setPropertyBoolean("pause", true)
+        transport.submit { mpv?.setPropertyBoolean("pause", true) }
     }
 
     // Until the first load there is no file for the call to act on; see MpvStartupPause.
@@ -980,7 +992,8 @@ class MPVLayerRenderer(
     private fun seekToInternal(seconds: Double, exact: Boolean) {
         val clamped = maxOf(0.0, seconds)
         cachedPosition = clamped
-        mpv?.command(arrayOf("seek", clamped.toString(), if (exact) "absolute+exact" else "absolute"))
+        val mode = if (exact) "absolute+exact" else "absolute"
+        transport.submitForFile { mpv?.command(arrayOf("seek", clamped.toString(), mode)) }
     }
 
     override fun seekToExact(seconds: Double) {
@@ -1006,12 +1019,12 @@ class MPVLayerRenderer(
         seekReportRequestId = null
         val newPosition = maxOf(0.0, cachedPosition + seconds)
         cachedPosition = newPosition
-        mpv?.command(arrayOf("seek", seconds.toString(), "relative"))
+        transport.submitForFile { mpv?.command(arrayOf("seek", seconds.toString(), "relative")) }
     }
     
     override fun setSpeed(speed: Double) {
         _playbackSpeed = speed
-        mpv?.setPropertyDouble("speed", speed)
+        transport.submit { mpv?.setPropertyDouble("speed", speed) }
     }
 
     /**
@@ -1023,7 +1036,7 @@ class MPVLayerRenderer(
      */
     override fun setMute(muted: Boolean) {
         isMuted = muted
-        mpv?.setPropertyBoolean("mute", muted)
+        transport.submit { mpv?.setPropertyBoolean("mute", muted) }
     }
     
     override fun getSpeed(): Double {
