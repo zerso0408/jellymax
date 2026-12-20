@@ -1754,6 +1754,7 @@
     "other_devices": "Sign in other devices"
   },
   "music": {
+    "search_placeholder": "Search artists, albums or songs",
     "title": "Music",
     "no_track_playing": "No track playing",
     "queue_empty": "Queue is empty",

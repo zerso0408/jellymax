@@ -2,7 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import type React from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { TextInput, View } from "react-native";
+import { View } from "react-native";
+import { LibrarySearchField } from "@/components/common/LibrarySearchField";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
 import { Colors } from "@/constants/Colors";
 import type {
@@ -85,24 +86,11 @@ export const AudiobookSearchBar: React.FC<Props> = ({
         gap: 10,
       }}
     >
-      <View className='flex-1 flex-row items-center bg-neutral-900 rounded-xl px-3'>
-        <Ionicons name='search' size={16} color='#737373' />
-        <TextInput
-          value={search}
-          onChangeText={onSearch}
-          placeholder={t("audiobooks.search_placeholder")}
-          placeholderTextColor='#737373'
-          autoCorrect={false}
-          clearButtonMode='while-editing'
-          returnKeyType='search'
-          style={{
-            flex: 1,
-            color: "white",
-            paddingVertical: 9,
-            marginLeft: 8,
-          }}
-        />
-      </View>
+      <LibrarySearchField
+        value={search}
+        onChangeText={onSearch}
+        placeholder={t("audiobooks.search_placeholder")}
+      />
       <PlatformDropdown
         title={t("audiobooks.sort.title")}
         groups={groups}

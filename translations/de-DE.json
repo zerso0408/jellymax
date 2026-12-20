@@ -1746,6 +1746,7 @@
     "other_devices": "Andere Geräte anmelden"
   },
   "music": {
+    "search_placeholder": "Künstler, Alben oder Titel suchen",
     "title": "Musik",
     "no_track_playing": "Kein Titel wird wiedergegeben",
     "queue_empty": "Warteschlange ist leer",
@@ -1758,7 +1759,7 @@
       "suggestions": "Vorschläge",
       "albums": "Alben",
       "artists": "Künstler",
-      "playlists": "Wiedergabelisten",
+      "playlists": "Playlists",
       "tracks": "Titel"
     },
     "recently_added": "Kürzlich hinzugefügt",

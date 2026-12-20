@@ -44,3 +44,10 @@ export const MUSIC_RESUME_END_MARGIN_SECONDS = 2;
  * of the iCloud backup with the other downloads (upstream #1407).
  */
 export const AUDIO_PERMANENT_DIR = "streamyfin-audio";
+
+/** How long the music library's search waits after the last letter before asking. */
+export const MUSIC_SEARCH_DEBOUNCE_MS = 300;
+/** Results of each kind (artists, albums, songs) the music library's search shows. */
+export const MUSIC_SEARCH_LIMIT = 20;
+/** Artists the search lists before its albums: the closest matches come first. */
+export const MUSIC_SEARCH_ARTISTS_SHOWN = 5;

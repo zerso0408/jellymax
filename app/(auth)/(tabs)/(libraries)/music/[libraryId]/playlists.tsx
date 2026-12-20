@@ -2,13 +2,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { FlashList } from "@shopify/flash-list";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useNavigation } from "expo-router";
 import { useAtom } from "jotai";
-import { useCallback, useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshControl, TouchableOpacity, View } from "react-native";
-import { HeaderButton } from "@/components/common/HeaderButton";
-import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import { CreatePlaylistModal } from "@/components/music/CreatePlaylistModal";
@@ -24,9 +21,10 @@ import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 
 const ITEMS_PER_PAGE = 40;
+/** The create row's tile, the size of a playlist's artwork in the list. */
+const CREATE_TILE_SIZE = 56;
 
 export default function PlaylistsScreen() {
-  const navigation = useNavigation();
   const libraryId = useMusicLibraryId();
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
@@ -47,16 +45,6 @@ export default function PlaylistsScreen() {
     },
     [],
   );
-
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      headerRight: () => (
-        <HeaderButton onPress={() => setCreateModalOpen(true)}>
-          <HeaderIcon name='add' />
-        </HeaderButton>
-      ),
-    });
-  }, [navigation]);
 
   const {
     data,
@@ -186,23 +174,46 @@ export default function PlaylistsScreen() {
         onEndReached={handleEndReached}
         onEndReachedThreshold={0.5}
         ListHeaderComponent={
-          <TouchableOpacity
-            onPress={() => setSortSheetOpen(true)}
-            className='flex-row items-center mb-2 py-1'
-          >
-            <Ionicons name='swap-vertical' size={18} color={Colors.primary} />
-            <Text className='text-accent-500 text-sm ml-1.5'>
-              {t(
-                `music.sort.${sortBy === "SortName" ? "alphabetical" : "date_created"}`,
-              )}
-            </Text>
-            <Ionicons
-              name={sortOrder === "Ascending" ? "arrow-up" : "arrow-down"}
-              size={14}
-              color={Colors.primary}
-              style={{ marginLeft: 4 }}
-            />
-          </TouchableOpacity>
+          <>
+            {/* In the list, as in Apple Music: these tabs have no header of their own
+              to put a + in, the library's stack header is the parent's. */}
+            <TouchableOpacity
+              onPress={() => setCreateModalOpen(true)}
+              accessibilityRole='button'
+              className='flex-row items-center py-2 mb-1'
+            >
+              <View
+                className='items-center justify-center bg-neutral-900'
+                style={{
+                  width: CREATE_TILE_SIZE,
+                  height: CREATE_TILE_SIZE,
+                  borderRadius: 8,
+                }}
+              >
+                <Ionicons name='add' size={30} color={Colors.primary} />
+              </View>
+              <Text className='text-accent-500 text-base font-medium ml-3'>
+                {t("music.playlists.create_playlist")}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setSortSheetOpen(true)}
+              className='flex-row items-center mb-2 py-1'
+            >
+              <Ionicons name='swap-vertical' size={18} color={Colors.primary} />
+              <Text className='text-accent-500 text-sm ml-1.5'>
+                {t(
+                  `music.sort.${sortBy === "SortName" ? "alphabetical" : "date_created"}`,
+                )}
+              </Text>
+              <Ionicons
+                name={sortOrder === "Ascending" ? "arrow-up" : "arrow-down"}
+                size={14}
+                color={Colors.primary}
+                style={{ marginLeft: 4 }}
+              />
+            </TouchableOpacity>
+          </>
         }
         renderItem={({ item }) => <MusicPlaylistCard playlist={item} />}
         keyExtractor={(item) => item.Id!}

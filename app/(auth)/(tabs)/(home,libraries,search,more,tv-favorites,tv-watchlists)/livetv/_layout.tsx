@@ -32,7 +32,9 @@ const Layout = () => {
           },
           tabBarStyle: { backgroundColor: "black" },
           animationEnabled: true,
-          lazy: true,
+          // Every tab mounted at once: a lazy tab is a placeholder route, and the
+          // first press on one landed on the tab after it (topTabs.test.ts).
+          lazy: false,
           swipeEnabled: true,
           tabBarIndicatorStyle: { backgroundColor: Colors.primary },
           tabBarScrollEnabled: true,
