@@ -1,10 +1,12 @@
 import { FlashList } from "@shopify/flash-list";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshControl, View } from "react-native";
 import { AudiobookCard } from "@/components/audiobooks/AudiobookCard";
+import { AudiobookGrid } from "@/components/audiobooks/AudiobookGrid";
 import { AudiobookHeroCard } from "@/components/audiobooks/AudiobookHeroCard";
 import { useAudiobookLibraryId } from "@/components/audiobooks/AudiobookLibraryContext";
+import { AudiobookSearchBar } from "@/components/audiobooks/AudiobookSearchBar";
 import { HorizontalScroll } from "@/components/common/HorizontalScroll";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
@@ -21,6 +23,11 @@ import {
   buildListenNow,
   type ListenNowSection,
 } from "@/utils/audiobooks/listenNow";
+import {
+  type AudiobookFilter,
+  type AudiobookSort,
+  filterAndSortBooks,
+} from "@/utils/audiobooks/listing";
 import { getDownloadedBooks } from "@/utils/audiobooks/storage";
 
 const CARD_WIDTH = 130;
@@ -45,6 +52,18 @@ export default function AudiobookListenNowScreen() {
   const currentBookId = isFinished ? null : loadedBook?.id;
   // The Downloaded row is read from the device's list, no React state.
   const downloadsRevision = useDownloadedBooksRevision();
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<AudiobookSort>("title");
+  const [filter, setFilter] = useState<AudiobookFilter>("all");
+  // A search, a sort or a filter in use shows the books it finds, not the rows.
+  const browsing = search.trim() !== "" || sort !== "title" || filter !== "all";
+  const found = useMemo(
+    () =>
+      browsing
+        ? filterAndSortBooks(books, progress, { search, sort, filter })
+        : [],
+    [browsing, books, progress, search, sort, filter],
+  );
 
   const { hero, sections } = useMemo(
     () =>
@@ -103,70 +122,96 @@ export default function AudiobookListenNowScreen() {
     );
   }
 
+  const refreshControl = (
+    <RefreshControl
+      refreshing={isRefetching}
+      onRefresh={() => {
+        refetch();
+      }}
+      tintColor={Colors.primary}
+    />
+  );
+
   return (
     <View className='flex-1 bg-black'>
-      <FlashList
-        data={sections}
-        keyExtractor={(section) => section.key}
-        ListHeaderComponent={
-          hero ? (
-            <View className='mb-8'>
-              <AudiobookHeroCard
-                book={hero.book}
-                kind={hero.kind}
-                libraryId={libraryId}
-                progress={heroEntry?.fraction}
-                secondsLeft={
-                  heroEntry
-                    ? heroEntry.duration - heroEntry.listened
-                    : undefined
-                }
-                duration={heroEntry?.duration}
+      <AudiobookSearchBar
+        search={search}
+        onSearch={setSearch}
+        sort={sort}
+        onSort={setSort}
+        filter={filter}
+        onFilter={setFilter}
+      />
+      {browsing ? (
+        <AudiobookGrid
+          books={found}
+          progress={progress}
+          libraryId={libraryId}
+          bottomInset={insets.bottom + 100}
+          refreshControl={isOffline ? undefined : refreshControl}
+          emptyComponent={
+            <Text className='text-neutral-500 text-center mt-10'>
+              {t("common.no_results")}
+            </Text>
+          }
+        />
+      ) : (
+        <FlashList
+          data={sections}
+          keyExtractor={(section) => section.key}
+          ListHeaderComponent={
+            hero ? (
+              <View className='mb-8'>
+                <AudiobookHeroCard
+                  book={hero.book}
+                  kind={hero.kind}
+                  libraryId={libraryId}
+                  progress={heroEntry?.fraction}
+                  secondsLeft={
+                    heroEntry
+                      ? heroEntry.duration - heroEntry.listened
+                      : undefined
+                  }
+                  duration={heroEntry?.duration}
+                />
+              </View>
+            ) : null
+          }
+          keyboardDismissMode='on-drag'
+          contentContainerStyle={{
+            paddingTop: 6,
+            paddingBottom: insets.bottom + 100,
+          }}
+          refreshControl={refreshControl}
+          renderItem={({ item: section }) => (
+            <View className='mb-6'>
+              <Text className='text-lg font-bold px-4 mb-3'>
+                {sectionTitle(section)}
+              </Text>
+              <HorizontalScroll
+                data={section.books}
+                height={ROW_HEIGHT}
+                keyExtractor={(book) => book.id}
+                renderItem={(book) => {
+                  const entry = progress.get(book.id);
+                  return (
+                    <AudiobookCard
+                      book={book}
+                      width={CARD_WIDTH}
+                      libraryId={libraryId}
+                      progress={entry?.fraction}
+                      finished={entry?.point.finished}
+                      secondsLeft={
+                        entry ? entry.duration - entry.listened : undefined
+                      }
+                    />
+                  );
+                }}
               />
             </View>
-          ) : null
-        }
-        contentContainerStyle={{
-          paddingTop: 16,
-          paddingBottom: insets.bottom + 100,
-        }}
-        refreshControl={
-          <RefreshControl
-            refreshing={isRefetching}
-            onRefresh={() => {
-              refetch();
-            }}
-            tintColor={Colors.primary}
-          />
-        }
-        renderItem={({ item: section }) => (
-          <View className='mb-6'>
-            <Text className='text-lg font-bold px-4 mb-3'>
-              {sectionTitle(section)}
-            </Text>
-            <HorizontalScroll
-              data={section.books}
-              height={ROW_HEIGHT}
-              keyExtractor={(book) => book.id}
-              renderItem={(book) => {
-                const entry = progress.get(book.id);
-                return (
-                  <AudiobookCard
-                    book={book}
-                    width={CARD_WIDTH}
-                    libraryId={libraryId}
-                    progress={entry?.fraction}
-                    finished={entry?.point.finished}
-                    secondsLeft={
-                      entry ? entry.duration - entry.listened : undefined
-                    }
-                  />
-                );
-              }}
-            />
-          </View>
-        )}
-      />
+          )}
+        />
+      )}
     </View>
   );
 }

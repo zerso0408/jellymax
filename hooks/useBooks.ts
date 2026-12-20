@@ -1,3 +1,4 @@
+import type { Api } from "@jellyfin/sdk";
 import type {
   BaseItemDto,
   BaseItemDtoQueryResult,
@@ -11,6 +12,7 @@ import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import {
   keepPreviousData,
   useInfiniteQuery,
+  useQueries,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -25,9 +27,11 @@ import {
 } from "react";
 import {
   BOOK_CONTINUE_ROW_LIMIT,
+  BOOK_LIBRARY_KINDS_STALE_TIME_MS,
   BOOK_LIBRARY_PAGE_SIZE,
   BOOK_LIST_FIELDS,
 } from "@/constants/Books";
+import useRouter from "@/hooks/useAppRouter";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import {
   deleteBookDownload,
@@ -38,7 +42,11 @@ import {
   subscribeBookDownloads,
 } from "@/utils/books/files";
 import { bookExtension, bookReaderKind } from "@/utils/books/format";
-import type { BookSort } from "@/utils/books/library";
+import {
+  type BookLibraryKinds,
+  type BookSort,
+  bookLibraryHref,
+} from "@/utils/books/library";
 import {
   bookAccountKey,
   displayShare,
@@ -55,35 +63,85 @@ export const bookQueryKeys = {
   item: (itemId: string) => ["books", "item", itemId] as const,
 };
 
+/** The query of what a `books` library holds, for useQuery and fetchQuery alike. */
+const bookLibraryKindsQuery = (
+  api: Api | null,
+  userId: string | null | undefined,
+  libraryId: string,
+) => ({
+  queryKey: bookQueryKeys.kinds(libraryId),
+  staleTime: BOOK_LIBRARY_KINDS_STALE_TIME_MS,
+  queryFn: async (): Promise<BookLibraryKinds> => {
+    const library = getLibraryApi(api!);
+    const count = async (type: "Book" | "AudioBook") =>
+      (
+        await library.getItems({
+          userId: userId!,
+          parentId: libraryId,
+          recursive: true,
+          includeItemTypes: [type],
+          limit: 0,
+          enableTotalRecordCount: true,
+          enableImages: false,
+          enableUserData: false,
+        })
+      ).data.TotalRecordCount ?? 0;
+    const [books, audiobooks] = await Promise.all([
+      count("Book"),
+      count("AudioBook"),
+    ]);
+    return { books, audiobooks };
+  },
+});
+
 /** What a `books` library holds: e-books and comics, audiobooks, or both. */
 export const useBookLibraryKinds = (libraryId: string | undefined) => {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
   return useQuery({
-    queryKey: bookQueryKeys.kinds(libraryId ?? ""),
+    ...bookLibraryKindsQuery(api, user?.Id, libraryId ?? ""),
     enabled: !!api && !!user?.Id && !!libraryId,
-    queryFn: async () => {
-      const library = getLibraryApi(api!);
-      const count = async (type: "Book" | "AudioBook") =>
-        (
-          await library.getItems({
-            userId: user!.Id!,
-            parentId: libraryId,
-            recursive: true,
-            includeItemTypes: [type],
-            limit: 0,
-            enableTotalRecordCount: true,
-            enableImages: false,
-            enableUserData: false,
-          })
-        ).data.TotalRecordCount ?? 0;
-      const [books, audiobooks] = await Promise.all([
-        count("Book"),
-        count("AudioBook"),
-      ]);
-      return { books, audiobooks };
-    },
   });
+};
+
+/** Asks ahead what each of these `books` libraries holds, for useOpenBookLibrary. */
+export const usePrefetchBookLibraryKinds = (libraryIds: string[]) => {
+  const api = useAtomValue(apiAtom);
+  const user = useAtomValue(userAtom);
+  useQueries({
+    queries: libraryIds.map((libraryId) => ({
+      ...bookLibraryKindsQuery(api, user?.Id, libraryId),
+      enabled: !!api && !!user?.Id,
+    })),
+  });
+};
+
+/**
+ * Opens a `books` library on the screens it is mostly made of. The answer is
+ * usually there already (usePrefetchBookLibraryKinds); a failed count opens
+ * the e-book page, which finds out itself.
+ */
+export const useOpenBookLibrary = () => {
+  const api = useAtomValue(apiAtom);
+  const user = useAtomValue(userAtom);
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  return useCallback(
+    async (libraryId: string) => {
+      let kinds: BookLibraryKinds | undefined;
+      if (api && user?.Id) {
+        try {
+          kinds = await queryClient.fetchQuery(
+            bookLibraryKindsQuery(api, user.Id, libraryId),
+          );
+        } catch {
+          kinds = undefined;
+        }
+      }
+      router.push(bookLibraryHref(libraryId, kinds) as never);
+    },
+    [api, user?.Id, queryClient, router],
+  );
 };
 
 /** The server's order for each of the library's sorts. */

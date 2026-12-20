@@ -12,6 +12,13 @@
 export const BOOK_TICKS_PER_SHARE = 10_000_000;
 export const BOOK_TICKS_PER_PAGE = 10_000;
 
+/**
+ * How long what a books library holds (e-books, audiobooks) is trusted. The
+ * tab asks ahead for every books library, so a tap opens the right screens
+ * at once instead of the e-books turning into the audiobooks.
+ */
+export const BOOK_LIBRARY_KINDS_STALE_TIME_MS = 5 * 60_000;
+
 /** Items per request of a book library's grid. */
 export const BOOK_LIBRARY_PAGE_SIZE = 40;
 /** Books in a library's "Continue reading" row. */

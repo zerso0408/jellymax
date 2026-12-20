@@ -1,15 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import { SymbolView } from "expo-symbols";
 import { useAtomValue } from "jotai";
 import type React from "react";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { TouchableOpacity, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { AudiobookCover } from "@/components/audiobooks/AudiobookCover";
 import { HoverTouchable } from "@/components/common/HoverTouchable";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
-import { Colors } from "@/constants/Colors";
 import useRouter from "@/hooks/useAppRouter";
 import { useAudiobookPlayer } from "@/providers/AudiobookPlayerProvider";
 import { apiAtom } from "@/utils/atoms/api";
@@ -19,8 +19,8 @@ import { audiobookCoverUrl } from "@/utils/audiobooks/images";
 
 const COVER_SIZE = 132;
 const CARD_RADIUS = 16;
-const PLAY_BUTTON_SIZE = 48;
-const PLAY_ICON_SIZE = 22;
+const PLAY_BUTTON_SIZE = 44;
+const PLAY_GLYPH_SIZE = 18;
 /** How much the cover behind the card blurs. */
 const BACKDROP_BLUR_RADIUS = 40;
 /** The backdrop's cover is only a smear of colour: a small one does. */
@@ -75,6 +75,7 @@ export const AudiobookHeroCard: React.FC<Props> = ({
     else player.playBook(book);
   }, [isCurrent, player, book]);
 
+  const author = authorLine(book);
   const playLabel = isPlayingThis
     ? t("audiobooks.pause")
     : started
@@ -127,33 +128,43 @@ export const AudiobookHeroCard: React.FC<Props> = ({
             >
               {book.title}
             </Text>
-            {authorLine(book) && (
-              <Text numberOfLines={1} className='text-neutral-300 text-sm'>
-                {authorLine(book)}
-              </Text>
-            )}
           </View>
           <View className='flex-row items-center' style={{ gap: 12 }}>
-            <TouchableOpacity
+            <Pressable
               onPress={onPlay}
               accessibilityRole='button'
               accessibilityLabel={playLabel}
-              className='items-center justify-center rounded-full'
-              style={{
-                width: PLAY_BUTTON_SIZE,
-                height: PLAY_BUTTON_SIZE,
-                backgroundColor: Colors.primary,
-              }}
+              hitSlop={8}
+              style={({ pressed }) => [
+                styles.playButton,
+                pressed && styles.playButtonPressed,
+              ]}
             >
-              <Ionicons
-                name={isPlayingThis ? "pause" : "play"}
-                size={PLAY_ICON_SIZE}
-                color='white'
+              <SymbolView
+                name={isPlayingThis ? "pause.fill" : "play.fill"}
+                tintColor='#000000'
+                size={PLAY_GLYPH_SIZE}
                 // The play triangle's weight sits left of its box: nudged to look centred.
-                style={isPlayingThis ? undefined : { marginLeft: 3 }}
+                style={isPlayingThis ? undefined : { marginLeft: 2 }}
+                fallback={
+                  <Ionicons
+                    name={isPlayingThis ? "pause" : "play"}
+                    size={PLAY_GLYPH_SIZE}
+                    color='#000000'
+                    style={isPlayingThis ? undefined : { marginLeft: 2 }}
+                  />
+                }
               />
-            </TouchableOpacity>
+            </Pressable>
             <View className='flex-1'>
+              {author && (
+                <Text
+                  numberOfLines={1}
+                  className='text-white text-sm font-semibold'
+                >
+                  {author}
+                </Text>
+              )}
               {detail && (
                 <Text numberOfLines={1} className='text-neutral-300 text-xs'>
                   {detail}
@@ -162,7 +173,7 @@ export const AudiobookHeroCard: React.FC<Props> = ({
               {started && (
                 <View className='h-1 rounded-full bg-white/20 overflow-hidden mt-1.5'>
                   <View
-                    className='h-full bg-accent-500'
+                    className='h-full bg-white'
                     style={{
                       width: `${Math.round(Math.min(1, progress ?? 0) * 100)}%`,
                     }}
@@ -176,3 +187,25 @@ export const AudiobookHeroCard: React.FC<Props> = ({
     </HoverTouchable>
   );
 };
+
+const styles = StyleSheet.create({
+  // A white disc with a black glyph and a soft shadow, as Apple Music's and
+  // Apple Books' play buttons over artwork.
+  playButton: {
+    width: PLAY_BUTTON_SIZE,
+    height: PLAY_BUTTON_SIZE,
+    borderRadius: PLAY_BUTTON_SIZE / 2,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000000",
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
+  },
+  playButtonPressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.92 }],
+  },
+});

@@ -7,6 +7,7 @@ import {
   type HoverTouchableProps,
 } from "@/components/common/HoverTouchable";
 import useRouter from "@/hooks/useAppRouter";
+import { useOpenBookLibrary } from "@/hooks/useBooks";
 import { useItemActionSheet } from "@/hooks/useItemActionSheet";
 
 interface Props extends HoverTouchableProps {
@@ -18,7 +19,7 @@ interface Props extends HoverTouchableProps {
  * page tells them apart and goes on to the audiobook screens when it holds
  * nothing else. TV reads and plays no books: it keeps the generic library.
  */
-const isBookLibrary = (item: BaseItemDto) =>
+export const isBookLibrary = (item: BaseItemDto) =>
   !Platform.isTV && "CollectionType" in item && item.CollectionType === "books";
 
 export const itemRouter = (item: BaseItemDto, from: string) => {
@@ -225,23 +226,25 @@ export const TouchableItemRouter: React.FC<PropsWithChildren<Props>> = ({
   const segments = useSegments();
   const router = useRouter();
   const showActionSheet = useItemActionSheet(item);
+  const openBookLibrary = useOpenBookLibrary();
 
   const from = (segments as string[])[2] || "(home)";
 
   const handlePress = useCallback(() => {
+    if (isBookLibrary(item) && item.Id) {
+      openBookLibrary(item.Id);
+      return;
+    }
     // Force music libraries to navigate via the explicit string route.
     // This avoids losing the dynamic [libraryId] param when going through a nested navigator.
-    if (
-      ("CollectionType" in item && item.CollectionType === "music") ||
-      isBookLibrary(item)
-    ) {
+    if ("CollectionType" in item && item.CollectionType === "music") {
       router.push(itemRouter(item, from) as any);
       return;
     }
 
     const navigation = getItemNavigation(item, from);
     router.push(navigation as any);
-  }, [from, item, router]);
+  }, [from, item, router, openBookLibrary]);
 
   if (
     from === "(home)" ||

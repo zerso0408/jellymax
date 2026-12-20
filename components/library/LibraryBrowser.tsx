@@ -18,12 +18,19 @@ import {
 } from "react-native";
 import { LibraryPage } from "@/app/(auth)/(tabs)/(libraries)/[libraryId]";
 import { Text } from "@/components/common/Text";
-import { itemRouter } from "@/components/common/TouchableItemRouter";
+import {
+  isBookLibrary,
+  itemRouter,
+} from "@/components/common/TouchableItemRouter";
 import { InfiniteScrollingCollectionList } from "@/components/home/InfiniteScrollingCollectionList";
 import { Loader } from "@/components/Loader";
 import { LIBRARY_OVERVIEW_PAGE_SIZE } from "@/constants/LibraryOverview";
 import { TAB_HEIGHT } from "@/constants/Values";
 import useRouter from "@/hooks/useAppRouter";
+import {
+  useOpenBookLibrary,
+  usePrefetchBookLibraryKinds,
+} from "@/hooks/useBooks";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import type { SortByOption, SortOrderOption } from "@/utils/atoms/filters";
@@ -96,6 +103,14 @@ export const LibraryBrowser: React.FC = () => {
     [userViews, settings?.hiddenLibraries],
   );
 
+  // A books library opens on its audiobooks or its e-books, known before the tap.
+  const bookLibraryIds = useMemo(
+    () => libraries.filter(isBookLibrary).map((library) => library.Id!),
+    [libraries],
+  );
+  usePrefetchBookLibraryKinds(bookLibraryIds);
+  const openBookLibrary = useOpenBookLibrary();
+
   const [selectedId, setSelectedId] = useState<string>();
   const selected =
     libraries.find((library) => library.Id === selectedId) ??
@@ -107,6 +122,10 @@ export const LibraryBrowser: React.FC = () => {
 
   const pick = useCallback(
     (library: BaseItemDto) => {
+      if (isBookLibrary(library)) {
+        openBookLibrary(library.Id!);
+        return;
+      }
       if (!opensHere(library)) {
         router.push(itemRouter(library, "(libraries)") as never);
         return;
@@ -114,7 +133,7 @@ export const LibraryBrowser: React.FC = () => {
       setSelectedId(library.Id!);
       setMode({ kind: "overview" });
     },
-    [router],
+    [router, openBookLibrary],
   );
 
   // The header's right slot belongs to the full list (Upcoming, Play All);

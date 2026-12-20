@@ -64,3 +64,23 @@ export interface BookLibraryKinds {
  */
 export const opensOnAudiobooks = (kinds: BookLibraryKinds | undefined) =>
   !!kinds && kinds.audiobooks > 0 && kinds.audiobooks >= kinds.books;
+
+/**
+ * The audiobook screens of a library, by their full path as the item router
+ * opens them: the route is a tab layout with no page of its own.
+ */
+export const audiobookLibraryHref = (libraryId: string) =>
+  `/(auth)/(tabs)/(libraries)/audiobooks/${libraryId}`;
+
+/**
+ * Where a tap on a `books` library goes: its audiobooks when it is mostly
+ * audiobooks, else its e-books. Not counted yet, the e-book page, which
+ * goes on to the audiobooks itself once it knows.
+ */
+export const bookLibraryHref = (
+  libraryId: string,
+  kinds: BookLibraryKinds | undefined,
+) =>
+  opensOnAudiobooks(kinds)
+    ? audiobookLibraryHref(libraryId)
+    : `/(auth)/(tabs)/(libraries)/books/${libraryId}`;

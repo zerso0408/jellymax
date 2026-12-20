@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import AudiobookAuthorScreen from "@/app/(auth)/(tabs)/(home,libraries,search,more,tv-favorites,tv-watchlists)/audiobooks/author/[author]";
 import AudiobookAuthorsScreen from "@/app/(auth)/(tabs)/(libraries)/audiobooks/[libraryId]/authors";
 import AudiobookBooksScreen from "@/app/(auth)/(tabs)/(libraries)/audiobooks/[libraryId]/books";
@@ -181,5 +181,30 @@ describe("an author's page opened from a book with no library", () => {
 
     expect(mockLibrary.askedFor.at(-1)).toBe("stored-library");
     unregisterDownloadedBook("kept");
+  });
+});
+
+describe("Listen now's search", () => {
+  afterEach(() => {
+    mockLibrary.books = [];
+  });
+
+  test("shows the books it finds in place of the rows", async () => {
+    mockLibrary.isError = false;
+    mockLibrary.books = ["Dune", "Emma"].map((id) =>
+      bookFromParts([{ Id: id, Name: id, Type: "AudioBook" }]),
+    );
+    await render(<AudiobookListenNowScreen />);
+    expect(screen.getByText("audiobooks.recently_added")).toBeTruthy();
+
+    await act(async () =>
+      fireEvent.changeText(
+        screen.getByPlaceholderText("audiobooks.search_placeholder"),
+        "nothing like it",
+      ),
+    );
+
+    expect(screen.queryByText("audiobooks.recently_added")).toBeNull();
+    expect(screen.getByText("common.no_results")).toBeTruthy();
   });
 });

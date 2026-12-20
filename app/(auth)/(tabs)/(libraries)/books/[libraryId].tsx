@@ -35,6 +35,7 @@ import {
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import {
+  audiobookLibraryHref,
   type BookSort,
   continueReading,
   opensOnAudiobooks,
@@ -46,12 +47,8 @@ const GRID_GAP = 14;
 const ROW_CARD_WIDTH = 116;
 const SEARCH_DEBOUNCE_MS = 350;
 
-/**
- * The audiobook screens of the library, by their full path as the item
- * router opens them: the route is a tab layout with no page of its own.
- */
 const audiobooksHref = (libraryId: string) =>
-  `/(auth)/(tabs)/(libraries)/audiobooks/${libraryId}` as never;
+  audiobookLibraryHref(libraryId) as never;
 
 /**
  * A `books` library: its e-books and comics, page by page, with what is

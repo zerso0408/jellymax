@@ -1,5 +1,10 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { bookAuthors, continueReading, opensOnAudiobooks } from "./library";
+import {
+  bookAuthors,
+  bookLibraryHref,
+  continueReading,
+  opensOnAudiobooks,
+} from "./library";
 import type { LocalBookProgress } from "./progress";
 
 const book = (
@@ -94,5 +99,22 @@ describe("opensOnAudiobooks", () => {
   it("keeps a library with no audiobooks, or not counted yet, on its e-books", () => {
     expect(opensOnAudiobooks({ books: 0, audiobooks: 0 })).toBe(false);
     expect(opensOnAudiobooks(undefined)).toBe(false);
+  });
+});
+
+describe("bookLibraryHref", () => {
+  it("opens a library of mostly audiobooks straight on its audiobooks", () => {
+    expect(bookLibraryHref("lib", { books: 2, audiobooks: 14 })).toBe(
+      "/(auth)/(tabs)/(libraries)/audiobooks/lib",
+    );
+  });
+
+  it("opens one of e-books, or one not counted yet, on its e-books", () => {
+    expect(bookLibraryHref("lib", { books: 9, audiobooks: 1 })).toBe(
+      "/(auth)/(tabs)/(libraries)/books/lib",
+    );
+    expect(bookLibraryHref("lib", undefined)).toBe(
+      "/(auth)/(tabs)/(libraries)/books/lib",
+    );
   });
 });
