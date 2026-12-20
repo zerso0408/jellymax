@@ -154,6 +154,17 @@ jest.mock("@/components/common/TouchableItemRouter", () => ({
 jest.mock("@/components/common/HeaderButton", () => ({
   HeaderButton: () => null,
 }));
+// The library's own page has its own spec: here it opens straight on the
+// full list it is handed, the list this spec covers.
+jest.mock("@/components/library/LibraryHome", () => ({
+  LibraryHome: ({
+    libraryId,
+    renderList,
+  }: {
+    libraryId: string;
+    renderList: (props: object) => React.ReactNode;
+  }) => renderList({ key: libraryId, params: { libraryId } }),
+}));
 jest.mock("@/components/library/AlphabetRail", () => ({
   AlphabetRail: () => null,
 }));

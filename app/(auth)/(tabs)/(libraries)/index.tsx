@@ -1,5 +1,5 @@
 import { Platform } from "react-native";
-import { LibraryBrowser } from "@/components/library/LibraryBrowser";
+import { LibraryList } from "@/components/library/LibraryList";
 import { TVLibraryBrowser } from "@/components/library/TVLibraryBrowser";
 
 export default function LibrariesPage() {
@@ -7,5 +7,5 @@ export default function LibrariesPage() {
     return <TVLibraryBrowser />;
   }
 
-  return <LibraryBrowser />;
+  return <LibraryList />;
 }

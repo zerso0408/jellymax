@@ -991,6 +991,9 @@
     "top_hit_details": "Details"
   },
   "library": {
+    "hidden_hint_one": "1 library hidden. Show it in Settings.",
+    "hidden_hint_other": "{{count}} libraries hidden. Show them in Settings.",
+    "hidden_hint": "{{count}} libraries hidden. Show them in Settings.",
     "no_results": "No results",
     "no_libraries_found": "No libraries found",
     "jump_to_letter": "Jump to letter",

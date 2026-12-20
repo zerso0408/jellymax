@@ -26,7 +26,8 @@ export const OfficialRatingsFilterButton = ({
   values,
   set,
   title,
-}: Props) => {
+  variant,
+}: Props & { variant?: "chip" | "row" }) => {
   const ratings = useOfficialRatingOptions(libraryId, collectionType, enabled);
   // A saved pick the server no longer lists still filters the grid, so it
   // stays among the choices, where it can be taken back.
@@ -46,6 +47,7 @@ export const OfficialRatingsFilterButton = ({
       title={title}
       renderItemLabel={(item) => item}
       multiple
+      variant={variant}
     />
   );
 };

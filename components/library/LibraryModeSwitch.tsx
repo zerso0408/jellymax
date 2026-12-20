@@ -42,7 +42,7 @@ export const LibraryModeSwitch = <K extends string>({
 }: Props<K>) => {
   if (Platform.OS === "ios" && !Platform.isTV) {
     return (
-      <View className='mx-4 mt-3'>
+      <View className='mx-4'>
         <Host style={{ height: SEGMENTED_CONTROL_HEIGHT }}>
           <Picker
             selection={selected}
@@ -63,7 +63,7 @@ export const LibraryModeSwitch = <K extends string>({
   return (
     <View
       accessibilityRole='tablist'
-      className='flex flex-row mx-4 mt-3 p-1 rounded-xl bg-neutral-900'
+      className='flex flex-row mx-4 p-1 rounded-xl bg-neutral-900'
     >
       {segments.map((segment) => {
         const isSelected = segment.key === selected;

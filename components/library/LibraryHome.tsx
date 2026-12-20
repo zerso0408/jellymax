@@ -1,0 +1,242 @@
+import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
+import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigation } from "expo-router";
+import { useAtomValue } from "jotai";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { useTranslation } from "react-i18next";
+import { FlatList, View } from "react-native";
+import { InfiniteScrollingCollectionList } from "@/components/home/InfiniteScrollingCollectionList";
+import { Loader } from "@/components/Loader";
+import { LIBRARY_OVERVIEW_PAGE_SIZE } from "@/constants/LibraryOverview";
+import { TAB_HEIGHT } from "@/constants/Values";
+import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { apiAtom, userAtom } from "@/utils/atoms/api";
+import type { SortByOption, SortOrderOption } from "@/utils/atoms/filters";
+import {
+  fetchLibraryRecommendations,
+  getLibraryOverviewSections,
+  type LibraryOverviewSection,
+  libraryHasOverview,
+} from "@/utils/library/libraryOverview";
+import { LibraryGenres } from "./LibraryGenres";
+import { LibraryModeSwitch } from "./LibraryModeSwitch";
+
+type SeeAll = { sortBy: SortByOption; sortOrder: SortOrderOption };
+/** How "Browse" opens: a row's sort, or a genre from the Genres row. */
+export type LibraryListParams = Partial<SeeAll> & { genre?: string };
+type Mode = { kind: "overview" } | { kind: "all"; seeAll?: LibraryListParams };
+
+interface Props {
+  libraryId: string;
+  /**
+   * The library's full list, the route's own page: handed in, since that page
+   * is the route that draws this one.
+   */
+  renderList: (props: {
+    key: string;
+    params: { libraryId: string } & LibraryListParams;
+    listHeader?: ReactNode;
+  }) => ReactNode;
+}
+
+/**
+ * A library's own page on the phone, opened from the Libraries list: its
+ * recommended rows, with a switch to browse its full list. A library with no
+ * rows (collections, playlists) is its full list alone.
+ */
+export const LibraryHome: React.FC<Props> = ({ libraryId, renderList }) => {
+  const api = useAtomValue(apiAtom);
+  const user = useAtomValue(userAtom);
+  const { t } = useTranslation();
+  const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
+
+  // The list page's own query, prefetched by the Libraries list.
+  const { data: library, isLoading } = useQuery({
+    queryKey: ["library", libraryId],
+    queryFn: async () =>
+      (
+        await getLibraryApi(api!).getItem({
+          itemId: libraryId,
+          userId: user?.Id,
+        })
+      ).data,
+    enabled: !!api && !!user?.Id && !!libraryId,
+    staleTime: 60 * 1000,
+  });
+
+  const [mode, setMode] = useState<Mode>({ kind: "overview" });
+  const hasOverview = !!library && libraryHasOverview(library);
+  const showsAll = !hasOverview || mode.kind === "all";
+
+  useEffect(() => {
+    navigation.setOptions({ title: library?.Name ?? "" });
+  }, [navigation, library?.Name]);
+
+  // The header's right slot belongs to the full list (Upcoming, Play All);
+  // the rows have nothing to put there.
+  useEffect(() => {
+    if (!showsAll) navigation.setOptions({ headerRight: undefined });
+  }, [showsAll, navigation]);
+
+  const sections = useMemo(
+    () => (library ? getLibraryOverviewSections(library) : []),
+    [library],
+  );
+
+  const renderSection = useCallback(
+    ({ item: section }: { item: LibraryOverviewSection }) => {
+      if (!library?.Id) return null;
+      return (
+        <OverviewSection
+          library={library}
+          section={section}
+          onBrowse={(seeAll) => setMode({ kind: "all", seeAll })}
+        />
+      );
+    },
+    [library],
+  );
+
+  if (isLoading) {
+    return (
+      <View className='flex-1 items-center justify-center'>
+        <Loader />
+      </View>
+    );
+  }
+
+  const header = hasOverview ? (
+    <View className='pb-1'>
+      <LibraryModeSwitch
+        segments={[
+          { key: "overview", label: t("library.overview.title") },
+          { key: "all", label: t("library.overview.all") },
+        ]}
+        selected={mode.kind}
+        onSelect={(key) =>
+          setMode(key === "all" ? { kind: "all" } : { kind: "overview" })
+        }
+      />
+    </View>
+  ) : undefined;
+
+  if (showsAll) {
+    const seeAll = mode.kind === "all" ? mode.seeAll : undefined;
+    return renderList({
+      key: `${libraryId}|${JSON.stringify(seeAll ?? {})}`,
+      params: { libraryId, ...seeAll },
+      listHeader: header,
+    });
+  }
+
+  return (
+    <FlatList
+      data={sections}
+      keyExtractor={(section) => section.id}
+      renderItem={renderSection}
+      ListHeaderComponent={header}
+      contentInsetAdjustmentBehavior='automatic'
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{
+        paddingBottom: TAB_HEIGHT + insets.bottom + 24,
+        gap: 24,
+      }}
+    />
+  );
+};
+
+/** One of the overview's rows; a title that opens the list browses there. */
+const OverviewSection: React.FC<{
+  library: BaseItemDto;
+  section: LibraryOverviewSection;
+  onBrowse: (params: LibraryListParams) => void;
+}> = ({ library, section, onBrowse }) => {
+  const api = useAtomValue(apiAtom);
+  const user = useAtomValue(userAtom);
+  const { t } = useTranslation();
+
+  if (section.id === "recommendations") {
+    return <LibraryRecommendations libraryId={library.Id!} />;
+  }
+  if (section.id === "genres") {
+    return (
+      <LibraryGenres
+        library={library}
+        onPressGenre={(genre) => onBrowse({ genre })}
+      />
+    );
+  }
+  const { seeAll } = section;
+  return (
+    <InfiniteScrollingCollectionList
+      title={t(section.titleKey)}
+      orientation={section.orientation}
+      queryKey={["library-overview", library.Id, section.id, user?.Id]}
+      queryFn={({ pageParam }) =>
+        section.fetch({
+          api: api!,
+          userId: user!.Id!,
+          libraryId: library.Id!,
+          startIndex: pageParam,
+        })
+      }
+      pageSize={LIBRARY_OVERVIEW_PAGE_SIZE}
+      enabled={!!api && !!user?.Id}
+      hideIfEmpty
+      // The title opens the full list, as Home's rows open theirs.
+      onPressTitle={seeAll ? () => onBrowse(seeAll) : undefined}
+    />
+  );
+};
+
+/** The "Because you watched" rows, as many as the server answers. */
+const LibraryRecommendations: React.FC<{ libraryId: string }> = ({
+  libraryId,
+}) => {
+  const api = useAtomValue(apiAtom);
+  const user = useAtomValue(userAtom);
+  const { t } = useTranslation();
+
+  const { data } = useQuery({
+    queryKey: ["library-overview", libraryId, "recommendations", user?.Id],
+    queryFn: () =>
+      fetchLibraryRecommendations({
+        api: api!,
+        userId: user!.Id!,
+        libraryId,
+      }),
+    enabled: !!api && !!user?.Id,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  return (
+    <View style={{ gap: 24 }}>
+      {data?.map((recommendation) => (
+        <InfiniteScrollingCollectionList
+          key={recommendation.key}
+          title={t(recommendation.titleKey, { name: recommendation.name })}
+          queryKey={[
+            "library-overview",
+            libraryId,
+            "recommendation",
+            recommendation.key,
+            user?.Id,
+          ]}
+          queryFn={async ({ pageParam }) =>
+            pageParam > 0 ? [] : recommendation.items
+          }
+          pageSize={recommendation.items.length}
+          hideIfEmpty
+        />
+      ))}
+    </View>
+  );
+};

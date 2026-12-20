@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import type {
   BaseItemDto,
   BaseItemDtoQueryResult,
@@ -27,7 +28,14 @@ import React, {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, Platform, useWindowDimensions, View } from "react-native";
+import {
+  Animated,
+  FlatList,
+  Platform,
+  TouchableOpacity,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { posterGridColumns } from "@/components/cards/posterGridColumns";
 import { useCardGrid } from "@/components/cards/useCardGrid";
 import {
@@ -37,14 +45,13 @@ import {
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Text } from "@/components/common/Text";
 import { FilterButton } from "@/components/filters/FilterButton";
+import { FilterMenuSheet } from "@/components/filters/FilterMenuSheet";
 import { OfficialRatingsFilterButton } from "@/components/filters/OfficialRatingsFilterButton";
 import { SavedFilterChip } from "@/components/filters/SavedFilterChip";
 import { Loader } from "@/components/Loader";
-import {
-  type ActiveFilter,
-  ActiveFilterChips,
-} from "@/components/library/ActiveFilterChips";
+import { type ActiveFilter } from "@/components/library/ActiveFilterChips";
 import { AlphabetRail } from "@/components/library/AlphabetRail";
+import { LibraryHome } from "@/components/library/LibraryHome";
 import { LibraryPlayButtons } from "@/components/library/LibraryPlayButtons";
 import { LibraryResultsBar } from "@/components/library/LibraryResultsBar";
 import { LibraryTabChip } from "@/components/library/LibraryTabChip";
@@ -71,6 +78,7 @@ import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useSavedFilters } from "@/hooks/useSavedFilters";
 import { useServerVersion } from "@/hooks/useServerVersion";
 import { useTitleSource } from "@/hooks/useTitleSource";
+import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import {
   audioLanguageFilterAtom,
@@ -147,6 +155,12 @@ const OUTGOING_LIST_OPACITY = 0.4;
  * brings it as its own padding; a tab without one has to leave it itself.
  */
 const LIST_HEADER_GAP = 16;
+/** The bar of chips: close under what is above it, a little more below. */
+const FILTER_BAR_PADDING_TOP = 4;
+const FILTER_BAR_PADDING_BOTTOM = 10;
+/** How far a scroll has to go, in points, to bring the bar back or take it away. */
+const FLOATING_BAR_SCROLL_DELTA = 6;
+const FLOATING_BAR_ANIMATION_MS = 180;
 
 export interface LibraryPageParams {
   libraryId: string;
@@ -839,7 +853,7 @@ export const LibraryPage = ({
         key: "genre",
         component: (
           <FilterButton
-            className='mr-1'
+            variant='row'
             id={libraryId}
             queryKey='genreFilter'
             queryFn={async () => {
@@ -861,7 +875,7 @@ export const LibraryPage = ({
         key: "year",
         component: (
           <FilterButton
-            className='mr-1'
+            variant='row'
             id={libraryId}
             queryKey='yearFilter'
             queryFn={async () => {
@@ -883,7 +897,7 @@ export const LibraryPage = ({
         key: "tags",
         component: (
           <FilterButton
-            className='mr-1'
+            variant='row'
             id={libraryId}
             queryKey='tagsFilter'
             queryFn={async () => {
@@ -911,6 +925,7 @@ export const LibraryPage = ({
             set={setOfficialRatings}
             values={selectedOfficialRatings}
             title={t("library.filters.official_ratings")}
+            variant='row'
           />
         ),
       },
@@ -918,7 +933,7 @@ export const LibraryPage = ({
         key: filter.key,
         component: (
           <FilterButton
-            className='mr-1'
+            variant='row'
             id={libraryId}
             queryKey={filter.key}
             options={filter.options.map((option) => option.value)}
@@ -936,7 +951,7 @@ export const LibraryPage = ({
         key: "filterOptions",
         component: (
           <FilterButton
-            className='mr-1'
+            variant='row'
             id={libraryId}
             queryKey='filters'
             queryFn={async () => generalFilters.map((s) => s.key)}
@@ -1098,6 +1113,35 @@ export const LibraryPage = ({
   // Where the row of chips stands: a pick starts the list over, header
   // included, and the chip just used would be out of sight again.
   const filterBarOffset = useRef(0);
+  const { showModal, isVisible: modalVisible, modalState } = useGlobalModal();
+  const activeFilterCount = activeFilters.length;
+  const filterMenu = useMemo(
+    () => (
+      <FilterMenuSheet
+        rows={filterEntries}
+        active={activeFilters}
+        onResetAll={resetAllFilters}
+        saved={savedFilters}
+      />
+    ),
+    [filterEntries, activeFilters, resetAllFilters, savedFilters],
+  );
+  // The sheet is drawn from what it was handed: while it is up, a value
+  // taken out there hands it the filters as they are now.
+  const shownFilterMenu = useRef<ReactNode>(null);
+  useEffect(() => {
+    const menuIsUp =
+      modalVisible &&
+      !!shownFilterMenu.current &&
+      modalState.content === shownFilterMenu.current;
+    if (!menuIsUp || modalState.content === filterMenu) return;
+    shownFilterMenu.current = filterMenu;
+    showModal(filterMenu);
+  }, [filterMenu, modalVisible, modalState.content, showModal]);
+  const openFilterMenu = useCallback(() => {
+    shownFilterMenu.current = filterMenu;
+    showModal(filterMenu);
+  }, [showModal, filterMenu]);
   const FilterBar = useCallback(
     () => (
       <FlatList
@@ -1111,7 +1155,8 @@ export const LibraryPage = ({
         contentContainerStyle={{
           display: "flex",
           paddingHorizontal: 15,
-          paddingVertical: LIST_HEADER_GAP,
+          paddingTop: FILTER_BAR_PADDING_TOP,
+          paddingBottom: FILTER_BAR_PADDING_BOTTOM,
           flexDirection: "row",
         }}
         data={[
@@ -1134,13 +1179,21 @@ export const LibraryPage = ({
           // filters do not apply to.
           ...(hasFilterBar
             ? [
+                {
+                  key: "filters",
+                  component: (
+                    <FilterMenuChip
+                      count={activeFilterCount}
+                      onPress={openFilterMenu}
+                    />
+                  ),
+                },
                 ...savedFilters.saved.map((filter) => ({
                   key: `saved-${filter.id}`,
                   component: (
                     <SavedFilterChip filter={filter} saved={savedFilters} />
                   ),
                 })),
-                ...filterEntries,
               ]
             : []),
         ]}
@@ -1148,13 +1201,46 @@ export const LibraryPage = ({
         keyExtractor={(item) => item.key}
       />
     ),
-    [tabs, activeTab, setActiveTab, hasFilterBar, filterEntries, savedFilters],
+    [
+      tabs,
+      activeTab,
+      setActiveTab,
+      hasFilterBar,
+      savedFilters,
+      activeFilterCount,
+      openFilterMenu,
+    ],
   );
 
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   // The tabs and the filter bar, which the letter rail has to start below.
   const [listHeaderHeight, setListHeaderHeight] = useState(0);
+
+  // Scrolled past the bar of chips, a little scroll back up brings it in
+  // over the list; scrolling on down takes it away again.
+  const [floatingBarShown, setFloatingBarShown] = useState(false);
+  const lastScrollY = useRef(0);
+  const floatingBar = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(floatingBar, {
+      toValue: floatingBarShown ? 1 : 0,
+      duration: FLOATING_BAR_ANIMATION_MS,
+      useNativeDriver: true,
+    }).start();
+  }, [floatingBarShown, floatingBar]);
+  const onListScroll = useCallback(
+    (y: number) => {
+      // iOS starts the list under its transparent header, at minus its height.
+      const scrolled = y + (Platform.OS === "ios" ? headerHeight : 0);
+      const delta = y - lastScrollY.current;
+      lastScrollY.current = y;
+      if (scrolled < listHeaderHeight) setFloatingBarShown(false);
+      else if (delta < -FLOATING_BAR_SCROLL_DELTA) setFloatingBarShown(true);
+      else if (delta > FLOATING_BAR_SCROLL_DELTA) setFloatingBarShown(false);
+    },
+    [headerHeight, listHeaderHeight],
+  );
 
   // Shuffle, and Play All where the order is the user's own: a playlist.
   // Covered by hooks/useLibraryPlayQueue.test.tsx.
@@ -1310,6 +1396,12 @@ export const LibraryPage = ({
           }
         }}
         onEndReachedThreshold={1}
+        onScroll={
+          hasFilterBar || hasTabs
+            ? (event) => onListScroll(event.nativeEvent.contentOffset.y)
+            : undefined
+        }
+        scrollEventThrottle={32}
         ListHeaderComponent={
           <View
             onLayout={(event) =>
@@ -1322,11 +1414,6 @@ export const LibraryPage = ({
             ) : (
               <View style={{ height: LIST_HEADER_GAP }} />
             )}
-            <ActiveFilterChips
-              filters={activeFilters}
-              onResetAll={resetAllFilters}
-              saved={savedFilters}
-            />
             <LibraryResultsBar
               count={count}
               fetchSuggestions={canSuggest ? suggestions : undefined}
@@ -1351,6 +1438,30 @@ export const LibraryPage = ({
         }}
         ItemSeparatorComponent={() => <View style={{ height: grid.rowGap }} />}
       />
+      {(hasFilterBar || hasTabs) && (
+        <Animated.View
+          pointerEvents={floatingBarShown ? "box-none" : "none"}
+          className='absolute left-0 right-0'
+          style={{
+            // No background of its own: the chips float over the list right
+            // under the header, whose scrim fades out, so a bar drew a seam.
+            top: Platform.OS === "ios" ? headerHeight : 0,
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+            opacity: floatingBar,
+            transform: [
+              {
+                translateY: floatingBar.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [-12, 0],
+                }),
+              },
+            ],
+          }}
+        >
+          <FilterBar />
+        </Animated.View>
+      )}
       {canJumpToLetter && (
         <AlphabetRail
           active={jumpLetter}
@@ -1368,6 +1479,43 @@ export const LibraryPage = ({
       )}
       {grid.actionSheet}
     </>
+  );
+};
+
+/**
+ * The one chip for every filter, with how many values they hold; it opens
+ * them all in one sheet.
+ */
+const FilterMenuChip = ({
+  count,
+  onPress,
+}: {
+  count: number;
+  onPress: () => void;
+}) => {
+  const { t } = useTranslation();
+  return (
+    <TouchableOpacity
+      accessibilityRole='button'
+      accessibilityLabel={t("library.filters.title")}
+      accessibilityValue={{ text: String(count) }}
+      onPress={onPress}
+      className={`mr-1 px-3 py-1.5 rounded-full flex-row items-center border ${
+        count > 0
+          ? "bg-accent-600 border-accent-700"
+          : "bg-neutral-900 border-neutral-900"
+      }`}
+    >
+      <Ionicons name='options-outline' size={14} color='white' />
+      <Text className='ml-1.5 text-xs font-semibold'>
+        {t("library.filters.title")}
+      </Text>
+      {count > 0 && (
+        <View className='ml-1.5 bg-white rounded-full px-1.5'>
+          <Text className='text-[10px] font-bold text-accent-700'>{count}</Text>
+        </View>
+      )}
+    </TouchableOpacity>
   );
 };
 
@@ -1394,9 +1542,10 @@ const LibraryNotFound = () => {
  * components/library/libraryPage.test.tsx.
  */
 const Page = () => {
-  const { libraryId } = useLocalSearchParams<{
-    libraryId?: string | string[];
-  }>();
+  const params = useLocalSearchParams() as unknown as Partial<
+    Record<keyof LibraryPageParams, string | string[]>
+  >;
+  const { libraryId } = params;
   const isLibraryId = isJellyfinId(libraryId);
   // The link is the user's or another app's, so the log gets its shape only.
   const refusedShape = isLibraryId ? null : describeValueShape(libraryId);
@@ -1410,7 +1559,24 @@ const Page = () => {
   }, [refusedShape]);
 
   if (!isLibraryId) return <LibraryNotFound />;
-  return <LibraryPage />;
+  // A link with a sort or a filter ("See all" on Home) opens the full list;
+  // the Libraries list opens the library's own page, its rows first.
+  const opensList =
+    Platform.isTV ||
+    !!(
+      params.sortBy ||
+      params.sortOrder ||
+      params.filterBy ||
+      params.fromSeeAll ||
+      params.genre
+    );
+  if (opensList) return <LibraryPage />;
+  return (
+    <LibraryHome
+      libraryId={libraryId as string}
+      renderList={({ key, ...props }) => <LibraryPage key={key} {...props} />}
+    />
+  );
 };
 
 export default React.memo(Page);

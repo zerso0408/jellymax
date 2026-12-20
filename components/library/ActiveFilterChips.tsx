@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { ScrollView, TouchableOpacity } from "react-native";
+import { ScrollView, TouchableOpacity, View } from "react-native";
 import { Text } from "@/components/common/Text";
 import { useSavedFilterActions } from "@/components/filters/useSavedFilterActions";
 import type { SavedFilters } from "@/hooks/useSavedFilters";
@@ -22,22 +22,16 @@ export const ActiveFilterChips: React.FC<{
   onResetAll: () => void;
   /** Offers to keep the picks, or to edit them when they are kept. */
   saved?: SavedFilters;
-}> = ({ filters, onResetAll, saved }) => {
+  /** In the filter sheet: the chips wrap onto lines, with no side margin. */
+  wrap?: boolean;
+}> = ({ filters, onResetAll, saved, wrap = false }) => {
   const { t } = useTranslation();
   const { saveNew, edit } = useSavedFilterActions(saved);
   const active = saved?.active;
   if (filters.length === 0) return null;
+  const Container = wrap ? WrapRow : ScrollRow;
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{
-        gap: 6,
-        paddingHorizontal: 15,
-        paddingBottom: 12,
-        alignItems: "center",
-      }}
-    >
+    <Container>
       {/* Ahead of the picks: behind them it would be off the screen. */}
       {active || saved?.canSave ? (
         <TouchableOpacity
@@ -90,6 +84,30 @@ export const ActiveFilterChips: React.FC<{
           {t("library.filters.reset_all")}
         </Text>
       </TouchableOpacity>
-    </ScrollView>
+    </Container>
   );
 };
+
+const ScrollRow = ({ children }: { children: React.ReactNode }) => (
+  <ScrollView
+    horizontal
+    showsHorizontalScrollIndicator={false}
+    contentContainerStyle={{
+      gap: 6,
+      paddingHorizontal: 15,
+      paddingBottom: 12,
+      alignItems: "center",
+    }}
+  >
+    {children}
+  </ScrollView>
+);
+
+const WrapRow = ({ children }: { children: React.ReactNode }) => (
+  <View
+    className='flex-row flex-wrap items-center mb-4'
+    style={{ gap: 6, rowGap: 8 }}
+  >
+    {children}
+  </View>
+);

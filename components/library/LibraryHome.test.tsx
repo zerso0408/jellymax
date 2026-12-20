@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { createStore, Provider as JotaiProvider } from "jotai";
-import { router } from "@/test-utils/expoRouter";
+import { Text, View } from "react-native";
 import { makeApi } from "@/test-utils/jellyfinApi";
 import { stubReactNative } from "@/test-utils/reactNative";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
-import { LibraryBrowser } from "./LibraryBrowser";
+import { LibraryHome } from "./LibraryHome";
 
 // Android draws the app's own segments; iOS the system's.
 stubReactNative({ OS: "android" });
@@ -18,29 +18,10 @@ jest.mock("@/utils/atoms/settings", () =>
     .requireActual("@/test-utils/settings")
     .makeSettingsModule({ hiddenLibraries: ["hidden-1"] }),
 );
-// The bar routes music and books through the item router, whose action
-// sheet reaches the downloads and their native module.
+// The genre cards reach the item action sheet, the downloads and their
+// native module.
 jest.mock("@/hooks/useItemActionSheet", () => ({
   useItemActionSheet: () => ({}),
-}));
-// The full list is the route's page, with its own spec: here it shows what it
-// was handed.
-jest.mock("@/app/(auth)/(tabs)/(libraries)/[libraryId]", () => ({
-  LibraryPage: ({
-    params,
-    listHeader,
-  }: {
-    params: object;
-    listHeader: React.ReactNode;
-  }) => {
-    const { Text, View } = require("react-native");
-    return (
-      <View>
-        {listHeader}
-        <Text testID='library-page'>{JSON.stringify(params)}</Text>
-      </View>
-    );
-  },
 }));
 // A row is Home's, with its own spec: here it shows its title, a button
 // when the title opens the row.
@@ -82,22 +63,25 @@ const COLLECTIONS = {
   Type: "CollectionFolder",
   CollectionType: "boxsets",
 };
-const MUSIC = {
-  Id: "music-1",
-  Name: "Music",
-  Type: "CollectionFolder",
-  CollectionType: "music",
-};
-const HIDDEN = {
-  Id: "hidden-1",
-  Name: "Hidden",
-  Type: "CollectionFolder",
-  CollectionType: "movies",
-};
 
-const renderBrowser = async (views: object[]) => {
+// The full list is the route's page, with its own spec: here it shows what it
+// was handed.
+const renderList = ({
+  params,
+  listHeader,
+}: {
+  params: object;
+  listHeader?: React.ReactNode;
+}) => (
+  <View>
+    {listHeader}
+    <Text testID='library-page'>{JSON.stringify(params)}</Text>
+  </View>
+);
+
+const renderHome = async (library: { Id: string }) => {
   const api = makeApi();
-  api.mock.onGet(/\/UserViews\?/).reply(200, { Items: views });
+  api.mock.onGet(new RegExp(`/Items/${library.Id}`)).reply(200, library);
   api.mock.onGet(/\/Items/).reply(200, { Items: [], TotalRecordCount: 0 });
   api.mock
     .onGet(/\/Genres/)
@@ -111,7 +95,7 @@ const renderBrowser = async (views: object[]) => {
   await render(
     <QueryClientProvider client={client}>
       <JotaiProvider store={store}>
-        <LibraryBrowser />
+        <LibraryHome libraryId={library.Id} renderList={renderList} />
       </JotaiProvider>
     </QueryClientProvider>,
   );
@@ -119,17 +103,8 @@ const renderBrowser = async (views: object[]) => {
 
 afterEach(() => jest.clearAllMocks());
 
-test("shows every library but the hidden ones in the bar, the first one picked", async () => {
-  await renderBrowser([MUSIC, MOVIES, HIDDEN, COLLECTIONS]);
-
-  expect(await screen.findByRole("button", { name: "Movies" })).toBeSelected();
-  expect(screen.getByRole("button", { name: "Music" })).not.toBeSelected();
-  expect(screen.getByRole("button", { name: "Collections" })).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Hidden" })).toBeNull();
-});
-
-test("opens a movie library on its overview rows", async () => {
-  await renderBrowser([MOVIES]);
+test("opens a movie library on its recommended rows", async () => {
+  await renderHome(MOVIES);
 
   expect(await screen.findByText("open home.recently_added")).toBeTruthy();
   expect(
@@ -138,8 +113,8 @@ test("opens a movie library on its overview rows", async () => {
   expect(screen.queryByTestId("library-page")).toBeNull();
 });
 
-test("All shows the library's full list under the bar", async () => {
-  await renderBrowser([MOVIES]);
+test("Browse shows the library's full list under the switch", async () => {
+  await renderHome(MOVIES);
 
   await fireEvent.press(
     await screen.findByRole("tab", { name: "library.overview.all" }),
@@ -148,15 +123,13 @@ test("All shows the library's full list under the bar", async () => {
   expect(screen.getByTestId("library-page")).toHaveTextContent(
     JSON.stringify({ libraryId: "movies-1" }),
   );
-  // The bar and the switch stay above the list.
-  expect(screen.getByRole("button", { name: "Movies" })).toBeTruthy();
   expect(
     screen.getByRole("tab", { name: "library.overview.all" }),
   ).toBeSelected();
 });
 
 test("a row's title opens the full list in that row's order", async () => {
-  await renderBrowser([MOVIES]);
+  await renderHome(MOVIES);
 
   await fireEvent.press(await screen.findByText("open home.recently_added"));
   // An arrow on the title, no See all beside it.
@@ -171,14 +144,10 @@ test("a row's title opens the full list in that row's order", async () => {
   );
 });
 
-test("a library without rows shows its full list alone, with no switch", async () => {
-  await renderBrowser([MOVIES, COLLECTIONS]);
+test("a library without rows is its full list alone, with no switch", async () => {
+  await renderHome(COLLECTIONS);
 
-  await fireEvent.press(
-    await screen.findByRole("button", { name: "Collections" }),
-  );
-
-  expect(screen.getByTestId("library-page")).toHaveTextContent(
+  expect(await screen.findByTestId("library-page")).toHaveTextContent(
     JSON.stringify({ libraryId: "boxsets-1" }),
   );
   expect(
@@ -186,19 +155,8 @@ test("a library without rows shows its full list alone, with no switch", async (
   ).toBeNull();
 });
 
-test("music opens its own screen and leaves the picked library as it was", async () => {
-  await renderBrowser([MOVIES, MUSIC]);
-
-  await fireEvent.press(await screen.findByRole("button", { name: "Music" }));
-
-  expect(router.push).toHaveBeenCalledWith(
-    expect.stringContaining("/(auth)/(tabs)/(libraries)/music/music-1"),
-  );
-  expect(screen.getByRole("button", { name: "Movies" })).toBeSelected();
-});
-
 test("a genre opens the full list filtered to it", async () => {
-  await renderBrowser([MOVIES]);
+  await renderHome(MOVIES);
 
   expect(await screen.findByText("library.filters.genres")).toBeTruthy();
   await fireEvent.press(await screen.findByText("Action"));
@@ -206,20 +164,4 @@ test("a genre opens the full list filtered to it", async () => {
   expect(screen.getByTestId("library-page")).toHaveTextContent(
     JSON.stringify({ libraryId: "movies-1", genre: "Action" }),
   );
-});
-
-test("the bar stays where it was scrolled when a library opens under it", async () => {
-  await renderBrowser([MOVIES, MUSIC, COLLECTIONS]);
-
-  await fireEvent.scroll(await screen.findByTestId("library-bar"), {
-    nativeEvent: { contentOffset: { x: 240, y: 0 } },
-  });
-  // The list under the bar is built anew for the library picked.
-  await fireEvent.press(screen.getByRole("button", { name: "Collections" }));
-
-  expect(screen.getByTestId("library-page")).toBeTruthy();
-  expect(screen.getByTestId("library-bar")).toHaveProp("contentOffset", {
-    x: 240,
-    y: 0,
-  });
 });

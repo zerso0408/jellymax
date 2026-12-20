@@ -14,6 +14,11 @@ interface FilterButtonProps<T> extends ViewProps {
   renderItemLabel: (item: T) => string;
   multiple?: boolean;
   icon?: "filter" | "sort";
+  /**
+   * A chip in a row of chips, or a row of the library's filter menu, with
+   * what is picked beside its title.
+   */
+  variant?: "chip" | "row";
 }
 
 // One or the other: a chip given neither would render and never open.
@@ -33,6 +38,7 @@ export const FilterButton = <T,>({
   renderItemLabel,
   multiple = false,
   icon = "filter",
+  variant = "chip",
   ...props
 }: FilterButtonProps<T> & FilterSource<T>) => {
   const { showModal, hideModal } = useGlobalModal();
@@ -63,6 +69,31 @@ export const FilterButton = <T,>({
       // shared ceiling, so a two-entry sort order opens small.
     );
   };
+
+  if (variant === "row") {
+    const picked = values.map(renderItemLabel).join(", ");
+    return (
+      <TouchableOpacity
+        onPress={openSheet}
+        accessibilityRole='button'
+        accessibilityLabel={title}
+        accessibilityValue={{ text: picked }}
+        disabled={filters?.length === 0}
+        className={`flex-row items-center px-4 py-3.5 ${
+          filters?.length === 0 ? "opacity-40" : ""
+        }`}
+      >
+        <Text className='text-base'>{title}</Text>
+        <Text
+          numberOfLines={1}
+          className='flex-1 text-right text-accent-400 ml-4 mr-2'
+        >
+          {picked}
+        </Text>
+        <Ionicons name='chevron-forward' size={16} color='#737373' />
+      </TouchableOpacity>
+    );
+  }
 
   return (
     <TouchableOpacity onPress={openSheet}>

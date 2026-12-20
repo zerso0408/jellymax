@@ -987,6 +987,9 @@
     "type_series": "Serie"
   },
   "library": {
+    "hidden_hint_one": "1 Bibliothek ausgeblendet. In den Einstellungen wieder einblenden.",
+    "hidden_hint_other": "{{count}} Bibliotheken ausgeblendet. In den Einstellungen wieder einblenden.",
+    "hidden_hint": "{{count}} Bibliotheken ausgeblendet. In den Einstellungen wieder einblenden.",
     "no_results": "Keine Ergebnisse",
     "no_libraries_found": "Keine Bibliotheken gefunden",
     "jump_to_letter": "Zu Buchstabe springen",
