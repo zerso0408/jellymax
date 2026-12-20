@@ -38,3 +38,9 @@ export const PREVIOUS_RESTARTS_TRACK_AFTER_SECONDS = 3;
  * receiver keeps the same margin, MUSIC_CAST_RESUME_END_MARGIN_SECONDS.
  */
 export const MUSIC_RESUME_END_MARGIN_SECONDS = 2;
+
+/**
+ * Folder in Documents that holds downloaded songs and audiobook parts. Kept out
+ * of the iCloud backup with the other downloads (upstream #1407).
+ */
+export const AUDIO_PERMANENT_DIR = "streamyfin-audio";

@@ -12,7 +12,10 @@ import { EventEmitter } from "eventemitter3";
 import { Directory, File, Paths } from "expo-file-system";
 import type { EventSubscription } from "expo-modules-core";
 import { Platform } from "react-native";
-import { AUDIO_STORAGE_INDEX_KEY } from "@/constants/Music";
+import {
+  AUDIO_PERMANENT_DIR,
+  AUDIO_STORAGE_INDEX_KEY,
+} from "@/constants/Music";
 import type {
   DownloadCompleteEvent as BGDownloadCompleteEvent,
   DownloadErrorEvent as BGDownloadErrorEvent,
@@ -42,7 +45,6 @@ const isSong = (track: StoredTrackInfo) => track.kind !== "audiobook";
 
 // Directory names
 const AUDIO_CACHE_DIR = "streamyfin-audio-cache";
-const AUDIO_PERMANENT_DIR = "streamyfin-audio";
 
 // Default limits
 const DEFAULT_MAX_CACHE_TRACKS = 10;

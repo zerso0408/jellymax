@@ -11,6 +11,7 @@ import {
 import { Platform } from "react-native";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useSettings } from "@/utils/atoms/settings";
+import { excludeDownloadsFromBackup } from "./Downloads/backupExclusion";
 import {
   getAllDownloadedItems,
   getDownloadedItemById,
@@ -47,6 +48,12 @@ function useDownloadProvider() {
   useEffect(() => {
     setDownloadLiveActivityEnabled(liveActivityEnabled);
   }, [liveActivityEnabled]);
+
+  // Downloads from before completed ones were excluded natively, and the
+  // files the app writes itself, leave the iCloud backup (upstream #1407).
+  useEffect(() => {
+    excludeDownloadsFromBackup();
+  }, []);
 
   const downloadedItems = useDownloadedItems(refreshKey);
 

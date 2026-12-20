@@ -258,6 +258,12 @@ public class BackgroundDownloaderModule: Module {
 
     /// Path of the App Group directory the widget extension can read. JS stages poster images here,
     /// since the extension has no access to the app's Documents directory.
+    // Files the app writes itself (trickplay, subtitles, books) and downloads from before
+    // completed ones were excluded natively.
+    Function("excludeFromBackup") { (path: String) -> Bool in
+      BackupExclusion.exclude(path)
+    }
+
     Function("getLiveActivityDirectory") { () -> String? in
       #if os(iOS)
         guard let directory = DownloadActivitySharedContainer.directory else { return nil }
@@ -880,6 +886,9 @@ public class BackgroundDownloaderModule: Module {
       }
 
       try fileManager.moveItem(at: location, to: destinationURL)
+      if !BackupExclusion.exclude(destinationURL.path) {
+        backgroundDownloaderLog.error("Task \(taskId) could not be excluded from the backup")
+      }
 
       backgroundDownloaderLog.notice("Task \(taskId) completed; file moved into place")
 

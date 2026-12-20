@@ -80,6 +80,13 @@ export interface BackgroundDownloader {
    */
   getLiveActivityDirectory(): string | null;
 
+  /**
+   * iOS only; false elsewhere. Keeps a file or a folder (a plain path or a `file://` URI) out of
+   * the iCloud backup. Completed downloads are excluded natively already. False when the path is
+   * gone or could not be marked.
+   */
+  excludeFromBackup(path: string): boolean;
+
   addProgressListener(
     listener: (event: DownloadProgressEvent) => void,
   ): EventSubscription;
@@ -142,6 +149,11 @@ const BackgroundDownloader: BackgroundDownloader = {
   getLiveActivityDirectory(): string | null {
     if (Platform.OS !== "ios") return null;
     return BackgroundDownloaderModule.getLiveActivityDirectory?.() ?? null;
+  },
+
+  excludeFromBackup(path: string): boolean {
+    if (Platform.OS !== "ios") return false;
+    return BackgroundDownloaderModule.excludeFromBackup?.(path) ?? false;
   },
 
   cancelDownload(taskId: number): void {
