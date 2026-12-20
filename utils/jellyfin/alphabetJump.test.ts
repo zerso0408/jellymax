@@ -3,6 +3,10 @@ import {
   type AlphabetJumpParams,
   alphabetJumpParams,
   letterAtOffset,
+  RAIL_MAGNIFY_REACH,
+  RAIL_MAGNIFY_SCALE,
+  RAIL_MAGNIFY_SHIFT,
+  railMagnification,
   railMarginToClear,
 } from "./alphabetJump";
 
@@ -150,5 +154,31 @@ describe("railMarginToClear", () => {
   // Before the first layout the rail must not flash on top of the header.
   test("an area not measured yet keeps the rail below the header", () => {
     expect(railMarginToClear(0, 100, MAX)).toBe(100);
+  });
+});
+
+describe("railMagnification", () => {
+  it("draws the letter under the finger biggest and furthest out", () => {
+    expect(railMagnification(0)).toEqual({
+      scale: RAIL_MAGNIFY_SCALE,
+      shift: RAIL_MAGNIFY_SHIFT,
+    });
+  });
+
+  it("eases out with the distance, the same either side", () => {
+    const one = railMagnification(1);
+    const two = railMagnification(2);
+    expect(one.scale).toBeLessThan(RAIL_MAGNIFY_SCALE);
+    expect(two.scale).toBeLessThan(one.scale);
+    expect(two.scale).toBeGreaterThan(1);
+    expect(railMagnification(-1)).toEqual(one);
+  });
+
+  it("leaves letters past its reach as they are", () => {
+    expect(railMagnification(RAIL_MAGNIFY_REACH)).toEqual({
+      scale: 1,
+      shift: 0,
+    });
+    expect(railMagnification(-10)).toEqual({ scale: 1, shift: 0 });
   });
 });

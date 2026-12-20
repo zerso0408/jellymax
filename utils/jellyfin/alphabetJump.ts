@@ -77,3 +77,28 @@ export const railMarginToClear = (
   maxRailHeight: number,
 ): number =>
   Math.max(0, Math.min(clearTop, 2 * clearTop - areaHeight + maxRailHeight));
+
+/** How much bigger the letter right under the finger is drawn. */
+export const RAIL_MAGNIFY_SCALE = 2.2;
+/** How far, in letters, the swell reaches either side of the finger. */
+export const RAIL_MAGNIFY_REACH = 3;
+/** How far the letter under the finger moves out from the rail, in points. */
+export const RAIL_MAGNIFY_SHIFT = 26;
+
+/**
+ * The swell of the rail under a dragging finger, as on a dock: the letter at
+ * `distance` slots from the finger is drawn `scale` times its size and moved
+ * `shift` points out from the rail. Letters past the reach stay as they are.
+ */
+export const railMagnification = (
+  distance: number,
+): { scale: number; shift: number } => {
+  "worklet";
+  const near = Math.max(0, 1 - Math.abs(distance) / RAIL_MAGNIFY_REACH);
+  // A cosine bell: full under the finger, easing out to nothing at the reach.
+  const swell = (1 - Math.cos(near * Math.PI)) / 2;
+  return {
+    scale: 1 + (RAIL_MAGNIFY_SCALE - 1) * swell,
+    shift: RAIL_MAGNIFY_SHIFT * swell,
+  };
+};
