@@ -2,7 +2,7 @@
 
 Fork von [Streamyfin](https://github.com/streamyfin/streamyfin). Hier steht, was wir ändern wollen, wo im Code es ansetzt und in welcher Reihenfolge.
 
-Stand: 21.12.2026, Basis `upstream/develop` @ `c81cfdd0`, dazu einzeln übernommen: #2705 (HLS-Untertitel) und eigene Fixes zu Upstream-Bugs (#2685, #2686, #2525, #1407, #2704, #2412). Noch nicht übernommen: #2641 (Cast-Fernbedienung, Teil 4 von 5; warten auf Teil 5, dann beide zusammen), #2694 (nur GitHub-CI, wir bauen über EAS). Was übernommen, offen und abzuwarten ist: [docs/research/upstream-prs-2026-12.md](docs/research/upstream-prs-2026-12.md).
+Stand: 21.12.2026, Basis `upstream/develop` @ `c81cfdd0`, dazu einzeln übernommen: #2705 (HLS-Untertitel) und eigene Fixes zu Upstream-Bugs (#2685, #2686, #2525, #1407, #2704, #2412, #1306). Noch nicht übernommen: #2641 (Cast-Fernbedienung, Teil 4 von 5; warten auf Teil 5, dann beide zusammen), #2694 (nur GitHub-CI, wir bauen über EAS). Was übernommen, offen und abzuwarten ist: [docs/research/upstream-prs-2026-12.md](docs/research/upstream-prs-2026-12.md).
 
 ## Reihenfolge
 

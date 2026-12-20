@@ -14,9 +14,10 @@ zeigte; die Commits tragen `(upstream #N)` im Titel.
 | #2705 (Commit) | HLS-Untertitel werden über die Sprache zugeordnet | `a1a0f195a` | Cherry-Pick ohne Konflikte |
 | #2685 (Issue) | „Immer“ und „Smart“ nehmen ohne Sprachtreffer eine volle Spur statt der ersten Forced-Spur | `960ca3999` | eigener Fix, upstream noch offen |
 | #2686 (Issue) | Versionswechsel auf der TV-Titelseite wählt die Spuren nach den Regeln der Seite | `b6fb91b1c` | eigener Fix, `getVersionTrackDefaults` |
-| #2525 (Issue) | „Alle löschen“ in der Serverliste entfernt Zugangsdaten, Seerr-Passwörter und Sitzungen | `a31cbad7b` | Teil 1 (Seerr-Passwort) war schon behoben. Offen: späte 401 nach dem Abmelden, die Seerr-Sitzung auf Jellyfin |
+| #2525 (Issue) | „Alle löschen“ in der Serverliste entfernt Zugangsdaten, Seerr-Passwörter und Sitzungen | `a31cbad7b` | Teil 1 (Seerr-Passwort) und 2 (späte 401 nach dem Abmelden: `leftTokensRef` in `logoutMutation`, Spec „keeps the next account signed in when the session signed out of answers 401“) waren schon behoben. Teil 4 bleibt bewusst: Die Sitzung, die Seerr auf Jellyfin öffnet, gehört Seerr. Es meldet sich pro Nutzer immer mit demselben Gerät an (`BOT_seerr_<Name>`), die Sitzung häuft sich also nicht, und Seerr braucht ihren Token für den Nutzer. Die App könnte sie nur mit Admin-Rechten beenden |
 | #1407 (Issue) | Downloads, Trickplay, Bücher und Musik raus aus dem iCloud-Backup | `9857cec4f` | nativ bei jedem fertigen Download und als Durchlauf beim Start. Neue Swift-Datei, braucht `pod install`. Ein neu angelegter Bücher-Ordner wird erst beim nächsten Start ausgenommen |
 | #2704 (Issue) | Folgen ohne Staffelnummer („Season Unknown“) öffnen offline, eigene Staffel „Unbekannte Staffel“ | `eb196626b` | `UNKNOWN_SEASON_NUMBER` in `constants/Series.ts` |
+| #1306 (Issue) | Beschreibungen in HTML (meist Biografien) zeigen Text statt Tags | `c6e527849` | `plainText` in `utils/textTools.ts`, in `OverviewText` und `TVActorPage` |
 | #2412 (Issue) | Pause, Spulen, Tempo und Stumm auf Android nicht mehr auf dem UI-Thread (ANR auf schwachen TV-Geräten) | `0db1563c0` | `MpvTransportQueue`, Learned Fact `mpv-android-transport-off-the-ui-thread` |
 
 #2696 (AirPlay-Text) war schon in der ersten Runde übernommen.
@@ -47,9 +48,13 @@ und #2412 (schwaches Android-TV-Gerät mit 10-Bit-HEVC).
 
 | Issue | Was | Aufwand |
 | --- | --- | --- |
-| #2534 | Leere Elternordner in Hörbuch-Bibliotheken (unsere Bücher-Bibliothek ist nicht betroffen) | mittel |
-| #1306 | HTML in Personenbeschreibungen, `OverviewText` zeigt den Text roh | klein |
-| #2456 | Endloses Laden, wenn das Transcoding auf dem Server scheitert (HLS-Segmente mit 500) | mittel |
+| #2456 | Endloses Laden, wenn das Transcoding auf dem Server scheitert (HLS-Segmente mit 500) | mittel: der native Player hat keine Ladezeit-Grenze, und JS kann seine Fehlerkarte nicht zeigen. Braucht Arbeit in beiden nativen Playern und einen Server mit kaputtem Encoder zum Testen |
+
+#2534 (leere Elternordner in Hörbuch-Bibliotheken) ist bei uns schon gelöst: Auf dem Handy öffnet
+eine Hörbuch-Bibliothek die eigenen Hörbuch-Seiten (#2532), die nur Hörbuch-Dateien zu Büchern
+gruppieren; eine verschachtelte Bibliothek (Genre/Autor/Reihe/Buch) zeigt nur die Bücher. Eine
+gemischte Bibliothek listet Bücher nach Typ. Auf dem TV bleibt die allgemeine Ansicht, dort spielt
+die App keine Bücher.
 
 Nicht verfolgt: die Bugs von 2025 (#379, #442, #974 und andere), meist vor dem Player-Umbau
 gemeldet und ohne Rückmeldung der Maintainer. #1701 ist mit `pendingDownloads.ts`, #2663 und
