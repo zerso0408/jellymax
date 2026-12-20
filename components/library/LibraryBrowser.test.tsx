@@ -207,3 +207,19 @@ test("a genre opens the full list filtered to it", async () => {
     JSON.stringify({ libraryId: "movies-1", genre: "Action" }),
   );
 });
+
+test("the bar stays where it was scrolled when a library opens under it", async () => {
+  await renderBrowser([MOVIES, MUSIC, COLLECTIONS]);
+
+  await fireEvent.scroll(await screen.findByTestId("library-bar"), {
+    nativeEvent: { contentOffset: { x: 240, y: 0 } },
+  });
+  // The list under the bar is built anew for the library picked.
+  await fireEvent.press(screen.getByRole("button", { name: "Collections" }));
+
+  expect(screen.getByTestId("library-page")).toBeTruthy();
+  expect(screen.getByTestId("library-bar")).toHaveProp("contentOffset", {
+    x: 240,
+    y: 0,
+  });
+});

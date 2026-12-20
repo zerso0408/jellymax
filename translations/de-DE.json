@@ -1050,8 +1050,8 @@
       "dynamic_range_first_time": "Deine HDR-Filme werden gesucht. Das dauert beim ersten Mal ein paar Sekunden."
     },
     "overview": {
-      "title": "Übersicht",
-      "all": "Alle",
+      "title": "Empfehlung",
+      "all": "Stöbern",
       "open": "Öffnen",
       "recently_released": "Zuletzt erschienen",
       "latest_episodes": "Neueste Folgen",

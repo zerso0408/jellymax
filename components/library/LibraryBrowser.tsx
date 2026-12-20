@@ -7,12 +7,13 @@ import { getUserViewApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigation } from "expo-router";
 import { useAtomValue } from "jotai";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   FlatList,
   Platform,
   ScrollView,
+  type ScrollViewInstance,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -112,6 +113,10 @@ export const LibraryBrowser: React.FC = () => {
   const openBookLibrary = useOpenBookLibrary();
 
   const [selectedId, setSelectedId] = useState<string>();
+  // The bar sits in the list's header, and the list is built anew for each
+  // library picked; the bar starts where it was left, not at its start.
+  const barOffset = useRef(0);
+  const barRef = useRef<ScrollViewInstance>(null);
   const selected =
     libraries.find((library) => library.Id === selectedId) ??
     libraries.find(opensHere);
@@ -150,8 +155,22 @@ export const LibraryBrowser: React.FC = () => {
   const header = (
     <View className='pb-2'>
       <ScrollView
+        ref={barRef}
+        testID='library-bar'
         horizontal
         showsHorizontalScrollIndicator={false}
+        // iOS starts there; Android ignores contentOffset, the first content
+        // size scrolls it there.
+        contentOffset={{ x: barOffset.current, y: 0 }}
+        onContentSizeChange={() => {
+          if (Platform.OS === "android" && barOffset.current > 0) {
+            barRef.current?.scrollTo({ x: barOffset.current, animated: false });
+          }
+        }}
+        onScroll={(event) => {
+          barOffset.current = event.nativeEvent.contentOffset.x;
+        }}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingLeft: insets.left + 16,
           paddingRight: insets.right + 16,

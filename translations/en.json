@@ -1054,8 +1054,8 @@
       "dynamic_range_first_time": "Looking for your HDR movies. This takes a few seconds the first time."
     },
     "overview": {
-      "title": "Overview",
-      "all": "All",
+      "title": "Recommended",
+      "all": "Browse",
       "open": "Open",
       "recently_released": "Recently released",
       "latest_episodes": "Latest episodes",
