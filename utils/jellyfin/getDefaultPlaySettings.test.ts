@@ -432,6 +432,49 @@ describe("subtitle mode", () => {
     });
   });
 
+  // Upstream #2685: with no track in the preferred language, Always and Smart
+  // took the first subtitle track, often a forced one that shows nothing
+  // during the dialogue.
+  describe("no track in the preferred language", () => {
+    const streams = [
+      audio(0, "jpn"),
+      sub(2, "eng", { IsForced: true }),
+      sub(3, "eng"),
+    ];
+
+    test.each(["Always", "Smart"])(
+      "%s falls back to a full track, not the forced one first in the file",
+      (mode) => {
+        const result = getDefaultPlaySettings(
+          episode(source(streams, { audio: 0 })),
+          settingsWith({
+            subtitleMode: mode as never,
+            defaultSubtitleLanguage: lang("deu"),
+          }),
+        );
+        expect(result.subtitleIndex).toBe(3);
+      },
+    );
+
+    test.each(["Always", "Smart"])(
+      "%s takes a forced track when there is nothing else",
+      (mode) => {
+        const result = getDefaultPlaySettings(
+          episode(
+            source([audio(0, "jpn"), sub(2, "eng", { IsForced: true })], {
+              audio: 0,
+            }),
+          ),
+          settingsWith({
+            subtitleMode: mode as never,
+            defaultSubtitleLanguage: lang("deu"),
+          }),
+        );
+        expect(result.subtitleIndex).toBe(2);
+      },
+    );
+  });
+
   test("Smart disables subtitles when audio already matches the preference", () => {
     const result = getDefaultPlaySettings(
       episode(source(streams, { audio: 3 })),

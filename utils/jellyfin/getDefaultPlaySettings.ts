@@ -104,6 +104,12 @@ function applySubtitleMode(
   subtitleLanguageCode: string | undefined,
 ): number {
   const subtitleStreams = streams.filter((s) => s.Type === "Subtitle");
+  // A forced track only covers foreign-language lines, so the fallback with
+  // no language match takes it last, as Jellyfin's own Always rule does
+  // (upstream #2685).
+  const fallbackIndex = (
+    subtitleStreams.find((s) => !s.IsForced) ?? subtitleStreams[0]
+  )?.Index;
   const mode = settings.subtitleMode ?? SubtitlePlaybackMode.Default;
 
   switch (mode) {
@@ -134,8 +140,7 @@ function applySubtitleMode(
         "last",
       );
       if (alwaysMatch !== undefined) return alwaysMatch;
-      // Fallback to first available or current default
-      return subtitleStreams[0]?.Index ?? defaultIndex;
+      return fallbackIndex ?? defaultIndex;
     }
 
     case SubtitlePlaybackMode.Smart: {
@@ -153,7 +158,7 @@ function applySubtitleMode(
         "Subtitle",
         "last",
       );
-      return smartMatch ?? subtitleStreams[0]?.Index ?? -1;
+      return smartMatch ?? fallbackIndex ?? -1;
     }
     default:
       // Use language preference if set, else keep Jellyfin default
