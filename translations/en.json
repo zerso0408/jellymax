@@ -1135,8 +1135,18 @@
     "shuffle": "Shuffle"
   },
   "upcoming": {
+    "in_days": "In {{count}} days",
+    "in_days_one": "In {{count}} day",
+    "in_days_other": "In {{count}} days",
+    "next_episodes": "Next episodes",
+    "no_date": "No date yet",
+    "no_date_known": "No air date known",
+    "episode_code": "S{{season}} E{{episode}}",
+    "in_library": "New in your library",
+    "airs_weekly": "Airs {{day}}s",
     "title": "Upcoming",
     "no_episodes": "No upcoming episodes",
+    "watching": "Shows you are watching",
     "yesterday": "Yesterday",
     "today": "Today",
     "tomorrow": "Tomorrow"

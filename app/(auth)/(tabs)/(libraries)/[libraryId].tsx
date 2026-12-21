@@ -39,10 +39,7 @@ import {
 import type { CardData } from "@/components/cards/CardData";
 import { posterGridColumns } from "@/components/cards/posterGridColumns";
 import { useCardGrid } from "@/components/cards/useCardGrid";
-import {
-  HeaderButton,
-  HeaderButtonGroup,
-} from "@/components/common/HeaderButton";
+import { HeaderButton } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Text } from "@/components/common/Text";
 import { FilterButton } from "@/components/filters/FilterButton";
@@ -52,8 +49,8 @@ import { SavedFilterChip } from "@/components/filters/SavedFilterChip";
 import { Loader } from "@/components/Loader";
 import { type ActiveFilter } from "@/components/library/ActiveFilterChips";
 import { AlphabetRail } from "@/components/library/AlphabetRail";
+import { LibraryHeaderActions } from "@/components/library/LibraryHeaderActions";
 import { LibraryHome } from "@/components/library/LibraryHome";
-import { LibraryPlayButtons } from "@/components/library/LibraryPlayButtons";
 import { LibraryResultsBar } from "@/components/library/LibraryResultsBar";
 import { LibraryTabChip } from "@/components/library/LibraryTabChip";
 import {
@@ -1354,8 +1351,8 @@ export const LibraryPage = ({
 
   const [_playlistOptionsOpen, setPlaylistOptionsOpen] = useState(false);
   // The header has one right-hand slot, so everything that goes there is set
-  // in one place. A show library gets Upcoming and is never queueable, so the
-  // two do not compete. TV has no header: its buttons sit by the filter bar.
+  // in one place, the same buttons as on Recommended (LibraryHome). TV has no
+  // header: its buttons sit by the filter bar.
   useEffect(() => {
     if (Platform.isTV) return;
     // A playlist keeps its play buttons and gains a menu for the playlist
@@ -1369,70 +1366,26 @@ export const LibraryPage = ({
         <HeaderIcon name='more' />
       </HeaderButton>
     );
-    const toTopButton = scrolledDown ? (
-      <HeaderButton
-        onPress={scrollToTop}
-        accessibilityRole='button'
-        accessibilityLabel={t("library.scroll_to_top")}
-      >
-        <HeaderIcon name='toTop' />
-      </HeaderButton>
-    ) : null;
-    const suggestButton = suggest ? (
-      <HeaderButton
-        onPress={suggest}
-        disabled={isSuggesting || isEmpty}
-        accessibilityRole='button'
-        accessibilityLabel={t("library.suggest.button")}
-      >
-        <HeaderIcon
-          name='suggest'
-          tintColor={isSuggesting || isEmpty ? "#737373" : "white"}
-        />
-      </HeaderButton>
-    ) : null;
+    const actions = {
+      onScrollToTop: scrolledDown ? scrollToTop : undefined,
+      onUpcoming: showUpcoming ? openUpcoming : undefined,
+      onPlayAll: isPlaylistPage && canQueue ? playAll : undefined,
+      onShuffle: canQueue ? shuffle : undefined,
+      queueDisabled: isEmpty || isStarting,
+      onSuggest: suggest,
+      suggestDisabled: isSuggesting || isEmpty,
+    };
+    const hasActions =
+      isPlaylistPage ||
+      Object.values(actions).some((v) => v instanceof Function);
     navigation.setOptions({
-      headerRight: isPlaylistPage
-        ? () =>
-            canQueue ? (
-              <LibraryPlayButtons
-                onPlayAll={playAll}
-                onShuffle={shuffle}
-                disabled={isEmpty || isStarting}
-              >
-                {playlistMenu}
-              </LibraryPlayButtons>
-            ) : (
-              <HeaderButtonGroup>{playlistMenu}</HeaderButtonGroup>
-            )
-        : showUpcoming
-          ? () => (
-              <HeaderButtonGroup>
-                {toTopButton}
-                {suggestButton}
-                <HeaderButton variant='text' onPress={openUpcoming}>
-                  <Text>{t("upcoming.title")}</Text>
-                </HeaderButton>
-              </HeaderButtonGroup>
-            )
-          : canQueue
-            ? () => (
-                <LibraryPlayButtons
-                  onShuffle={shuffle}
-                  disabled={isEmpty || isStarting}
-                  leading={toTopButton}
-                >
-                  {suggestButton}
-                </LibraryPlayButtons>
-              )
-            : suggestButton || toTopButton
-              ? () => (
-                  <HeaderButtonGroup>
-                    {toTopButton}
-                    {suggestButton}
-                  </HeaderButtonGroup>
-                )
-              : undefined,
+      headerRight: hasActions
+        ? () => (
+            <LibraryHeaderActions {...actions}>
+              {isPlaylistPage ? playlistMenu : null}
+            </LibraryHeaderActions>
+          )
+        : undefined,
     });
   }, [
     navigation,

@@ -16,8 +16,6 @@ interface Props {
   disabled: boolean;
   /** More header buttons, kept in the same group so the spacing stays even. */
   children?: React.ReactNode;
-  /** A button ahead of the others, which can come and go without moving them. */
-  leading?: React.ReactNode;
 }
 
 /** Shuffle, and for a playlist Play All, for the header of a library page. */
@@ -26,14 +24,12 @@ export const LibraryPlayButtons: React.FC<Props> = ({
   onShuffle,
   disabled,
   children,
-  leading,
 }) => {
   const { t } = useTranslation();
   const tintColor = disabled ? DISABLED_TINT : "white";
 
   return (
     <HeaderButtonGroup>
-      {leading}
       {onPlayAll ? (
         <HeaderButton
           onPress={onPlayAll}

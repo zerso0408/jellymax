@@ -1131,8 +1131,18 @@
     "shuffle": "Zufällig"
   },
   "upcoming": {
+    "in_days": "In {{count}} Tagen",
+    "in_days_one": "In {{count}} Tag",
+    "in_days_other": "In {{count}} Tagen",
+    "next_episodes": "Nächste Folgen",
+    "no_date": "Noch ohne Termin",
+    "no_date_known": "Kein Sendetermin bekannt",
+    "episode_code": "S{{season}} E{{episode}}",
+    "in_library": "Neu in deiner Bibliothek",
+    "airs_weekly": "läuft {{dayLower}}s",
     "title": "Demnächst",
     "no_episodes": "Keine kommenden Episoden",
+    "watching": "Laufende Serien, die du schaust",
     "yesterday": "Gestern",
     "today": "Heute",
     "tomorrow": "Morgen"

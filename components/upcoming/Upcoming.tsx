@@ -6,6 +6,12 @@ import { CardPill } from "@/components/cards/CardPill";
 import { CardRow } from "@/components/cards/CardRow";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
+import { ContinuingSeriesList } from "@/components/upcoming/ContinuingSeriesList";
+import {
+  byNextEpisode,
+  useContinuingSeries,
+  useNextEpisodes,
+} from "@/hooks/useContinuingSeries";
 import { useEpisodeAirLabels } from "@/hooks/useEpisodeAirLabels";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useUpcomingEpisodes } from "@/hooks/useUpcomingEpisodes";
@@ -18,6 +24,12 @@ type Props = {
 /** Upcoming episodes, one row per air day. The TV screen is `TVUpcoming`. */
 export const Upcoming: React.FC<Props> = ({ parentId }) => {
   const { t } = useTranslation();
+  const { data: watchedSeries = [] } = useContinuingSeries(parentId);
+  const nextEpisodes = useNextEpisodes(watchedSeries);
+  const watching = useMemo(
+    () => byNextEpisode(watchedSeries, nextEpisodes),
+    [watchedSeries, nextEpisodes],
+  );
   const insets = useSafeAreaInsets();
   const { groups, isLoading, isError, isFetchingNextPage, loadMore } =
     useUpcomingEpisodes(parentId);
@@ -66,14 +78,30 @@ export const Upcoming: React.FC<Props> = ({ parentId }) => {
           enableActionSheet
         />
       )}
+      ListHeaderComponent={
+        watching.length > 0 ? (
+          <View>
+            <ContinuingSeriesList series={watching} next={nextEpisodes} />
+            {groups.length > 0 ? (
+              <Text className='px-4 text-xl font-bold mb-1'>
+                {t("upcoming.in_library")}
+              </Text>
+            ) : null}
+          </View>
+        ) : undefined
+      }
       onEndReached={loadMore}
       onEndReachedThreshold={1}
+      // The server lists only episodes it already holds, so this is empty
+      // more often than not; under the series still airing it says nothing.
       ListEmptyComponent={
-        <Text className='px-4 text-neutral-500'>
-          {isError
-            ? t("common.something_went_wrong")
-            : t("upcoming.no_episodes")}
-        </Text>
+        watching.length > 0 ? undefined : (
+          <Text className='px-4 text-neutral-500'>
+            {isError
+              ? t("common.something_went_wrong")
+              : t("upcoming.no_episodes")}
+          </Text>
+        )
       }
       ListFooterComponent={isFetchingNextPage ? <Loader /> : undefined}
     />

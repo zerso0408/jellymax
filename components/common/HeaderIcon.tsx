@@ -61,6 +61,7 @@ const HEADER_ICONS = {
   shuffle: { ios: "shuffle", android: "shuffle" },
   suggest: { ios: "die.face.5", android: "casino" },
   toTop: { ios: "arrow.up", android: "arrow_upward" },
+  upcoming: { ios: "calendar", android: "calendar_month" },
   back: { ios: "chevron.backward", android: "chevron_backward" },
 } as const;
 

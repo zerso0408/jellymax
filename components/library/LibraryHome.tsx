@@ -1,4 +1,8 @@
-import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
+import {
+  type BaseItemDto,
+  ItemSortBy,
+  SortOrder,
+} from "@jellyfin/sdk/lib/generated-client/models";
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigation } from "expo-router";
@@ -16,10 +20,20 @@ import { InfiniteScrollingCollectionList } from "@/components/home/InfiniteScrol
 import { Loader } from "@/components/Loader";
 import { LIBRARY_OVERVIEW_PAGE_SIZE } from "@/constants/LibraryOverview";
 import { TAB_HEIGHT } from "@/constants/Values";
+import useRouter from "@/hooks/useAppRouter";
+import { useLibraryPlayQueue } from "@/hooks/useLibraryPlayQueue";
 import { useLibraryTabs } from "@/hooks/useLibraryTabs";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { useServerVersion } from "@/hooks/useServerVersion";
+import { useSuggestion } from "@/hooks/useSuggestion";
+import { useTitleSource } from "@/hooks/useTitleSource";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import type { SortByOption, SortOrderOption } from "@/utils/atoms/filters";
+import {
+  buildLibraryItemsQuery,
+  isQueueableLibrary,
+  type LibraryItemsFilter,
+} from "@/utils/library/libraryItemsQuery";
 import {
   fetchLibraryRecommendations,
   getLibraryOverviewSections,
@@ -30,7 +44,9 @@ import {
   LIBRARY_TAB_LABEL_KEYS,
   type LibraryTab,
 } from "@/utils/library/libraryTabs";
+import { fetchSuggestions } from "@/utils/library/localFilters";
 import { LibraryGenres } from "./LibraryGenres";
+import { LibraryHeaderActions } from "./LibraryHeaderActions";
 import { LibraryModeSwitch } from "./LibraryModeSwitch";
 
 type SeeAll = { sortBy: SortByOption; sortOrder: SortOrderOption };
@@ -92,11 +108,77 @@ export const LibraryHome: React.FC<Props> = ({ libraryId, renderList }) => {
     navigation.setOptions({ title: library?.Name ?? "" });
   }, [navigation, library?.Name]);
 
-  // The header's right slot belongs to the full list (Upcoming, Play All);
-  // the rows have nothing to put there.
+  // The rows offer the header buttons of the full list, over the whole
+  // library: the same buttons on both sides of the switch keep the title
+  // where it is.
+  const router = useRouter();
+  const serverVersion = useServerVersion();
+  const source = useTitleSource();
+  const wholeLibrary = useMemo(
+    (): LibraryItemsFilter | null =>
+      library
+        ? {
+            userId: user?.Id,
+            libraryId,
+            libraryType: library.Type,
+            collectionType: library.CollectionType,
+            sortBy: ItemSortBy.SortName,
+            sortOrder: SortOrder.Ascending,
+            filterBy: [],
+            genres: [],
+            officialRatings: [],
+            years: [],
+            tags: [],
+            serverVersion,
+          }
+        : null,
+    [library, libraryId, user?.Id, serverVersion],
+  );
+  const { shuffle, isStarting } = useLibraryPlayQueue(wholeLibrary);
+  const { suggest, isLoading: isSuggesting } = useSuggestion(
+    source && wholeLibrary
+      ? () =>
+          fetchSuggestions(source, {
+            request: buildLibraryItemsQuery(wholeLibrary),
+            details: {},
+          })
+      : undefined,
+  );
+  const showUpcoming = library?.CollectionType === "tvshows";
+  const canQueue = !!library && isQueueableLibrary(library.CollectionType);
   useEffect(() => {
-    if (!showsAll) navigation.setOptions({ headerRight: undefined });
-  }, [showsAll, navigation]);
+    if (showsAll) return;
+    navigation.setOptions({
+      headerRight: () => (
+        <LibraryHeaderActions
+          onUpcoming={
+            showUpcoming
+              ? () =>
+                  router.push({
+                    pathname: "/(auth)/(tabs)/(libraries)/upcoming",
+                    params: { parentId: libraryId },
+                  } as any)
+              : undefined
+          }
+          onShuffle={canQueue ? shuffle : undefined}
+          queueDisabled={isStarting}
+          onSuggest={suggest}
+          suggestDisabled={isSuggesting}
+        />
+      ),
+    });
+  }, [
+    showsAll,
+    navigation,
+    showUpcoming,
+    router,
+    libraryId,
+    canQueue,
+    shuffle,
+    isStarting,
+    suggest,
+    isSuggesting,
+  ]);
 
   const sections = useMemo(
     () => (library ? getLibraryOverviewSections(library) : []),
