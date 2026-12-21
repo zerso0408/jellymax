@@ -73,6 +73,10 @@ public final class AetherPlayback {
     public let view: UIView
     private var subscriptions = Set<AnyCancellable>()
     private var loadTask: Task<Void, Never>?
+    /// The rebuild of a session the engine released in the background (`AetherResume`).
+    private var restoreTask: Task<Void, Never>?
+    /// Whether that rebuild ends in play: a pause during it takes the press back.
+    private var playWhenRestored = false
     private var hasStarted = false
     private var requestedRate: Double = 1
 
@@ -117,6 +121,7 @@ public final class AetherPlayback {
         bufferSeconds: Int?
     ) {
         loadTask?.cancel()
+        cancelRestore()
         hasStarted = false
         var options = LoadOptions()
         options.httpHeaders = headers
@@ -160,13 +165,54 @@ public final class AetherPlayback {
     public func stop(final: Bool) {
         loadTask?.cancel()
         loadTask = nil
+        cancelRestore()
         engine.stop(resetDisplayCriteria: final, finalTeardown: final)
     }
 
     // MARK: Transport
 
-    public func play() { engine.play() }
-    public func pause() { engine.pause() }
+    public func play() {
+        switch AetherResume.onPlay(
+            needsRestore: engine.needsForegroundVideoRestore,
+            restoring: restoreTask != nil
+        ) {
+        case .play:
+            engine.play()
+        case .playWhenRestored:
+            playWhenRestored = true
+        case .restoreThenPlay:
+            playWhenRestored = true
+            restoreTask = Task { @MainActor [weak self] in
+                guard let self else { return }
+                do {
+                    try await self.engine.reloadAtCurrentPosition()
+                    guard !Task.isCancelled else { return }
+                    self.restoreTask = nil
+                    // The rebuild replays the first load's autoplay, so it settles the
+                    // transport the host asked for since, either way.
+                    if self.playWhenRestored { self.engine.play() } else { self.engine.pause() }
+                    self.onTracksChange?()
+                } catch is CancellationError {
+                    // A load or a stop superseded the rebuild.
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    self.restoreTask = nil
+                    self.reportFailure(fallbackMessage: String(describing: error))
+                }
+            }
+        }
+    }
+
+    public func pause() {
+        playWhenRestored = false
+        engine.pause()
+    }
+
+    private func cancelRestore() {
+        restoreTask?.cancel()
+        restoreTask = nil
+        playWhenRestored = false
+    }
 
     public func seek(to seconds: Double, exact: Bool) {
         Task { @MainActor [weak self] in
