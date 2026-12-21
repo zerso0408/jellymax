@@ -6,6 +6,7 @@
 import type { DeviceProfile } from "@jellyfin/sdk/lib/generated-client/models";
 import { Platform } from "react-native";
 import MediaTypes from "../../constants/MediaTypes";
+import { MAX_HEVC_DIRECT_PLAY_LEVEL } from "../../constants/Playback";
 import {
   supportsAv1HardwareDecode,
   supportsAv1Transcode,
@@ -356,7 +357,7 @@ export const generateDeviceProfile = (options: ProfileOptions = {}) => {
           {
             Condition: "LessThanEqual",
             Property: "VideoLevel",
-            Value: "153",
+            Value: String(MAX_HEVC_DIRECT_PLAY_LEVEL),
             IsRequired: false,
           },
           // mpv renders pure Dolby Vision (Profile 5) purple and green: the server transcodes it.

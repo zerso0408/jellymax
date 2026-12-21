@@ -178,3 +178,12 @@ export const APPLE_BUFFER_MINUTES = { default: 5, min: 1, max: 10 };
  */
 export const APPLE_MPV_BUFFER_MB = 300;
 export const APPLE_MPV_BUFFER_BACK_MB = 50;
+
+/**
+ * The highest HEVC level the mpv and AetherEngine profiles direct play, as
+ * Jellyfin writes it: the level times 30, 186 for 6.2, the highest regular
+ * one. Older encodes declare levels above 5.1 at 1080p, and a cap at 5.1 had
+ * the server transcode them. What the hardware refuses, AetherEngine hands to
+ * mpv, and mpv decodes in software.
+ */
+export const MAX_HEVC_DIRECT_PLAY_LEVEL = 186;

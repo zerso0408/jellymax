@@ -1,3 +1,4 @@
+import type { CodecProfile } from "@jellyfin/sdk/lib/generated-client/models";
 import { stubReactNative } from "@/test-utils/reactNative";
 
 stubReactNative();
@@ -28,6 +29,24 @@ describe("generateDeviceProfile", () => {
       VideoCodec: "h264,hevc",
       AudioCodec: "aac,mp3,ac3,dts",
       MaxAudioChannels: "6",
+    });
+  });
+  // Older anime encodes in HEVC often declare a level above 5.1 at 1080p;
+  // a cap at 5.1 (153) had the server transcode them, slow to start and
+  // out of sync (Hunter x Hunter films, 2026-12).
+  test.each([
+    ["ios", "mpv"],
+    ["ios", "aether"],
+    ["android", "mpv"],
+  ] as const)("%s %s direct plays HEVC up to level 6.2", (platform, player) => {
+    const profiles: CodecProfile[] =
+      generateDeviceProfile({ platform, player }).CodecProfiles ?? [];
+    const hevc = profiles.find((p) => p.Codec === "hevc,h265");
+    expect(hevc?.Conditions?.find((c) => c.Property === "VideoLevel")).toEqual({
+      Condition: "LessThanEqual",
+      Property: "VideoLevel",
+      Value: "186",
+      IsRequired: false,
     });
   });
   test.each(["ios", "android"] as const)(
