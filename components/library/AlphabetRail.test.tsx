@@ -1,6 +1,12 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { ALPHABET } from "@/utils/jellyfin/alphabetJump";
 import { AlphabetRail } from "./AlphabetRail";
+
+jest.mock(
+  "react-native-reanimated",
+  () => jest.requireActual("@/test-utils/reanimated").reanimatedModule,
+);
 
 const LETTER_HEIGHT = 10;
 const RAIL_TOP = 200;
@@ -22,6 +28,11 @@ const at = (letter: string) => ({
 const draggedTo = (letter: string) => ({
   nativeEvent: { pageY: RAIL_TOP + offsetOf(letter), locationY: 3 },
 });
+
+/** The bubble keeps its letter while it fades: shown is its opacity. */
+const bubbleOpacity = () =>
+  StyleSheet.flatten(screen.getByTestId("alphabet-rail-bubble").props.style)
+    .opacity;
 
 const renderRail = async (active: string | null = null) => {
   const onSelect = jest.fn();
@@ -63,12 +74,13 @@ describe("AlphabetRail", () => {
     expect(onSelect).not.toHaveBeenCalled();
     // The finger covers the rail, so the letter under it is called out.
     expect(screen.getAllByText("S")).toHaveLength(2);
+    expect(bubbleOpacity()).toBe(1);
 
     await fireEvent(rail, "responderRelease", draggedTo("S"));
 
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(onSelect).toHaveBeenCalledWith("S");
-    expect(screen.getAllByText("S")).toHaveLength(1);
+    expect(bubbleOpacity()).toBe(0);
   });
 
   test("a touch the system takes over jumps nowhere", async () => {
@@ -78,7 +90,7 @@ describe("AlphabetRail", () => {
     await fireEvent(rail, "responderTerminate");
 
     expect(onSelect).not.toHaveBeenCalled();
-    expect(screen.getAllByText("K")).toHaveLength(1);
+    expect(bubbleOpacity()).toBe(0);
   });
 
   test("a screen reader steps through the letters from the current one", async () => {

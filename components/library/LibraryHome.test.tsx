@@ -23,6 +23,18 @@ jest.mock("@/utils/atoms/settings", () =>
 jest.mock("@/hooks/useItemActionSheet", () => ({
   useItemActionSheet: () => ({}),
 }));
+// The header's shuffle and suggestion reach the player; here only their
+// buttons matter.
+jest.mock("@/hooks/useLibraryPlayQueue", () => ({
+  useLibraryPlayQueue: () => ({ shuffle: jest.fn(), isStarting: false }),
+}));
+jest.mock("@/hooks/useSuggestion", () => ({
+  useSuggestion: () => ({ suggest: jest.fn(), isLoading: false }),
+}));
+jest.mock("@/hooks/useAppRouter", () => ({
+  __esModule: true,
+  default: () => ({ push: jest.fn() }),
+}));
 // A row is Home's, with its own spec: here it shows its title, a button
 // when the title opens the row.
 jest.mock("@/components/home/InfiniteScrollingCollectionList", () => ({

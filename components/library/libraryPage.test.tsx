@@ -90,7 +90,12 @@ jest.mock("@/utils/atoms/api", () => {
   return { apiAtom: atom(null), userAtom: atom({ Id: "user-1" }) };
 });
 jest.mock("@/providers/GlobalModalProvider", () => ({
-  useGlobalModal: () => ({ showModal: () => {}, hideModal: () => {} }),
+  useGlobalModal: () => ({
+    showModal: () => {},
+    hideModal: () => {},
+    isVisible: false,
+    modalState: { content: null },
+  }),
 }));
 // The filter chips stay real, for what they ask for. Their sheet is handed to
 // the modal, never rendered here.
@@ -351,7 +356,10 @@ test("opens on the genre the overview's Genres row picked", async () => {
 test("renders the phone filter header without mounting TV sheets", async () => {
   stubReactNative({ OS: "ios", isTV: false });
   await renderLibrary(LIBRARY_ID);
-  expect(await screen.findByText("library.filters.genres")).toBeTruthy();
+  // One Filter chip opens the menu that holds every filter.
+  expect(
+    (await screen.findAllByLabelText("library.filters.title")).length,
+  ).toBeGreaterThan(0);
   expect(useTVLibrarySheet).not.toHaveBeenCalled();
   expect(useTVItemActionModal).not.toHaveBeenCalled();
 });

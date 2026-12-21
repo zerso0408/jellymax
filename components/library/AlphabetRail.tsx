@@ -210,6 +210,7 @@ export const AlphabetRail: React.FC<Props> = ({
             },
             bubbleStyle,
           ]}
+          testID='alphabet-rail-bubble'
         >
           <Text style={{ fontSize: 30, fontWeight: "700", color: "#fff" }}>
             {shownLetter.current}

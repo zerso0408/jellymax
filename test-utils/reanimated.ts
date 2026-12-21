@@ -188,6 +188,7 @@ export const reanimatedModule = {
     return props;
   },
   withTiming: (toValue: unknown) => toValue,
+  withSpring: (toValue: unknown) => toValue,
   withDelay: (_delay: unknown, animation: unknown) => animation,
   withRepeat: (animation: unknown) => animation,
   cancelAnimation: () => {},
