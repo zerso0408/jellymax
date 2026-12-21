@@ -102,3 +102,95 @@ export const railMagnification = (
     shift: RAIL_MAGNIFY_SHIFT * swell,
   };
 };
+
+/**
+ * The name bounds of everything sorted ahead of a letter, so that their count
+ * is where the letter's first title stands in the whole list. Null when
+ * nothing comes before it: the list simply starts there.
+ */
+export const alphabetBeforeParams = (
+  letter: string,
+  descending: boolean,
+): AlphabetJumpParams | null => {
+  const index = ALPHABET.indexOf(letter);
+  if (index < 0) return null;
+  if (descending) {
+    // Z to A the non-letters come last, after every letter.
+    if (letter === NON_LETTER) return { nameStartsWithOrGreater: ALPHABET[1] };
+    const next = ALPHABET[index + 1];
+    return next ? { nameStartsWithOrGreater: next } : null;
+  }
+  return letter === NON_LETTER ? null : { nameLessThan: letter };
+};
+
+/** A stretch of a list to load: where it starts and how many it holds. */
+export type ListWindow = { start: number; limit: number };
+
+/**
+ * Where a list loaded from a jump starts: the head of the grid row the
+ * letter's first title stands in, so every title keeps the column it has in
+ * the whole list and pages put in ahead of it do not shift the grid.
+ */
+export const jumpStart = (offset: number, columns: number): number => {
+  const safe = Math.max(1, columns);
+  return Math.floor(Math.max(0, offset) / safe) * safe;
+};
+
+/**
+ * The stretch ahead of the first one loaded, for a list that was opened
+ * further down. Whole grid rows, about a page, down to the top of the list.
+ */
+export const previousWindow = (
+  start: number,
+  columns: number,
+  pageSize: number,
+): ListWindow | undefined => {
+  if (start <= 0) return undefined;
+  const safe = Math.max(1, columns);
+  const size = Math.ceil(pageSize / safe) * safe;
+  const from = Math.max(0, start - size);
+  return { start: from, limit: start - from };
+};
+
+/**
+ * The stretch after the last one loaded, or undefined at the end. A page
+ * that came back empty ends the list even when the total says otherwise.
+ */
+export const nextWindow = (
+  last: ListWindow,
+  loaded: number,
+  total: number | null | undefined,
+  pageSize: number,
+): ListWindow | undefined => {
+  if (loaded === 0) return undefined;
+  const start = last.start + loaded;
+  return start < (total ?? 0) ? { start, limit: pageSize } : undefined;
+};
+
+/**
+ * The rail's entry a title is filed under, by its sort name: its first
+ * letter, accents dropped, or the non-letter entry for anything else.
+ */
+export const letterOfName = (sortName: string | null | undefined): string => {
+  const first = (sortName ?? "")
+    .trim()
+    .charAt(0)
+    .normalize("NFD")
+    .charAt(0)
+    .toUpperCase();
+  return first >= "A" && first <= "Z" ? first : NON_LETTER;
+};
+
+/**
+ * The rail's entry a title stands under in a list sorted by name. A sort name
+ * drops the article ("The Matrix" is an M title), but the server lists a title
+ * whose name starts with no letter at all ("...und dann kam Polly") among the
+ * non-letters, whatever its sort name says.
+ */
+export const letterOfTitle = (
+  name: string | null | undefined,
+  sortName: string | null | undefined,
+): string =>
+  letterOfName(name) === NON_LETTER
+    ? NON_LETTER
+    : letterOfName(sortName ?? name);

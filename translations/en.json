@@ -996,6 +996,7 @@
     "hidden_hint": "{{count}} libraries hidden. Show them in Settings.",
     "no_results": "No results",
     "no_libraries_found": "No libraries found",
+    "scroll_to_top": "Scroll to top",
     "jump_to_letter": "Jump to letter",
     "tabs": {
       "items": "Items",

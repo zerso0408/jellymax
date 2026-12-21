@@ -992,6 +992,7 @@
     "hidden_hint": "{{count}} Bibliotheken ausgeblendet. In den Einstellungen wieder einblenden.",
     "no_results": "Keine Ergebnisse",
     "no_libraries_found": "Keine Bibliotheken gefunden",
+    "scroll_to_top": "Nach oben scrollen",
     "jump_to_letter": "Zu Buchstabe springen",
     "tabs": {
       "items": "Elemente",

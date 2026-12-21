@@ -43,7 +43,9 @@ export const LibraryModeSwitch = <K extends string>({
   if (Platform.OS === "ios" && !Platform.isTV) {
     return (
       <View className='mx-4'>
-        <Host style={{ height: SEGMENTED_CONTROL_HEIGHT }}>
+        {/* Scrolled under the transparent header, SwiftUI would move the
+            control down by the safe area and leave it there. */}
+        <Host style={{ height: SEGMENTED_CONTROL_HEIGHT }} ignoreSafeArea='all'>
           <Picker
             selection={selected}
             onSelectionChange={onSelect}

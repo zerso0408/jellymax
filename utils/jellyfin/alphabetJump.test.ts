@@ -1,8 +1,14 @@
 import {
   ALPHABET,
   type AlphabetJumpParams,
+  alphabetBeforeParams,
   alphabetJumpParams,
+  jumpStart,
   letterAtOffset,
+  letterOfName,
+  letterOfTitle,
+  nextWindow,
+  previousWindow,
   RAIL_MAGNIFY_REACH,
   RAIL_MAGNIFY_SCALE,
   RAIL_MAGNIFY_SHIFT,
@@ -180,5 +186,73 @@ describe("railMagnification", () => {
       shift: 0,
     });
     expect(railMagnification(-10)).toEqual({ scale: 1, shift: 0 });
+  });
+});
+
+describe("alphabetBeforeParams", () => {
+  it("counts what sorts ahead of a letter, A to Z", () => {
+    expect(alphabetBeforeParams("M", false)).toEqual({ nameLessThan: "M" });
+    expect(alphabetBeforeParams("#", false)).toBeNull();
+  });
+
+  it("counts what sorts ahead of a letter, Z to A", () => {
+    expect(alphabetBeforeParams("M", true)).toEqual({
+      nameStartsWithOrGreater: "N",
+    });
+    expect(alphabetBeforeParams("Z", true)).toBeNull();
+    expect(alphabetBeforeParams("#", true)).toEqual({
+      nameStartsWithOrGreater: "A",
+    });
+  });
+});
+
+describe("list windows around a jump", () => {
+  it("starts at the head of the letter's grid row", () => {
+    expect(jumpStart(100, 3)).toBe(99);
+    expect(jumpStart(99, 3)).toBe(99);
+    expect(jumpStart(5, 1)).toBe(5);
+  });
+
+  it("loads whole rows ahead, down to the top", () => {
+    expect(previousWindow(99, 3, 36)).toEqual({ start: 63, limit: 36 });
+    expect(previousWindow(99, 5, 36)).toEqual({ start: 59, limit: 40 });
+    expect(previousWindow(15, 5, 36)).toEqual({ start: 0, limit: 15 });
+    expect(previousWindow(0, 3, 36)).toBeUndefined();
+  });
+
+  it("goes on after the last window until the total", () => {
+    expect(nextWindow({ start: 99, limit: 36 }, 36, 500, 36)).toEqual({
+      start: 135,
+      limit: 36,
+    });
+    expect(nextWindow({ start: 480, limit: 36 }, 20, 500, 36)).toBeUndefined();
+    expect(nextWindow({ start: 0, limit: 36 }, 0, 500, 36)).toBeUndefined();
+  });
+});
+
+describe("letterOfName", () => {
+  it("files a title under its first letter, accents dropped", () => {
+    expect(letterOfName("matrix")).toBe("M");
+    expect(letterOfName("Ärger im Paradies")).toBe("A");
+    expect(letterOfName("élan")).toBe("E");
+  });
+
+  it("files anything else under the non-letter entry", () => {
+    expect(letterOfName("2 guns")).toBe("#");
+    expect(letterOfName("...und dann kam polly")).toBe("#");
+    expect(letterOfName(undefined)).toBe("#");
+  });
+});
+
+describe("letterOfTitle", () => {
+  it("goes by the sort name, articles dropped", () => {
+    expect(letterOfTitle("The Matrix", "matrix")).toBe("M");
+  });
+
+  it("keeps a name that starts with no letter among the non-letters", () => {
+    expect(letterOfTitle("...und dann kam Polly", "und dann kam polly")).toBe(
+      "#",
+    );
+    expect(letterOfTitle("2 Guns", "2 guns")).toBe("#");
   });
 });

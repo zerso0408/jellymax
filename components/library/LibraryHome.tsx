@@ -16,6 +16,7 @@ import { InfiniteScrollingCollectionList } from "@/components/home/InfiniteScrol
 import { Loader } from "@/components/Loader";
 import { LIBRARY_OVERVIEW_PAGE_SIZE } from "@/constants/LibraryOverview";
 import { TAB_HEIGHT } from "@/constants/Values";
+import { useLibraryTabs } from "@/hooks/useLibraryTabs";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import type { SortByOption, SortOrderOption } from "@/utils/atoms/filters";
@@ -25,13 +26,19 @@ import {
   type LibraryOverviewSection,
   libraryHasOverview,
 } from "@/utils/library/libraryOverview";
+import {
+  LIBRARY_TAB_LABEL_KEYS,
+  type LibraryTab,
+} from "@/utils/library/libraryTabs";
 import { LibraryGenres } from "./LibraryGenres";
 import { LibraryModeSwitch } from "./LibraryModeSwitch";
 
 type SeeAll = { sortBy: SortByOption; sortOrder: SortOrderOption };
 /** How "Browse" opens: a row's sort, or a genre from the Genres row. */
 export type LibraryListParams = Partial<SeeAll> & { genre?: string };
-type Mode = { kind: "overview" } | { kind: "all"; seeAll?: LibraryListParams };
+type Mode =
+  | { kind: "overview" }
+  | { kind: "all"; seeAll?: LibraryListParams; tab: LibraryTab };
 
 interface Props {
   libraryId: string;
@@ -43,6 +50,8 @@ interface Props {
     key: string;
     params: { libraryId: string } & LibraryListParams;
     listHeader?: ReactNode;
+    /** The tab the switch picked: the list then has no tab chips of its own. */
+    tab?: LibraryTab;
   }) => ReactNode;
 }
 
@@ -74,6 +83,9 @@ export const LibraryHome: React.FC<Props> = ({ libraryId, renderList }) => {
 
   const [mode, setMode] = useState<Mode>({ kind: "overview" });
   const hasOverview = !!library && libraryHasOverview(library);
+  // Collections and playlists join Recommended and Browse in the switch. The
+  // counts behind them are the list's own queries, shared through the cache.
+  const { tabs } = useLibraryTabs(library);
   const showsAll = !hasOverview || mode.kind === "all";
 
   useEffect(() => {
@@ -98,7 +110,7 @@ export const LibraryHome: React.FC<Props> = ({ libraryId, renderList }) => {
         <OverviewSection
           library={library}
           section={section}
-          onBrowse={(seeAll) => setMode({ kind: "all", seeAll })}
+          onBrowse={(seeAll) => setMode({ kind: "all", seeAll, tab: "items" })}
         />
       );
     },
@@ -113,20 +125,33 @@ export const LibraryHome: React.FC<Props> = ({ libraryId, renderList }) => {
     );
   }
 
-  const header = hasOverview ? (
-    <View className='pb-1'>
-      <LibraryModeSwitch
-        segments={[
-          { key: "overview", label: t("library.overview.title") },
-          { key: "all", label: t("library.overview.all") },
-        ]}
-        selected={mode.kind}
-        onSelect={(key) =>
-          setMode(key === "all" ? { kind: "all" } : { kind: "overview" })
-        }
-      />
-    </View>
-  ) : undefined;
+  const segments = [
+    ...(hasOverview
+      ? [{ key: "overview", label: t("library.overview.title") }]
+      : []),
+    { key: "items", label: t("library.overview.all") },
+    ...tabs
+      .filter((tab) => tab !== "items")
+      .map((tab) => ({ key: tab, label: t(LIBRARY_TAB_LABEL_KEYS[tab]) })),
+  ];
+  const selectedTab: LibraryTab = mode.kind === "all" ? mode.tab : "items";
+  const selected = showsAll ? selectedTab : "overview";
+  const header =
+    segments.length > 1 ? (
+      <View className='pb-2'>
+        <LibraryModeSwitch
+          segments={segments}
+          selected={selected}
+          onSelect={(key) =>
+            setMode(
+              key === "overview"
+                ? { kind: "overview" }
+                : { kind: "all", tab: key as LibraryTab },
+            )
+          }
+        />
+      </View>
+    ) : undefined;
 
   if (showsAll) {
     const seeAll = mode.kind === "all" ? mode.seeAll : undefined;
@@ -134,6 +159,7 @@ export const LibraryHome: React.FC<Props> = ({ libraryId, renderList }) => {
       key: `${libraryId}|${JSON.stringify(seeAll ?? {})}`,
       params: { libraryId, ...seeAll },
       listHeader: header,
+      tab: segments.length > 1 ? selectedTab : undefined,
     });
   }
 

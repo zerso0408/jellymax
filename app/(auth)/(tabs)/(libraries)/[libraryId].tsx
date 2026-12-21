@@ -5,7 +5,7 @@ import type {
   ItemFilter,
 } from "@jellyfin/sdk/lib/generated-client/models";
 import { getFilterApi, getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
-import { FlashList } from "@shopify/flash-list";
+import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import {
   keepPreviousData,
   useInfiniteQuery,
@@ -36,6 +36,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import type { CardData } from "@/components/cards/CardData";
 import { posterGridColumns } from "@/components/cards/posterGridColumns";
 import { useCardGrid } from "@/components/cards/useCardGrid";
 import {
@@ -77,6 +78,7 @@ import { useRefreshLibraryOnFocus } from "@/hooks/useRefreshLibraryOnFocus";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useSavedFilters } from "@/hooks/useSavedFilters";
 import { useServerVersion } from "@/hooks/useServerVersion";
+import { useSuggestion } from "@/hooks/useSuggestion";
 import { useTitleSource } from "@/hooks/useTitleSource";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
@@ -113,13 +115,20 @@ import {
   yearFilterAtom,
   yearPreferenceAtom,
 } from "@/utils/atoms/filters";
-import { alphabetJumpParams } from "@/utils/jellyfin/alphabetJump";
+import {
+  alphabetBeforeParams,
+  alphabetJumpParams,
+  jumpStart,
+  type ListWindow,
+  letterOfTitle,
+  nextWindow,
+  previousWindow,
+} from "@/utils/jellyfin/alphabetJump";
 import { describeValueShape, isJellyfinId } from "@/utils/jellyfin/itemId";
 import {
   getLanguageFilterLabel,
   withSelectedLanguages,
 } from "@/utils/jellyfin/languageFilters";
-import { nextStartIndex } from "@/utils/jellyfin/search";
 import { supportsNameBounds } from "@/utils/jellyfin/serverVersion";
 import {
   type DetailFilters,
@@ -161,6 +170,8 @@ const FILTER_BAR_PADDING_BOTTOM = 10;
 /** How far a scroll has to go, in points, to bring the bar back or take it away. */
 const FLOATING_BAR_SCROLL_DELTA = 6;
 const FLOATING_BAR_ANIMATION_MS = 180;
+/** Room above a jump's first row for the chips that float over the list. */
+const JUMP_LANDING_GAP = 56;
 
 export interface LibraryPageParams {
   libraryId: string;
@@ -181,11 +192,17 @@ export const LibraryPage = ({
   params,
   embedded,
   listHeader,
+  tab: switchedTab,
 }: {
   params?: LibraryPageParams;
   embedded?: TVLibraryEmbedding;
   /** The phone's: drawn above the tabs, and scrolled with the list. */
   listHeader?: ReactNode;
+  /**
+   * The tab picked in the library page's switch, which then offers the tabs
+   * in place of the chips here.
+   */
+  tab?: LibraryTab;
 } = {}) => {
   const routeParams = useLocalSearchParams() as unknown as LibraryPageParams;
   const searchParams = params ?? routeParams;
@@ -540,7 +557,13 @@ export const LibraryPage = ({
   // The policy is covered by utils/library/libraryTabs.test.ts, the counts by
   // hooks/useLibraryTabs.test.tsx.
   const tabState = useLibraryTabs(library);
-  const { tabs, activeTab, setActiveTab } = tabState;
+  const { tabs, setActiveTab } = tabState;
+  const tabsInSwitch = switchedTab !== undefined;
+  const activeTab: LibraryTab = tabsInSwitch
+    ? tabs.includes(switchedTab)
+      ? switchedTab
+      : "items"
+    : tabState.activeTab;
   const hasTabs = tabs.length > 1;
   const hasFilterBar = libraryTabUsesFilterBar(activeTab);
 
@@ -618,29 +641,26 @@ export const LibraryPage = ({
   // `serial` tells one jump from the next, the same letter again included:
   // that is the way back to the first of its titles, so every jump starts the
   // list over the way a filter change does, through its key.
+  // On a phone a jump keeps the whole list: it opens at the letter's place,
+  // `offset` titles in, and scrolling up loads what comes before. On TV the
+  // list is cut to start at the letter, which the focus moves through better.
   const [jump, setJump] = useState<{
     letter: string;
     scope: string;
     serial: number;
+    offset: number;
   } | null>(null);
-  const jumpLetter = jump?.scope === filterSignature ? jump.letter : null;
-  const jumpTo = useCallback(
-    (letter: string) =>
-      setJump((previous) => ({
-        letter,
-        scope: filterSignature,
-        serial: (previous?.serial ?? 0) + 1,
-      })),
-    [filterSignature],
-  );
+  const currentJump = jump?.scope === filterSignature ? jump : null;
+  const jumpLetter = currentJump?.letter ?? null;
+  const descending = ownFilters?.sortOrder[0] === SortOrderOption.Descending;
   const jumpParams = useMemo(
     () =>
-      alphabetJumpParams(
-        jumpLetter,
-        ownFilters?.sortOrder[0] === SortOrderOption.Descending,
-      ),
-    [jumpLetter, ownFilters?.sortOrder],
+      Platform.isTV ? alphabetJumpParams(jumpLetter, descending) : undefined,
+    [jumpLetter, descending],
   );
+  const listStart = Platform.isTV
+    ? 0
+    : jumpStart(currentJump?.offset ?? 0, nrOfCols);
 
   // What the filter bar selects. The grid and the Play All / Shuffle queue
   // are both built from it, so they cannot drift apart. Null until the
@@ -676,12 +696,11 @@ export const LibraryPage = ({
   );
 
   const source = useTitleSource();
-  const fetchItems = useCallback(
-    async ({
-      pageParam,
-    }: {
-      pageParam: number;
-    }): Promise<BaseItemDtoQueryResult | null> => {
+  const fetchWindow = useCallback(
+    async (
+      window: ListWindow,
+      bounds?: { nameLessThan?: string; nameStartsWithOrGreater?: string },
+    ): Promise<BaseItemDtoQueryResult | null> => {
       if (!source || !library || !libraryFilter) return null;
 
       // The filter bar's part comes from the filter Play All queues from, so
@@ -695,9 +714,9 @@ export const LibraryPage = ({
           recursive: itemsQuery.recursive,
           ...getLibraryTabFilters(activeTab, itemsQuery),
           ...getLibraryTabQuery(activeTab, library, Platform.isTV),
-          ...jumpParams,
-          limit: PAGE_SIZE,
-          startIndex: pageParam,
+          ...(bounds ?? jumpParams),
+          limit: window.limit,
+          startIndex: window.start,
           enableImageTypes: ["Primary", "Backdrop", "Banner", "Thumb"],
           imageTypeLimit: 1,
           fields: ["PrimaryImageAspectRatio", "SortName"],
@@ -712,13 +731,42 @@ export const LibraryPage = ({
     },
     [source, library, libraryFilter, activeTab, hasFilterBar, jumpParams],
   );
+  const fetchItems = useCallback(
+    ({ pageParam }: { pageParam: ListWindow }) => fetchWindow(pageParam),
+    [fetchWindow],
+  );
+
+  const jumpTo = useCallback(
+    async (letter: string) => {
+      let offset = 0;
+      const before = Platform.isTV
+        ? null
+        : alphabetBeforeParams(letter, descending);
+      if (before) {
+        // How many titles sort ahead of the letter is where it stands.
+        const counted = await fetchWindow({ start: 0, limit: 1 }, before);
+        offset = counted?.TotalRecordCount ?? 0;
+      }
+      setJump((previous) => ({
+        letter,
+        scope: filterSignature,
+        serial: (previous?.serial ?? 0) + 1,
+        offset,
+      }));
+    },
+    [filterSignature, descending, fetchWindow],
+  );
 
   const itemsQueryKey = [
     "library-items",
     libraryId,
     activeTab,
     ...filterKey,
-    jumpParams,
+    jumpParams ?? null,
+    listStart,
+    // Every jump loads anew from its letter, the same letter again included:
+    // pages kept from the last one would put the letter elsewhere.
+    Platform.isTV ? 0 : (currentJump?.serial ?? 0),
     // Which sort key goes to the server can depend on its version.
     serverVersion,
   ];
@@ -729,11 +777,27 @@ export const LibraryPage = ({
     // until the new page lands. Falling back to the loader would unmount the
     // page, and on TV take the focus off the letter that was just pressed.
     placeholderData: jumpLetter ? keepPreviousData : undefined,
-    getNextPageParam: (_lastPage, pages) => nextStartIndex(pages),
-    initialPageParam: 0,
+    getNextPageParam: (lastPage, _pages, lastPageParam: ListWindow) =>
+      nextWindow(
+        lastPageParam,
+        lastPage?.Items?.length ?? 0,
+        lastPage?.TotalRecordCount,
+        PAGE_SIZE,
+      ),
+    getPreviousPageParam: (_firstPage, _pages, firstPageParam: ListWindow) =>
+      previousWindow(firstPageParam.start, nrOfCols, PAGE_SIZE),
+    initialPageParam: { start: listStart, limit: PAGE_SIZE } as ListWindow,
     enabled: !!api && !!user?.Id && !!library && !!libraryFilter,
   });
-  const { data, fetchNextPage, hasNextPage, isLoading } = pagination;
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    fetchPreviousPage,
+    hasPreviousPage,
+    isFetchingPreviousPage,
+    isLoading,
+  } = pagination;
 
   // A list of this library on its way for the first time. With a letter
   // chosen and a list still on screen that is a jump landing, and the list
@@ -1105,10 +1169,21 @@ export const LibraryPage = ({
     [source, libraryFilter],
   );
   const canSuggest = hasFilterBar && !!library;
+  const { suggest, isLoading: isSuggesting } = useSuggestion(
+    canSuggest ? suggestions : undefined,
+  );
+  // The row of chips under the switch: the tabs when the switch does not
+  // offer them, and the saved filters. The Filter chip itself stands with
+  // the count.
+  const hasChipBar =
+    (hasTabs && !tabsInSwitch) ||
+    (hasFilterBar && savedFilters.saved.length > 0);
   // A letter jump narrows the list to a stretch of the alphabet, and its
   // count would read as the library's.
   const count =
-    jumpLetter === null ? (data?.pages[0]?.TotalRecordCount ?? null) : null;
+    jumpLetter === null || !Platform.isTV
+      ? (data?.pages[0]?.TotalRecordCount ?? null)
+      : null;
 
   // Where the row of chips stands: a pick starts the list over, header
   // included, and the chip just used would be out of sight again.
@@ -1143,7 +1218,7 @@ export const LibraryPage = ({
     showModal(filterMenu);
   }, [showModal, filterMenu]);
   const FilterBar = useCallback(
-    () => (
+    ({ withFilter }: { withFilter: boolean }) => (
       <FlatList
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -1161,7 +1236,7 @@ export const LibraryPage = ({
         }}
         data={[
           // Collections and playlists, where the library has them.
-          ...tabs
+          ...(tabsInSwitch ? [] : tabs)
             .filter(
               (tab): tab is Exclude<LibraryTab, "items"> => tab !== "items",
             )
@@ -1179,15 +1254,19 @@ export const LibraryPage = ({
           // filters do not apply to.
           ...(hasFilterBar
             ? [
-                {
-                  key: "filters",
-                  component: (
-                    <FilterMenuChip
-                      count={activeFilterCount}
-                      onPress={openFilterMenu}
-                    />
-                  ),
-                },
+                ...(withFilter
+                  ? [
+                      {
+                        key: "filters",
+                        component: (
+                          <FilterMenuChip
+                            count={activeFilterCount}
+                            onPress={openFilterMenu}
+                          />
+                        ),
+                      },
+                    ]
+                  : []),
                 ...savedFilters.saved.map((filter) => ({
                   key: `saved-${filter.id}`,
                   component: (
@@ -1203,6 +1282,7 @@ export const LibraryPage = ({
     ),
     [
       tabs,
+      tabsInSwitch,
       activeTab,
       setActiveTab,
       hasFilterBar,
@@ -1214,12 +1294,20 @@ export const LibraryPage = ({
 
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
+  // iOS draws the header over the list, which leaves it that much room.
+  const topSpace = Platform.OS === "ios" ? headerHeight : 0;
   // The tabs and the filter bar, which the letter rail has to start below.
   const [listHeaderHeight, setListHeaderHeight] = useState(0);
 
   // Scrolled past the bar of chips, a little scroll back up brings it in
   // over the list; scrolling on down takes it away again.
   const [floatingBarShown, setFloatingBarShown] = useState(false);
+  // Scrolled down the list, the header offers the way back to its top.
+  const [scrolledDown, setScrolledDown] = useState(false);
+  const listRef = useRef<FlashListRef<CardData>>(null);
+  // Marks the rail's letter for the scroll offset; set further down, where
+  // the titles are.
+  const markTopLetter = useRef<(y: number) => void>(() => {});
   const lastScrollY = useRef(0);
   const floatingBar = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -1231,11 +1319,15 @@ export const LibraryPage = ({
   }, [floatingBarShown, floatingBar]);
   const onListScroll = useCallback(
     (y: number) => {
-      // iOS starts the list under its transparent header, at minus its height.
-      const scrolled = y + (Platform.OS === "ios" ? headerHeight : 0);
+      const scrolled = y;
       const delta = y - lastScrollY.current;
       lastScrollY.current = y;
-      if (scrolled < listHeaderHeight) setFloatingBarShown(false);
+      markTopLetter.current(y);
+      setScrolledDown(scrolled > Math.max(listHeaderHeight, 1) + 200);
+      // Unmeasured, the header counts as in sight: the list settling under
+      // the header as it mounts reads as a scroll back up.
+      if (listHeaderHeight === 0 || scrolled < listHeaderHeight)
+        setFloatingBarShown(false);
       else if (delta < -FLOATING_BAR_SCROLL_DELTA) setFloatingBarShown(true);
       else if (delta > FLOATING_BAR_SCROLL_DELTA) setFloatingBarShown(false);
     },
@@ -1250,6 +1342,16 @@ export const LibraryPage = ({
   const canQueue =
     hasFilterBar && !!library && isQueueableLibrary(library.CollectionType);
   const isEmpty = flatData.length === 0;
+  // Back to the top of the whole list. A list opened at a letter has not
+  // loaded what comes before it, so it starts over from the top instead.
+  const scrollToTop = useCallback(() => {
+    if ((data?.pageParams[0] as ListWindow | undefined)?.start) {
+      setJump(null);
+      return;
+    }
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  }, [data?.pageParams]);
+
   const [_playlistOptionsOpen, setPlaylistOptionsOpen] = useState(false);
   // The header has one right-hand slot, so everything that goes there is set
   // in one place. A show library gets Upcoming and is never queueable, so the
@@ -1267,6 +1369,28 @@ export const LibraryPage = ({
         <HeaderIcon name='more' />
       </HeaderButton>
     );
+    const toTopButton = scrolledDown ? (
+      <HeaderButton
+        onPress={scrollToTop}
+        accessibilityRole='button'
+        accessibilityLabel={t("library.scroll_to_top")}
+      >
+        <HeaderIcon name='toTop' />
+      </HeaderButton>
+    ) : null;
+    const suggestButton = suggest ? (
+      <HeaderButton
+        onPress={suggest}
+        disabled={isSuggesting || isEmpty}
+        accessibilityRole='button'
+        accessibilityLabel={t("library.suggest.button")}
+      >
+        <HeaderIcon
+          name='suggest'
+          tintColor={isSuggesting || isEmpty ? "#737373" : "white"}
+        />
+      </HeaderButton>
+    ) : null;
     navigation.setOptions({
       headerRight: isPlaylistPage
         ? () =>
@@ -1283,18 +1407,32 @@ export const LibraryPage = ({
             )
         : showUpcoming
           ? () => (
-              <HeaderButton variant='text' onPress={openUpcoming}>
-                <Text>{t("upcoming.title")}</Text>
-              </HeaderButton>
+              <HeaderButtonGroup>
+                {toTopButton}
+                {suggestButton}
+                <HeaderButton variant='text' onPress={openUpcoming}>
+                  <Text>{t("upcoming.title")}</Text>
+                </HeaderButton>
+              </HeaderButtonGroup>
             )
           : canQueue
             ? () => (
                 <LibraryPlayButtons
                   onShuffle={shuffle}
                   disabled={isEmpty || isStarting}
-                />
+                  leading={toTopButton}
+                >
+                  {suggestButton}
+                </LibraryPlayButtons>
               )
-            : undefined,
+            : suggestButton || toTopButton
+              ? () => (
+                  <HeaderButtonGroup>
+                    {toTopButton}
+                    {suggestButton}
+                  </HeaderButtonGroup>
+                )
+              : undefined,
     });
   }, [
     navigation,
@@ -1307,7 +1445,50 @@ export const LibraryPage = ({
     shuffle,
     isEmpty,
     isStarting,
+    suggest,
+    isSuggesting,
+    scrolledDown,
+    scrollToTop,
   ]);
+
+  // Where the jump's letter stands in the titles loaded, once its own list is
+  // in: the list still on screen while it loads starts somewhere else.
+  const firstWindow = data?.pageParams[0] as ListWindow | undefined;
+  const jumpIndex =
+    currentJump && !pagination.isPlaceholderData && firstWindow
+      ? currentJump.offset - firstWindow.start
+      : -1;
+  const jumpScrollIndex =
+    jumpIndex > 0 && jumpIndex < flatData.length ? jumpIndex : undefined;
+
+  // The rail marks the letter of the titles at the top of the screen, as the
+  // list is scrolled as much as after a jump.
+  const [visibleLetter, setVisibleLetter] = useState<string | null>(null);
+  // Read through a ref: a list may not take a new viewability callback.
+  const flatDataRef = useRef(flatData);
+  flatDataRef.current = flatData;
+  // The first row mostly out from under iOS's header, whose titles the list
+  // shows at that offset. Rows are laid out after the list's own header.
+  markTopLetter.current = (y: number) => {
+    const list = listRef.current;
+    if (!list) return;
+    const { startIndex, endIndex } = list.computeVisibleIndices();
+    for (let index = Math.max(0, startIndex); index <= endIndex; index++) {
+      const layout = list.getLayout(index);
+      // A row counts once most of it is out from under the header.
+      if (!layout || layout.y + layout.height / 2 + listHeaderHeight <= y)
+        continue;
+      const item = flatDataRef.current[index];
+      if (!item) return;
+      const letter = letterOfTitle(item.Name, item.SortName);
+      setVisibleLetter((previous) => (previous === letter ? previous : letter));
+      return;
+    }
+  };
+  const onViewableItemsChanged = useCallback(
+    () => markTopLetter.current(lastScrollY.current),
+    [],
+  );
 
   const posterOpacity = isJumpLanding ? OUTGOING_LIST_OPACITY : 1;
   if (Platform.isTV) {
@@ -1371,7 +1552,9 @@ export const LibraryPage = ({
   return (
     <>
       <FlashList
-        key={`${orientation}|${filterSignature}|${jump?.serial ?? 0}`}
+        // Mounted anew once a jump's list has landed, so that it opens at
+        // the letter rather than where the list being left stood.
+        key={`${orientation}|${filterSignature}|${jump?.serial ?? 0}|${pagination.isPlaceholderData}`}
         style={{ opacity: posterOpacity }}
         ListEmptyComponent={
           <View className='flex flex-col items-center justify-center h-full'>
@@ -1384,7 +1567,10 @@ export const LibraryPage = ({
             )}
           </View>
         }
-        contentInsetAdjustmentBehavior='automatic'
+        // The room under iOS's transparent header is the list's own, not an
+        // inset: React Native clamps a scroll to offset 0, so with an inset
+        // the way back to the top stopped short of the header's height.
+        contentInsetAdjustmentBehavior='never'
         data={grid.data}
         renderItem={grid.renderItem}
         extraData={[orientation, nrOfCols]}
@@ -1396,27 +1582,47 @@ export const LibraryPage = ({
           }
         }}
         onEndReachedThreshold={1}
-        onScroll={
-          hasFilterBar || hasTabs
-            ? (event) => onListScroll(event.nativeEvent.contentOffset.y)
-            : undefined
+        // A jump opens the list at its letter: the titles ahead of it come
+        // in as the list is scrolled back up, and stay where they belong.
+        initialScrollIndex={jumpScrollIndex}
+        // A jump's letter lands below the header and the chips that come
+        // back over the list, not under them.
+        initialScrollIndexParams={{ viewOffset: topSpace + JUMP_LANDING_GAP }}
+        onStartReached={() => {
+          if (hasPreviousPage && !isFetchingPreviousPage) {
+            fetchPreviousPage();
+          }
+        }}
+        onStartReachedThreshold={1}
+        onViewableItemsChanged={
+          canJumpToLetter ? onViewableItemsChanged : undefined
         }
+        ref={listRef}
+        onScroll={(event) => onListScroll(event.nativeEvent.contentOffset.y)}
         scrollEventThrottle={32}
         ListHeaderComponent={
           <View
+            style={{ paddingTop: topSpace }}
             onLayout={(event) =>
-              setListHeaderHeight(event.nativeEvent.layout.height)
+              setListHeaderHeight(event.nativeEvent.layout.height - topSpace)
             }
           >
             {listHeader}
-            {hasFilterBar || hasTabs ? (
-              <FilterBar />
+            {hasChipBar ? (
+              <FilterBar withFilter={false} />
             ) : (
-              <View style={{ height: LIST_HEADER_GAP }} />
+              <View style={{ height: listHeader ? 4 : LIST_HEADER_GAP }} />
             )}
             <LibraryResultsBar
               count={count}
-              fetchSuggestions={canSuggest ? suggestions : undefined}
+              filter={
+                hasFilterBar ? (
+                  <FilterMenuChip
+                    count={activeFilterCount}
+                    onPress={openFilterMenu}
+                  />
+                ) : undefined
+              }
               sort={
                 hasFilterBar
                   ? {
@@ -1432,13 +1638,14 @@ export const LibraryPage = ({
           </View>
         }
         contentContainerStyle={{
-          paddingBottom: 24,
+          paddingBottom:
+            24 + (Platform.OS === "ios" ? TAB_HEIGHT + insets.bottom : 0),
           paddingLeft: insets.left,
           paddingRight: insets.right,
         }}
         ItemSeparatorComponent={() => <View style={{ height: grid.rowGap }} />}
       />
-      {(hasFilterBar || hasTabs) && (
+      {(hasFilterBar || (hasTabs && !tabsInSwitch)) && (
         <Animated.View
           pointerEvents={floatingBarShown ? "box-none" : "none"}
           className='absolute left-0 right-0'
@@ -1459,12 +1666,12 @@ export const LibraryPage = ({
             ],
           }}
         >
-          <FilterBar />
+          <FilterBar withFilter />
         </Animated.View>
       )}
       {canJumpToLetter && (
         <AlphabetRail
-          active={jumpLetter}
+          active={Platform.isTV ? jumpLetter : (visibleLetter ?? jumpLetter)}
           onSelect={jumpTo}
           // Only iOS draws its bars over the list, a transparent header and
           // a floating tab bar. On Android the screen ends where they begin,

@@ -25,6 +25,8 @@ type Props = {
   };
   /** Random titles of the list; with it the bar offers a suggestion. */
   fetchSuggestions?: () => Promise<BaseItemDto[]>;
+  /** The phone's Filter chip, after the count. */
+  filter?: React.ReactNode;
 };
 
 /**
@@ -36,12 +38,13 @@ export const LibraryResultsBar: React.FC<Props> = ({
   count,
   sort,
   fetchSuggestions,
+  filter,
 }) => {
   const { t, i18n } = useTranslation();
   const { showModal, hideModal } = useGlobalModal();
   const { suggest, isLoading } = useSuggestion(fetchSuggestions);
 
-  if (count == null && !sort && !suggest) return null;
+  if (count == null && !sort && !suggest && !filter) return null;
 
   const ascending = sort?.sortOrder[0] !== SortOrderOption.Descending;
   const sortLabel = sort
@@ -76,6 +79,7 @@ export const LibraryResultsBar: React.FC<Props> = ({
               })
             : ""}
         </Text>
+        {filter ? <View className='ml-3'>{filter}</View> : null}
         {suggest && count !== 0 ? (
           <TouchableOpacity
             testID='library-suggest'

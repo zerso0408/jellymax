@@ -59,6 +59,8 @@ const HEADER_ICONS = {
   trailer: { ios: "film", android: "movie" },
   play: { ios: "play.fill", android: "play_arrow" },
   shuffle: { ios: "shuffle", android: "shuffle" },
+  suggest: { ios: "die.face.5", android: "casino" },
+  toTop: { ios: "arrow.up", android: "arrow_upward" },
   back: { ios: "chevron.backward", android: "chevron_backward" },
 } as const;
 
