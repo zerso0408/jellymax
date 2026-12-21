@@ -3,6 +3,7 @@ import { useAtomValue } from "jotai";
 import { useEffect, useState } from "react";
 import { isPdfRenderingAvailable } from "@/modules/book-pages";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
+import { sniffArchive } from "@/utils/books/archive";
 import {
   NotAnEpubError,
   type PreparedEpub,
@@ -12,6 +13,7 @@ import { ensureBookFile } from "@/utils/books/files";
 import { bookExtension, bookReaderKind } from "@/utils/books/format";
 import {
   createComicSource,
+  createExtractedComicSource,
   createPdfSource,
   EmptyBookError,
   type PageSource,
@@ -112,10 +114,18 @@ export const useOpenBook = (
         return;
       }
 
-      source =
-        kind === "pdf"
-          ? await createPdfSource(itemId, file)
-          : createComicSource(itemId, await file.bytes());
+      if (kind === "pdf") {
+        source = await createPdfSource(itemId, file);
+      } else {
+        const bytes = await file.bytes();
+        // CBR and CB7 are often ZIPs renamed; a real RAR or 7z is unpacked
+        // natively.
+        const format = sniffArchive(bytes);
+        source =
+          format === "zip"
+            ? createComicSource(itemId, bytes)
+            : await createExtractedComicSource(itemId, file, format);
+      }
       if (cancelled) {
         source.close();
         return;

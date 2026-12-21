@@ -2004,7 +2004,7 @@
       "failed": "This book could not be opened",
       "empty": "This book has no pages",
       "unsupported_format": "{{format}} files cannot be read in the app yet.",
-      "unsupported_archive": "This comic is a RAR or 7z archive, which the app cannot open yet. Open it in another app instead.",
+      "unsupported_archive": "This comic archive could not be unpacked. Open it in another app instead.",
       "pdf_unavailable": "This version of the app cannot show PDFs. Update the app to read them.",
       "page_failed": "This page could not be shown",
       "page_of": "Page {{current}} of {{total}}",

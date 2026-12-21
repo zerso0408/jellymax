@@ -122,6 +122,22 @@ class FakeFile extends FakeEntry {
     if (!this.exists) throw new Error("The file does not exist");
     return new FakeFileHandle(this.location);
   }
+
+  /** Writes text or bytes; the file exists from then on, with that content. */
+  async write(content: string | Uint8Array) {
+    existing.add(this.location);
+    contents.set(
+      this.location,
+      typeof content === "string" ? new TextEncoder().encode(content) : content,
+    );
+  }
+
+  async text() {
+    if (!this.exists) throw new Error("The file does not exist");
+    return new TextDecoder().decode(
+      contents.get(this.location) ?? new Uint8Array(),
+    );
+  }
 }
 
 class FakeDirectory extends FakeEntry {
@@ -175,7 +191,8 @@ export const DISK_AVAILABLE = 10_000_000_000;
  * Only what the app's delete, download and completeness-probe paths call is implemented: the
  * `File` and `Directory` constructors, `uri`, `exists`, `size`, `delete()`,
  * `File.downloadFileAsync()`, `File.move()`, `File.info()`, `File.open()` with its handle's
- * `offset`, `size`, `readBytes()` and `close()`, and `create()` and `list()` on a directory.
+ * `offset`, `size`, `readBytes()` and `close()`, `File.write()` and `File.text()`, and
+ * `create()` and `list()` on a directory.
  */
 export const fileSystemModule = {
   File: FakeFile,

@@ -1,5 +1,11 @@
 import { Directory, File } from "expo-file-system";
-import { closePdf, getPdfPageCount, renderPdfPage } from "@/modules/book-pages";
+import {
+  closePdf,
+  extractComicArchive,
+  getPdfPageCount,
+  isArchiveExtractionAvailable,
+  renderPdfPage,
+} from "@/modules/book-pages";
 import {
   comicPages,
   listArchive,
@@ -85,6 +91,57 @@ export const createComicSource = (
     close() {
       pending.clear();
     },
+  };
+};
+
+/**
+ * Pages of a RAR or 7z comic, which fflate cannot read: the native module
+ * unpacks every image at once (solid archives decode front to back), and a
+ * comic unpacked before opens from its folder.
+ */
+export const createExtractedComicSource = async (
+  itemId: string,
+  file: File,
+  format: "rar" | "7z" | "unknown",
+): Promise<PageSource> => {
+  if (!isArchiveExtractionAvailable()) {
+    throw new UnsupportedArchiveError(format);
+  }
+  const dir = ensureDir(new Directory(bookWorkDir(itemId), "unpacked"));
+  const manifest = new File(dir, "pages.json");
+  let uris: string[] | null = null;
+  if (manifest.exists) {
+    try {
+      uris = JSON.parse(await manifest.text()) as string[];
+    } catch {
+      uris = null;
+    }
+  }
+  if (!uris) {
+    let unpacked: Awaited<ReturnType<typeof extractComicArchive>>;
+    try {
+      unpacked = await extractComicArchive(file.uri, dir.uri);
+    } catch {
+      // RAR 5 on Android, a damaged file: the reader offers another app.
+      throw new UnsupportedArchiveError(format);
+    }
+    const byName = new Map(unpacked.map((page) => [page.name, page.uri]));
+    uris = comicPages(unpacked.map((page) => ({ name: page.name, size: 0 })))
+      .map((name) => byName.get(name))
+      .filter((uri): uri is string => !!uri);
+    if (uris.length > 0) await manifest.write(JSON.stringify(uris));
+  }
+  if (uris.length === 0) throw new EmptyBookError();
+  const pages = uris;
+  return {
+    pageCount: pages.length,
+    getPage(index) {
+      const uri = pages[index];
+      return uri
+        ? Promise.resolve({ uri })
+        : Promise.reject(new Error(`No page ${index}`));
+    },
+    close() {},
   };
 };
 

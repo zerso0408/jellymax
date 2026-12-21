@@ -12,6 +12,10 @@ private final class PdfPageException: Exception {
   override var reason: String { "The PDF page could not be rendered" }
 }
 
+private final class ArchiveExtractException: Exception {
+  override var reason: String { "The comic archive could not be unpacked" }
+}
+
 private final class PdfUnavailableException: Exception {
   override var reason: String { "PDF rendering is not available on this platform" }
 }
@@ -22,17 +26,17 @@ private final class PdfUnavailableException: Exception {
  * one book, and opening it per page would parse the whole file each time.
  */
 public class BookPagesModule: Module {
-  #if os(iOS)
-  private let lock = NSLock()
-  private var openPath: String?
-  private var openDocument: PDFDocument?
-
   private static func fileURL(_ path: String) -> URL {
     if path.hasPrefix("file://"), let url = URL(string: path) {
       return url
     }
     return URL(fileURLWithPath: path)
   }
+
+  #if os(iOS)
+  private let lock = NSLock()
+  private var openPath: String?
+  private var openDocument: PDFDocument?
 
   private func document(_ path: String) throws -> PDFDocument {
     lock.lock()
@@ -106,6 +110,22 @@ public class BookPagesModule: Module {
       #else
       throw PdfUnavailableException()
       #endif
+    }
+
+    Function("isArchiveExtractionAvailable") { () -> Bool in
+      ComicArchive.isAvailable
+    }
+
+    // Unpacks a comic archive fflate cannot read (RAR, 7z) into `outDir`.
+    AsyncFunction("extractComicArchive") { (path: String, outDir: String) -> [[String: String]] in
+      do {
+        return try ComicArchive.extractImages(
+          path: BookPagesModule.fileURL(path).path,
+          outDir: BookPagesModule.fileURL(outDir)
+        )
+      } catch {
+        throw ArchiveExtractException()
+      }
     }
 
     // Lets go of the open document when the reader closes.

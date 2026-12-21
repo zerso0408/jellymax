@@ -1996,7 +1996,7 @@
       "failed": "Dieses Buch konnte nicht geöffnet werden",
       "empty": "Dieses Buch hat keine Seiten",
       "unsupported_format": "{{format}}-Dateien können in der App noch nicht gelesen werden.",
-      "unsupported_archive": "Dieser Comic ist ein RAR- oder 7z-Archiv, das die App noch nicht öffnen kann. Öffne ihn stattdessen in einer anderen App.",
+      "unsupported_archive": "Dieses Comic-Archiv ließ sich nicht entpacken. Öffne es stattdessen in einer anderen App.",
       "pdf_unavailable": "Diese App-Version kann keine PDFs anzeigen. Aktualisiere die App, um sie zu lesen.",
       "page_failed": "Diese Seite konnte nicht angezeigt werden",
       "page_of": "Seite {{current}} von {{total}}",

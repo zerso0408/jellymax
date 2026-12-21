@@ -16,6 +16,9 @@ import kotlin.math.roundToInt
 private class PdfOpenException(cause: Throwable?) :
   CodedException("ERR_PDF_OPEN", "The PDF could not be opened", cause)
 
+private class ArchiveExtractException(cause: Throwable?) :
+  CodedException("ERR_ARCHIVE_EXTRACT", "The comic archive could not be unpacked", cause)
+
 private class PdfPageException(message: String) :
   CodedException("ERR_PDF_PAGE", message, null)
 
@@ -111,6 +114,17 @@ class BookPagesModule : Module() {
             bitmap.recycle()
           }
         }
+      }
+    }
+
+    Function("isArchiveExtractionAvailable") { true }
+
+    // Unpacks a comic archive fflate cannot read (RAR, 7z) into `outDir`.
+    AsyncFunction("extractComicArchive") { path: String, outDir: String ->
+      try {
+        ComicArchive.extractImages(fileOf(path), fileOf(outDir))
+      } catch (error: Throwable) {
+        throw ArchiveExtractException(error)
       }
     }
 

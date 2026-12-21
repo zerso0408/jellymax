@@ -6,6 +6,13 @@ export interface RenderedPdfPage {
   height: number;
 }
 
+/** An image of a comic archive, as unpacked: its name in the archive, and
+ * the file it went to. */
+export interface ExtractedComicPage {
+  name: string;
+  uri: string;
+}
+
 type BookPagesNativeModule = {
   getPdfPageCount(path: string): Promise<number>;
   renderPdfPage(
@@ -15,6 +22,12 @@ type BookPagesNativeModule = {
     outPath: string,
   ): Promise<RenderedPdfPage>;
   closePdf(): void;
+  /** Absent from builds that predate it. */
+  isArchiveExtractionAvailable?(): boolean;
+  extractComicArchive?(
+    path: string,
+    outDir: string,
+  ): Promise<ExtractedComicPage[]>;
 };
 
 // Phones and tablets only; wrapped so a build without the module says it
@@ -53,4 +66,19 @@ export const renderPdfPage = (
 
 export const closePdf = () => {
   BookPagesModule?.closePdf();
+};
+
+/** False on a build that cannot unpack RAR or 7z comics. */
+export const isArchiveExtractionAvailable = () =>
+  BookPagesModule?.isArchiveExtractionAvailable?.() ?? false;
+
+/** Unpacks every image of a RAR or 7z comic into `outDir`. */
+export const extractComicArchive = (
+  path: string,
+  outDir: string,
+): Promise<ExtractedComicPage[]> => {
+  if (!BookPagesModule?.extractComicArchive) {
+    return Promise.reject(new Error("Archive extraction is not available"));
+  }
+  return BookPagesModule.extractComicArchive(path, outDir);
 };

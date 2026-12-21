@@ -328,7 +328,7 @@ PersistQueryClientProvider
 **Native modules** in `modules/`: `mpv-player` (the native player and the Cast support, iOS and Android;
 on Apple the native chrome decodes with AetherEngine, `FallbackPlayerEngine` handing an item it cannot
 play to mpv, which the JS hears as `onEngineFallback` and reports to Sentry),
-`exoplayer-player`, `background-downloader`, `book-pages` (PDF pages as images for the book reader), `hero-carousel`, `notification-settings-link`
+`exoplayer-player`, `background-downloader`, `book-pages` (PDF pages as images and RAR/7z comics unpacked for the book reader), `hero-carousel`, `notification-settings-link`
 (the iOS Settings link to the Notifications screen), `system-volume`, `top-shelf-cache`,
 `tv-recommendations`, `tv-search`, `tv-user-profile`, `wifi-ssid`.
 

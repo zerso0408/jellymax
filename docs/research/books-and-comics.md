@@ -54,6 +54,12 @@ letzte Seite erreicht ist (kein Widerspruch, nur zusätzlich).
      Die Seitenliste kommt aus dem Inhaltsverzeichnis des Archivs, Bilder werden erst
      beim Blättern einzeln in den Cache entpackt. Seitenweises Blättern, Zoom per
      Doppeltipp/Pinch, Leserichtung links→rechts oder rechts→links (Manga).
+   - **Comics als echtes RAR oder 7z:** entpackt `modules/book-pages` nativ, alle Bilder
+     auf einmal (solide Archive lassen sich nur von vorn nach hinten lesen) in den
+     Cache-Ordner des Buchs, mit `pages.json` für das nächste Öffnen. iOS nimmt das
+     libarchive des Systems (zur Laufzeit per `dlopen`: das SDK hat keine Header, und
+     der Geräte-Stub nennt nur arm64e), Android junrar (RAR bis Version 4) und
+     Commons Compress (7z). RAR 5 auf Android landet beim Hinweis.
    - **PDF:** lokales natives Modul `modules/book-pages` rendert eine Seite als Bild
      (iOS PDFKit, Android `PdfRenderer`). Damit nutzen PDF und Comics denselben
      Seiten-Viewer.
@@ -68,7 +74,7 @@ letzte Seite erreicht ist (kein Widerspruch, nur zusätzlich).
      bleiben, bis wieder getippt oder geblättert wird; Regler und Einstellungen halten
      sie offen.
    - Fortschritt wird lokal (MMKV, pro Konto) und auf dem Server gespeichert.
-   - Nicht unterstützt (echtes RAR, MOBI/AZW3, FB2 …): Hinweis plus „In anderer App
+   - Nicht unterstützt (RAR 5 auf Android, MOBI/AZW3, FB2 …): Hinweis plus „In anderer App
      öffnen“ über das Teilen-Menü.
 4. **Offline**: heruntergeladene Bücher liegen in `Documents/books/`, mit einem Index in
    MMKV. Der Reader liest bevorzugt die lokale Datei; die Downloads-Seite zeigt sie in
@@ -98,5 +104,6 @@ Native Abhängigkeiten brauchen einen neuen Dev-Build (`bun run prebuild`, dann
 
 - Server-seitiges Senden an Kindle per SMTP über ein eigenes Jellyfin-Plugin (kein
   Mail-Dialog nötig). Steht in der ROADMAP unter den Plugin-Änderungen.
-- Echtes RAR (CBR) in JS: kein brauchbarer Decoder ohne WebAssembly in Hermes.
+- RAR 5 auf Android: junrar kann es nicht, ein nativer Decoder (libarchive, 7-Zip)
+  wäre eine NDK-Abhängigkeit.
 - Fortlaufender Scroll-Modus (Webtoons).
