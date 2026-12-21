@@ -77,3 +77,10 @@ export const BACKGROUND_IMAGE_TRANSITION: ImageTransition = {
 export const GENRE_TILE_ASPECT_RATIO = 16 / 10;
 export const GENRE_TILE_FONT_RATIO = 0.125;
 export const GENRE_TILE_SHADE = "rgba(0,0,0,0.5)";
+
+/**
+ * Toasts: sonner-native's own side margin, and the widest a toast gets. Wider,
+ * on a Mac or an iPad, it lay over the header's back button.
+ */
+export const TOAST_SIDE_MARGIN = 16;
+export const TOAST_MAX_WIDTH = 480;

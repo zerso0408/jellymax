@@ -15,6 +15,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import * as BackgroundTask from "expo-background-task";
 import { Image } from "expo-image";
 import { Platform } from "react-native";
+import { AppToaster } from "@/components/common/AppToaster";
 import { GlobalModal } from "@/components/GlobalModal";
 import { AppBadge } from "@/components/notifications/AppBadge";
 import { OfflineProgressSync } from "@/components/OfflineProgressSync";
@@ -120,7 +121,6 @@ import {
   configureReanimatedLogger,
   ReanimatedLogLevel,
 } from "react-native-reanimated";
-import { Toaster } from "sonner-native";
 
 // Back from a deep link lands on the tabs. Expo Router 58 dropped the
 // navigator's initialRouteName prop in favour of the layout's anchor.
@@ -540,20 +540,7 @@ function Layout() {
                                             }}
                                           />
                                         </Stack>
-                                        <Toaster
-                                          duration={4000}
-                                          toastOptions={{
-                                            style: {
-                                              backgroundColor: "#262626",
-                                              borderColor: "#363639",
-                                              borderWidth: 1,
-                                            },
-                                            titleStyle: {
-                                              color: "white",
-                                            },
-                                          }}
-                                          closeButton
-                                        />
+                                        <AppToaster />
                                         {!Platform.isTV && <GlobalModal />}
                                         {!Platform.isTV && (
                                           <PendingAccountSaveModal />
