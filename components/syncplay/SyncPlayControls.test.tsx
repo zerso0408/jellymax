@@ -3,7 +3,9 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react-native";
+import { stubReactNative } from "@/test-utils/reactNative";
 import { SyncPlayOptions, SyncPlayPlayback } from "./SyncPlayControls";
 
 jest.mock("@/providers/JellyfinProvider", () => ({
@@ -59,6 +61,7 @@ const disabledState = (testID: string) =>
   screen.getByTestId(testID).props.accessibilityState?.disabled;
 
 beforeEach(() => {
+  stubReactNative();
   mockState = state();
 });
 
@@ -177,4 +180,18 @@ describe("how the group plays", () => {
       );
     },
   );
+});
+
+test("on web the buttons sit beside the title, with or without the way back", async () => {
+  stubReactNative({ OS: "web" });
+  // The row the title is in: Text > its column > the row.
+  const titleRow = () => screen.getByText("Arrival").parent?.parent;
+  const { rerender } = await render(<SyncPlayPlayback items={items} />);
+  const inTitleRow = () =>
+    within(titleRow() as never).queryByTestId("syncplay-controls-play-pause");
+  expect(inTitleRow()).toBeTruthy();
+  mockState.watching = false;
+  await rerender(<SyncPlayPlayback items={items} />);
+  expect(inTitleRow()).toBeTruthy();
+  expect(screen.getByTestId("syncplay-watch")).toBeTruthy();
 });

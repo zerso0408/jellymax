@@ -211,3 +211,34 @@ describe("createTauriMpvEngine", () => {
     expect(init).toHaveBeenCalledTimes(1);
   });
 });
+
+// A SyncPlay group asks right after a seek whether this player is ready.
+describe("a seek", () => {
+  const playing = async () => {
+    const { cb, engine } = await loaded();
+    mpv.listener?.({ event: "file-loaded" });
+    mpv.listener?.({ event: "playback-restart" });
+    await flush();
+    expect(lastState(cb)).toMatchObject({ isLoading: false });
+    return { cb, engine };
+  };
+
+  it("loads from the call on until the picture is there", async () => {
+    const { cb, engine } = await playing();
+    const seeking = engine.seekTo(99.873);
+    expect(lastState(cb)).toMatchObject({ isLoading: true, isPlaying: false });
+    await seeking;
+    expect(mpv.commands.at(-1)).toEqual(["seek", 99.873, "absolute"]);
+    mpv.listener?.({ event: "playback-restart" });
+    expect(lastState(cb)).toMatchObject({ isLoading: false, isPlaying: true });
+  });
+
+  it("that fails does not load for ever", async () => {
+    const { cb, engine } = await playing();
+    jest
+      .requireMock("tauri-plugin-libmpv-api")
+      .command.mockRejectedValueOnce(new Error("no"));
+    await expect(engine.seekTo(5)).rejects.toThrow("no");
+    expect(lastState(cb)).toMatchObject({ isLoading: false });
+  });
+});

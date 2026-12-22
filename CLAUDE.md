@@ -75,6 +75,7 @@ State and data:
 - `jellyfin-unknown-parent-answers-400` | GET /Items with a parentId the server no longer has is a 400 "Error processing request.", not a 404; a renamed library has a new id, and the cache restores the old one for a day. Not reported nor retried, one WARN line in the local log
 - `jellyfin-collection-ignores-most-filters` | under a collection or playlist GET /Items drops filters like is4K silently; list it, then filter by `ids`. GET /Items/Filters answers empty lists without a parentId and for a collection
 - `jellyfin-has-no-runtime-or-hdr-filter` | `GET /Items` filters neither by running time nor by HDR (12.0); `utils/library/localFilters.ts` lists slim and matches in the app, with the HDR films looked up once and kept
+- `browser-websocket-takes-no-headers` | React Native's third WebSocket argument (headers) makes Chromium close the socket at once with 1006, so nothing arrived live in the browser and the desktop app; pass it off web only
 - `unobserved-query-reports-its-first-failure` | a query whose key changed under it has no observer left, so React Query cancels its retries and its first failure goes to Sentry; one failing request and an instant event in the breadcrumbs is that
 - `polling-query-rewrites-persisted-cache` | a persisted query with `refetchInterval` re-serializes the whole persisted cache every tick, even when its data never changes (`withoutRedundantSaves` only skips the ticks of queries that are not persisted); enable it only while a consumer is focused, with `gcTime: 0`
 
@@ -97,6 +98,7 @@ Playback and native player:
 - `download-subtitle-labels-follow-the-planned-stream` | PlaybackInfo labels subtitles for the stream it plans, even with no transcode on offer; the download profile states mpv's real capabilities, and an original file played or downloaded with no transcode on offer is labelled as direct play would. Image subtitles stay in the stream or are burned in, as in Jellyfin Media Player and Swiftfin: a PGS file cut out of the source comes only after the server extracts every track, and the app's MPVKit has no `sup` demuxer
 - `aether-engine-lives-in-its-own-dylib` | AetherEngine links into the dynamic `StreamyfinAether` package (`modules/mpv-player/aether-host`), never the app: MPVKit's static FFmpeg n8 symbols would win over its n9; library evolution, app-target link and embed come from `plugins/withAetherEngine.ts`
 - `libmpv-wrapper-node-property-crashes` | the desktop app's mpv plugin segfaulted the whole app on `getProperty("track-list", "node")`, in libmpv-wrapper's node conversion; read node properties field by field (`track-list/N/type`) with plain formats
+- `chromium-plays-hls-itself-and-breaks-off` | Chromium answers canPlayType for HLS by now, and its own player ends a transcode after a seek ("Parsed buffers not in DTS sequence"); the web engine takes hls.js wherever it runs
 - `track-player-queue-is-not-the-app-queue` | the native music queue only holds the tracks loaded so far, so a state queue index does not address it; on iOS `add` past the end rejects with the same message as `skip`
 
 Cast:
@@ -396,6 +398,8 @@ import { apiAtom } from "@/utils/atoms/api";
   (`components/common/WebSidebar.tsx`): the libraries, the More menu, or the settings'
   categories. A page there sizes its grid by `useSidebarPane()`, not the window. A page
   added to More gets its sidebar entry in `utils/moreSidebar.ts`.
+- On web, SyncPlay plays in the player screen (`hooks/useWebSyncPlayPlayer.ts`), not in
+  a native player; see `utils/syncplay/README.md`.
 - On web, `MpvPlayerView.web.tsx` plays through a `WebPlayerEngine`
   (`modules/mpv-player/src/web/`): the browser's `<video>`, or mpv in the desktop app,
   which `isTauri()` (`utils/desktop/tauri.ts`) tells apart. The device profile follows:

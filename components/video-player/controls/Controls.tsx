@@ -31,6 +31,7 @@ import { useMediaSegments } from "@/hooks/useMediaSegments";
 import { usePlaybackManager } from "@/hooks/usePlaybackManager";
 import { useServerVersion } from "@/hooks/useServerVersion";
 import { useTrickplay } from "@/hooks/useTrickplay";
+import type { GroupControls } from "@/hooks/useWebSyncPlayPlayer";
 import type { TechnicalInfo } from "@/modules/mpv-player";
 import { useDownload } from "@/providers/DownloadProvider";
 import { DownloadedItem } from "@/providers/Downloads/types";
@@ -112,6 +113,8 @@ interface Props {
   getTechnicalInfo?: () => Promise<TechnicalInfo>;
   playMethod?: "DirectPlay" | "DirectStream" | "Transcode";
   transcodeReasons?: string[];
+  /** Set while the player follows a SyncPlay group, which then picks what plays. */
+  group?: GroupControls;
 }
 
 const CONTROLS_ANIMATION_CONFIG = {
@@ -157,6 +160,7 @@ export const Controls: FC<Props> = ({
   getTechnicalInfo,
   playMethod,
   transcodeReasons,
+  group,
 }) => {
   const offline = useOfflineMode();
   const { downloadedItem } = usePlayerContext();
@@ -319,6 +323,9 @@ export const Controls: FC<Props> = ({
   useKeyEventListener((e) => {
     if (e?.eventType !== "press") return;
     markStillWatchingInput();
+    // On web the player's view has the keys (usePlayerKeys): a second answer
+    // to the same press asked a SyncPlay group for everything twice.
+    if (Platform.OS === "web") return;
     // Nothing may resume playback under the prompt but its own answer.
     if (episodeView || showAudioSlider || stillWatchingVisible) return;
     const key = e.key;
@@ -476,6 +483,7 @@ export const Controls: FC<Props> = ({
     play,
     isPlaying,
     isBuffering,
+    autoSkip: !group,
   });
 
   const { t } = useTranslation();
@@ -491,7 +499,10 @@ export const Controls: FC<Props> = ({
     [item.Chapters, maxMs],
   );
 
-  const autoPlayWanted = !!nextItem && settings.autoPlayNextEpisode !== false;
+  // In a group its queue decides what comes next, and nobody is asked whether
+  // they are still there.
+  const autoPlayWanted =
+    !group && !!nextItem && settings.autoPlayNextEpisode !== false;
   const inCountdownWindow = remainingTime < NEXT_EPISODE_COUNTDOWN_MS;
 
   // Autoplay would run at EOF but the session is long enough to ask "Still
@@ -699,9 +710,13 @@ export const Controls: FC<Props> = ({
   const goToItemByUser = useCallback(
     (target: BaseItemDto) => {
       resetStillWatchingSession();
+      if (group) {
+        if (target.Id) group.playItem(target.Id);
+        return;
+      }
       goToItemCommon(target);
     },
-    [goToItemCommon],
+    [goToItemCommon, group],
   );
 
   const goToPreviousItem = useCallback(() => {
@@ -773,10 +788,11 @@ export const Controls: FC<Props> = ({
 
   const switchOnEpisodeMode = useCallback(() => {
     setEpisodeView(true);
-    if (isPlaying) {
+    // The others in a group watch on while this one looks at the episodes.
+    if (isPlaying && !group) {
       togglePlay();
     }
-  }, [isPlaying, togglePlay]);
+  }, [isPlaying, togglePlay, group]);
 
   return (
     <View

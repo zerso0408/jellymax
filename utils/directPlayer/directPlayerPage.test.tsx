@@ -92,6 +92,9 @@ let mockPlayerProps: MpvPlayerViewProps | null = null;
 let mockPlayerMounts = 0;
 /** What the page handed the controls: the shared position and its handlers. */
 type ControlsProps = {
+  play?: () => void;
+  pause?: () => void;
+  togglePlay?: () => void;
   progress: { get: () => number; set: (ms: number) => void };
   seek: (ms: number) => void;
   onBitrateChange?: (bitrate: number | undefined) => void;
@@ -133,6 +136,8 @@ let mockDownloads: Record<string, unknown> = {};
 /** The subtitles saved on this device for the item, as the item page lists them. */
 let mockSavedSubtitles: { name: string; filePath: string }[] = [];
 const mockNoop = () => {};
+/** Set while the player follows a SyncPlay group. */
+let mockGroup: Record<string, jest.Mock> | undefined;
 /** The commands the page handed the session socket. */
 let mockSocketCommands: {
   volumeUp?: () => Promise<void>;
@@ -192,6 +197,19 @@ jest.mock("@/providers/OfflineModeProvider", () => ({
   useOfflineMode: () => mockParams.offline === "true",
   OfflineModeProvider: ({ children }: { children: React.ReactNode }) =>
     children,
+}));
+jest.mock("@/hooks/useWebSyncPlayPlayer", () => ({
+  exactSeconds: (ticks: number) => ticks / 10_000_000,
+  useWebSyncPlayPlayer: () => ({
+    group: mockGroup,
+    ready: false,
+    onProgress: mockNoop,
+    onPlaybackState: mockNoop,
+    onError: mockNoop,
+  }),
+}));
+jest.mock("@/components/syncplay/SyncPlayWaitingNotice", () => ({
+  SyncPlayWaitingNotice: () => null,
 }));
 jest.mock("@/hooks/useHaptic", () => ({ useHaptic: () => mockNoop }));
 jest.mock("@/hooks/useOrientation", () => ({
@@ -475,6 +493,7 @@ describe("direct player stop report", () => {
     mockPlayerMounts = 0;
     mockControlsProps = null;
     mockSeekReaction = null;
+    mockGroup = undefined;
     mockTranscodingUrl = undefined;
     mockStreamHold.liveStreamId = undefined;
     mockStreamHold.requiredHttpHeaders = undefined;
@@ -512,6 +531,28 @@ describe("direct player stop report", () => {
     screen.unmount();
     await waitFor(() => expect(stopReports()).toHaveLength(sessions));
     jest.restoreAllMocks();
+  });
+
+  test("in a SyncPlay group the controls ask the group and the player waits for it", async () => {
+    mockGroup = { togglePlay: jest.fn(), seek: jest.fn(), stop: jest.fn() };
+    mockPlayer.play.mockClear();
+    mockPlayer.seekTo.mockClear();
+    await openPlayer();
+    expect(mockPlayerProps?.source).toMatchObject({ autoplay: false });
+    await act(async () => {
+      mockControlsProps?.togglePlay?.();
+      mockControlsProps?.seek(61_500);
+      // What the controls do around a drag.
+      mockControlsProps?.pause?.();
+      mockControlsProps?.play?.();
+      mockSocketCommands.stopPlayback?.();
+    });
+    expect(mockGroup.togglePlay).toHaveBeenCalledTimes(1);
+    expect(mockGroup.seek).toHaveBeenCalledWith(61_500);
+    expect(mockGroup.stop).toHaveBeenCalledTimes(1);
+    expect(mockPlayer.play).not.toHaveBeenCalled();
+    expect(mockPlayer.seekTo).not.toHaveBeenCalled();
+    await tick(20);
   });
 
   // Jellyfin clears the resume point of an item stopped below its minimum

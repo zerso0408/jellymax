@@ -1,12 +1,14 @@
 import { act, renderHook } from "@testing-library/react-native";
 import type { PropsWithChildren } from "react";
 import { AppState, type AppStateStatus } from "react-native";
+import { stubReactNative } from "@/test-utils/reactNative";
 import { useWebSocketContext, WebSocketProvider } from "./WebSocketProvider";
 
 let mockApi: { basePath: string; accessToken: string } | null;
 let mockNetwork: { isConnected: boolean; serverConnected: boolean };
 const mockCapabilities = jest.fn().mockResolvedValue(undefined);
 const mockRetryExhaustion = jest.fn();
+let mockHeaders: Record<string, string> = {};
 const mockQueryClient = { invalidateQueries: jest.fn() };
 
 jest.mock("jotai", () => ({ useAtomValue: () => mockApi }));
@@ -21,8 +23,8 @@ jest.mock("@jellyfin/sdk/lib/utils/api", () => ({
   getSessionApi: () => ({ postFullCapabilities: mockCapabilities }),
 }));
 jest.mock("@/utils/customHeaders", () => ({
-  getJellyfinHeaders: () => ({}),
-  hasHeaders: () => false,
+  getJellyfinHeaders: () => mockHeaders,
+  hasHeaders: (headers: object) => Object.keys(headers).length > 0,
 }));
 jest.mock("@/utils/errors", () => ({ describeHttpResponse: () => undefined }));
 jest.mock("@/utils/jellyfin/socketFailure", () => ({
@@ -44,7 +46,14 @@ class TestSocket {
     this.onclose?.({ code: 1000 });
   });
 
-  constructor(readonly url: string) {
+  /** What the constructor was given, the headers among it. */
+  readonly args: unknown[];
+
+  constructor(
+    readonly url: string,
+    ...rest: unknown[]
+  ) {
+    this.args = [url, ...rest];
     TestSocket.instances.push(this);
   }
   open() {
@@ -84,6 +93,7 @@ const transition = (state: AppStateStatus) =>
 beforeEach(() => {
   jest.useFakeTimers();
   jest.clearAllMocks();
+  mockHeaders = {};
   mockApi = {
     basePath: "https://jellyfin.example.com",
     accessToken: "test-token",
@@ -290,3 +300,21 @@ test("UserDataChanged refreshes the plugin rows that follow watching, and only t
     refreshes(["home", "custom", "1", "Zuletzt hinzugefügt in Filme"]),
   ).toBe(false);
 });
+
+// Chromium closed every socket that was given React Native's third argument.
+test.each([
+  ["ios", 3],
+  ["web", 1],
+] as const)(
+  "on %s the socket is opened with %i arguments",
+  async (OS, count) => {
+    mockHeaders = { "X-Proxy": "secret" };
+    stubReactNative({ OS });
+    try {
+      await renderHook(() => useWebSocketContext(), { wrapper });
+      expect(latestSocket().args).toHaveLength(count);
+    } finally {
+      stubReactNative();
+    }
+  },
+);

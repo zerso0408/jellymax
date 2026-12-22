@@ -2,6 +2,7 @@ import {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -11,6 +12,7 @@ import { isTauri } from "@/utils/desktop/tauri";
 import type { MpvPlayerViewProps, MpvPlayerViewRef } from "./MpvPlayer.types";
 import { useDesktopMediaControls } from "./web/desktopMediaControls";
 import type { WebPlayerCallbacks, WebPlayerEngine } from "./web/engine";
+import { withGroupInput } from "./web/groupInput";
 import { createHtmlVideoEngine } from "./web/htmlVideoEngine";
 import { useMediaSession } from "./web/mediaSession";
 import { punchThrough } from "./web/punchThrough";
@@ -82,9 +84,13 @@ const MpvPlayerView = forwardRef<MpvPlayerViewRef, MpvPlayerViewProps>(
 
     // The browser hands its video element to the system itself; mpv in the
     // desktop app has none, and goes through the app (media_controls.rs).
-    useMediaSession(desktop ? null : engine, props.nowPlayingMetadata);
-    useDesktopMediaControls(engine, props.nowPlayingMetadata, desktop);
-    usePlayerKeys(engine);
+    const input = useMemo(
+      () => engine && withGroupInput(engine, () => propsRef.current.groupInput),
+      [engine],
+    );
+    useMediaSession(desktop ? null : input, props.nowPlayingMetadata);
+    useDesktopMediaControls(input, props.nowPlayingMetadata, desktop);
+    usePlayerKeys(input);
 
     useImperativeHandle(ref, (): MpvPlayerViewRef => {
       const run = <T,>(

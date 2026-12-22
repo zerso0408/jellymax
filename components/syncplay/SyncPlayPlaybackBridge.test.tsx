@@ -1,8 +1,9 @@
 import { act, render } from "@testing-library/react-native";
+import { stubReactNative } from "@/test-utils/reactNative";
 import type { SyncPlayLauncher } from "@/utils/syncplay/types";
 import { SyncPlayPlaybackBridge } from "./SyncPlayPlaybackBridge";
 
-const mockRouter = { push: jest.fn(), back: jest.fn() };
+const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 let mockPathname = "/syncplay";
 let mockLauncher: SyncPlayLauncher | null = null;
 let mockAvailable = true;
@@ -38,6 +39,7 @@ const request = (itemId = "movie-1", isCurrent = () => true) => ({
 });
 
 beforeEach(() => {
+  stubReactNative();
   mockPathname = "/syncplay";
   mockLauncher = null;
   mockAvailable = true;
@@ -107,4 +109,31 @@ test("an open JS player is closed before the native one is presented", async () 
   expect(mockRouter.back.mock.invocationCallOrder[0]).toBeLessThan(
     mockPresent.mock.invocationCallOrder[0],
   );
+});
+
+describe("on web", () => {
+  const launch = async () => {
+    stubReactNative({ OS: "web" });
+    await render(<SyncPlayPlaybackBridge />);
+    await act(async () => {
+      await mockLauncher?.(request());
+    });
+    expect(mockPresent).not.toHaveBeenCalled();
+  };
+  const href = expect.stringMatching(
+    /^\/player\/direct-player\?itemId=movie-1&.*playbackPosition=100000000/,
+  );
+
+  test("the group's item opens the player screen", async () => {
+    await launch();
+    expect(mockRouter.push).toHaveBeenCalledWith(href);
+  });
+
+  test("the group's next item takes over the open one", async () => {
+    mockPathname = "/player/direct-player";
+    await launch();
+    expect(mockRouter.replace).toHaveBeenCalledWith(href);
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
 });

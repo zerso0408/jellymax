@@ -72,6 +72,13 @@ export const SYNCPLAY_BUFFERING_REPORT_DELAY_MS = 250;
  */
 export const SYNCPLAY_RESUME_WINDOW_MS = 30 * 60_000;
 
+/**
+ * How close to the end, in seconds, a web player that stopped by itself has
+ * played its video through. mpv's last position is a frame or two short of
+ * the duration, and a container's duration is often a little too long.
+ */
+export const SYNCPLAY_END_SLACK_SECONDS = 1;
+
 /** Layout width of a queue row's poster, in points. */
 export const SYNCPLAY_QUEUE_POSTER_WIDTH = 40;
 

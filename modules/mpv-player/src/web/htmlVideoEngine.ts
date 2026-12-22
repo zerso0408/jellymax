@@ -30,11 +30,11 @@ type Sidecar = {
 
 /**
  * The browser's own video element as the player's engine. Files it decodes
- * play as they are; a transcode comes as HLS, which Safari plays itself and
- * every other browser through hls.js. Sidecar subtitles are WebVTT the server
- * converted (`utils/profiles/browser.ts`), fetched with the source's headers
- * and shown as text tracks; their ids count from 1, as mpv's would with no
- * subtitle in the file.
+ * play as they are; a transcode comes as HLS, played through hls.js, or by the
+ * browser itself where that does not run (Safari on an iPhone). Sidecar
+ * subtitles are WebVTT the server converted (`utils/profiles/browser.ts`),
+ * fetched with the source's headers and shown as text tracks; their ids count
+ * from 1, as mpv's would with no subtitle in the file.
  */
 export const createHtmlVideoEngine = (
   video: HTMLVideoElement,
@@ -113,6 +113,15 @@ export const createHtmlVideoEngine = (
     video.addEventListener(name, listener);
   }
 
+  /**
+   * Loading from the call on, not from the "seeking" event a moment later: a
+   * SyncPlay group asks right after a seek whether this player is ready.
+   */
+  const seek = (seconds: number) => {
+    if (video.readyState >= 1) setLoading(true);
+    video.currentTime = Math.max(0, seconds);
+  };
+
   const clearSidecars = () => {
     for (const sidecar of sidecars) {
       sidecar.element.remove();
@@ -153,7 +162,11 @@ export const createHtmlVideoEngine = (
     if (select) showOnly(id);
   };
 
-  const attachHls = async (url: string, headers: Record<string, string>) => {
+  const attachHls = async ({
+    url,
+    headers = {},
+    startPosition,
+  }: VideoSource) => {
     const { default: HlsClass } = await import("hls.js");
     if (!HlsClass.isSupported()) {
       video.src = url;
@@ -168,6 +181,8 @@ export const createHtmlVideoEngine = (
       // Jellyfin cuts segments as it transcodes: the first can take a while.
       manifestLoadingTimeOut: 30_000,
       fragLoadingTimeOut: 60_000,
+      // Else it asks for the first segments of the film before it seeks.
+      startPosition: startPosition || -1,
     });
     let recovered = false;
     hls.on(HlsClass.Events.ERROR, (_event, data) => {
@@ -198,9 +213,14 @@ export const createHtmlVideoEngine = (
       setLoading(true);
       video.loop = next.loop === true;
       video.autoplay = next.autoplay !== false;
-      const nativeHls = video.canPlayType("application/vnd.apple.mpegurl");
-      if (isHlsUrl(next.url) && !nativeHls) {
-        await attachHls(next.url, next.headers ?? {});
+      // Without autoplay a browser stops at the metadata, and a player that
+      // waits for its SyncPlay group never got ready.
+      video.preload = "auto";
+      // hls.js wherever it runs, not where the browser says it cannot: Chromium
+      // plays HLS itself by now, and its player broke off after a seek in a
+      // transcode ("Parsed buffers not in DTS sequence").
+      if (isHlsUrl(next.url)) {
+        await attachHls(next);
       } else {
         video.src = next.url;
       }
@@ -224,12 +244,8 @@ export const createHtmlVideoEngine = (
       await video.play().catch(() => emitState());
     },
     pause: async () => video.pause(),
-    seekTo: async (seconds) => {
-      video.currentTime = Math.max(0, seconds);
-    },
-    seekBy: async (seconds) => {
-      video.currentTime = Math.max(0, video.currentTime + seconds);
-    },
+    seekTo: async (seconds) => seek(seconds),
+    seekBy: async (seconds) => seek(video.currentTime + seconds),
     setSpeed: async (speed) => {
       video.playbackRate = speed;
     },

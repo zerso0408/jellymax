@@ -32,6 +32,7 @@ const OBSERVED = [
   ["duration", "double", "none"],
   ["demuxer-cache-duration", "double", "none"],
   ["paused-for-cache", "flag", "none"],
+  ["seeking", "flag", "none"],
 ] as const satisfies MpvObservableProperty[];
 
 /**
@@ -134,10 +135,13 @@ export const createTauriMpvEngine = (
   // mpv waits for its cache.
   let restarted = false;
   let waitingForCache = false;
+  // From the call on: mpv says so a moment later, and a SyncPlay group asks
+  // right after a seek whether this player is ready.
+  let seeking = false;
   let destroyed = false;
 
   const emitState = () => {
-    const loading = !restarted || waitingForCache;
+    const loading = !restarted || waitingForCache || seeking;
     callbacks.onPlaybackStateChange({
       isPaused: paused,
       isPlaying: !paused && !loading,
@@ -179,6 +183,11 @@ export const createTauriMpvEngine = (
             waitingForCache = data === true;
             if (restarted) emitState();
             return;
+          case "seeking":
+            if (seeking === (data === true)) return;
+            seeking = data === true;
+            if (restarted) emitState();
+            return;
         }
       }),
     );
@@ -189,6 +198,7 @@ export const createTauriMpvEngine = (
         } else if (event.event === "playback-restart") {
           // After a seek as well: the state goes out again either way.
           restarted = true;
+          seeking = false;
           emitState();
         } else if (event.event === "end-file" && event.reason === "error") {
           restarted = true;
@@ -221,6 +231,24 @@ export const createTauriMpvEngine = (
     callbacks.onTracksReady();
   };
 
+  const seek = async (seconds: number, mode: "absolute" | "relative") => {
+    if (restarted) {
+      seeking = true;
+      position = Math.max(
+        0,
+        mode === "absolute" ? seconds : position + seconds,
+      );
+      emitState();
+    }
+    try {
+      await command("seek", [seconds, mode]);
+    } catch (error) {
+      seeking = false;
+      if (restarted) emitState();
+      throw error;
+    }
+  };
+
   const engine: WebPlayerEngine = {
     load: async (source) => {
       await attached;
@@ -232,6 +260,7 @@ export const createTauriMpvEngine = (
       paused = source.autoplay === false;
       restarted = false;
       waitingForCache = false;
+      seeking = false;
       emitState();
       for (const args of mpvHeaderCommands(source.headers)) {
         const [name, ...rest] = args;
@@ -254,8 +283,8 @@ export const createTauriMpvEngine = (
       paused = true;
       emitState();
     },
-    seekTo: (seconds) => command("seek", [seconds, "absolute"]),
-    seekBy: (seconds) => command("seek", [seconds, "relative"]),
+    seekTo: (seconds) => seek(seconds, "absolute"),
+    seekBy: (seconds) => seek(seconds, "relative"),
     setSpeed: async (value) => {
       speed = value;
       await setProperty("speed", value);

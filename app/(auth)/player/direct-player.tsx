@@ -35,6 +35,7 @@ import {
 } from "react-native-reanimated";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
+import { SyncPlayWaitingNotice } from "@/components/syncplay/SyncPlayWaitingNotice";
 import { AutoSubtitleNotice } from "@/components/video-player/controls/AutoSubtitleNotice";
 import { Controls } from "@/components/video-player/controls/Controls";
 import { Controls as TVControls } from "@/components/video-player/controls/Controls.tv";
@@ -63,6 +64,10 @@ import usePlaybackSpeed from "@/hooks/usePlaybackSpeed";
 import { useInvalidatePlaybackProgressCache } from "@/hooks/useRevalidatePlaybackProgressCache";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useServerVersion } from "@/hooks/useServerVersion";
+import {
+  exactSeconds,
+  useWebSyncPlayPlayer,
+} from "@/hooks/useWebSyncPlayPlayer";
 import { useWebSocket } from "@/hooks/useWebsockets";
 import type {
   MpvOnErrorEventPayload,
@@ -305,6 +310,23 @@ export default function DirectPlayerPage() {
     [playbackPositionFromUrl, item],
   );
 
+  // SyncPlay in the browser and the desktop app: while this player follows a
+  // group, the controls ask the group and only the group moves the decoder.
+  const {
+    group,
+    ready: groupReady,
+    onProgress: onGroupProgress,
+    onPlaybackState: onGroupPlaybackState,
+    onError: onGroupPlayerError,
+  } = useWebSyncPlayPlayer({
+    playerRef: videoRef,
+    itemId,
+    offline,
+    startTicks,
+  });
+  const groupRef = useRef(group);
+  groupRef.current = group;
+
   // Pinned on mount: the initial seek must not follow the position the player
   // writes back into the URL every 30s. Zero here is not a missed resume:
   // PlayButton always passes playbackPosition, and when it is absent the
@@ -461,6 +483,9 @@ export default function DirectPlayerPage() {
     if (initialSeekDoneRef.current) return;
 
     initialSeekDoneRef.current = true;
+    // The engines start at the position they are given, and the group may have
+    // moved on since.
+    if (groupRef.current) return;
 
     const ticks = initialPlaybackTicksRef.current;
 
@@ -821,6 +846,10 @@ export default function DirectPlayerPage() {
 
   const togglePlay = async () => {
     lightHapticFeedback();
+    if (group) {
+      group.togglePlay();
+      return;
+    }
     // Read the ref so two taps inside one render cycle don't both see the same
     // stale state and cancel each other out.
     const wasPlaying = isPlayingRef.current;
@@ -1034,6 +1063,7 @@ export default function DirectPlayerPage() {
   /** Progress handler for MPV - position in seconds */
   const onProgress = useCallback(
     async (data: { nativeEvent: MpvOnProgressEventPayload }) => {
+      onGroupProgress(data.nativeEvent);
       if (isSeeking.get() || isPlaybackStoppedRef.current) return;
 
       // An in-place episode switch clears the stream and resets the position
@@ -1109,6 +1139,7 @@ export default function DirectPlayerPage() {
       // Depend on the builder itself rather than re-listing what it reads: it
       // also covers the mute state, which this list used to miss.
       currentPlayStateInfo,
+      onGroupProgress,
       item?.Id,
       itemId,
       currentAudioIndex,
@@ -1183,14 +1214,17 @@ export default function DirectPlayerPage() {
       isTranscoding,
     );
 
-    const startPos = ticksToSeconds(startTicks);
+    const startPos = groupRef.current
+      ? exactSeconds(startTicks)
+      : ticksToSeconds(startTicks);
 
     // Build source config - headers only needed for online streaming
     const source: MpvVideoSource = {
       url: stream.url,
       startPosition: startPos,
       isLive: isLiveTvItem(item),
-      autoplay: true,
+      // A group starts everyone at once, when all of them are ready.
+      autoplay: !groupRef.current,
       initialAudioId,
       // Pass cache/buffer settings from user preferences
       cacheConfig: mpvCacheConfig(settings),
@@ -1303,6 +1337,7 @@ export default function DirectPlayerPage() {
   const onPlaybackStateChanged = useCallback(
     async (e: { nativeEvent: MpvOnPlaybackStateChangePayload }) => {
       const { isPaused, isPlaying: playing, isLoading } = e.nativeEvent;
+      onGroupPlaybackState(e.nativeEvent);
 
       if (playing) {
         setPlaying(true);
@@ -1318,6 +1353,8 @@ export default function DirectPlayerPage() {
 
       if (isPaused) {
         setPlaying(false);
+        // Loaded and waiting for the group: the play button, not a spinner.
+        if (groupRef.current && isLoading === false) setIsBuffering(false);
         // Resume inactivity timer when paused (TV only)
         resumeInactivityTimer();
         await deactivateKeepAwake().catch(() => {});
@@ -1328,7 +1365,12 @@ export default function DirectPlayerPage() {
         setIsBuffering(isLoading);
       }
     },
-    [setPlaying, pauseInactivityTimer, resumeInactivityTimer],
+    [
+      setPlaying,
+      pauseInactivityTimer,
+      resumeInactivityTimer,
+      onGroupPlaybackState,
+    ],
   );
 
   const _onPictureInPictureChange = useCallback(
@@ -1358,16 +1400,24 @@ export default function DirectPlayerPage() {
     return videoRef.current?.startPictureInPicture?.();
   }, []);
 
+  // What the controls ask around a seek (pause for the drag, play after it) is
+  // not for the group: it holds and goes on by itself.
   const play = useCallback(() => {
+    if (groupRef.current) return;
     videoRef.current?.play?.();
   }, []);
 
   const pause = useCallback(() => {
+    if (groupRef.current) return;
     videoRef.current?.pause?.();
   }, []);
 
   const seek = useCallback(
     (position: number) => {
+      if (groupRef.current) {
+        groupRef.current.seek(position);
+        return;
+      }
       // A seek made before MPV has reported a position is where the session
       // is now. Without this a seek to 0:00 is lost: the tick it produces is
       // indistinguishable from the one MPV sends before it has a position,
@@ -1854,7 +1904,7 @@ export default function DirectPlayerPage() {
   useWebSocket({
     isPlaying: isPlaying,
     togglePlay: togglePlay,
-    stopPlayback: stop,
+    stopPlayback: group ? group.stop : stop,
     offline,
     toggleMute: toggleMuteCb,
     volumeUp: volumeUpCb,
@@ -1866,11 +1916,19 @@ export default function DirectPlayerPage() {
     },
     // Picked from another client: plays someone chose, new sessions.
     nextTrack: () => {
+      if (group) {
+        group.next();
+        return;
+      }
       if (!nextItem) return;
       resetStillWatchingSession();
       goToNextItem();
     },
     previousTrack: () => {
+      if (group) {
+        group.previous();
+        return;
+      }
       if (!previousItem) return;
       resetStillWatchingSession();
       goToPreviousItem();
@@ -1917,6 +1975,8 @@ export default function DirectPlayerPage() {
     if (!isVideoLoaded || !videoRef.current) return;
 
     const applyInitialPlaybackSpeed = async () => {
+      // A group plays at normal speed.
+      if (groupRef.current) return;
       if (initialPlaybackSpeed !== 1.0) {
         setCurrentPlaybackSpeed(initialPlaybackSpeed);
         await videoRef.current?.setSpeed?.(initialPlaybackSpeed);
@@ -2051,12 +2111,14 @@ export default function DirectPlayerPage() {
                 liveStream={
                   item?.Type === "Program" || item?.Type === "TvChannel"
                 }
+                groupInput={group}
                 onProgress={onProgress}
                 onPlaybackStateChange={onPlaybackStateChanged}
                 onPictureInPictureChange={_onPictureInPictureChange}
                 onLoad={() => setIsVideoLoaded(true)}
                 onError={(e: { nativeEvent: MpvOnErrorEventPayload }) => {
                   console.error("Video Error:", e.nativeEvent);
+                  onGroupPlayerError();
                   Alert.alert(
                     t("player.error"),
                     t("player.an_error_occurred_while_playing_the_video"),
@@ -2111,7 +2173,8 @@ export default function DirectPlayerPage() {
                 notice={autoSubtitleNotice}
                 onDismiss={clearAutoSubtitleNotice}
               />
-              {!hasPlaybackStarted && (
+              {group && <SyncPlayWaitingNotice />}
+              {!hasPlaybackStarted && !(group && groupReady) && (
                 <View
                   style={{
                     position: "absolute",
@@ -2191,11 +2254,12 @@ export default function DirectPlayerPage() {
                   api={api}
                   downloadedFiles={downloadedFiles}
                   playbackSpeed={currentPlaybackSpeed}
-                  setPlaybackSpeed={handleSetPlaybackSpeed}
+                  setPlaybackSpeed={group ? undefined : handleSetPlaybackSpeed}
+                  group={group}
                   subtitleDelay={subtitleDelay}
                   onSubtitleDelayChange={onSubtitleDelayChange}
-                  onHoldSpeedStart={handleHoldSpeedStart}
-                  onHoldSpeedEnd={handleHoldSpeedEnd}
+                  onHoldSpeedStart={group ? undefined : handleHoldSpeedStart}
+                  onHoldSpeedEnd={group ? undefined : handleHoldSpeedEnd}
                   showTechnicalInfo={showTechnicalInfo}
                   onToggleTechnicalInfo={handleToggleTechnicalInfo}
                   getTechnicalInfo={getTechnicalInfo}

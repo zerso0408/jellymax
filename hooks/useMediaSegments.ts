@@ -41,6 +41,11 @@ interface UseMediaSegmentsProps {
   isPlaying: boolean;
   /** True while the player is (re)buffering; auto-skip waits for this to clear. */
   isBuffering?: boolean;
+  /**
+   * Off in a SyncPlay group: every member would skip for everyone. What is set
+   * to skip by itself gets the button instead.
+   */
+  autoSkip?: boolean;
 }
 
 export interface UseMediaSegmentsReturn {
@@ -83,6 +88,7 @@ export const useMediaSegments = ({
   play,
   isPlaying,
   isBuffering = false,
+  autoSkip = true,
 }: UseMediaSegmentsProps): UseMediaSegmentsReturn => {
   // Keep sub-second precision: segment boundaries are fractional seconds, so
   // flooring currentTime would detect segments up to ~1s late / end them early.
@@ -210,6 +216,7 @@ export const useMediaSegments = ({
 
   useEffect(() => {
     if (
+      !autoSkip ||
       !autoSkipArmed ||
       !activeSegment ||
       !isPlaying ||
@@ -225,7 +232,7 @@ export const useMediaSegments = ({
     // Say what happened: an automatic skip is otherwise silent and reads as
     // the video jumping on its own.
     setSkippedNotice(activeSegment.type);
-  }, [activeSegment, isPlaying, isBuffering, autoSkipArmed]);
+  }, [activeSegment, isPlaying, isBuffering, autoSkipArmed, autoSkip]);
 
   // Cleared on a timer so consumers can render it as a transient notice.
   useEffect(() => {
@@ -239,7 +246,10 @@ export const useMediaSegments = ({
   // for them, and the notice explains the jump. Without this the pill flashes
   // during the arming delay, and the native player (which hides it outright)
   // would behave differently.
-  const wantsButton = !!activeSegment && activeSegment.skipMode === "ask";
+  const wantsButton =
+    !!activeSegment &&
+    (activeSegment.skipMode === "ask" ||
+      (!autoSkip && activeSegment.skipMode === "auto"));
 
   return {
     activeSegment,

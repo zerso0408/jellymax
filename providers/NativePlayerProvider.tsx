@@ -692,6 +692,8 @@ const NativePlayerProviderInner: React.FC<{
     const subscription = AppState.addEventListener("change", (state) => {
       if (
         state !== "background" ||
+        // A hidden browser tab plays on: that member is not going away.
+        Platform.OS === "web" ||
         !syncRef.current.enabled ||
         // Nobody waits for a member who is not watching, so there is nothing
         // to step out of. A socket lost in the background is rejoined.

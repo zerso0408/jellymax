@@ -89,6 +89,14 @@ export type VideoSource = {
   audioOnlyWhenHidden?: boolean;
 };
 
+/** What a user asks of a whole SyncPlay group. */
+export type GroupInput = {
+  play: () => void;
+  pause: () => void;
+  /** In ms. */
+  seek: (positionMs: number) => void;
+};
+
 export type MpvPlayerViewProps = {
   source?: VideoSource;
   style?: StyleProp<ViewStyle>;
@@ -123,6 +131,11 @@ export type MpvPlayerViewProps = {
    * back to the start of the stream.
    */
   liveStream?: boolean;
+  /**
+   * Web: where the keyboard and the system's media controls send play, pause
+   * and seek while the player follows a SyncPlay group. The engine otherwise.
+   */
+  groupInput?: GroupInput;
   onLoad?: (event: { nativeEvent: OnLoadEventPayload }) => void;
   onPlaybackStateChange?: (event: {
     nativeEvent: OnPlaybackStateChangePayload;
