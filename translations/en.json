@@ -896,6 +896,8 @@
     }
   },
   "common": {
+    "collapse_sidebar": "Collapse sidebar",
+    "expand_sidebar": "Expand sidebar",
     "no_results": "No results",
     "no_trailer_available": "No trailer available",
     "video": "Video",
@@ -1001,10 +1003,6 @@
     "no_results": "No results",
     "no_libraries_found": "No libraries found",
     "jump_to_letter": "Jump to letter",
-    "sidebar": {
-      "collapse": "Collapse sidebar",
-      "expand": "Expand sidebar"
-    },
     "tabs": {
       "items": "Items",
       "collections": "Collections",

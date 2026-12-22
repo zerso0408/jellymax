@@ -32,8 +32,8 @@ import {
   useBooksBeingRead,
   useDownloadedBooks,
 } from "@/hooks/useBooks";
-import { useLibraryPane } from "@/hooks/useLibraryPane";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { useSidebarPane } from "@/hooks/useSidebarPane";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import {
   type BookSort,
@@ -76,7 +76,7 @@ const BookLibraryScreen: React.FC<{ libraryId: string }> = ({ libraryId }) => {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
-  const { listWidth } = useLibraryPane();
+  const { listWidth } = useSidebarPane();
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
 

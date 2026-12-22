@@ -46,14 +46,7 @@ export const TV_LIBRARY_SEGMENT_FOCUS_DELAY_MS = 150;
 export const TV_LIBRARY_PANE_PADDING = 32;
 
 /**
- * The Libraries tab of a browser or desktop window: the sidebar's width, open
- * and folded to its icons, the narrowest window that gets it rather than the
- * phone's bar, and about how wide a poster of the full list beside it is.
+ * About how wide a poster of a library's full list is beside the web's sidebar
+ * (constants/WebSidebar.ts).
  */
-export const WEB_LIBRARY_SIDEBAR_WIDTH = 232;
-export const WEB_LIBRARY_SIDEBAR_COLLAPSED_WIDTH = 61;
-export const WEB_LIBRARY_SIDEBAR_MIN_WINDOW = 800;
 export const WEB_LIBRARY_POSTER_WIDTH = 164;
-
-/** Where the browser keeps whether that sidebar is folded. */
-export const LIBRARY_SIDEBAR_COLLAPSED_KEY = "librarySidebarCollapsed";

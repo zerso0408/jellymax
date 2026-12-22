@@ -13,8 +13,8 @@ import {
   useAudiobookLibrary,
   useAudiobookProgressMap,
 } from "@/hooks/useAudiobookLibrary";
-import { useLibraryPane } from "@/hooks/useLibraryPane";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { useSidebarPane } from "@/hooks/useSidebarPane";
 import {
   type AudiobookFilter,
   type AudiobookSort,
@@ -30,7 +30,7 @@ export default function AudiobookBooksScreen() {
   const libraryId = useAudiobookLibraryId();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const { listWidth } = useLibraryPane();
+  const { listWidth } = useSidebarPane();
   const { books, isLoading, isError, refetch, isRefetching, isOffline } =
     useAudiobookLibrary(libraryId);
   const progress = useAudiobookProgressMap(books);

@@ -20,8 +20,8 @@ import { Loader } from "@/components/Loader";
 import { LIBRARY_OVERVIEW_PAGE_SIZE } from "@/constants/LibraryOverview";
 import { TAB_HEIGHT } from "@/constants/Values";
 import useRouter from "@/hooks/useAppRouter";
-import { useLibraryPane } from "@/hooks/useLibraryPane";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { useSidebarPane } from "@/hooks/useSidebarPane";
 import { useUserLibraries } from "@/hooks/useUserLibraries";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import type { SortByOption, SortOrderOption } from "@/utils/atoms/filters";
@@ -55,7 +55,7 @@ export const LibraryBrowser: React.FC = () => {
   const router = useRouter();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const { hasSidebar } = useLibraryPane();
+  const { hasSidebar } = useSidebarPane();
 
   const { libraries, isLoading } = useUserLibraries();
 

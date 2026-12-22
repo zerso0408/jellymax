@@ -44,6 +44,8 @@ interface Props extends ViewProps {
   icon?: React.ComponentProps<typeof ListItem>["icon"];
   /** More rows in the same group, after this one. */
   extraRows?: React.ReactNode;
+  /** Draws what opens the sheet, in place of the group: the web's sidebar. */
+  renderTrigger?: (open: () => void) => React.ReactNode;
 }
 
 /** Jellyfin's Quick Connect codes are six digits. */
@@ -61,6 +63,7 @@ export const QuickConnect: React.FC<Props> = ({
   title,
   icon,
   extraRows,
+  renderTrigger,
   ...props
 }) => {
   const isTv = Platform.isTV;
@@ -308,18 +311,22 @@ export const QuickConnect: React.FC<Props> = ({
 
   return (
     <View {...props}>
-      <ListGroup
-        title={title ?? t("home.settings.quick_connect.quick_connect_title")}
-      >
-        <ListItem
-          onPress={openSheet}
-          icon={icon}
-          showArrow={!!icon}
-          title={t("home.settings.quick_connect.authorize_button")}
-          textColor={icon ? "default" : "accent"}
-        />
-        {extraRows}
-      </ListGroup>
+      {renderTrigger ? (
+        renderTrigger(openSheet)
+      ) : (
+        <ListGroup
+          title={title ?? t("home.settings.quick_connect.quick_connect_title")}
+        >
+          <ListItem
+            onPress={openSheet}
+            icon={icon}
+            showArrow={!!icon}
+            title={t("home.settings.quick_connect.authorize_button")}
+            textColor={icon ? "default" : "accent"}
+          />
+          {extraRows}
+        </ListGroup>
+      )}
 
       <BottomSheetModal
         ref={bottomSheetModalRef}

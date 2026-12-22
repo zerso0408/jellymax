@@ -32,6 +32,9 @@ jest.mock("@/components/cast/OutputButton", () => ({
 jest.mock("@/components/syncplay/SyncPlayButton", () => ({
   SyncPlayButton: () => null,
 }));
+jest.mock("@/components/more/MoreSidebar", () => ({
+  MoreSidebarFrame: () => null,
+}));
 jest.mock("@/components/PlatformDropdown", () => ({
   PlatformDropdown: () => null,
 }));

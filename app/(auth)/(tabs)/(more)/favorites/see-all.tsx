@@ -9,12 +9,14 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { t } from "i18next";
 import { useAtom } from "jotai";
 import { useCallback, useMemo } from "react";
-import { Platform, useWindowDimensions, View } from "react-native";
+import { Platform, View } from "react-native";
+import { panePosterColumns } from "@/components/cards/posterGridColumns";
 import { useCardGrid } from "@/components/cards/useCardGrid";
 import { Text } from "@/components/common/Text";
 import { TitleFilterHeader } from "@/components/filters/TitleFilterHeader";
 import { Loader } from "@/components/Loader";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { useSidebarPane } from "@/hooks/useSidebarPane";
 import { useTitleFilters } from "@/hooks/useTitleFilters";
 import { useTitleSource } from "@/hooks/useTitleSource";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
@@ -52,7 +54,7 @@ function isFavoriteType(value: unknown): value is FavoriteTypes {
 
 export default function FavoritesSeeAllScreen() {
   const insets = useSafeAreaInsets();
-  const { width: windowWidth } = useWindowDimensions();
+  const { hasSidebar, listWidth } = useSidebarPane();
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
 
@@ -137,15 +139,17 @@ export default function FavoritesSeeAllScreen() {
   const flatData = useMemo(() => data?.pages.flat() ?? [], [data]);
 
   const nrOfCols = useMemo(() => {
-    if (windowWidth < 350) return 2;
-    if (windowWidth < 600) return 3;
-    if (windowWidth < 900) return 5;
+    if (hasSidebar) return panePosterColumns(listWidth);
+    if (listWidth < 350) return 2;
+    if (listWidth < 600) return 3;
+    if (listWidth < 900) return 5;
     return 6;
-  }, [windowWidth]);
+  }, [hasSidebar, listWidth]);
 
   const grid = useCardGrid({
     items: flatData,
     columns: nrOfCols,
+    width: listWidth,
     enableActionSheet: true,
   });
 

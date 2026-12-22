@@ -41,8 +41,8 @@ jest.mock("@/app/(auth)/(tabs)/(libraries)/[libraryId]", () => ({
   }) => {
     const { Text, View } = require("react-native");
     const { listWidth } = jest
-      .requireActual("@/hooks/useLibraryPane")
-      .useLibraryPane();
+      .requireActual("@/hooks/useSidebarPane")
+      .useSidebarPane();
     return (
       <View>
         {listHeader}
@@ -248,7 +248,7 @@ describe("in a browser or desktop window", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Collections" }));
 
     await fireEvent.press(
-      screen.getByRole("button", { name: "library.sidebar.collapse" }),
+      screen.getByRole("button", { name: "common.collapse_sidebar" }),
     );
 
     expect(
@@ -259,7 +259,7 @@ describe("in a browser or desktop window", () => {
     expect(screen.getByTestId("pane-width")).toHaveTextContent("1209");
 
     await fireEvent.press(
-      screen.getByRole("button", { name: "library.sidebar.expand" }),
+      screen.getByRole("button", { name: "common.expand_sidebar" }),
     );
     expect(screen.getByTestId("pane-width")).toHaveTextContent("1038");
   });

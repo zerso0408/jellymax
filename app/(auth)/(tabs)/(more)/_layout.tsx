@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
+import { MoreSidebarFrame } from "@/components/more/MoreSidebar";
 import {
   nestedTabPageScreenOptions,
   stackScreenOptions,
@@ -18,7 +19,14 @@ export default function MoreLayout() {
   const { t } = useTranslation();
 
   return (
-    <Stack screenOptions={stackScreenOptions}>
+    <Stack
+      screenOptions={stackScreenOptions}
+      screenLayout={({ children, route, navigation }) => (
+        <MoreSidebarFrame routeName={route.name} navigation={navigation}>
+          {children}
+        </MoreSidebarFrame>
+      )}
+    >
       <Stack.Screen
         name='index'
         options={{

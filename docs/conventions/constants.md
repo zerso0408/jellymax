@@ -32,7 +32,7 @@ cadence meant knowing both existed, and nothing would have failed if only one ha
 | `constants/Colors.ts` | Colour tokens |
 | `constants/MediaTypes.ts` | Media type unions |
 | `constants/Images.ts` | Server image requests: the detail page logo height, and the pixel caps and steps on what is asked for |
-| `constants/LibraryOverview.ts` | A library's overview rows: page size, the cap on rows that cannot page, how many recommendation rows, how long the TV sidebar waits before the preview follows, the web's sidebar and the posters beside it |
+| `constants/LibraryOverview.ts` | A library's overview rows: page size, the cap on rows that cannot page, how many recommendation rows, how long the TV sidebar waits before the preview follows, the web's posters beside its sidebar |
 | `constants/TVSizes.ts` | TV poster sizes, gaps, padding, animation timings, how close to the end a growing grid asks for more, where Android TV's top tab bar ends |
 | `constants/TVLaunch.ts` | Android TV launch background color, logo dp size and asset path shared by `plugins/withAndroidTVLaunchBackground.ts` and `components/tv/TVLaunchCover.tsx` |
 | `constants/TVTypography.ts` | TV type scale and the `useScaledTVTypography` hook |
@@ -63,6 +63,7 @@ cadence meant knowing both existed, and nothing would have failed if only one ha
 | `constants/Hover.ts` | The pointer's hover on iPad and Mac: how much cards, wide rows and buttons grow, the spring, the right-click gesture's hold on an unpatched build, and how long a card stays the anchor of the menu opened on it |
 | `constants/PopoverMenu.ts` | The menus a mouse opens in the browser (`components/common/PopoverMenu.tsx`): their narrowest and widest, the margin kept from the window's edges, the gap to the button they open from |
 | `constants/WebHeader.ts` | The top bar of the web build and the desktop app (`utils/webHeader.ts`): its height, the height of the tabs in it, the inset of its buttons, and the width of a scroll bar there |
+| `constants/WebSidebar.ts` | The sidebar of the Libraries and More tabs in the web build and the desktop app: its widths, the narrowest window that gets it, its storage key, how wide settings rows get beside it |
 | `constants/WindowChrome.ts` | The desktop app's own window buttons on Windows (`utils/desktop/windowChrome.ts`): their width, the room the three take from the header |
 | `constants/RowArrows.ts` | The arrows on a horizontal row under a mouse in the browser (`utils/webRowArrows.ts`): their size, their inset from the row's edge, how far one click moves the row |
 | `constants/Login.ts` | The login form's widest, so it stays a form on a tablet, a Mac or a browser window |

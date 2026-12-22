@@ -389,6 +389,10 @@ import { apiAtom } from "@/utils/atoms/api";
   mouse's hover and right click; swipe actions show inline. Esc goes back and `/`
   opens the search (`hooks/useDesktopShortcuts.ts`); a horizontal row shows arrows
   under the mouse (`utils/webRowArrows.ts`).
+- On web, a window at least 800 wide shows the Libraries and More tabs with a sidebar
+  (`components/common/WebSidebar.tsx`): the libraries, the More menu, or the settings'
+  categories. A page there sizes its grid by `useSidebarPane()`, not the window. A page
+  added to More gets its sidebar entry in `utils/moreSidebar.ts`.
 - On web, `MpvPlayerView.web.tsx` plays through a `WebPlayerEngine`
   (`modules/mpv-player/src/web/`): the browser's `<video>`, or mpv in the desktop app,
   which `isTauri()` (`utils/desktop/tauri.ts`) tells apart. The device profile follows:

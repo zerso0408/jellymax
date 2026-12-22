@@ -66,7 +66,6 @@ import {
 import { useFilterReset } from "@/hooks/useFilterReset";
 import { useLanguageFilters } from "@/hooks/useLanguageFilters";
 import { useLibraryFilters } from "@/hooks/useLibraryFilters";
-import { useLibraryPane } from "@/hooks/useLibraryPane";
 import { useLibraryPlayQueue } from "@/hooks/useLibraryPlayQueue";
 import { useLibraryTabs } from "@/hooks/useLibraryTabs";
 import { useOrientation } from "@/hooks/useOrientation";
@@ -75,6 +74,7 @@ import { useRefreshLibraryOnFocus } from "@/hooks/useRefreshLibraryOnFocus";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useSavedFilters } from "@/hooks/useSavedFilters";
 import { useServerVersion } from "@/hooks/useServerVersion";
+import { useSidebarPane } from "@/hooks/useSidebarPane";
 import { useTitleSource } from "@/hooks/useTitleSource";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import {
@@ -185,7 +185,7 @@ export const LibraryPage = ({
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
   const { width: windowWidth } = useWindowDimensions();
-  const { hasSidebar, listWidth, scrollbarWidth } = useLibraryPane();
+  const { hasSidebar, listWidth, scrollbarWidth } = useSidebarPane();
 
   const [selectedGenres, setSelectedGenres] = useAtom(genreFilterAtom);
   const [selectedOfficialRatings, setSelectedOfficialRatings] = useAtom(
