@@ -16,8 +16,9 @@
  * or earlier — a symbol added later renders as a blank box on older devices.
  */
 
-import { Feather } from "@expo/vector-icons";
+import { Feather, MaterialIcons } from "@expo/vector-icons";
 import { SymbolView } from "expo-symbols";
+import { Platform } from "react-native";
 import { HEADER_ICON_SIZE } from "./HeaderButton";
 
 /**
@@ -80,6 +81,18 @@ const FALLBACK_GLYPHS: Partial<
   castConnected: "cast",
 };
 
+/**
+ * The "on" states on web. The symbol font holds outlines only, so a toggle drew
+ * the same glyph on and off; the older Material set has them filled.
+ */
+const WEB_FILLED_GLYPHS: Partial<
+  Record<HeaderIconName, keyof typeof MaterialIcons.glyphMap>
+> = {
+  favorited: "favorite",
+  watchlisted: "bookmark",
+  played: "check-circle",
+};
+
 interface Props {
   name: HeaderIconName;
   /** Defaults to white; pass a colour to signal a toggle's "on" state. */
@@ -95,6 +108,12 @@ export const HeaderIcon: React.FC<Props> = ({
 }) => {
   const fallbackGlyph = FALLBACK_GLYPHS[name];
   const symbol = HEADER_ICONS[name];
+  const filledGlyph =
+    Platform.OS === "web" ? WEB_FILLED_GLYPHS[name] : undefined;
+
+  if (filledGlyph) {
+    return <MaterialIcons name={filledGlyph} size={size} color={tintColor} />;
+  }
 
   return (
     <SymbolView

@@ -2,10 +2,11 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import type { FC } from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { View, type ViewProps } from "react-native";
+import { Platform, View, type ViewProps } from "react-native";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { ItemActionCell } from "@/components/item/ItemActionCell";
 import { RoundButton } from "@/components/RoundButton";
+import { Colors } from "@/constants/Colors";
 import {
   useSeerrWatchlistEnabled,
   useSeerrWatchlistToggle,
@@ -46,7 +47,13 @@ export const AddToWatchlist: FC<Props> = ({ item, label, ...props }) => {
         )}
         accessibilityState={{ selected: onList }}
       >
-        <HeaderIcon name={onList ? "watchlisted" : "watchlist"} />
+        <HeaderIcon
+          name={onList ? "watchlisted" : "watchlist"}
+          // Coloured as the heart beside it, in the browser and on Windows.
+          tintColor={
+            onList && Platform.OS === "web" ? Colors.primary : undefined
+          }
+        />
       </RoundButton>
     </View>
   );
