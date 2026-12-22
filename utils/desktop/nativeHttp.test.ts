@@ -15,8 +15,28 @@ describe("nativeHttp", () => {
     jest.restoreAllMocks();
   });
 
-  it("changes nothing in a browser tab", () => {
+  it("asks the dev server from a browser tab", async () => {
     page.window = {};
+    const send = jest
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response("{}", { status: 200 }));
+
+    await axios.get("https://seerr.example:5055/api/v1/search?query=a", {
+      headers: { "X-Api-Key": "test-key" },
+      ...nativeHttp(),
+    });
+
+    const [url, init] = send.mock.calls[0];
+    expect(url).toBe(
+      "/_dev-proxy/https/seerr.example:5055/api/v1/search?query=a",
+    );
+    expect(init?.headers).toMatchObject({ "X-Api-Key": "test-key" });
+  });
+
+  it("changes nothing in a finished web build", () => {
+    page.window = {};
+    const dev = globalThis as unknown as { __DEV__: boolean };
+    jest.replaceProperty(dev, "__DEV__", false);
     expect(nativeHttp()).toEqual({});
   });
 

@@ -263,7 +263,8 @@ lässt (`--wid`).
 - **Proxy-Header für API-Aufrufe:** Reverse-Proxys ohne CORS brauchen HTTP über
   `tauri-plugin-http` im Axios-Transport. Seerr und Streamystats laufen so
   (`utils/desktop/nativeHttp.ts`), Jellyfin selbst noch über die WebView. mpv sendet die
-  Header selbst.
+  Header selbst. Ein Browser-Tab erreicht beide nur über den Dev-Server
+  (`scripts/devProxy.ts`), ein fertiger Web-Build gar nicht.
 - **Fenster:** Mica, eigene Titelleiste und Updater fehlen noch. Für den Updater
   braucht es signierte Releases (Code-Signatur, z. B. Azure Trusted Signing), sonst
   warnt SmartScreen.

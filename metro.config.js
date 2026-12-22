@@ -67,6 +67,15 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   );
 };
 
+// A browser tab reaches Seerr and Streamystats through the dev server. Loaded
+// here because only a running server asks for middleware, an export never does.
+const defaultEnhanceMiddleware = config.server.enhanceMiddleware;
+config.server.enhanceMiddleware = (middleware, server) => {
+  require("tsx/cjs");
+  const { devProxy } = require("./scripts/devProxy.ts");
+  return devProxy(defaultEnhanceMiddleware?.(middleware, server) ?? middleware);
+};
+
 // config.resolver.unstable_enablePackageExports = false;
 
 module.exports = config;
