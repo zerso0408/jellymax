@@ -6,6 +6,7 @@ import { Alert } from "react-native";
 import { useDeleteItem } from "@/hooks/useDeleteItem";
 import { usePlaybackManager } from "@/hooks/usePlaybackManager";
 import { useInvalidatePlaybackProgressCache } from "@/hooks/useRevalidatePlaybackProgressCache";
+import { patchCachedUserData } from "@/utils/itemUserData";
 import { logAndCaptureError } from "@/utils/log";
 
 export const useTVItemActionModal = () => {
@@ -63,22 +64,11 @@ export const useTVItemActionModal = () => {
             if (!item.Id) return;
 
             // Optimistic update
-            queryClient.setQueriesData<BaseItemDto | null | undefined>(
-              { queryKey: ["item", item.Id] },
-              (old) => {
-                if (!old) return old;
-                return {
-                  ...old,
-                  UserData: {
-                    Key: "",
-                    ...old.UserData,
-                    Played: !isPlayed,
-                    PlaybackPositionTicks: 0,
-                    PlayedPercentage: 0,
-                  },
-                };
-              },
-            );
+            patchCachedUserData(queryClient, item.Id, {
+              Played: !isPlayed,
+              PlaybackPositionTicks: 0,
+              PlayedPercentage: 0,
+            });
 
             try {
               if (!isPlayed) {

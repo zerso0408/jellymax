@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { atom, useAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
+import { patchCachedUserData } from "@/utils/itemUserData";
 
 // Shared atom to store favorite status across all components
 // Maps itemId -> isFavorite
@@ -71,22 +72,11 @@ export const useFavorite = (item: BaseItemDto) => {
 
   const updateItemInQueries = useCallback(
     (nextIsFavorite: boolean) => {
-      queryClient.setQueriesData<BaseItemDto | null | undefined>(
-        { queryKey: itemQueryKeyPrefix },
-        (old) => {
-          if (!old) return old;
-          return {
-            ...old,
-            UserData: {
-              Key: "",
-              ...old.UserData,
-              IsFavorite: nextIsFavorite,
-            },
-          };
-        },
-      );
+      patchCachedUserData(queryClient, item.Id, {
+        IsFavorite: nextIsFavorite,
+      });
     },
-    [itemQueryKeyPrefix, queryClient],
+    [item.Id, queryClient],
   );
 
   const favoriteMutation = useMutation({

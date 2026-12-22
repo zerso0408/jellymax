@@ -1,6 +1,7 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
+import { patchCachedUserData } from "@/utils/itemUserData";
 import { logAndCaptureError } from "@/utils/log";
 import { useHaptic } from "./useHaptic";
 import { usePlaybackManager } from "./usePlaybackManager";
@@ -26,22 +27,11 @@ export const useMarkAsPlayed = (items: BaseItemDto[]) => {
       }));
 
       for (const itemId of itemIds) {
-        queryClient.setQueriesData<BaseItemDto | null | undefined>(
-          { queryKey: ["item", itemId] },
-          (old) => {
-            if (!old) return old;
-            return {
-              ...old,
-              UserData: {
-                Key: "",
-                ...old.UserData,
-                Played: played,
-                PlaybackPositionTicks: 0,
-                PlayedPercentage: 0,
-              },
-            };
-          },
-        );
+        patchCachedUserData(queryClient, itemId, {
+          Played: played,
+          PlaybackPositionTicks: 0,
+          PlayedPercentage: 0,
+        });
       }
 
       // Process all items
