@@ -78,6 +78,7 @@ import { useControlsTimeout } from "./useControlsTimeout";
 import { usePointerRevealsControls } from "./usePointerRevealsControls";
 import { PlaybackSpeedScope } from "./utils/playback-speed-settings";
 import { type AspectRatio } from "./VideoScalingModeSelector";
+import { WebBufferingIndicator, WebControlBar } from "./WebControlBar";
 
 interface Props {
   item: BaseItemDto;
@@ -794,6 +795,51 @@ export const Controls: FC<Props> = ({
     }
   }, [isPlaying, togglePlay, group]);
 
+  const renderWebBar = (openChapters?: () => void) => (
+    <WebControlBar
+      item={item}
+      isPlaying={isPlaying}
+      togglePlay={togglePlay}
+      currentTime={currentTime}
+      durationMs={maxMs}
+      remainingTime={remainingTime}
+      onSkipBackward={handleSkipBackward}
+      onSkipForward={handleSkipForward}
+      onPreviousItem={
+        group
+          ? group.hasPrevious
+            ? group.previous
+            : undefined
+          : previousItem
+            ? goToPreviousItem
+            : undefined
+      }
+      onNextItem={
+        group
+          ? group.hasNext
+            ? () => group.next()
+            : undefined
+          : nextItem
+            ? handleNextEpisodeManual
+            : undefined
+      }
+      onPreviousChapter={hasPreviousChapter ? goToPreviousChapter : undefined}
+      onNextChapter={hasNextChapter ? goToNextChapter : undefined}
+      onOpenChapters={openChapters}
+      onPickEpisode={goToItemByUser}
+      inGroup={!!group}
+      startPictureInPicture={startPictureInPicture}
+      isZoomedToFill={isZoomedToFill}
+      onZoomToggle={onZoomToggle}
+      playbackSpeed={playbackSpeed}
+      setPlaybackSpeed={setPlaybackSpeed}
+      subtitleDelay={subtitleDelay}
+      onSubtitleDelayChange={onSubtitleDelayChange}
+      showTechnicalInfo={showTechnicalInfo}
+      onToggleTechnicalInfo={onToggleTechnicalInfo}
+    />
+  );
+
   return (
     <View
       style={styles.controlsContainer}
@@ -868,26 +914,30 @@ export const Controls: FC<Props> = ({
               onOpenSubtitleScale={openSubtitleScale}
             />
           </Animated.View>
-          <Animated.View
-            style={centerAnimatedStyle}
-            pointerEvents={showControls ? "box-none" : "none"}
-          >
-            <CenterControls
-              showControls={showControls}
-              isPlaying={isPlaying}
-              isBuffering={isBuffering}
-              showAudioSlider={showAudioSlider}
-              setShowAudioSlider={setShowAudioSlider}
-              togglePlay={togglePlay}
-              handleSkipBackward={handleSkipBackward}
-              handleSkipForward={handleSkipForward}
-              hasChapters={hasChapters}
-              hasPreviousChapter={hasPreviousChapter}
-              hasNextChapter={hasNextChapter}
-              goToPreviousChapter={goToPreviousChapter}
-              goToNextChapter={goToNextChapter}
-            />
-          </Animated.View>
+          {Platform.OS === "web" ? (
+            isBuffering && <WebBufferingIndicator />
+          ) : (
+            <Animated.View
+              style={centerAnimatedStyle}
+              pointerEvents={showControls ? "box-none" : "none"}
+            >
+              <CenterControls
+                showControls={showControls}
+                isPlaying={isPlaying}
+                isBuffering={isBuffering}
+                showAudioSlider={showAudioSlider}
+                setShowAudioSlider={setShowAudioSlider}
+                togglePlay={togglePlay}
+                handleSkipBackward={handleSkipBackward}
+                handleSkipForward={handleSkipForward}
+                hasChapters={hasChapters}
+                hasPreviousChapter={hasPreviousChapter}
+                hasNextChapter={hasNextChapter}
+                goToPreviousChapter={goToPreviousChapter}
+                goToNextChapter={goToNextChapter}
+              />
+            </Animated.View>
+          )}
           <Animated.View
             style={bottomAnimatedStyle}
             pointerEvents={showControls ? "auto" : "none"}
@@ -896,6 +946,8 @@ export const Controls: FC<Props> = ({
               item={item}
               chapters={item.Chapters}
               durationMs={maxMs}
+              segments={Platform.OS === "web" ? segments : undefined}
+              renderBar={Platform.OS === "web" ? renderWebBar : undefined}
               showControls={showControls}
               isSliding={isSliding}
               showRemoteBubble={showRemoteBubble}
@@ -937,7 +989,7 @@ export const Controls: FC<Props> = ({
             onNextEpisodeFinish={handleNextEpisodeAutoPlay}
             onNextEpisodePress={handleNextEpisodeManual}
             controlsVisible={showControls}
-            hasChapters={showsChapterIcon}
+            hasChapters={showsChapterIcon && Platform.OS !== "web"}
           />
           <SegmentSkippedNotice segment={skippedNotice} />
         </>

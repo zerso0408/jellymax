@@ -85,6 +85,10 @@ import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";
 import { getActivePlayerType, useSettings } from "@/utils/atoms/settings";
 import {
+  getWebPlayerVolume,
+  setWebPlayerVolume,
+} from "@/utils/atoms/webPlayerVolume";
+import {
   type BitrateRequest,
   liveTvBitrateRequest,
   parseBitrateParam,
@@ -1304,7 +1308,10 @@ export default function DirectPlayerPage() {
   // Commands a server sends back to back each make a step: covered by
   // utils/directPlayer/volumeStepper.test.ts.
   const remoteVolume = useMemo(
-    () => createVolumeStepper(getSystemVolumeAsync, setSystemVolume),
+    () =>
+      Platform.OS === "web"
+        ? createVolumeStepper(getWebPlayerVolume, setWebPlayerVolume)
+        : createVolumeStepper(getSystemVolumeAsync, setSystemVolume),
     [],
   );
 

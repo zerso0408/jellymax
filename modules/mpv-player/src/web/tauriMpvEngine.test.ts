@@ -158,8 +158,34 @@ describe("createTauriMpvEngine", () => {
       "https://jf/Subtitles/3/Stream.srt",
       "auto",
     ]);
-    expect(mpv.set).toContainEqual(["aid", 2]);
+    expect(mpv.set).toContainEqual(["aid", "2"]);
     expect(mpv.set).toContainEqual(["sid", "no"]);
+  });
+
+  // A number reaches mpv as a double, which it refused for a track, silently:
+  // no choice of audio or subtitles did anything in the desktop app.
+  it("picks tracks by text, and none for a negative id", async () => {
+    const { engine } = await loaded();
+    mpv.set = [];
+    await engine.setAudioTrack(2);
+    await engine.setSubtitleTrack(1);
+    await engine.setSubtitleTrack(-1);
+    expect(mpv.set).toEqual([
+      ["aid", "2"],
+      ["sid", "1"],
+      ["sid", "no"],
+    ]);
+  });
+
+  it("takes the volume in mpv's percent", async () => {
+    const { engine } = await loaded();
+    mpv.set = [];
+    await engine.setVolume(0.5);
+    await engine.setMute(true);
+    expect(mpv.set).toEqual([
+      ["volume", 50],
+      ["mute", true],
+    ]);
   });
 
   // The plugin's wrapper crashed on the whole list as a node.

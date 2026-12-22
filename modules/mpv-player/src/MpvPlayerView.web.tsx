@@ -1,3 +1,4 @@
+import { useAtomValue } from "jotai";
 import {
   forwardRef,
   useEffect,
@@ -8,11 +9,17 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { View, type ViewInstance } from "react-native";
+import {
+  setWebPlayerMuted,
+  webPlayerMutedAtom,
+  webPlayerVolumeAtom,
+} from "@/utils/atoms/webPlayerVolume";
 import { isTauri } from "@/utils/desktop/tauri";
 import type { MpvPlayerViewProps, MpvPlayerViewRef } from "./MpvPlayer.types";
 import { useDesktopMediaControls } from "./web/desktopMediaControls";
 import type { WebPlayerCallbacks, WebPlayerEngine } from "./web/engine";
 import { withGroupInput } from "./web/groupInput";
+import { holdPagesBehind } from "./web/holdPagesBehind";
 import { createHtmlVideoEngine } from "./web/htmlVideoEngine";
 import { useMediaSession } from "./web/mediaSession";
 import { punchThrough } from "./web/punchThrough";
@@ -62,6 +69,13 @@ const MpvPlayerView = forwardRef<MpvPlayerViewRef, MpvPlayerViewProps>(
       };
     }, [desktop]);
 
+    useEffect(() => {
+      const player = desktop
+        ? (holeRef.current as unknown as HTMLElement | null)
+        : videoRef.current;
+      return player ? holdPagesBehind(player) : undefined;
+    }, [desktop]);
+
     // The desktop app's video is under the page: clear the way to it.
     useEffect(() => {
       if (!desktop) return;
@@ -81,6 +95,17 @@ const MpvPlayerView = forwardRef<MpvPlayerViewRef, MpvPlayerViewProps>(
         }),
       );
     }, [engine, source?.url]);
+
+    // The bar's slider, the M key and a remote command all set the same two
+    // values, and every new engine starts from them.
+    const volume = useAtomValue(webPlayerVolumeAtom);
+    const muted = useAtomValue(webPlayerMutedAtom);
+    useEffect(() => {
+      void engine?.setVolume(volume).catch(() => {});
+    }, [engine, volume]);
+    useEffect(() => {
+      void engine?.setMute(muted).catch(() => {});
+    }, [engine, muted]);
 
     // The browser hands its video element to the system itself; mpv in the
     // desktop app has none, and goes through the app (media_controls.rs).
@@ -105,7 +130,7 @@ const MpvPlayerView = forwardRef<MpvPlayerViewRef, MpvPlayerViewProps>(
         seekBy: (offset) => run((p) => p.seekBy(offset), undefined),
         setSpeed: (speed) => run((p) => p.setSpeed(speed), undefined),
         getSpeed: () => run((p) => p.getSpeed(), 1),
-        setMute: (muted) => run((p) => p.setMute(muted), undefined),
+        setMute: async (muted) => setWebPlayerMuted(muted),
         isPaused: () => run((p) => p.isPaused(), true),
         getCurrentPosition: () => run((p) => p.getCurrentPosition(), 0),
         getDuration: () => run((p) => p.getDuration(), 0),

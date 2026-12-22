@@ -13,6 +13,7 @@ import DropdownView from "./dropdown/DropdownView";
 import { PlaybackSpeedScope } from "./utils/playback-speed-settings";
 import { shouldShowPlayerMenu } from "./utils/shouldShowPlayerMenu";
 import { type AspectRatio } from "./VideoScalingModeSelector";
+import { WebBarButton } from "./WebBarButton";
 import { ZoomToggle } from "./ZoomToggle";
 
 interface HeaderControlsProps {
@@ -93,6 +94,27 @@ export const HeaderControls: FC<HeaderControlsProps> = ({
     isTogglingOrientation,
     lightHapticFeedback,
   ]);
+
+  // Everything else is in the bar under the timeline (WebControlBar).
+  if (Platform.OS === "web") {
+    return (
+      <View
+        style={{
+          position: "absolute",
+          top: insets.top,
+          right: insets.right,
+          padding: HEADER_LAYOUT.CONTAINER_PADDING,
+        }}
+        pointerEvents={showControls ? "auto" : "none"}
+      >
+        <WebBarButton
+          icon='close'
+          label={t("common.close")}
+          onPress={onClose}
+        />
+      </View>
+    );
+  }
 
   return (
     <View

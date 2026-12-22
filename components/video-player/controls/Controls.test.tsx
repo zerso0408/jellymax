@@ -34,6 +34,11 @@ let mockDownloads: Record<string, unknown> = {};
 
 // The native-module doubles test-utils/perfSetup.ts registers for the perf
 // spec that renders Controls.
+// The web's bar loads SyncPlay, and with it the native player.
+jest.mock("@/components/video-player/controls/WebControlBar", () => ({
+  WebControlBar: () => null,
+  WebBufferingIndicator: () => null,
+}));
 jest.mock(
   "react-native-safe-area-context",
   () => jest.requireActual("react-native-safe-area-context/jest/mock").default,

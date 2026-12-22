@@ -65,6 +65,7 @@ cadence meant knowing both existed, and nothing would have failed if only one ha
 | `constants/PopoverMenu.ts` | The menus a mouse opens in the browser (`components/common/PopoverMenu.tsx`): their narrowest and widest, the margin kept from the window's edges, the gap to the button they open from |
 | `constants/WebDialog.ts` | How wide a dialog gets in the web build and the desktop app, a question and a phone's bottom sheet |
 | `constants/WebHeader.ts` | The top bar of the web build and the desktop app (`utils/webHeader.ts`): its height, the height of the tabs in it, the inset of its buttons, and the width of a scroll bar there |
+| `constants/WebPlayer.ts` | The player's control bar in the web build and the desktop app: its icon size, the volume's width, storage key and level after silence, how far the skip buttons stay above it, the size of the episode list over it, the color of intro and credits in the timeline |
 | `constants/WebSidebar.ts` | The sidebar of the Libraries and More tabs in the web build and the desktop app: its widths, the narrowest window that gets it, its storage key, how wide settings rows get beside it |
 | `constants/WindowChrome.ts` | The desktop app's own window buttons on Windows (`utils/desktop/windowChrome.ts`): their width, the room the three take from the header |
 | `constants/RowArrows.ts` | The arrows on a horizontal row under a mouse in the browser (`utils/webRowArrows.ts`): their size, their inset from the row's edge, how far one click moves the row |

@@ -3,7 +3,7 @@ import type {
   BaseItemDto,
   ChapterInfo,
 } from "@jellyfin/sdk/lib/generated-client";
-import { type FC, useMemo, useState } from "react";
+import { type FC, type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { Slider } from "react-native-awesome-slider";
@@ -18,7 +18,9 @@ import {
   hasChapterMarkers,
 } from "@/utils/chapters";
 import { episodeSubtitle } from "@/utils/episodeLabel";
+import { type SegmentBuckets, timelineSegments } from "@/utils/segments";
 import { TimeDisplay } from "./TimeDisplay";
+import { TimelineSegments } from "./TimelineSegments";
 import { TrickplayBubble } from "./TrickplayBubble";
 
 // Chapter tick height in dp — matches the slider track height for a clean,
@@ -31,6 +33,13 @@ interface BottomControlsProps {
   chapters?: ChapterInfo[] | null;
   /** Total media duration in milliseconds. */
   durationMs: number;
+  /** Marks the intro and the credits in the timeline. */
+  segments?: SegmentBuckets;
+  /**
+   * What stands under the timeline instead of the times: the web's bar. It
+   * gets what opens the chapter list, on a title with chapters.
+   */
+  renderBar?: (openChapters?: () => void) => ReactNode;
   showControls: boolean;
   isSliding: boolean;
   showRemoteBubble: boolean;
@@ -75,6 +84,8 @@ export const BottomControls: FC<BottomControlsProps> = ({
   item,
   chapters,
   durationMs,
+  segments,
+  renderBar,
   showControls,
   isSliding,
   showRemoteBubble,
@@ -108,6 +119,11 @@ export const BottomControls: FC<BottomControlsProps> = ({
     [chapters, durationMs],
   );
 
+  const markedSegments = useMemo(
+    () => timelineSegments(segments, durationMs),
+    [segments, durationMs],
+  );
+
   // Current chapter name for the always-visible header label (live playback).
   const currentChapterName = useMemo(
     () => (hasChapters ? chapterNameAt(currentTime, chapters) : null),
@@ -134,7 +150,7 @@ export const BottomControls: FC<BottomControlsProps> = ({
           bottom: Math.max(insets.bottom - 17, 0),
         },
       ]}
-      className={"flex flex-col px-2"}
+      className={`flex flex-col ${renderBar ? "px-4" : "px-2"}`}
       onTouchStart={handleControlsInteraction}
     >
       <View
@@ -165,7 +181,7 @@ export const BottomControls: FC<BottomControlsProps> = ({
           ) : null}
         </View>
         <View className='flex flex-row items-end space-x-2 shrink-0 pr-2 pb-1'>
-          {hasChapters && (
+          {hasChapters && !renderBar && (
             <Pressable
               onPress={() => setChapterListVisible(true)}
               hitSlop={10}
@@ -229,12 +245,19 @@ export const BottomControls: FC<BottomControlsProps> = ({
               minimumValue={min}
               maximumValue={max}
             />
+            <TimelineSegments segments={markedSegments} height={TICK_HEIGHT} />
             <ChapterTicks markers={chapterMarkerList} height={TICK_HEIGHT} />
           </View>
-          <TimeDisplay
-            currentTime={currentTime}
-            remainingTime={remainingTime}
-          />
+          {renderBar ? (
+            renderBar(
+              hasChapters ? () => setChapterListVisible(true) : undefined,
+            )
+          ) : (
+            <TimeDisplay
+              currentTime={currentTime}
+              remainingTime={remainingTime}
+            />
+          )}
         </View>
       </View>
       <ChapterList

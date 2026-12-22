@@ -98,6 +98,7 @@ Playback and native player:
 - `download-subtitle-labels-follow-the-planned-stream` | PlaybackInfo labels subtitles for the stream it plans, even with no transcode on offer; the download profile states mpv's real capabilities, and an original file played or downloaded with no transcode on offer is labelled as direct play would. Image subtitles stay in the stream or are burned in, as in Jellyfin Media Player and Swiftfin: a PGS file cut out of the source comes only after the server extracts every track, and the app's MPVKit has no `sup` demuxer
 - `aether-engine-lives-in-its-own-dylib` | AetherEngine links into the dynamic `StreamyfinAether` package (`modules/mpv-player/aether-host`), never the app: MPVKit's static FFmpeg n8 symbols would win over its n9; library evolution, app-target link and embed come from `plugins/withAetherEngine.ts`
 - `libmpv-wrapper-node-property-crashes` | the desktop app's mpv plugin segfaulted the whole app on `getProperty("track-list", "node")`, in libmpv-wrapper's node conversion; read node properties field by field (`track-list/N/type`) with plain formats
+- `mpv-plugin-numbers-are-doubles` | the desktop app's mpv plugin sends every number as a double, which mpv refuses for `aid` and `sid`, silently: set tracks as text (`setTrack`)
 - `chromium-plays-hls-itself-and-breaks-off` | Chromium answers canPlayType for HLS by now, and its own player ends a transcode after a seek ("Parsed buffers not in DTS sequence"); the web engine takes hls.js wherever it runs
 - `track-player-queue-is-not-the-app-queue` | the native music queue only holds the tracks loaded so far, so a state queue index does not address it; on iOS `add` past the end rejects with the same message as `skip`
 
@@ -400,6 +401,15 @@ import { apiAtom } from "@/utils/atoms/api";
   added to More gets its sidebar entry in `utils/moreSidebar.ts`.
 - On web, SyncPlay plays in the player screen (`hooks/useWebSyncPlayPlayer.ts`), not in
   a native player; see `utils/syncplay/README.md`.
+- On web, the player's buttons stand in one bar under the timeline
+  (`components/video-player/controls/WebControlBar.tsx`), not over the picture, and the
+  header keeps only the way out: a control added to the player goes in both. The volume
+  there is the player's own (`utils/atoms/webPlayerVolume.ts`), a page cannot set the
+  system's.
+- On web, the pages under the open player keep the size they had when it opened
+  (`holdPagesBehind.ts`, `utils/desktop/heldWindow.ts`): rendering them again held up
+  full screen for seconds. `metro.config.js` swaps react-native-web's
+  `useWindowDimensions` for it.
 - On web, `MpvPlayerView.web.tsx` plays through a `WebPlayerEngine`
   (`modules/mpv-player/src/web/`): the browser's `<video>`, or mpv in the desktop app,
   which `isTauri()` (`utils/desktop/tauri.ts`) tells apart. The device profile follows:

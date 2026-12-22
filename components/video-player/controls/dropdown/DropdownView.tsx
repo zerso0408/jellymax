@@ -5,7 +5,7 @@ import {
   BottomSheetModal,
 } from "@gorhom/bottom-sheet";
 import { useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Modal,
@@ -208,7 +208,18 @@ export const AndroidSubtitleScaleOverlay = ({
   );
 };
 
+/** One part of the menu, which the web's bar opens from an icon of its own. */
+export type PlayerMenuSection = "quality" | "subtitles" | "audio" | "more";
+
 interface DropdownViewProps {
+  /** Only this part of the menu. All of it by default. */
+  section?: PlayerMenuSection;
+  /** Drawn in place of the dots. */
+  trigger?: ReactNode;
+  accessibilityLabel?: string;
+  isZoomedToFill?: boolean;
+  /** Offers zooming to fill here, where no button of its own does. */
+  onZoomToggle?: () => void;
   playbackSpeed?: number;
   setPlaybackSpeed?: (speed: number, scope: PlaybackSpeedScope) => void;
   subtitleDelay?: number;
@@ -219,6 +230,11 @@ interface DropdownViewProps {
 }
 
 const DropdownView = ({
+  section,
+  trigger: ownTrigger,
+  accessibilityLabel,
+  isZoomedToFill = false,
+  onZoomToggle,
   playbackSpeed = 1.0,
   setPlaybackSpeed,
   subtitleDelay = 0,
@@ -311,12 +327,13 @@ const DropdownView = ({
 
   // Transform sections into OptionGroup format
   const optionGroups = useMemo<OptionGroup[]>(() => {
-    const groups: OptionGroup[] = [];
+    const groups: (OptionGroup & { section: PlayerMenuSection })[] = [];
 
     // Quality Section. A route that names no quality plays at the default
     // one, marked as such.
     if (!isOffline) {
       groups.push({
+        section: "quality",
         title: t("player.menu.quality"),
         options: playerQualityOptions(
           t,
@@ -334,6 +351,7 @@ const DropdownView = ({
     // Subtitle Section
     if (subtitleTracks && subtitleTracks.length > 0) {
       groups.push({
+        section: "subtitles",
         title: t("player.menu.subtitles"),
         options: subtitleTracks.map((sub) => ({
           type: "radio" as const,
@@ -347,6 +365,7 @@ const DropdownView = ({
 
     // Subtitle Scale Section
     groups.push({
+      section: "subtitles",
       title: t("player.menu.subtitle_scale"),
       options: [
         {
@@ -363,6 +382,7 @@ const DropdownView = ({
 
     if (onSubtitleDelayChange) {
       groups.push({
+        section: "subtitles",
         title: t("player.subtitle_sync"),
         options: SUBTITLE_SYNC_OFFSETS.map((seconds) => ({
           type: "radio" as const,
@@ -377,6 +397,7 @@ const DropdownView = ({
     // Audio Section
     if (audioTracks && audioTracks.length > 0) {
       groups.push({
+        section: "audio",
         title: t("player.menu.audio"),
         options: audioTracks.map((track) => ({
           type: "radio" as const,
@@ -391,6 +412,7 @@ const DropdownView = ({
     // Speed Section
     if (setPlaybackSpeed) {
       groups.push({
+        section: "more",
         title: t("player.menu.speed"),
         options: PLAYBACK_SPEEDS.map((speed) => ({
           type: "radio" as const,
@@ -402,9 +424,24 @@ const DropdownView = ({
       });
     }
 
+    if (onZoomToggle) {
+      groups.push({
+        section: "more",
+        options: [
+          {
+            type: "toggle" as const,
+            label: t("player.zoom_to_fill"),
+            value: isZoomedToFill,
+            onToggle: onZoomToggle,
+          },
+        ],
+      });
+    }
+
     // Technical Info (at bottom)
     if (onToggleTechnicalInfo) {
       groups.push({
+        section: "more",
         options: [
           {
             type: "action" as const,
@@ -417,10 +454,15 @@ const DropdownView = ({
       });
     }
 
-    return groups;
+    return section
+      ? groups.filter((group) => group.section === section)
+      : groups;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     t,
+    section,
+    isZoomedToFill,
+    onZoomToggle,
     isOffline,
     bitrateValue,
     settings.defaultBitrate,
@@ -453,20 +495,22 @@ const DropdownView = ({
   );
 
   // Hide on TV platforms
-  if (Platform.isTV) return null;
+  if (Platform.isTV || optionGroups.length === 0) return null;
 
   return (
     <>
       <PlatformDropdown
-        title={t("player.menu.playback_options")}
+        // A part names itself over its options.
+        title={section ? undefined : t("player.menu.playback_options")}
         groups={optionGroups}
-        trigger={trigger}
+        trigger={ownTrigger ?? trigger}
+        accessibilityLabel={accessibilityLabel}
         expoUIConfig={{}}
         bottomSheetConfig={{
           enablePanDownToClose: true,
         }}
       />
-      {Platform.OS !== "android" && (
+      {Platform.OS !== "android" && (!section || section === "subtitles") && (
         <BottomSheetModal
           ref={subtitleScaleModalRef}
           enableDynamicSizing

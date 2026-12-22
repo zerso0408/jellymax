@@ -253,6 +253,9 @@ export const createHtmlVideoEngine = (
     setMute: async (muted) => {
       video.muted = muted;
     },
+    setVolume: async (volume) => {
+      video.volume = volume;
+    },
     isPaused: async () => video.paused,
     getCurrentPosition: async () => video.currentTime,
     getDuration: async () => duration(),

@@ -33,6 +33,8 @@ export interface WebPlayerEngine {
   setSpeed: (speed: number) => Promise<void>;
   getSpeed: () => Promise<number>;
   setMute: (muted: boolean) => Promise<void>;
+  /** The player's own volume, 0 to 1. */
+  setVolume: (volume: number) => Promise<void>;
   isPaused: () => Promise<boolean>;
   getCurrentPosition: () => Promise<number>;
   getDuration: () => Promise<number>;

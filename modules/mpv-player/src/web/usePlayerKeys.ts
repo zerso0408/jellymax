@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useSettings } from "@/utils/atoms/settings";
+import { toggleWebPlayerMute } from "@/utils/atoms/webPlayerVolume";
 import { setFullscreen, toggleFullscreen } from "@/utils/desktop/fullscreen";
 import type { WebPlayerEngine } from "./engine";
 import { playerKeyAction } from "./playerKeys";
@@ -28,7 +29,6 @@ export const usePlayerKeys = (engine: WebPlayerEngine | null) => {
 
   useEffect(() => {
     if (!engine || typeof document === "undefined") return;
-    let muted = false;
     const onKey = (event: KeyboardEvent) => {
       const action = playerKeyAction(
         {
@@ -57,8 +57,7 @@ export const usePlayerKeys = (engine: WebPlayerEngine | null) => {
           void toggleFullscreen();
           return;
         case "mute":
-          muted = !muted;
-          void engine.setMute(muted);
+          toggleWebPlayerMute();
           return;
       }
     };
@@ -67,9 +66,17 @@ export const usePlayerKeys = (engine: WebPlayerEngine | null) => {
       if (target?.closest('button,[role="button"],[role="slider"]')) return;
       void toggleFullscreen();
     };
+    // A clicked button would keep the focus, and the next Space press it again
+    // instead of pausing. One reached with Tab still answers Space itself.
+    const onMouseDown = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('button,[role="button"]')) event.preventDefault();
+    };
+    document.addEventListener("mousedown", onMouseDown);
     document.addEventListener("keydown", onKey);
     document.addEventListener("dblclick", onDoubleClick);
     return () => {
+      document.removeEventListener("mousedown", onMouseDown);
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("dblclick", onDoubleClick);
       void setFullscreen(false);

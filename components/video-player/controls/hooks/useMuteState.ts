@@ -1,3 +1,4 @@
+import { useAtomValue } from "jotai";
 import {
   type MutableRefObject,
   useCallback,
@@ -13,6 +14,11 @@ import {
   isSystemVolumeFixed,
   type MpvPlayerViewRef,
 } from "@/modules";
+import {
+  toggleWebPlayerMute,
+  webPlayerMutedAtom,
+  webPlayerVolumeAtom,
+} from "@/utils/atoms/webPlayerVolume";
 
 /**
  * iOS 18 can answer 0 to the very first `outputVolume` read even when the
@@ -40,6 +46,11 @@ export const useMuteState = ({
 }) => {
   const [systemMuted, setSystemMuted] = useState(false);
   const [playerMuted, setPlayerMutedState] = useState(false);
+  // On web the player's own volume is the only one there is, and its bar and
+  // keys set it past this hook.
+  const onWeb = Platform.OS === "web";
+  const webMuted = useAtomValue(webPlayerMutedAtom);
+  const webVolume = useAtomValue(webPlayerVolumeAtom);
   const recheckTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Observed for as long as the player is mounted, regardless of the automatic
@@ -104,6 +115,10 @@ export const useMuteState = ({
   );
 
   const toggleMute = useCallback(() => {
+    if (Platform.OS === "web") {
+      toggleWebPlayerMute();
+      return;
+    }
     setPlayerMuted(!playerMuted);
   }, [playerMuted, setPlayerMuted]);
 
@@ -122,8 +137,8 @@ export const useMuteState = ({
   }, [playerMuted, playerRef]);
 
   return {
-    isMuted: systemMuted || playerMuted,
-    playerMuted,
+    isMuted: onWeb ? webMuted || webVolume <= 0 : systemMuted || playerMuted,
+    playerMuted: onWeb ? webMuted : playerMuted,
     toggleMute,
     setPlayerMuted,
     reapplyPlayerMute,

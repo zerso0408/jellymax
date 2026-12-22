@@ -101,6 +101,13 @@ const readTrackList = async (): Promise<Record<string, unknown>[]> => {
 };
 
 /**
+ * Picks a track, none for a negative id. As text: the plugin hands every
+ * number over as a double, which mpv refuses for `aid` and `sid`.
+ */
+const setTrack = (property: "aid" | "sid", id: number) =>
+  setProperty(property, id < 0 ? "no" : String(id));
+
+/**
  * One mpv per window, started on the first video and kept: tearing it down
  * between two episodes raced the next one's start, and stopping it frees the
  * decoder and the file.
@@ -220,10 +227,10 @@ export const createTauriMpvEngine = (
       await command("sub-add", [url, "auto"]).catch(() => {});
     }
     if (source.initialAudioId && source.initialAudioId > 0) {
-      await setProperty("aid", source.initialAudioId).catch(() => {});
+      await setTrack("aid", source.initialAudioId).catch(() => {});
     }
     if (source.initialSubtitleId && source.initialSubtitleId > 0) {
-      await setProperty("sid", source.initialSubtitleId).catch(() => {});
+      await setTrack("sid", source.initialSubtitleId).catch(() => {});
     } else {
       await setProperty("sid", "no").catch(() => {});
     }
@@ -290,13 +297,21 @@ export const createTauriMpvEngine = (
       await setProperty("speed", value);
     },
     getSpeed: async () => speed,
-    setMute: (muted) => setProperty("mute", muted),
+    // Asked for as the player opens, before mpv has started.
+    setMute: async (muted) => {
+      await attached;
+      if (!destroyed) await setProperty("mute", muted);
+    },
+    setVolume: async (volume) => {
+      await attached;
+      if (!destroyed) await setProperty("volume", volume * 100);
+    },
     isPaused: async () => paused,
     getCurrentPosition: async () => position,
     getDuration: async () => duration,
     getSubtitleTracks: async (): Promise<SubtitleTrack[]> =>
       subtitleTracksOf(await readTrackList()),
-    setSubtitleTrack: (id) => setProperty("sid", id),
+    setSubtitleTrack: (id) => setTrack("sid", id),
     disableSubtitles: () => setProperty("sid", "no"),
     getCurrentSubtitleTrack: async () =>
       Number((await getProperty("sid", "int64").catch(() => 0)) ?? 0),
@@ -307,7 +322,7 @@ export const createTauriMpvEngine = (
     setSubtitlePosition: (value) => setProperty("sub-pos", value),
     getAudioTracks: async (): Promise<AudioTrack[]> =>
       audioTracksOf(await readTrackList()),
-    setAudioTrack: (id) => setProperty("aid", id),
+    setAudioTrack: (id) => setTrack("aid", id),
     getCurrentAudioTrack: async () =>
       Number((await getProperty("aid", "int64").catch(() => 0)) ?? 0),
     setZoomedToFill: async (value) => {

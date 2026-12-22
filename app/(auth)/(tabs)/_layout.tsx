@@ -19,6 +19,7 @@ import {
   useTVTabRootBackHandler,
 } from "@/hooks/useTVBackHandler";
 import { useSettings } from "@/utils/atoms/settings";
+import { PageBehindPlayerContext } from "@/utils/desktop/heldWindow";
 import { eventBus } from "@/utils/eventBus";
 import { isLargeApple } from "@/utils/largeApple";
 import { shownPhoneTab } from "@/utils/phoneTabs";
@@ -272,7 +273,9 @@ export default function TabLayout() {
         <TVTabLayout />
       ) : (
         <NativeTabContentContext.Provider value>
-          <NativeTabsLayout />
+          <PageBehindPlayerContext.Provider value>
+            <NativeTabsLayout />
+          </PageBehindPlayerContext.Provider>
         </NativeTabContentContext.Provider>
       )}
     </TabsIndexGate>

@@ -53,6 +53,9 @@ const WEB_STAND_INS = {
   "expo-notifications": "packages/web/expo-notifications.ts",
   "@gorhom/bottom-sheet": "packages/web/bottom-sheet.tsx",
 };
+// The pages under the open player keep their window size, see the stand-in.
+const WINDOW_DIMENSIONS =
+  /react-native-web[\\/]dist[\\/](cjs[\\/])?exports[\\/]useWindowDimensions[\\/]index\.js$/;
 const defaultResolveRequest = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   const standIn = platform === "web" && WEB_STAND_INS[moduleName];
@@ -62,11 +65,21 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
       filePath: require("node:path").join(__dirname, standIn),
     };
   }
-  return (defaultResolveRequest ?? context.resolveRequest)(
+  const resolved = (defaultResolveRequest ?? context.resolveRequest)(
     context,
     moduleName,
     platform,
   );
+  // By file, since the app's own import of it never names the hook's module.
+  return platform === "web" && WINDOW_DIMENSIONS.test(resolved.filePath ?? "")
+    ? {
+        type: "sourceFile",
+        filePath: require("node:path").join(
+          __dirname,
+          "packages/web/useWindowDimensions.ts",
+        ),
+      }
+    : resolved;
 };
 
 // A browser tab reaches Seerr and Streamystats through the dev server. Loaded
