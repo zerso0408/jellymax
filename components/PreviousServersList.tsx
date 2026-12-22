@@ -2,7 +2,13 @@ import { Ionicons } from "@expo/vector-icons";
 import type React from "react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Alert, TouchableOpacity, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Platform,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
@@ -330,9 +336,11 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
           textColor='red'
         />
       </ListGroup>
-      <Text className='text-xs text-neutral-500 mt-2 ml-4'>
-        {t("server.swipe_for_options")}
-      </Text>
+      {Platform.OS !== "web" && (
+        <Text className='text-xs text-neutral-500 mt-2 ml-4'>
+          {t("server.swipe_for_options")}
+        </Text>
+      )}
 
       {/* Account Selection Sheet */}
       <AccountsSheet
@@ -407,6 +415,41 @@ const ServerItem: React.FC<ServerItemProps> = ({
   const swipeableRef = useRef<SwipeableMethods>(null);
   const hasAccounts = server.accounts?.length > 0;
 
+  const item = (
+    <ListItem
+      onPress={onPress}
+      title={server.name || server.address}
+      subtitle={subtitle}
+      showArrow={loadingServer !== server.address}
+      disabled={loadingServer === server.address}
+    >
+      {loadingServer === server.address ? (
+        <ActivityIndicator size='small' color={Colors.primary} />
+      ) : hasAccounts && securityIcon ? (
+        <TouchableOpacity
+          onPress={(e) => {
+            e.stopPropagation();
+            onRemoveCredential();
+          }}
+          className='p-1'
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
+          <Ionicons name={securityIcon} size={16} color={Colors.primary} />
+        </TouchableOpacity>
+      ) : null}
+    </ListItem>
+  );
+
+  // A mouse has no swipe: the actions stand beside the row.
+  if (Platform.OS === "web") {
+    return (
+      <View className='flex-row'>
+        <View className='flex-1'>{item}</View>
+        {renderRightActions(server.address, swipeableRef)}
+      </View>
+    );
+  }
+
   return (
     <ReanimatedSwipeable
       ref={swipeableRef}
@@ -415,28 +458,7 @@ const ServerItem: React.FC<ServerItemProps> = ({
       }
       overshootRight={false}
     >
-      <ListItem
-        onPress={onPress}
-        title={server.name || server.address}
-        subtitle={subtitle}
-        showArrow={loadingServer !== server.address}
-        disabled={loadingServer === server.address}
-      >
-        {loadingServer === server.address ? (
-          <ActivityIndicator size='small' color={Colors.primary} />
-        ) : hasAccounts && securityIcon ? (
-          <TouchableOpacity
-            onPress={(e) => {
-              e.stopPropagation();
-              onRemoveCredential();
-            }}
-            className='p-1'
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <Ionicons name={securityIcon} size={16} color={Colors.primary} />
-          </TouchableOpacity>
-        ) : null}
-      </ListItem>
+      {item}
     </ReanimatedSwipeable>
   );
 };

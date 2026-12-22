@@ -13,6 +13,11 @@ export const CONTROLS_CONSTANTS = {
   HOLD_SPEED_DIM_OPACITY: 0.2,
   HOLD_SPEED_DIM_DURATION: 300,
   CONTROLS_SCRIM_OPACITY: 0.75,
+  // A mouse brings the controls up at every move: a full scrim each time
+  // hid the film, so the desktop's is light, as in desktop players.
+  CONTROLS_SCRIM_OPACITY_POINTER: 0.3,
+  // How long a still mouse leaves the controls up while a film plays.
+  POINTER_IDLE_HIDE_MS: 3000,
   SLIDER_DEBOUNCE_MS: 3,
   // Progress ticks arrive at most once per second, so the last one before EOF
   // can land anywhere inside the final second — 1.5s guarantees it's caught.

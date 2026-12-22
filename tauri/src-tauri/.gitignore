@@ -1,0 +1,4 @@
+/target
+/gen
+lib/*
+!lib/README.md

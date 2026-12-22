@@ -1,18 +1,17 @@
 import type { ComponentProps } from "react";
-import { Platform } from "react-native";
+import { hasSwiftUI } from "@/utils/swiftUI";
 
-// @expo/ui's SwiftUI native module (ExpoUI) does not exist in tvOS builds, and
-// requiring it at load crashes the route tree there. Load it lazily, off TV.
-const { Menu } = Platform.isTV
-  ? ({} as typeof import("@expo/ui/swift-ui"))
-  : require("@expo/ui/swift-ui");
+// @expo/ui's SwiftUI views exist only where hasSwiftUI holds; a static import
+// crashes the route tree on tvOS and on web at module load. Load them lazily.
+const { Menu } = hasSwiftUI
+  ? require("@expo/ui/swift-ui")
+  : ({} as typeof import("@expo/ui/swift-ui"));
 
 // UIMenu orders items by distance to the anchor, so a menu that opens upward
 // lists them backwards. Built once, and only where SwiftUI menus render.
-const fixedOrder =
-  Platform.OS === "ios" && !Platform.isTV
-    ? [require("@expo/ui/swift-ui/modifiers").menuOrder("fixed")]
-    : [];
+const fixedOrder = hasSwiftUI
+  ? [require("@expo/ui/swift-ui/modifiers").menuOrder("fixed")]
+  : [];
 
 type MenuProps = ComponentProps<typeof import("@expo/ui/swift-ui").Menu>;
 

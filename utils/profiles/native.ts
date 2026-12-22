@@ -6,6 +6,8 @@
 import type { DeviceProfile } from "@jellyfin/sdk/lib/generated-client/models";
 import { Platform } from "react-native";
 import MediaTypes from "../../constants/MediaTypes";
+import { isTauri } from "../desktop/tauri";
+import { generateBrowserDeviceProfile } from "./browser";
 import {
   supportsAv1HardwareDecode,
   supportsAv1Transcode,
@@ -248,7 +250,26 @@ const getMpvVideoCodecs = (supportsAv1: boolean) => {
 /**
  * Generates a device profile for Jellyfin playback.
  */
-export const generateDeviceProfile = (options: ProfileOptions = {}) => {
+export const generateDeviceProfile = (
+  options: ProfileOptions = {},
+): ReturnType<typeof generateNativeDeviceProfile> => {
+  // The web build: a browser plays through its own video element; the
+  // desktop app through libmpv, which decodes what mpv does on Android.
+  if (!options.platform && Platform.OS === "web") {
+    if (isTauri()) {
+      return generateNativeDeviceProfile({ ...options, platform: "android" });
+    }
+    // Typed as the native profiles are, which callers read field by field;
+    // every one of them is a DeviceProfile.
+    return generateBrowserDeviceProfile(
+      undefined,
+      maxChannelsForMode(options.audioMode || "auto"),
+    ) as ReturnType<typeof generateNativeDeviceProfile>;
+  }
+  return generateNativeDeviceProfile(options);
+};
+
+const generateNativeDeviceProfile = (options: ProfileOptions = {}) => {
   const platform = (options.platform || Platform.OS) as PlatformType;
   const audioMode = options.audioMode || "auto";
   const player = options.player || "mpv";

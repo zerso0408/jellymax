@@ -74,6 +74,7 @@ import { SegmentSkippedNotice } from "./SegmentSkippedNotice";
 import { SkipSegmentOverlay } from "./SkipSegmentOverlay";
 import { TechnicalInfoOverlay } from "./TechnicalInfoOverlay";
 import { useControlsTimeout } from "./useControlsTimeout";
+import { usePointerRevealsControls } from "./usePointerRevealsControls";
 import { PlaybackSpeedScope } from "./utils/playback-speed-settings";
 import { type AspectRatio } from "./VideoScalingModeSelector";
 
@@ -753,6 +754,13 @@ export const Controls: FC<Props> = ({
   }, [setShowControls]);
   const openSubtitleScale = useCallback(() => setShowSubtitleScale(true), []);
   const closeSubtitleScale = useCallback(() => setShowSubtitleScale(false), []);
+
+  usePointerRevealsControls({
+    showControls,
+    setShowControls,
+    isPlaying,
+    hideControls,
+  });
 
   const { handleControlsInteraction } = useControlsTimeout({
     showControls,

@@ -2,16 +2,16 @@ import { Platform, TouchableOpacity, View } from "react-native";
 import { Tag } from "@/components/GenreTags";
 import type { SearchType } from "@/components/search/searchFilters";
 import { SEARCH_TAB_ROW_HEIGHT } from "@/constants/Values";
+import { hasSwiftUI } from "@/utils/swiftUI";
 
-// @expo/ui's SwiftUI native module (ExpoUI) does not exist in tvOS builds.
-// A static top-level import crashes the route tree on tvOS at module load.
-// Load it lazily and only off-TV; TV never renders this component.
-const { Button, Host, HStack, Spacer, Text } = Platform.isTV
-  ? ({} as typeof import("@expo/ui/swift-ui"))
-  : (require("@expo/ui/swift-ui") as typeof import("@expo/ui/swift-ui"));
-const { buttonStyle, font } = Platform.isTV
-  ? ({} as typeof import("@expo/ui/swift-ui/modifiers"))
-  : (require("@expo/ui/swift-ui/modifiers") as typeof import("@expo/ui/swift-ui/modifiers"));
+// @expo/ui's SwiftUI views exist only where hasSwiftUI holds; a static import
+// crashes the route tree on tvOS and on web at module load. Load them lazily.
+const { Button, Host, HStack, Spacer, Text } = hasSwiftUI
+  ? (require("@expo/ui/swift-ui") as typeof import("@expo/ui/swift-ui"))
+  : ({} as typeof import("@expo/ui/swift-ui"));
+const { buttonStyle, font } = hasSwiftUI
+  ? (require("@expo/ui/swift-ui/modifiers") as typeof import("@expo/ui/swift-ui/modifiers"))
+  : ({} as typeof import("@expo/ui/swift-ui/modifiers"));
 
 interface SearchTabButtonsProps {
   searchType: SearchType;

@@ -8,6 +8,7 @@ import {
 import {
   AccessibilityInfo,
   Animated,
+  Platform,
   TouchableOpacity,
   type TouchableOpacityProps,
   type ViewInstance,
@@ -24,7 +25,11 @@ import {
 } from "@/constants/Hover";
 import { nativeTagOf } from "@/utils/cast/measureInWindow";
 import { isLargeApple } from "@/utils/largeApple";
-import { noteMenuAnchor, pressClosesMenuSheet } from "@/utils/menuAnchor";
+import {
+  noteMenuAnchor,
+  noteMenuRect,
+  pressClosesMenuSheet,
+} from "@/utils/menuAnchor";
 
 export interface HoverTouchableProps extends TouchableOpacityProps {
   /** How much it grows under the pointer. */
@@ -129,11 +134,88 @@ const Hoverable: React.FC<HoverTouchableProps> = ({
 };
 
 /**
- * A TouchableOpacity that grows a little under the pointer of a Mac or an
- * iPad, and opens its long-press menu on a right click. Everywhere else it is the plain touchable: a phone has no pointer, and
- * should not pay for a gesture per card.
+ * The web's Hoverable: the browser reports the pointer itself, so no gesture
+ * handler is needed. The right click is the element's context menu event,
+ * whose own menu gives way to ours; a menu opens at the click.
+ */
+const WebHoverable: React.FC<HoverTouchableProps> = ({
+  hoverScale = HOVER_SCALE,
+  style,
+  onPress,
+  onLongPress,
+  ...props
+}) => {
+  const scale = useRef(new Animated.Value(1)).current;
+  useEffect(watchReduceMotion, []);
+
+  const springTo = (toValue: number) =>
+    Animated.spring(scale, {
+      toValue,
+      ...HOVER_SPRING,
+      useNativeDriver: false,
+    }).start();
+
+  const viewRef = useRef<ViewInstance>(null);
+  // A long press with the mouse held down: the menu opens under the card.
+  const openMenuAtCard = () => {
+    const element = viewRef.current as unknown as HTMLElement | null;
+    const box = element?.getBoundingClientRect?.();
+    if (box) {
+      noteMenuRect({
+        x: box.left,
+        y: box.top,
+        width: box.width,
+        height: box.height,
+      });
+    }
+    (onLongPress as (() => void) | undefined)?.();
+  };
+
+  const web = {
+    onMouseEnter: () => {
+      if (!reduceMotion) springTo(hoverScale);
+    },
+    onMouseLeave: () => springTo(1),
+  };
+
+  // On the element itself: react-native-web's touchable puts its own
+  // onContextMenu over any passed as a prop.
+  const longPressRef = useRef(onLongPress);
+  longPressRef.current = onLongPress;
+  useEffect(() => {
+    const element = viewRef.current as unknown as HTMLElement | null;
+    if (!element?.addEventListener) return;
+    const onContextMenu = (event: MouseEvent) => {
+      const open = longPressRef.current as (() => void) | undefined;
+      if (!open) return;
+      event.preventDefault();
+      noteMenuRect({ x: event.clientX, y: event.clientY, width: 0, height: 0 });
+      open();
+    };
+    element.addEventListener("contextmenu", onContextMenu);
+    return () => element.removeEventListener("contextmenu", onContextMenu);
+  }, []);
+
+  return (
+    <TouchableOpacity
+      {...props}
+      {...(web as object)}
+      ref={viewRef}
+      onPress={onPress}
+      onLongPress={onLongPress ? openMenuAtCard : undefined}
+      style={[style, { transform: [{ scale: scale as unknown as number }] }]}
+    />
+  );
+};
+
+/**
+ * A TouchableOpacity that grows a little under the pointer of a Mac, an iPad
+ * or a browser, and opens its long-press menu on a right click. Everywhere
+ * else it is the plain touchable: a phone has no pointer, and should not pay
+ * for a gesture per card.
  */
 export const HoverTouchable: React.FC<HoverTouchableProps> = (props) => {
+  if (Platform.OS === "web") return <WebHoverable {...props} />;
   if (isLargeApple) return <Hoverable {...props} />;
   const { hoverScale: _hoverScale, ...touchable } = props;
   return <TouchableOpacity {...touchable} />;

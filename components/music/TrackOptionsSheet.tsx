@@ -38,6 +38,7 @@ import {
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useMusicPlayer } from "@/providers/MusicPlayerProvider";
 import { getJellyfinHeadersForUrl } from "@/utils/customHeaders";
+import { downloadsSupported } from "@/utils/downloadsSupported";
 import { getAudioStreamUrl } from "@/utils/jellyfin/audio/getAudioStreamUrl";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 
@@ -361,38 +362,44 @@ export const TrackOptionsSheet: React.FC<Props> = ({
             </>
           )}
 
-          <View style={styles.separator} />
+          {downloadsSupported && (
+            <>
+              <View style={styles.separator} />
 
-          <TouchableOpacity
-            onPress={handleDownload}
-            disabled={
-              isAlreadyDownloaded ||
-              isCurrentlyDownloading ||
-              isDownloadingTrack
-            }
-            className='flex-row items-center px-4 py-3.5'
-          >
-            {isCurrentlyDownloading || isDownloadingTrack ? (
-              <ActivityIndicator size={22} color='white' />
-            ) : (
-              <Ionicons
-                name={
-                  isAlreadyDownloaded ? "checkmark-circle" : "download-outline"
+              <TouchableOpacity
+                onPress={handleDownload}
+                disabled={
+                  isAlreadyDownloaded ||
+                  isCurrentlyDownloading ||
+                  isDownloadingTrack
                 }
-                size={22}
-                color={isAlreadyDownloaded ? "#22c55e" : "white"}
-              />
-            )}
-            <Text
-              className={`ml-4 text-base ${isAlreadyDownloaded ? "text-green-500" : "text-white"}`}
-            >
-              {isCurrentlyDownloading || isDownloadingTrack
-                ? t("music.track_options.downloading")
-                : isAlreadyDownloaded
-                  ? t("music.track_options.downloaded")
-                  : t("music.track_options.download")}
-            </Text>
-          </TouchableOpacity>
+                className='flex-row items-center px-4 py-3.5'
+              >
+                {isCurrentlyDownloading || isDownloadingTrack ? (
+                  <ActivityIndicator size={22} color='white' />
+                ) : (
+                  <Ionicons
+                    name={
+                      isAlreadyDownloaded
+                        ? "checkmark-circle"
+                        : "download-outline"
+                    }
+                    size={22}
+                    color={isAlreadyDownloaded ? "#22c55e" : "white"}
+                  />
+                )}
+                <Text
+                  className={`ml-4 text-base ${isAlreadyDownloaded ? "text-green-500" : "text-white"}`}
+                >
+                  {isCurrentlyDownloading || isDownloadingTrack
+                    ? t("music.track_options.downloading")
+                    : isAlreadyDownloaded
+                      ? t("music.track_options.downloaded")
+                      : t("music.track_options.download")}
+                </Text>
+              </TouchableOpacity>
+            </>
+          )}
 
           {isOnlyCached && !isAlreadyDownloaded && (
             <>

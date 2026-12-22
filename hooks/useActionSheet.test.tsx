@@ -1,5 +1,16 @@
-import { render, renderHook } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from "@testing-library/react-native";
+import { Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  closePopoverMenu,
+  PopoverMenuHost,
+} from "@/components/common/PopoverMenu";
 import { ActionSheetInsets, useActionSheet } from "./useActionSheet";
 
 type Insets = { top: number; right: number; bottom: number; left: number };
@@ -182,5 +193,69 @@ describe("useActionSheet", () => {
     await renderHook(() => useActionSheet());
 
     expect(useSafeAreaInsets).not.toHaveBeenCalled();
+  });
+});
+
+describe("useActionSheet on web", () => {
+  beforeEach(() => {
+    mockShowActionSheet.mockClear();
+    jest.replaceProperty(Platform, "OS", "web");
+  });
+  afterEach(async () => {
+    await act(() => closePopoverMenu());
+    jest.restoreAllMocks();
+  });
+
+  // The hook and the menus it opens, rendered together.
+  const renderWithMenus = () =>
+    renderHook(() => useActionSheet(), {
+      wrapper: ({ children }) => (
+        <>
+          {children}
+          <PopoverMenuHost />
+        </>
+      ),
+    });
+
+  // A mouse gets a menu at the card, not the library's sheet across the
+  // bottom of the window.
+  test("opens a menu of the rows, the cancel row left out", async () => {
+    const { result } = await renderWithMenus();
+    const callback = jest.fn();
+
+    await act(() =>
+      result.current.showActionSheetWithOptions(
+        {
+          title: "Dracula",
+          options: ["Mark as played", "Delete", "Cancel"],
+          destructiveButtonIndex: 1,
+          cancelButtonIndex: 2,
+        },
+        callback,
+      ),
+    );
+
+    expect(mockShowActionSheet).not.toHaveBeenCalled();
+    expect(screen.getByText("Dracula")).toBeOnTheScreen();
+    expect(screen.getAllByRole("menuitem")).toHaveLength(2);
+    expect(screen.queryByText("Cancel")).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByText("Delete"));
+    expect(callback).toHaveBeenCalledWith(1);
+  });
+
+  test("answers with the cancel index when closed beside the menu", async () => {
+    const { result } = await renderWithMenus();
+    const callback = jest.fn();
+
+    await act(() =>
+      result.current.showActionSheetWithOptions(
+        { options: ["Play", "Cancel"], cancelButtonIndex: 1 },
+        callback,
+      ),
+    );
+    await fireEvent.press(screen.getByLabelText("common.close"));
+
+    expect(callback).toHaveBeenCalledWith(1);
   });
 });

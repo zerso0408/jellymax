@@ -71,6 +71,7 @@ import type {
   MpvPlayerViewRef,
   MpvVideoSource,
 } from "@/modules";
+import { PLAYER_SCREEN_TEST_ID } from "@/modules/mpv-player/src/web/punchThrough";
 import { getSystemVolumeAsync, setSystemVolume } from "@/modules/system-volume";
 import { useDownload } from "@/providers/DownloadProvider";
 import { DownloadedItem } from "@/providers/Downloads/types";
@@ -901,7 +902,8 @@ export default function DirectPlayerPage() {
     // screensaver. activateKeepAwakeAsync() is tag-scoped to this module
     // and only released on the "paused" event; without this, navigating
     // away mid-play leaves FLAG_KEEP_SCREEN_ON set on the window.
-    deactivateKeepAwake();
+    // A browser refuses to release a lock it never granted.
+    deactivateKeepAwake().catch(() => {});
   }, [
     videoRef,
     reportPlaybackStopped,
@@ -1308,7 +1310,9 @@ export default function DirectPlayerPage() {
         setHasPlaybackStarted(true);
         // Pause inactivity timer during playback (TV only)
         pauseInactivityTimer();
-        await activateKeepAwakeAsync();
+        // A browser may refuse the lock (a background tab, a frame): the
+        // film plays on, the screen may only dim.
+        await activateKeepAwakeAsync().catch(() => {});
         return;
       }
 
@@ -1316,7 +1320,7 @@ export default function DirectPlayerPage() {
         setPlaying(false);
         // Resume inactivity timer when paused (TV only)
         resumeInactivityTimer();
-        await deactivateKeepAwake();
+        await deactivateKeepAwake().catch(() => {});
         return;
       }
 
@@ -2015,6 +2019,9 @@ export default function DirectPlayerPage() {
           }
         >
           <View
+            // The desktop app clears the page above its video up to here
+            // (modules/mpv-player/src/web/punchThrough.ts).
+            testID={PLAYER_SCREEN_TEST_ID}
             style={{
               flex: 1,
               backgroundColor: "black",

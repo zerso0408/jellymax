@@ -10,6 +10,7 @@ import type { TVNavBarTab } from "@/components/tv/TVNavBar";
 import { TVNavBar } from "@/components/tv/TVNavBar";
 import { Colors } from "@/constants/Colors";
 import useRouter from "@/hooks/useAppRouter";
+import { DesktopShortcuts } from "@/hooks/useDesktopShortcuts";
 import { NativeTabContentContext } from "@/hooks/useSafeAreaInsets";
 import {
   isAtTabRoot,
@@ -266,6 +267,7 @@ export default function TabLayout() {
   return (
     <TabsIndexGate>
       <TVHomeBackHandler />
+      <DesktopShortcuts />
       {isAndroidTV ? (
         <TVTabLayout />
       ) : (

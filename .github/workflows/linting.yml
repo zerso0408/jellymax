@@ -86,6 +86,9 @@ jobs:
           - "i18n:check"
           - "test:unit"
           - "e2e:bench:test"
+          # The browser build: an import with no web counterpart fails here,
+          # not on someone's first page load.
+          - "build:web"
 
     steps:
       - name: "📥 Checkout PR code"

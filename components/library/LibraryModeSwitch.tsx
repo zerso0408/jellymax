@@ -1,18 +1,19 @@
 import { Platform, TouchableOpacity, View } from "react-native";
 import { Text } from "@/components/common/Text";
+import { hasSwiftUI } from "@/utils/swiftUI";
 
-// @expo/ui's SwiftUI native module (ExpoUI) does not exist in tvOS builds,
-// so it loads lazily and only off TV.
+// @expo/ui's SwiftUI views exist only where hasSwiftUI holds; a static import
+// crashes the route tree on tvOS and on web at module load. Load them lazily.
 const {
   Host,
   Picker,
   Text: SwiftUIText,
-} = Platform.isTV
-  ? ({} as typeof import("@expo/ui/swift-ui"))
-  : require("@expo/ui/swift-ui");
-const { pickerStyle, tag } = Platform.isTV
-  ? ({} as typeof import("@expo/ui/swift-ui/modifiers"))
-  : require("@expo/ui/swift-ui/modifiers");
+} = hasSwiftUI
+  ? require("@expo/ui/swift-ui")
+  : ({} as typeof import("@expo/ui/swift-ui"));
+const { pickerStyle, tag } = hasSwiftUI
+  ? require("@expo/ui/swift-ui/modifiers")
+  : ({} as typeof import("@expo/ui/swift-ui/modifiers"));
 
 /**
  * The height the system gives a segmented control. A Host cannot size itself

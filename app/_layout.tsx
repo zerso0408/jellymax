@@ -121,6 +121,10 @@ import {
   ReanimatedLogLevel,
 } from "react-native-reanimated";
 import { Toaster } from "sonner-native";
+import { PopoverMenuHost } from "@/components/common/PopoverMenu";
+import { WebAlertHost } from "@/components/common/WebAlert";
+import { DesktopIntegration } from "@/components/desktop/DesktopIntegration";
+import { isTauri } from "@/utils/desktop/tauri";
 
 // Back from a deep link lands on the tabs. Expo Router 58 dropped the
 // navigator's initialRouteName prop in favour of the layout's anchor.
@@ -235,7 +239,9 @@ if (!Platform.isTV) {
 }
 
 function RootLayout() {
-  Appearance.setColorScheme("dark");
+  // react-native-web's Appearance has no setter; the web page is dark by its
+  // own styles.
+  if (Platform.OS !== "web") Appearance.setColorScheme("dark");
 
   return (
     <GestureHandlerRootView
@@ -255,6 +261,10 @@ function RootLayout() {
           </I18nextProvider>
         </ActionSheetProvider>
         {TVLaunchCover && <TVLaunchCover />}
+        {/* Menus at the pointer: the browser and the desktop app. */}
+        {Platform.OS === "web" && <PopoverMenuHost />}
+        {Platform.OS === "web" && <WebAlertHost />}
+        {isTauri() && <DesktopIntegration />}
       </JotaiProvider>
     </GestureHandlerRootView>
   );

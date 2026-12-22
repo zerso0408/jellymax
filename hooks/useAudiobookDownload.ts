@@ -11,6 +11,7 @@ import {
   deleteBookDownload,
   downloadBook,
 } from "@/utils/audiobooks/downloads";
+import { downloadsSupported } from "@/utils/downloadsSupported";
 import { logAndCaptureError } from "@/utils/log";
 
 /**
@@ -34,7 +35,8 @@ export const useAudiobookDownload = (
   const heardParts = useRef(new Set<string>());
   const [isStarting, setIsStarting] = useState(false);
   // The server's download permission, as for videos.
-  const canDownload = user?.Policy?.EnableContentDownloading === true;
+  const canDownload =
+    downloadsSupported && user?.Policy?.EnableContentDownloading === true;
 
   const partIds = useMemo(
     () => new Set((book?.parts ?? []).map((part) => part.Id).filter(Boolean)),

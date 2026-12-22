@@ -28,6 +28,7 @@ import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useJellyfin, userAtom } from "@/providers/JellyfinProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
 import { useSettings } from "@/utils/atoms/settings";
+import { downloadsSupported } from "@/utils/downloadsSupported";
 
 // TV-specific settings component
 const SettingsTV = Platform.isTV ? require("./settings.tv").default : null;
@@ -50,10 +51,16 @@ function SettingsMobile() {
   const categories = useMemo(
     () =>
       SETTINGS_CATEGORIES.filter((category) => {
+        // Push needs a device token, which a browser tab never gets.
         if (category.id === "notifications")
-          return notificationsSupported && notifications !== undefined;
+          return (
+            Platform.OS !== "web" &&
+            notificationsSupported &&
+            notifications !== undefined
+          );
         if (category.id === "audiobooks" || category.id === "books")
           return !Platform.isTV;
+        if (category.id === "downloads") return downloadsSupported;
         return true;
       }),
     [notificationsSupported, notifications],
@@ -149,9 +156,11 @@ function SettingsMobile() {
                     <Text className='ml-4 mb-1 uppercase text-[#8E8D91] text-xs'>
                       {t(group.titleKey)}
                     </Text>
-                    <View className='mb-3 px-1'>
-                      <StorageSettings />
-                    </View>
+                    {downloadsSupported && (
+                      <View className='mb-3 px-1'>
+                        <StorageSettings />
+                      </View>
+                    )}
                     <ListGroup>{rows}</ListGroup>
                   </View>
                 );

@@ -43,6 +43,30 @@ if (process.env?.EXPO_TV === "1") {
   config.resolver.sourceExts = tvSourceExts;
 }
 
+// The web build swaps packages that have no usable web entry for stand-ins in
+// packages/web/: react-native-track-player ships none (its `main` points at an
+// unbuilt lib/), and expo-notifications' web build throws from most of what
+// the app calls. Native builds never see these files.
+const WEB_STAND_INS = {
+  "react-native-track-player": "packages/web/react-native-track-player.ts",
+  "expo-notifications": "packages/web/expo-notifications.ts",
+};
+const defaultResolveRequest = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  const standIn = platform === "web" && WEB_STAND_INS[moduleName];
+  if (standIn) {
+    return {
+      type: "sourceFile",
+      filePath: require("node:path").join(__dirname, standIn),
+    };
+  }
+  return (defaultResolveRequest ?? context.resolveRequest)(
+    context,
+    moduleName,
+    platform,
+  );
+};
+
 // config.resolver.unstable_enablePackageExports = false;
 
 module.exports = config;

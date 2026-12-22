@@ -1,6 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, Pressable, useWindowDimensions } from "react-native";
+import {
+  Animated,
+  Platform,
+  Pressable,
+  useWindowDimensions,
+} from "react-native";
 import { Text } from "@/components/common/Text";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useSettings } from "@/utils/atoms/settings";
@@ -8,6 +13,11 @@ import { resolvePlayerGestures } from "@/utils/playerGestures";
 import { CONTROLS_CONSTANTS } from "./constants";
 import { useGestureDetection } from "./hooks/useGestureDetection";
 import { useVolumeAndBrightness } from "./hooks/useVolumeAndBrightness";
+
+const SCRIM_OPACITY =
+  Platform.OS === "web"
+    ? CONTROLS_CONSTANTS.CONTROLS_SCRIM_OPACITY_POINTER
+    : CONTROLS_CONSTANTS.CONTROLS_SCRIM_OPACITY;
 
 interface Props {
   showControls: boolean;
@@ -52,9 +62,7 @@ export const GestureOverlay = ({
     text: "",
   });
   const [fadeAnim] = useState(new Animated.Value(0));
-  const [scrimOpacity] = useState(
-    new Animated.Value(CONTROLS_CONSTANTS.CONTROLS_SCRIM_OPACITY),
-  );
+  const [scrimOpacity] = useState(new Animated.Value(SCRIM_OPACITY));
   const isDraggingRef = useRef(false);
   const isHoldSpeedActiveRef = useRef(false);
   const hideScheduledRef = useRef(false);
@@ -228,7 +236,7 @@ export const GestureOverlay = ({
     requestAnimationFrame(() => {
       onHoldSpeedEnd?.();
       Animated.timing(scrimOpacity, {
-        toValue: CONTROLS_CONSTANTS.CONTROLS_SCRIM_OPACITY,
+        toValue: SCRIM_OPACITY,
         duration: CONTROLS_CONSTANTS.HOLD_SPEED_DIM_DURATION,
         useNativeDriver: true,
       }).start();

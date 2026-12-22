@@ -14,6 +14,7 @@ import {
   deleteBookDownload,
   downloadBook,
 } from "@/utils/audiobooks/downloads";
+import { downloadsSupported } from "@/utils/downloadsSupported";
 import { logAndCaptureError } from "@/utils/log";
 
 interface Option {
@@ -36,7 +37,8 @@ export const useAudiobookOptions = (libraryId?: string) => {
   const player = useAudiobookPlayer();
   // The server's download permission, as for videos: a book downloads by
   // static stream, which the server does not check against it.
-  const canDownload = user?.Policy?.EnableContentDownloading === true;
+  const canDownload =
+    downloadsSupported && user?.Policy?.EnableContentDownloading === true;
 
   return useCallback(
     (book: Audiobook, state: { finished?: boolean } = {}) => {

@@ -1,16 +1,16 @@
 import type { ImageProps } from "@expo/ui/swift-ui";
 import { Ionicons } from "@expo/vector-icons";
 import { Platform, TouchableOpacity, View } from "react-native";
+import { hasSwiftUI } from "@/utils/swiftUI";
 
-// @expo/ui's SwiftUI native module (ExpoUI) does not exist in tvOS builds.
-// A static top-level import crashes the route tree on tvOS at module load.
-// Load it lazily and only off-TV; the player is phone only.
-const { Host, Image, Picker } = Platform.isTV
-  ? ({} as typeof import("@expo/ui/swift-ui"))
-  : (require("@expo/ui/swift-ui") as typeof import("@expo/ui/swift-ui"));
-const { accessibilityLabel, pickerStyle, tag } = Platform.isTV
-  ? ({} as typeof import("@expo/ui/swift-ui/modifiers"))
-  : (require("@expo/ui/swift-ui/modifiers") as typeof import("@expo/ui/swift-ui/modifiers"));
+// @expo/ui's SwiftUI views exist only where hasSwiftUI holds; a static import
+// crashes the route tree on tvOS and on web at module load. Load them lazily.
+const { Host, Image, Picker } = hasSwiftUI
+  ? (require("@expo/ui/swift-ui") as typeof import("@expo/ui/swift-ui"))
+  : ({} as typeof import("@expo/ui/swift-ui"));
+const { accessibilityLabel, pickerStyle, tag } = hasSwiftUI
+  ? (require("@expo/ui/swift-ui/modifiers") as typeof import("@expo/ui/swift-ui/modifiers"))
+  : ({} as typeof import("@expo/ui/swift-ui/modifiers"));
 
 /**
  * The height the system gives a segmented control. A Host cannot size itself

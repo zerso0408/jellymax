@@ -128,7 +128,8 @@ export const IntroSheet = forwardRef<IntroSheetRef>((_, ref) => {
                 </Text>
               </View>
             </View>
-            {!Platform.isTV && (
+            {/* Downloads and Cast: neither on a TV, nor in a browser. */}
+            {!Platform.isTV && Platform.OS !== "web" && (
               <>
                 <View className='flex flex-row items-center mt-4'>
                   <View

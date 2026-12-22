@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import axios, { type AxiosError, type AxiosInstance } from "axios";
+import { Asset } from "expo-asset";
 import { atom, useAtom, useAtomValue } from "jotai";
 import inRange from "lodash/inRange";
-import { Image as NativeImage } from "react-native";
+import { Image as NativeImage, Platform } from "react-native";
 import {
   SEERR_COOKIES_STORAGE_KEY,
   SEERR_PUBLIC_SETTINGS_STALE_MS,
@@ -82,11 +83,13 @@ interface SearchResults {
 // seerr_ since Seerr 3), and a name it does not know answers with its HTML
 // page, a broken image.
 // resolveAssetSource only answers undefined for a source it cannot read, and
-// a bundled require() always resolves.
+// a bundled require() always resolves. react-native-web has no
+// resolveAssetSource; expo-asset gives the served URL there.
+const POSTER_PLACEHOLDER_ASSET = require("@/assets/images/seerr-poster-placeholder.png");
 const POSTER_PLACEHOLDER =
-  NativeImage.resolveAssetSource(
-    require("@/assets/images/seerr-poster-placeholder.png"),
-  )?.uri ?? "";
+  Platform.OS === "web"
+    ? Asset.fromModule(POSTER_PLACEHOLDER_ASSET).uri
+    : (NativeImage.resolveAssetSource(POSTER_PLACEHOLDER_ASSET)?.uri ?? "");
 
 export const clearSeerrStorageData = () => {
   storage.remove(SEERR_USER_STORAGE_KEY);

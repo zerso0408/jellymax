@@ -6,7 +6,8 @@
  * why six icons side by side never looked like a set.
  *
  * `SymbolView` resolves one name per platform to that platform's own icon
- * system: SF Symbols on iOS, Material Symbols on Android. Each is internally
+ * system: SF Symbols on iOS, Material Symbols on Android and web (the same
+ * font, so web takes the Android names). Each is internally
  * consistent by construction, and the iOS side matches the SF Symbols the tab
  * bar already uses. The Android font ships bundled with `expo-symbols`, so
  * nothing is fetched at runtime and offline mode is unaffected.
@@ -93,10 +94,11 @@ export const HeaderIcon: React.FC<Props> = ({
   size = HEADER_ICON_SIZE,
 }) => {
   const fallbackGlyph = FALLBACK_GLYPHS[name];
+  const symbol = HEADER_ICONS[name];
 
   return (
     <SymbolView
-      name={HEADER_ICONS[name]}
+      name={{ ...symbol, web: symbol.android }}
       size={size}
       tintColor={tintColor}
       resizeMode='scaleAspectFit'

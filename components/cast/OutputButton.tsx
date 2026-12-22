@@ -55,9 +55,11 @@ export function OutputButton({
   const syncPlay = useSyncPlay();
   const anchor = useRef<ViewInstance>(null);
 
-  // No sheet on a TV or a Mac, nothing to cast offline, and nothing to play without a server.
+  // No sheet on a TV, a Mac or the web (no Cast SDK there), nothing to cast offline, and
+  // nothing to play without a server.
   const mac = Platform.OS === "ios" && Platform.isMacCatalyst;
-  if (Platform.isTV || mac || offline || !api || !user) return null;
+  const web = Platform.OS === "web";
+  if (Platform.isTV || mac || web || offline || !api || !user) return null;
 
   const connected = target.state === "connected";
   // What the sheet answers goes to OutputPickerActions, mounted once for the whole app.

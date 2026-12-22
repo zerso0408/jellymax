@@ -917,7 +917,9 @@
     "loading": "Loading...",
     "seeAll": "See all",
     "close": "Close",
-    "something_went_wrong": "Something went wrong"
+    "something_went_wrong": "Something went wrong",
+    "scroll_back": "Scroll back",
+    "scroll_forward": "Scroll forward"
   },
   "search": {
     "search": "Search...",
