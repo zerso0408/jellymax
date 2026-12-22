@@ -128,11 +128,15 @@ export default function SearchPage() {
 
   // How far Discover's hero reaches up, to the screen's edge: past the bars, the
   // buttons over it on a phone, and the 8 points above the block and the hero
-  // each. Android's header is opaque, and its hero starts below the buttons.
+  // each. Android's header is opaque, and its hero starts below the buttons. So
+  // is the web's, but the search field stands over the page there: up to the
+  // header, or the picture had a hard edge under the field.
   const heroBleedTop =
     Platform.OS === "ios"
       ? headerHeight + (pageSearchField ? barSpace : SEARCH_TAB_ROW_HEIGHT) + 16
-      : 0;
+      : Platform.OS === "web" && pageSearchField
+        ? barSpace + 16
+        : 0;
 
   const [user] = useAtom(userAtom);
 

@@ -9,10 +9,12 @@ import {
   FlatList,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  Platform,
   Pressable,
   useWindowDimensions,
   View,
   type ViewProps,
+  type ViewStyle,
 } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
@@ -68,6 +70,44 @@ type Layout = (typeof LAYOUT)[keyof typeof LAYOUT];
 const MaskedView = RNMaskedView as unknown as React.ComponentType<
   ViewProps & { maskElement: React.ReactElement }
 >;
+
+/**
+ * Fades what it holds out at its foot. The masked view's web version draws the
+ * mask itself in place of what it masks: a black box over the hero, with no
+ * picture. A browser masks with CSS.
+ */
+const FadedFoot: React.FC<{
+  /** Where the fade starts and where it is through, as shares of the height. */
+  from: number;
+  to: number;
+  children: React.ReactNode;
+}> = ({ from, to, children }) => {
+  if (Platform.OS === "web") {
+    const maskImage = `linear-gradient(to bottom, #000 ${from * 100}%, transparent ${to * 100}%)`;
+    return (
+      <View
+        testID='hero-picture'
+        style={{ position: "absolute", inset: 0, maskImage } as ViewStyle}
+      >
+        {children}
+      </View>
+    );
+  }
+  return (
+    <MaskedView
+      style={{ position: "absolute", inset: 0 }}
+      maskElement={
+        <LinearGradient
+          colors={["#000000", "#000000", "transparent"]}
+          locations={[0, from, to]}
+          style={{ flex: 1 }}
+        />
+      }
+    >
+      {children}
+    </MaskedView>
+  );
+};
 
 /** How far the top shade reaches below the room the hero bleeds under. */
 const TOP_SHADE_EXTRA = 90;
@@ -157,16 +197,7 @@ const HeroSlide: React.FC<{
     {/* The picture fades out at its foot into the ambient backdrop behind
         the hero (HeroAmbient), which carries its colours on down the page:
         no edge where the slide ends. */}
-    <MaskedView
-      style={{ position: "absolute", inset: 0 }}
-      maskElement={
-        <LinearGradient
-          colors={["#000000", "#000000", "transparent"]}
-          locations={compact ? [0, 0.5, 0.92] : [0, 0.62, 1]}
-          style={{ flex: 1 }}
-        />
-      }
-    >
+    <FadedFoot from={compact ? 0.5 : 0.62} to={compact ? 0.92 : 1}>
       {item.backdropUrl ? (
         <Image
           source={{ uri: item.backdropUrl }}
@@ -185,11 +216,17 @@ const HeroSlide: React.FC<{
           style={{ position: "absolute", inset: 0 }}
         />
       )}
-    </MaskedView>
-    {/* Dark behind the header's buttons over the top. */}
-    {bleedTop > 0 ? (
+    </FadedFoot>
+    {/* Dark behind the header's buttons over the top. The web's header is
+        solid black, and the picture comes out of it with no edge. */}
+    {bleedTop > 0 || Platform.OS === "web" ? (
       <LinearGradient
-        colors={["rgba(0,0,0,0.6)", "transparent"]}
+        testID='hero-top-shade'
+        colors={
+          Platform.OS === "web"
+            ? ["#000000", "rgba(0,0,0,0.5)", "transparent"]
+            : ["rgba(0,0,0,0.6)", "transparent"]
+        }
         style={{
           position: "absolute",
           top: 0,

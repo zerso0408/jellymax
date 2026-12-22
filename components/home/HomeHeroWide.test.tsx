@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { Dimensions } from "react-native";
+import { Dimensions, Platform } from "react-native";
 import { HERO_AUTO_ADVANCE_MS } from "@/constants/HomeLayout";
 import type { HeroCarouselItem } from "@/modules";
+import { stubReactNative } from "@/test-utils/reactNative";
 import { HomeHeroWide, heroWideHeight } from "./HomeHeroWide";
 
 // The filter menu opens a sheet through the global modal.
@@ -201,4 +202,23 @@ describe("the hero moving on by itself", () => {
     });
     expect(screen.queryByTestId("hero-dot-fill")).toBeNull();
   });
+});
+
+// The masked view's web version drew its black mask over the hero instead of
+// the picture.
+it("shows the picture in the browser, faded by CSS", async () => {
+  const restore = Platform.OS;
+  stubReactNative({ OS: "web" });
+  try {
+    await renderHero(1200, 900);
+    const [picture] = screen.getAllByTestId("hero-picture");
+    expect(picture).toHaveStyle({
+      maskImage: "linear-gradient(to bottom, #000 62%, transparent 100%)",
+    } as object);
+    // The header over it is solid black: without the shade the picture just
+    // stopped there.
+    expect(screen.getAllByTestId("hero-top-shade")).not.toHaveLength(0);
+  } finally {
+    stubReactNative({ OS: restore as "ios" });
+  }
 });
