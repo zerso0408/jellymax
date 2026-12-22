@@ -36,6 +36,7 @@ import { downloadsSupported } from "@/utils/downloadsSupported";
 import { getAudioStreamUrl } from "@/utils/jellyfin/audio/getAudioStreamUrl";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { runtimeTicksToMinutes } from "@/utils/time";
+import { webHeaderSize } from "@/utils/webHeader";
 
 export default function AlbumDetailScreen() {
   const { albumId } = useLocalSearchParams<{ albumId: string }>();
@@ -98,7 +99,7 @@ export default function AlbumDetailScreen() {
     navigation.setOptions({
       title: album?.Name ?? "",
       headerTransparent: true,
-      headerStyle: { backgroundColor: "transparent" },
+      headerStyle: { ...webHeaderSize, backgroundColor: "transparent" },
       headerShadowVisible: false,
       headerRight: Platform.isTV
         ? undefined

@@ -29,6 +29,7 @@ import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useMusicPlayer } from "@/providers/MusicPlayerProvider";
 import { squareArtworkSide } from "@/utils/artworkSize";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
+import { webHeaderSize } from "@/utils/webHeader";
 
 export default function ArtistDetailScreen() {
   const { artistId } = useLocalSearchParams<{ artistId: string }>();
@@ -110,7 +111,7 @@ export default function ArtistDetailScreen() {
     navigation.setOptions({
       title: artist?.Name ?? "",
       headerTransparent: true,
-      headerStyle: { backgroundColor: "transparent" },
+      headerStyle: { ...webHeaderSize, backgroundColor: "transparent" },
       headerShadowVisible: false,
       headerRight: Platform.isTV
         ? undefined

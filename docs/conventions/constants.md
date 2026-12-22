@@ -62,6 +62,8 @@ cadence meant knowing both existed, and nothing would have failed if only one ha
 | `constants/Upcoming.ts` | Upcoming episodes: how many are asked per request, on the screen and in the home row |
 | `constants/Hover.ts` | The pointer's hover on iPad and Mac: how much cards, wide rows and buttons grow, the spring, the right-click gesture's hold on an unpatched build, and how long a card stays the anchor of the menu opened on it |
 | `constants/PopoverMenu.ts` | The menus a mouse opens in the browser (`components/common/PopoverMenu.tsx`): their narrowest and widest, the margin kept from the window's edges, the gap to the button they open from |
+| `constants/WebHeader.ts` | The top bar of the web build and the desktop app (`utils/webHeader.ts`): its height, the height of the tabs in it, the inset of its buttons |
+| `constants/WindowChrome.ts` | The desktop app's own window buttons on Windows (`utils/desktop/windowChrome.ts`): their width, the room the three take from the header |
 | `constants/RowArrows.ts` | The arrows on a horizontal row under a mouse in the browser (`utils/webRowArrows.ts`): their size, their inset from the row's edge, how far one click moves the row |
 | `constants/Login.ts` | The login form's widest, so it stays a form on a tablet, a Mac or a browser window |
 | `constants/Hero.ts` | The home hero cards: the largest font scale they follow on a phone, and the window width from which they follow the system's |

@@ -55,5 +55,9 @@ CI builds the Windows installers and a portable folder in
 - Media keys and the Windows media overlay: `src-tauri/src/media_controls.rs`
   (souvlaki), fed by `modules/mpv-player/src/web/desktopMediaControls.ts`.
 - `jellymax://` links and external links: `components/desktop/DesktopIntegration.tsx`.
+- The title bar on Windows is the page's own top strip: it drags the window and
+  carries the window's buttons (`utils/desktop/windowChrome.ts`). A screen
+  without a header keeps its top right corner clear with
+  `useWindowChromeInsets`.
 - Window size and position are kept (window-state), one instance runs
   (single-instance).

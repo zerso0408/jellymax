@@ -39,6 +39,7 @@ import {
 import { Colors } from "@/constants/Colors";
 import useRouter from "@/hooks/useAppRouter";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { useWindowChromeInsets } from "@/hooks/useWindowChromeInsets";
 import {
   useAudiobookPlayer,
   useAudiobookProgress,
@@ -69,6 +70,7 @@ export default function AudiobookPlayerScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const chrome = useWindowChromeInsets();
   const player = useAudiobookPlayer();
   const [viewMode, setViewMode] = useState<AudiobookPlayerTab>("player");
 
@@ -127,7 +129,8 @@ export default function AudiobookPlayerScreen() {
             onSelect={setViewMode}
           />
         </View>
-        <View style={{ width: 44 }} />
+        {/* Balances the close button; the desktop's window buttons need more. */}
+        <View style={{ width: Math.max(44, chrome.right) }} />
       </View>
 
       {viewMode === "player" && (

@@ -1,4 +1,9 @@
 {
+  "window_controls": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore"
+  },
   "server_url": {
     "resolving": "Checking…",
     "resolved": "→ {{url}}",

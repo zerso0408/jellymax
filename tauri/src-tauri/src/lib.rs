@@ -2,6 +2,7 @@
 //! window, with libmpv drawing the video into the window under the page.
 //! No app logic lives here; the page drives mpv through the libmpv plugin.
 use tauri::Manager;
+use tauri_plugin_window_state::StateFlags;
 
 mod media_controls;
 
@@ -18,7 +19,13 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_deep_link::init())
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        // Not the title bar: a state saved by a version that had the system's
+        // would bring it back over the page's own.
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(StateFlags::all() & !StateFlags::DECORATIONS)
+                .build(),
+        )
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_libmpv::init())
         .invoke_handler(tauri::generate_handler![
@@ -27,6 +34,12 @@ pub fn run() {
         ])
         .setup(|app| {
             media_controls::init(app.handle());
+            // The page draws the window's buttons on Windows only
+            // (utils/desktop/windowChrome.ts).
+            #[cfg(not(windows))]
+            if let Some(window) = app.get_webview_window("main") {
+                window.set_decorations(true)?;
+            }
             Ok(())
         })
         .run(tauri::generate_context!())

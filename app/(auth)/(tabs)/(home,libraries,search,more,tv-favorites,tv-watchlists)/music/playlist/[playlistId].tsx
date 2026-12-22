@@ -37,6 +37,7 @@ import { downloadsSupported } from "@/utils/downloadsSupported";
 import { getAudioStreamUrl } from "@/utils/jellyfin/audio/getAudioStreamUrl";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { runtimeTicksToMinutes } from "@/utils/time";
+import { webHeaderSize } from "@/utils/webHeader";
 
 const ARTWORK_SIZE = 120;
 
@@ -108,7 +109,7 @@ export default function PlaylistDetailScreen() {
     navigation.setOptions({
       title: playlist?.Name ?? "",
       headerTransparent: true,
-      headerStyle: { backgroundColor: "transparent" },
+      headerStyle: { ...webHeaderSize, backgroundColor: "transparent" },
       headerShadowVisible: false,
       headerRight: () => (
         <HeaderButtonGroup>

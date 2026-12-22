@@ -3,6 +3,7 @@ import TopTabs from "expo-router/js-top-tabs";
 import { useTranslation } from "react-i18next";
 import { MusicLibraryIdContext } from "@/components/music/MusicLibraryContext";
 import { Colors } from "@/constants/Colors";
+import { webHeaderSize } from "@/utils/webHeader";
 
 const TAB_LABEL_FONT_SIZE = 13;
 const TAB_ITEM_HORIZONTAL_PADDING = 12;
@@ -20,7 +21,7 @@ const Layout = () => {
       <Stack.Screen
         options={{
           title: t("music.title"),
-          headerStyle: { backgroundColor: "black" },
+          headerStyle: { ...webHeaderSize, backgroundColor: "black" },
           headerShadowVisible: false,
         }}
       />

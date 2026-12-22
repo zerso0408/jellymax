@@ -9,6 +9,7 @@ import { SaveAccountModal } from "@/components/SaveAccountModal";
 import useRouter from "@/hooks/useAppRouter";
 import { useProfileSwitcher } from "@/hooks/useProfileSwitcher";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { useWindowChromeInsets } from "@/hooks/useWindowChromeInsets";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { StartProfileSettings } from "./StartProfileSettings";
 
@@ -33,6 +34,7 @@ export const ProfilePicker = ({
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const chrome = useWindowChromeInsets();
   const [protecting, setProtecting] = useState(false);
   const {
     serverUrl,
@@ -58,7 +60,7 @@ export const ProfilePicker = ({
       contentContainerStyle={{
         paddingLeft: insets.left + 16,
         paddingRight: insets.right + 16,
-        paddingTop: modal ? insets.top + 48 : 0,
+        paddingTop: modal ? insets.top + chrome.top + 48 : 0,
         paddingBottom: insets.bottom + 120,
       }}
     >
@@ -69,7 +71,10 @@ export const ProfilePicker = ({
           onPress={() => router.back()}
           hitSlop={12}
           className='absolute h-10 w-10 items-center justify-center rounded-full bg-neutral-900'
-          style={{ top: insets.top + 8, right: insets.right + 16 }}
+          style={{
+            top: insets.top + chrome.top + 8,
+            right: insets.right + 16,
+          }}
         >
           <Ionicons name='close' size={22} color='white' />
         </Pressable>

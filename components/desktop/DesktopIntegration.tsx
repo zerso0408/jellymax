@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import useRouter from "@/hooks/useAppRouter";
 import { opensInBrowser, routeOfAppLink } from "@/utils/desktop/appLinks";
+import { installWindowChrome } from "@/utils/desktop/windowChrome";
 
 /**
  * What the desktop app's window does differently from a browser tab:
@@ -10,11 +11,14 @@ import { opensInBrowser, routeOfAppLink } from "@/utils/desktop/appLinks";
  *   back.
  * - A `jellymax://` link, started with the app or handed to the running one
  *   (single instance), opens its route, as on the phones.
+ * - On Windows the page's top strip is the title bar.
  *
  * Rendered in the desktop app only (`isTauri()`, app/_layout.tsx).
  */
 export const DesktopIntegration = () => {
   const router = useRouter();
+
+  useEffect(installWindowChrome, []);
 
   useEffect(() => {
     const open = window.open.bind(window);
