@@ -37,6 +37,19 @@ const MOVIE: BaseItemDto = {
   BackdropImageTags: [],
 };
 
+/** Where each card of a row starts within its column. */
+const offsetsOf = async (columns: number) => {
+  const { result } = await renderHook(() =>
+    useCardGrid({ items: [MOVIE], columns, width: 1200 }),
+  );
+  const item = result.current.data[0];
+  return Array.from({ length: columns }, (_, index) => {
+    const { style } = result.current.renderItem({ item, index }).props;
+    expect(style.paddingLeft).toBeUndefined();
+    return style.left as number;
+  });
+};
+
 const fillWidthOf = async (columns: number, width?: number) => {
   const { result } = await renderHook(() =>
     useCardGrid({ items: [MOVIE], columns, width }),
@@ -70,4 +83,14 @@ describe("useCardGrid artwork size", () => {
     const inWindow = Number(await fillWidthOf(2));
     expect(Number(await fillWidthOf(2, 230))).toBeLessThan(inWindow);
   });
+});
+
+// In a wide browser window single gaps were twice as wide as the others: the
+// offset went into a padding, which cannot be negative.
+test("keeps even gutters past the sixth column", async () => {
+  const offsets = await offsetsOf(8);
+  const steps = offsets.slice(1).map((offset, i) => offset - offsets[i]);
+  for (const step of steps) expect(step).toBeCloseTo(steps[0]);
+  expect(offsets[0]).toBe(16);
+  expect(offsets[7]).toBeLessThan(0);
 });

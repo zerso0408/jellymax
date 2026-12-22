@@ -104,7 +104,10 @@ export function useCardGrid({
         style={{
           width: "100%",
           height: cellHeight,
-          paddingLeft: columnOffset(index),
+          // Not a padding: from the seventh column on the offset is negative,
+          // which a padding cannot be. A browser drops it, and a recycled cell
+          // kept the padding of the column it was in before.
+          left: columnOffset(index),
         }}
       >
         <Card
