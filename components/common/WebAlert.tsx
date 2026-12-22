@@ -1,13 +1,12 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { useTranslation } from "react-i18next";
 import {
   type AlertButton,
   type AlertOptions,
-  Modal,
   Pressable,
   View,
 } from "react-native";
 import { Text } from "@/components/common/Text";
+import { WebDialog } from "@/components/common/WebDialog";
 import { Colors, SheetColors } from "@/constants/Colors";
 
 /**
@@ -96,7 +95,6 @@ export const WebAlertHost = () => {
 };
 
 const Dialog = ({ alert }: { alert: WebAlert }) => {
-  const { t } = useTranslation();
   const preferred = preferredButton(alert.buttons);
 
   // Enter takes the preferred button, as a desktop dialog's default.
@@ -112,88 +110,50 @@ const Dialog = ({ alert }: { alert: WebAlert }) => {
   }, [preferred]);
 
   return (
-    <Modal transparent visible onRequestClose={() => dismiss(alert)}>
-      <Pressable
-        accessibilityLabel={t("common.close")}
-        onPress={() => dismiss(alert)}
-        style={{
-          position: "absolute",
-          top: 0,
-          right: 0,
-          bottom: 0,
-          left: 0,
-          backgroundColor: "rgba(0, 0, 0, 0.55)",
-        }}
-      />
+    <WebDialog alert onClose={() => dismiss(alert)}>
+      <Text className='text-lg font-semibold'>{alert.title}</Text>
+      {alert.message ? (
+        <Text className='text-neutral-300 mt-2'>{alert.message}</Text>
+      ) : null}
       <View
-        pointerEvents='box-none'
         style={{
-          flex: 1,
-          alignItems: "center",
-          justifyContent: "center",
-          padding: 24,
+          flexDirection: "row",
+          flexWrap: "wrap",
+          justifyContent: "flex-end",
+          gap: 8,
+          marginTop: 20,
         }}
       >
-        <View
-          accessibilityRole='alert'
-          style={{
-            width: "100%",
-            maxWidth: 400,
-            backgroundColor: SheetColors.group,
-            borderColor: SheetColors.separator,
-            borderWidth: 1,
-            borderRadius: 14,
-            padding: 20,
-            boxShadow: "0 16px 40px rgba(0, 0, 0, 0.5)",
-          }}
-        >
-          <Text className='text-lg font-semibold'>{alert.title}</Text>
-          {alert.message ? (
-            <Text className='text-neutral-300 mt-2'>{alert.message}</Text>
-          ) : null}
-          <View
-            style={{
-              flexDirection: "row",
-              flexWrap: "wrap",
-              justifyContent: "flex-end",
-              gap: 8,
-              marginTop: 20,
-            }}
-          >
-            {alert.buttons.map((button, index) => {
-              const primary = button === preferred;
-              const background =
-                button.style === "destructive"
-                  ? Colors.live
-                  : primary
-                    ? Colors.primary
-                    : SheetColors.separator;
-              return (
-                <Pressable
-                  // Buttons never move while a dialog is open.
-                  key={`${index}-${button.text}`}
-                  accessibilityRole='button'
-                  onPress={() => answer(button)}
-                  // react-native-web adds `hovered` to the state; its type
-                  // comes only with expo-env.d.ts, which a fresh checkout
-                  // lacks until Expo first runs.
-                  style={(state) => ({
-                    paddingHorizontal: 16,
-                    paddingVertical: 8,
-                    borderRadius: 8,
-                    backgroundColor: background,
-                    opacity: (state as { hovered?: boolean }).hovered
-                      ? 0.85
-                      : 1,
-                  })}
-                >
-                  <Text className='font-medium'>{button.text ?? "OK"}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
+        {alert.buttons.map((button, index) => {
+          const primary = button === preferred;
+          const background =
+            button.style === "destructive"
+              ? Colors.live
+              : primary
+                ? Colors.primary
+                : SheetColors.separator;
+          return (
+            <Pressable
+              // Buttons never move while a dialog is open.
+              key={`${index}-${button.text}`}
+              accessibilityRole='button'
+              onPress={() => answer(button)}
+              // react-native-web adds `hovered` to the state; its type
+              // comes only with expo-env.d.ts, which a fresh checkout
+              // lacks until Expo first runs.
+              style={(state) => ({
+                paddingHorizontal: 16,
+                paddingVertical: 8,
+                borderRadius: 8,
+                backgroundColor: background,
+                opacity: (state as { hovered?: boolean }).hovered ? 0.85 : 1,
+              })}
+            >
+              <Text className='font-medium'>{button.text ?? "OK"}</Text>
+            </Pressable>
+          );
+        })}
       </View>
-    </Modal>
+    </WebDialog>
   );
 };

@@ -46,10 +46,12 @@ if (process.env?.EXPO_TV === "1") {
 // The web build swaps packages that have no usable web entry for stand-ins in
 // packages/web/: react-native-track-player ships none (its `main` points at an
 // unbuilt lib/), and expo-notifications' web build throws from most of what
-// the app calls. Native builds never see these files.
+// the app calls. @gorhom/bottom-sheet does work there, but its sheets span a
+// desktop window: they open as dialogs. Native builds never see these files.
 const WEB_STAND_INS = {
   "react-native-track-player": "packages/web/react-native-track-player.ts",
   "expo-notifications": "packages/web/expo-notifications.ts",
+  "@gorhom/bottom-sheet": "packages/web/bottom-sheet.tsx",
 };
 const defaultResolveRequest = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {

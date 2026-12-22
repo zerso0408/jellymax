@@ -389,6 +389,9 @@ import { apiAtom } from "@/utils/atoms/api";
   mouse's hover and right click; swipe actions show inline. Esc goes back and `/`
   opens the search (`hooks/useDesktopShortcuts.ts`); a horizontal row shows arrows
   under the mouse (`utils/webRowArrows.ts`).
+- On web, every bottom sheet opens as a dialog in the middle of the window:
+  `packages/web/bottom-sheet.tsx` stands in for `@gorhom/bottom-sheet` there. An export
+  of the package the app starts to use needs one there too.
 - On web, a window at least 800 wide shows the Libraries and More tabs with a sidebar
   (`components/common/WebSidebar.tsx`): the libraries, the More menu, or the settings'
   categories. A page there sizes its grid by `useSidebarPane()`, not the window. A page
