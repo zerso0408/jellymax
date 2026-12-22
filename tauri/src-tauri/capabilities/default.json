@@ -15,6 +15,10 @@
     "libmpv:default",
     "window-state:default",
     "deep-link:default",
-    "opener:default"
+    "opener:default",
+    {
+      "identifier": "http:default",
+      "allow": [{ "url": "http://*:*" }, { "url": "https://*:*" }]
+    }
   ]
 }

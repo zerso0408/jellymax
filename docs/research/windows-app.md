@@ -261,8 +261,9 @@ lässt (`--wid`).
   im Web noch leer; mpv zeigt Untertitel mit seinen Standardwerten.
 - **Downloads und Offline-Modus** fehlen auf dem Desktop (`utils/downloadsSupported.ts`).
 - **Proxy-Header für API-Aufrufe:** Reverse-Proxys ohne CORS brauchen HTTP über
-  `tauri-plugin-http` im Axios-Transport; noch nicht eingebaut. mpv selbst sendet die
-  Header.
+  `tauri-plugin-http` im Axios-Transport. Seerr und Streamystats laufen so
+  (`utils/desktop/nativeHttp.ts`), Jellyfin selbst noch über die WebView. mpv sendet die
+  Header selbst.
 - **Fenster:** Mica, eigene Titelleiste und Updater fehlen noch. Für den Updater
   braucht es signierte Releases (Code-Signatur, z. B. Azure Trusted Signing), sonst
   warnt SmartScreen.

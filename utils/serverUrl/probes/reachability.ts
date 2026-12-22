@@ -1,4 +1,5 @@
 import axios from "axios";
+import { nativeHttp } from "@/utils/desktop/nativeHttp";
 import type { ServerProbe } from "../types";
 
 /**
@@ -14,6 +15,7 @@ export const reachabilityProbe: ServerProbe = async (url, signal, headers) => {
       timeout: 8000,
       validateStatus: () => true, // any status = the server answered
       headers,
+      ...nativeHttp(),
     });
     return { status: "ok" };
   } catch (error) {

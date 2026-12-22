@@ -2,7 +2,7 @@ import {
   SEERR_COOKIES_STORAGE_KEY,
   SEERR_USER_STORAGE_KEY,
 } from "@/constants/Seerr";
-import { rememberSeerrSession } from "./session";
+import { cookiePartsOf, rememberSeerrSession } from "./session";
 
 const store = (initial: Record<string, unknown> = {}) => {
   const values = new Map(Object.entries(initial));
@@ -34,5 +34,23 @@ describe("rememberSeerrSession", () => {
     const s = store({ [SEERR_COOKIES_STORAGE_KEY]: ["XSRF-TOKEN=abc"] });
     rememberSeerrSession(s, { id: 7 });
     expect(s.values.get(SEERR_COOKIES_STORAGE_KEY)).toEqual(["XSRF-TOKEN=abc"]);
+  });
+});
+
+describe("cookiePartsOf", () => {
+  it("splits a list of cookies", () => {
+    expect(cookiePartsOf(["a=1; Path=/", "b=2"])).toEqual([
+      "a=1",
+      "Path=/",
+      "b=2",
+    ]);
+  });
+
+  it("takes a single cookie given as a text", () => {
+    expect(cookiePartsOf("a=1; Path=/")).toEqual(["a=1", "Path=/"]);
+  });
+
+  it("answers an empty list when none was set", () => {
+    expect(cookiePartsOf(undefined)).toEqual([]);
   });
 });

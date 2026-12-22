@@ -22,6 +22,7 @@ import {
   customHeadersVersionAtom,
   getIntegrationHeaders,
 } from "@/utils/customHeaders";
+import { nativeHttp } from "@/utils/desktop/nativeHttp";
 import { logAndCaptureError, writeErrorLog, writeToLog } from "@/utils/log";
 import {
   type WatchProvider,
@@ -40,7 +41,7 @@ import { isSeerrQuery, touchedByRequest } from "@/utils/seerr/queries";
 import { endsSeerrSession, sendSeerrRequest } from "@/utils/seerr/requestFlow";
 import { canRequestForOthers } from "@/utils/seerr/requests";
 import { seerrQueryString } from "@/utils/seerr/search";
-import { rememberSeerrSession } from "@/utils/seerr/session";
+import { cookiePartsOf, rememberSeerrSession } from "@/utils/seerr/session";
 import { genresOf, slidersOf } from "@/utils/seerr/sliders";
 import type {
   CombinedCredit,
@@ -189,6 +190,7 @@ export class SeerrApi {
       withCredentials: true,
       withXSRFToken: true,
       xsrfHeaderName: "XSRF-TOKEN",
+      ...nativeHttp(),
     });
     this.customHeaders = customHeaders ?? {};
     this.apiKey = apiKey;
@@ -233,7 +235,7 @@ export class SeerrApi {
 
           storage.setAny(
             SEERR_COOKIES_STORAGE_KEY,
-            headers["set-cookie"]?.flatMap((c) => c.split("; ")) ?? [],
+            cookiePartsOf(headers["set-cookie"]),
           );
           return {
             isValid: true,
@@ -700,10 +702,7 @@ export class SeerrApi {
       async (response) => {
         const cookies = response.headers["set-cookie"];
         if (cookies) {
-          storage.setAny(
-            SEERR_COOKIES_STORAGE_KEY,
-            response.headers["set-cookie"]?.flatMap((c) => c.split("; ")),
-          );
+          storage.setAny(SEERR_COOKIES_STORAGE_KEY, cookiePartsOf(cookies));
         }
         return response;
       },

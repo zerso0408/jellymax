@@ -34,6 +34,7 @@ import {
   LARGE_WINDOW_PLAY_WIDTH,
 } from "@/constants/HomeLayout";
 import { LOGO_HEIGHT } from "@/constants/Images";
+import { WEB_HEADER_INSET } from "@/constants/WebHeader";
 import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
 import { useEndsAt } from "@/hooks/useEndsAt";
 import { useItemQueryOptions } from "@/hooks/useItemQuery";
@@ -70,7 +71,9 @@ const LANDSCAPE_HEADER_HEIGHT = 230;
 const WIDE_HEADER_RATIO = 0.5;
 /** ...but never more of the window's height than this, in landscape. */
 const WIDE_HEADER_SHARE = 0.6;
-const WIDE_CONTENT_INSET = 32;
+// In the browser and the desktop app the text starts where the rows and the
+// header's back button do.
+const WIDE_CONTENT_INSET = Platform.OS === "web" ? WEB_HEADER_INSET : 32;
 /** Above the content, which the page draws 50 points up into the header. */
 const WIDE_LOGO_BOTTOM = 90;
 /** About four lines of the full-width overview before "Show more". */

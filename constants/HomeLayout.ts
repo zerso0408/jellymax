@@ -35,6 +35,12 @@ export const LARGE_WINDOW_CARD_SCALE_MAX = 1.2;
 export const LARGE_WINDOW_PLAY_WIDTH = 420;
 export const LARGE_WINDOW_ACTION_ROW_MAX_WIDTH = 480;
 export const LARGE_WINDOW_PLAY_ROW_GAP = 24;
+/**
+ * The width of one of those actions in the browser and the desktop app, where
+ * they stand together next to Play: spread over the row, two of them ended up
+ * far apart, a long way for the mouse.
+ */
+export const WEB_ACTION_CELL_WIDTH = 88;
 
 /**
  * How long the phone and iPad home hero shows a slide before it moves on to

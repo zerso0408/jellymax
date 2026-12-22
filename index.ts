@@ -1,5 +1,7 @@
 // First: NativeWind must pick its output before any styled module registers.
 import "./utils/nativewindOutput";
+// react-native-web leaves Platform.isTV undefined.
+import "./utils/webPlatform";
 // Safari has no requestIdleCallback, which pages put work off for.
 import "./utils/webIdleCallback";
 // The browser's Alert.alert does nothing; ours shows a dialog.
