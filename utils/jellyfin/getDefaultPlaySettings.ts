@@ -180,18 +180,20 @@ function applySubtitleMode(
  * Jellyfin 12 groups alternate episode versions in MediaSources the way it
  * groups movie versions, with a fresh source ID per episode. jellyfin-web's
  * getMatchingMediaSource keeps the user's version across episodes by Name, so
- * do the same and fall back to the first source.
+ * do the same and fall back to `fallback`, the version chosen for the device
+ * (`autoMediaSource`), then to the first source.
  */
 export function getMatchingMediaSource(
   item: BaseItemDto,
   previousSource?: MediaSourceInfo,
+  fallback?: MediaSourceInfo,
 ): MediaSourceInfo | undefined {
   const sources = item.MediaSources;
   if (sources && sources.length > 1 && previousSource?.Name) {
     const match = sources.find((s) => s.Name === previousSource.Name);
     if (match) return match;
   }
-  return sources?.[0];
+  return fallback ?? sources?.[0];
 }
 
 /**
@@ -233,6 +235,8 @@ export function getDefaultPlaySettings(
   previous?: {
     indexes?: PreviousIndexes;
     source?: MediaSourceInfo;
+    // The version to play when `source` has no counterpart in this item.
+    fallbackSource?: MediaSourceInfo;
     // A downloaded item lists every server version, not only the one on disk.
     offline?: boolean;
     // Picks for this same item: carried whatever the remember settings say,
@@ -255,7 +259,7 @@ export function getDefaultPlaySettings(
 
   const mediaSource = previous?.offline
     ? item.MediaSources?.[0]
-    : getMatchingMediaSource(item, previous?.source);
+    : getMatchingMediaSource(item, previous?.source, previous?.fallbackSource);
   const streams = mediaSource?.MediaStreams ?? [];
 
   // Start with media source defaults

@@ -60,6 +60,7 @@ import {
 } from "@/utils/bitrate";
 import { resolveStartTicks } from "@/utils/directPlayer/sessionPosition";
 import { episodeSubtitle } from "@/utils/episodeLabel";
+import { autoMediaSource } from "@/utils/jellyfin/autoVersion";
 import {
   getAdjacentStartTicks,
   getDefaultPlaySettings,
@@ -1234,6 +1235,14 @@ export const Controls: FC<Props> = ({
       } = getDefaultPlaySettings(nextItem, settings, {
         indexes: previousIndexes,
         source: mediaSource ?? undefined,
+        fallbackSource: offline
+          ? undefined
+          : autoMediaSource(nextItem, {
+              api,
+              settings,
+              quality: parseBitrateParam(bitrateValue),
+              serverVersion,
+            }),
         offline,
       });
 
@@ -1264,6 +1273,7 @@ export const Controls: FC<Props> = ({
       router,
       offline,
       serverVersion,
+      api,
     ],
   );
 

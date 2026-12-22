@@ -1,7 +1,11 @@
-import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { render } from "@testing-library/react-native";
-import { ItemContent } from "@/components/ItemContent";
+import type {
+  BaseItemDto,
+  MediaSourceInfo,
+} from "@jellyfin/sdk/lib/generated-client/models";
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { ItemContent, type SelectedOptions } from "@/components/ItemContent";
 import { createPerfWrapper } from "@/test-utils/queryWrapper";
+import { stubReactNative } from "@/test-utils/reactNative";
 
 // Decoding is native; the element stays so its renders count.
 jest.mock(
@@ -119,6 +123,7 @@ jest.mock("react-native-image-colors", () => ({
 // hands it decides whether the player fetches the item again before it opens.
 type PlayButtonProps = {
   item: BaseItemDto;
+  selectedOptions: SelectedOptions;
   itemIsComplete?: boolean;
   loadCompleteItem?: () => Promise<BaseItemDto | null>;
 };
@@ -142,6 +147,16 @@ jest.mock("@/hooks/useVersionItem", () => ({
   useVersionItemState: (item: BaseItemDto) => ({
     versionItem: mockVersionItem ?? item,
     isPending: false,
+  }),
+}));
+
+// The choice has its own specs; here what the page makes of it.
+let mockAutoVersion: MediaSourceInfo | undefined;
+jest.mock("@/hooks/useAutoVersion", () => ({
+  useAutoVersion: (item: BaseItemDto | undefined) => ({
+    mediaSource: mockAutoVersion,
+    isPending: false,
+    chooses: (item?.MediaSources?.length ?? 0) > 1,
   }),
 }));
 
@@ -170,6 +185,7 @@ const renderPage = async (itemWithSources?: BaseItemDto) => {
 beforeEach(() => {
   mockPlayButtonProps = null;
   mockVersionItem = null;
+  mockAutoVersion = undefined;
   mockFullItem = movieWithSources;
 });
 
@@ -203,3 +219,73 @@ test("carries the selected version's resume point and runtime onto the full item
   expect(loaded.item).toMatchObject(expected);
   expect(await loaded.loadCompleteItem?.()).toMatchObject(expected);
 });
+
+describe.each(["ios", "android", "web"] as const)(
+  "an item with several versions, on %s",
+  (OS) => {
+    const version = (id: string, name: string, audio: number) => ({
+      Id: id,
+      Name: name,
+      DefaultAudioStreamIndex: audio,
+      MediaStreams: [{ Type: "Audio" as const, Index: audio, Language: "eng" }],
+    });
+    const uhd = version("movie-1", "4K", 1);
+    const hd = version("movie-1-hd", "1080p", 2);
+    const twoVersions = (): BaseItemDto => ({
+      ...movie,
+      MediaSources: [uhd, hd],
+    });
+
+    const renderVersions = async () => {
+      const { Wrapper } = createPerfWrapper();
+      const page = (item: BaseItemDto) => (
+        <ItemContent item={movie} itemWithSources={item} />
+      );
+      const { rerender } = await render(page(twoVersions()), {
+        wrapper: Wrapper,
+      });
+      return {
+        selected: () => mockPlayButtonProps?.selectedOptions,
+        /** The page's item fetched again, as it is when the window gets the focus. */
+        refetch: () =>
+          rerender(page({ ...twoVersions(), DateCreated: "2026-01-01" })),
+      };
+    };
+
+    // The page's own menu comes first, the download sheet offers the same after.
+    const pick = (label: string) =>
+      fireEvent.press(screen.getAllByTestId(`dropdown-option-${label}`)[0]);
+
+    beforeEach(() => stubReactNative({ OS }));
+    afterEach(() => stubReactNative());
+
+    test("opens on the version chosen for the device, with its own tracks", async () => {
+      mockAutoVersion = hd;
+      const { selected } = await renderVersions();
+      expect(selected()?.mediaSource?.Id).toBe("movie-1-hd");
+      expect(selected()?.audioIndex).toBe(2);
+    });
+
+    test("keeps the version picked by hand, whatever is chosen or fetched after it", async () => {
+      mockAutoVersion = hd;
+      const { selected, refetch } = await renderVersions();
+      await pick("4K");
+      expect(selected()?.mediaSource?.Id).toBe("movie-1");
+      expect(selected()?.audioIndex).toBe(1);
+
+      mockAutoVersion = { ...hd };
+      await refetch();
+      expect(selected()?.mediaSource?.Id).toBe("movie-1");
+    });
+
+    test("chooses again for a quality picked by hand, and keeps that quality", async () => {
+      mockAutoVersion = uhd;
+      const { selected, refetch } = await renderVersions();
+      mockAutoVersion = hd;
+      await pick("4 Mb/s");
+      await refetch();
+      expect(selected()?.mediaSource?.Id).toBe("movie-1-hd");
+      expect(selected()?.bitrate.key).toBe("4 Mb/s");
+    });
+  },
+);

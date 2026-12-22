@@ -44,6 +44,8 @@ interface Props extends React.ComponentProps<typeof TouchableOpacity> {
     React.SetStateAction<SelectedOptions | undefined>
   >;
   colors?: ThemeColors;
+  /** The page chooses the version itself: the button only shows it. */
+  keepsVersion?: boolean;
 }
 
 export const MediaSourceButton: React.FC<Props> = ({
@@ -51,6 +53,7 @@ export const MediaSourceButton: React.FC<Props> = ({
   selectedOptions,
   setSelectedOptions,
   colors,
+  keepsVersion = false,
 }: Props) => {
   const { t } = useTranslation();
   const { settings } = useSettings();
@@ -62,6 +65,7 @@ export const MediaSourceButton: React.FC<Props> = ({
   };
 
   useEffect(() => {
+    if (keepsVersion) return;
     const firstMediaSource = item?.MediaSources?.[0];
     if (!firstMediaSource) return;
     setSelectedOptions((prev) => {
@@ -71,7 +75,7 @@ export const MediaSourceButton: React.FC<Props> = ({
         mediaSource: firstMediaSource,
       };
     });
-  }, [item, setSelectedOptions]);
+  }, [item, setSelectedOptions, keepsVersion]);
 
   const getMediaSourceDisplayName = useCallback((source: MediaSourceInfo) => {
     const videoStream = source.MediaStreams?.find((x) => x.Type === "Video");

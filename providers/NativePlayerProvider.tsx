@@ -132,6 +132,7 @@ import {
 import { sendToReceiver } from "@/utils/cast/sendToReceiver";
 import { openDirectPlayer } from "@/utils/directPlayer/openDirectPlayer";
 import { autoBitrateOptions } from "@/utils/jellyfin/autoBitrateOptions";
+import { autoMediaSource } from "@/utils/jellyfin/autoVersion";
 import { detectBitrate, keepPlaybackRate } from "@/utils/jellyfin/bitrateTest";
 import {
   getAdjacentStartTicks,
@@ -182,6 +183,7 @@ import {
 } from "@/utils/nativePlayer/syncPlay";
 import { NativeSyncPlayBufferingReporter } from "@/utils/nativePlayer/syncPlayBuffering";
 import { warmUpcomingSubtitles } from "@/utils/nativePlayer/warmUpcomingSubtitles";
+import { rememberStreamedVersion } from "@/utils/playedVersions";
 import { generateDeviceProfile } from "@/utils/profiles/native";
 import {
   fetchAndParseSegments,
@@ -982,6 +984,20 @@ const NativePlayerProviderInner: React.FC<{
   // per item, not one per payload push.
   const warmedSubtitleItemIdsRef = useRef(new Set<string>());
 
+  /** The version of an item after this one that has no counterpart to the playing one. */
+  const chooseVersion = useCallback(
+    (session: NativeSession, item: BaseItemDto) =>
+      session.offline
+        ? undefined
+        : autoMediaSource(item, {
+            api: apiRef.current,
+            settings: settingsRef.current,
+            quality: session.bitrateValue,
+            serverVersion: serverVersionRef.current,
+          }),
+    [],
+  );
+
   const buildNextEpisodePayload = useCallback(
     (session: NativeSession, next: BaseItemDto): NativePlayerNextEpisode => {
       const currentSettings = settingsRef.current;
@@ -1011,6 +1027,7 @@ const NativePlayerProviderInner: React.FC<{
             audioIndex: session.currentAudioIndex,
           },
           source: session.stream.mediaSource,
+          fallbackSource: chooseVersion(session, next),
           offline: session.offline,
         });
         void warmUpcomingSubtitles({
@@ -1379,6 +1396,9 @@ const NativePlayerProviderInner: React.FC<{
           pluginSettingsRef.current?.subtitleSize?.locked === true,
         req: serverReq,
         getDownloadedItemById: downloadUtils.getDownloadedItemById,
+        serverVersion: serverVersionRef.current,
+        // A group starts where the group is, not where the user left off.
+        resumesVersion: !syncRef.current.enabled,
         strings: buildNativePlayerStrings(t),
         originalLabel: t("common.original_audio"),
         qualityLabel: (bitrate) => bitrateLabel(t, bitrate),
@@ -1707,6 +1727,9 @@ const NativePlayerProviderInner: React.FC<{
       // player for an item the user just closed.
       if (sessionRef.current !== session) return true;
       session.committed = true;
+      if (!session.offline) {
+        rememberStreamedVersion(session.item, session.stream.mediaSource.Id);
+      }
       setActiveItem(session.item);
       setIsActive(true);
       // Empty the legacy single-slot state before playback starts: it is
@@ -1842,6 +1865,7 @@ const NativePlayerProviderInner: React.FC<{
           audioIndex: session.currentAudioIndex,
         },
         source: session.stream.mediaSource,
+        fallbackSource: chooseVersion(session, target),
         offline: session.offline,
       });
 

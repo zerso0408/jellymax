@@ -1,3 +1,4 @@
+import AVFoundation
 import ExpoModulesCore
 import CoreMedia
 import VideoToolbox
@@ -65,6 +66,12 @@ public class MpvPlayerModule: Module {
     /// means a future AV1-capable Apple TV keeps direct play automatically.
     Function("supportsAv1HardwareDecode") { () -> Bool in
       return VTIsHardwareDecodeSupported(kCMVideoCodecType_AV1)
+    }
+
+    // Whether the display (the connected TV, on tvOS) shows HDR. The JS picks
+    // among an item's versions by it; it reads the size itself.
+    Function("displayCapabilities") { () -> [String: Bool] in
+      return ["hdr": AVPlayer.eligibleForHDRPlayback]
     }
 
     // Defines a JavaScript function that always returns a Promise and whose native code

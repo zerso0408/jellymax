@@ -111,6 +111,7 @@ import { createVolumeStepper } from "@/utils/directPlayer/volumeStepper";
 import { isExpectedError } from "@/utils/errors";
 import { withAcceptLanguageForUrl } from "@/utils/jellyfin/acceptLanguage";
 import { autoBitrateOptions } from "@/utils/jellyfin/autoBitrateOptions";
+import { autoMediaSource } from "@/utils/jellyfin/autoVersion";
 import {
   getAdjacentStartTicks,
   getDefaultPlaySettings,
@@ -137,6 +138,7 @@ import {
 } from "@/utils/jellyfin/subtitleUtils";
 import { logAndCaptureError, writeToLog } from "@/utils/log";
 import { mpvCacheConfig } from "@/utils/mpvCacheConfig";
+import { rememberStreamedVersion } from "@/utils/playedVersions";
 import { resetStillWatchingSession } from "@/utils/stillWatching";
 import {
   getEffectiveSubtitleMarginY,
@@ -270,7 +272,7 @@ export default function DirectPlayerPage() {
     itemId,
     audioIndex: audioIndexStr,
     subtitleIndex: subtitleIndexStr,
-    mediaSourceId,
+    mediaSourceId: routeMediaSourceId,
     bitrateValue: bitrateValueStr,
     offline: offlineStr,
     playbackPosition: playbackPositionFromUrl,
@@ -330,6 +332,25 @@ export default function DirectPlayerPage() {
   });
   const groupRef = useRef(group);
   groupRef.current = group;
+
+  // A route that names no version (a SyncPlay group, a Play command from
+  // another client) plays the one that suits this device. Chosen once the item
+  // is there and kept: another one during playback would restart the stream.
+  const mediaSourceId = useMemo(() => {
+    if (routeMediaSourceId || offline || item?.Id !== itemId) {
+      return routeMediaSourceId;
+    }
+    return (
+      autoMediaSource(item, {
+        api,
+        settings,
+        quality: effectiveBitrateValue,
+        serverVersion,
+        // A group starts where the group is, not where the user left off.
+        resumes: !groupRef.current,
+      })?.Id ?? routeMediaSourceId
+    );
+  }, [routeMediaSourceId, offline, item, itemId]);
 
   // Pinned on mount: the initial seek must not follow the position the player
   // writes back into the URL every 30s. Zero here is not a missed resume:
@@ -655,6 +676,13 @@ export default function DirectPlayerPage() {
   useEffect(() => {
     return () => releaseStream(stream);
   }, [stream, releaseStream]);
+
+  // For resuming in the same version on a server that keeps no resume point
+  // per version.
+  useEffect(() => {
+    if (offline || !item) return;
+    rememberStreamedVersion(item, stream?.mediaSource?.Id);
+  }, [stream, item, offline]);
 
   useEffect(() => {
     // False once the page is left or the effect runs again (a new api on a
@@ -1770,6 +1798,14 @@ export default function DirectPlayerPage() {
         audioIndex: currentAudioIndex,
       },
       source: stream?.mediaSource ?? undefined,
+      fallbackSource: offline
+        ? undefined
+        : autoMediaSource(previousItem, {
+            api,
+            settings,
+            quality: bitrateValue,
+            serverVersion,
+          }),
       offline,
     });
 
@@ -1864,6 +1900,14 @@ export default function DirectPlayerPage() {
         audioIndex: currentAudioIndex,
       },
       source: stream?.mediaSource ?? undefined,
+      fallbackSource: offline
+        ? undefined
+        : autoMediaSource(nextItem, {
+            api,
+            settings,
+            quality: bitrateValue,
+            serverVersion,
+          }),
       offline,
     });
 

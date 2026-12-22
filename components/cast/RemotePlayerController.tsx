@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { usePlayMedia } from "@/hooks/usePlayMedia";
 import {
+  currentCastSession,
   onRemotePlaybackChanged,
   type RemotePlaybackState,
   type RemoteTarget,
@@ -25,6 +26,7 @@ import { receiverNameFor } from "@/utils/cast/jellyfinReceiver";
 import { choosePlay, isLatestPlayChoice } from "@/utils/cast/playTarget";
 import { remoteErrorMessage } from "@/utils/cast/receiverLoadErrorMessage";
 import { remotePlayerRouted } from "@/utils/cast/remotePlayerGate";
+import { autoMediaSource } from "@/utils/jellyfin/autoVersion";
 import { getDefaultPlaySettings } from "@/utils/jellyfin/getDefaultPlaySettings";
 import { logAndCaptureError, writeErrorLog } from "@/utils/log";
 import {
@@ -133,9 +135,28 @@ export function RemotePlayerController() {
         itemId,
         userId,
       });
+      const settings = store.get(effectiveSettingsAtom);
+      const held = store.get(remotePlayAtom)?.play;
       const { mediaSource, audioIndex, subtitleIndex } = getDefaultPlaySettings(
         item,
-        store.get(effectiveSettingsAtom),
+        settings,
+        {
+          // The version sent before, else the one that suits the TV.
+          source: held?.item.MediaSources?.find(
+            ({ Id }) => Id === held.mediaSourceId,
+          ),
+          fallbackSource: autoMediaSource(item, {
+            api,
+            settings,
+            receiver: {
+              id: remote.id,
+              kind: remote.kind,
+              modelName: currentCastSession()?.device?.modelName,
+            },
+            // From its start, see above.
+            resumes: false,
+          }),
+        },
       );
       const result = await playOnRemote(
         { api, userId, store, t: latest.current.t },

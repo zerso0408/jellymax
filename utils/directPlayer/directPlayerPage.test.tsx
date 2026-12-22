@@ -10,7 +10,7 @@ import {
   waitFor,
 } from "@testing-library/react-native";
 import i18next from "i18next";
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import DirectPlayerPage from "@/app/(auth)/player/direct-player";
 import { useVideoContext as mockUseVideoContext } from "@/components/video-player/controls/contexts/VideoContext";
 import type { Track } from "@/components/video-player/controls/types";
@@ -1647,6 +1647,59 @@ describe("direct player quality", () => {
     expect(
       new URLSearchParams(String(href).split("?")[1]).get("bitrateValue"),
     ).toBe("max");
+  });
+});
+
+describe("direct player on a route that names no version, in the browser", () => {
+  const picture = (width: number, height: number, range: "SDR" | "HDR10") => [
+    {
+      Type: "Video",
+      Codec: "hevc",
+      Width: width,
+      Height: height,
+      VideoRangeType: range,
+    },
+  ];
+
+  beforeEach(() => {
+    jest.spyOn(console, "log").mockImplementation(() => {});
+    jest.replaceProperty(Platform, "OS", "web");
+    mockParams.mediaSourceId = "";
+    mockParams.bitrateValue = "8000000";
+    api.mock.reset();
+    api.mock.onGet(/\/Items\/item-1/).reply(200, {
+      Id: "item-1",
+      Type: "Movie",
+      RunTimeTicks: RUNTIME_TICKS,
+      MediaSources: [
+        { Id: "item-1", MediaStreams: picture(3840, 2160, "HDR10") },
+        { Id: "item-1-hd", MediaStreams: picture(1920, 1080, "SDR") },
+      ],
+    });
+    api.mock.onPost(/\/Sessions\/Playing/).reply(204);
+  });
+
+  afterEach(() => {
+    mockParams.mediaSourceId = "source-1";
+    mockParams.bitrateValue = "";
+    jest.restoreAllMocks();
+  });
+
+  const reportedVersion = async () => {
+    await openPlayer();
+    screen.unmount();
+    await waitFor(() => expect(stopReports()).toHaveLength(1));
+    return stopReports()[0].MediaSourceId;
+  };
+
+  // A SyncPlay group and a Play command from another client name none.
+  test("plays the version that suits the device, and reports that one", async () => {
+    expect(await reportedVersion()).toBe("item-1-hd");
+  });
+
+  test("plays the version the route names", async () => {
+    mockParams.mediaSourceId = "item-1";
+    expect(await reportedVersion()).toBe("item-1");
   });
 });
 

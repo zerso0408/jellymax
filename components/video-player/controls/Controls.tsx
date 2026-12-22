@@ -37,10 +37,12 @@ import { useDownload } from "@/providers/DownloadProvider";
 import { DownloadedItem } from "@/providers/Downloads/types";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSettings } from "@/utils/atoms/settings";
+import { parseBitrateParam } from "@/utils/bitrate";
 import { hasChapterMarkers } from "@/utils/chapters";
 import { routeTrackSelection } from "@/utils/directPlayer/routeTrackIndexes";
 import { resolveStartTicks } from "@/utils/directPlayer/sessionPosition";
 import { recordedTracks } from "@/utils/downloads/recordedTracks";
+import { autoMediaSource } from "@/utils/jellyfin/autoVersion";
 import {
   getAdjacentStartTicks,
   getDefaultPlaySettings,
@@ -660,6 +662,14 @@ export const Controls: FC<Props> = ({
         {
           indexes: previousIndexes,
           source: mediaSource ?? undefined,
+          fallbackSource: offline
+            ? undefined
+            : autoMediaSource(item, {
+                api,
+                settings,
+                quality: parseBitrateParam(bitrateValue),
+                serverVersion,
+              }),
           offline,
         },
       );

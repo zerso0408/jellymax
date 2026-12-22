@@ -24,6 +24,7 @@ import { stubReactNative } from "@/test-utils/reactNative";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { remoteForeignAtom, remotePlayAtom } from "@/utils/atoms/remotePlayer";
 import { settingsAtom } from "@/utils/atoms/settings";
+import { MAX_BITRATE } from "@/utils/bitrate";
 import { rememberSeriesTrack } from "@/utils/seriesTrackMemory";
 import { RemotePlayerController } from "./RemotePlayerController";
 
@@ -395,6 +396,75 @@ describe("moving between episodes from the remote player", () => {
       audioStreamIndex: 2,
     });
   });
+
+  test.each([
+    ["the version that was sent", "1080p", "Sony TV", "1080p-s1e3"],
+    [
+      "the one for a 4K TV without a counterpart",
+      "Other",
+      "Sony TV",
+      "4K-s1e3",
+    ],
+    [
+      "the one for a stick without a counterpart",
+      "Other",
+      "Chromecast",
+      "1080p-s1e3",
+    ],
+  ])(
+    "the next episode goes in %s",
+    async (_, sentName, modelName, expected) => {
+      if (mockCast.session?.device)
+        mockCast.session.device.modelName = modelName;
+      store.set(settingsAtom, { defaultBitrate: MAX_BITRATE } as never);
+      const versions = (id: string, names: string[]) =>
+        names.map((name) => ({
+          Id: `${name}-${id}`,
+          Name: name,
+          Container: "mkv",
+          Bitrate: 5_000_000,
+          MediaStreams: [
+            {
+              Type: "Video" as const,
+              Index: 0,
+              Codec: "hevc",
+              VideoRangeType: "SDR" as const,
+              Width: name === "4K" ? 3840 : 1920,
+              Height: name === "4K" ? 2160 : 1080,
+            },
+          ],
+        }));
+      const api = makeApi();
+      api.mock
+        .onGet(/\/Shows\/series-1\/Episodes/)
+        .reply(200, { Items: series });
+      api.mock.onGet(/\/Items\/s1e3/).reply(200, {
+        ...series[3],
+        MediaSources: versions("s1e3", ["1080p", "4K"]),
+      });
+      store.set(apiAtom, api);
+      await render(<RemotePlayerController />);
+
+      const sources = versions("s1e0", [sentName]);
+      store.set(remotePlayAtom, {
+        play: {
+          item: { ...series[0], MediaSources: sources },
+          positionTicks: 0,
+          mediaSourceId: sources[0].Id,
+        },
+        loaded: true,
+      });
+      await act(async () => {
+        emitNativePlayerEvent(mockPlayer, "onNextEpisodeRequested", {
+          reason: "userTap",
+          positionSec: 300,
+          remote: true,
+        });
+      });
+      await waitFor(() => expect(mockCast.loadCalls).toHaveLength(1));
+      expect(mockCast.loadCalls[0].request.mediaSourceId).toBe(expected);
+    },
+  );
 
   // The phone sent the first three episodes; the fourth comes after them.
   const sentList = {

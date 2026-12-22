@@ -8,13 +8,7 @@ import { getLibraryApi, getShowApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BlurView } from "expo-blur";
 import { useAtom } from "jotai";
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Alert,
@@ -61,11 +55,11 @@ import {
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import useRouter from "@/hooks/useAppRouter";
-import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
 import { useEndsAt } from "@/hooks/useEndsAt";
 import { useImageColorsReturn } from "@/hooks/useImageColorsReturn";
 import { useItemCollections } from "@/hooks/useItemCollections";
 import { usePlayMedia } from "@/hooks/usePlayMedia";
+import { usePlayOptions } from "@/hooks/usePlayOptions";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
 import { useTVOptionModal } from "@/hooks/useTVOptionModal";
@@ -79,7 +73,6 @@ import { useSyncPlay } from "@/providers/SyncPlayProvider";
 import { useSettings } from "@/utils/atoms/settings";
 import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
 import { bitrateLabel, toBitrateRequest } from "@/utils/bitrate";
-import { getVersionTrackDefaults } from "@/utils/jellyfin/getDefaultPlaySettings";
 import {
   getItemImageUrl,
   getRelatedPosterUrl,
@@ -191,9 +184,17 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
       !isOffline && item?.Type !== "Program",
     );
 
-    const [selectedOptions, setSelectedOptions] = useState<
-      SelectedOptions | undefined
-    >(undefined);
+    const {
+      selectedOptions,
+      pickOptions,
+      isVersionPending: isChoicePending,
+    } = usePlayOptions({
+      item,
+      itemWithSources,
+      settings,
+      offline: isOffline,
+      downloadedTracks,
+    });
 
     // On Jellyfin 12 each version keeps its own resume point and played
     // state, so those read the selected version's UserData.
@@ -208,13 +209,6 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
       ? getPlayingRunTimeTicks(item, versionItem)
       : undefined;
 
-    const {
-      defaultAudioIndex,
-      defaultBitrate,
-      defaultMediaSource,
-      defaultSubtitleIndex,
-    } = useDefaultPlaySettings(itemWithSources ?? item, settings);
-
     const logoUrl = useMemo(
       () =>
         getItemImageUrl(api, item, "logo", {
@@ -222,23 +216,6 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
         }),
       [api, item],
     );
-
-    // Set default play options
-    useEffect(() => {
-      setSelectedOptions(() => ({
-        bitrate: defaultBitrate,
-        mediaSource: defaultMediaSource ?? undefined,
-        subtitleIndex:
-          downloadedTracks?.subtitleStreamIndex ?? defaultSubtitleIndex ?? -1,
-        audioIndex: downloadedTracks?.audioStreamIndex ?? defaultAudioIndex,
-      }));
-    }, [
-      defaultAudioIndex,
-      defaultBitrate,
-      defaultSubtitleIndex,
-      defaultMediaSource,
-      downloadedTracks,
-    ]);
 
     const playMedia = usePlayMedia();
 
@@ -270,10 +247,11 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
     );
 
     const handlePlay = () => {
-      // While the selected version's own resume point is on its way, the one
-      // in hand is the primary version's. The press is dropped rather than
-      // the button disabled, which would hand its focus to a neighbour.
-      if (!item || !selectedOptions || isVersionPending) return;
+      // While the versions' own resume points are on their way, the one in hand
+      // is the primary version's. The press is dropped rather than the button
+      // disabled, which would hand its focus to a neighbour.
+      if (!item || !selectedOptions || isVersionPending || isChoicePending)
+        return;
 
       const hasPlaybackProgress = (userData?.PlaybackPositionTicks ?? 0) > 0;
 
@@ -468,7 +446,7 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
     // otherwise the next episode comes back on the server's default track.
     const handleAudioChange = useCallback(
       (row: TrackMenuRow) => {
-        setSelectedOptions((prev) =>
+        pickOptions((prev) =>
           prev ? { ...prev, audioIndex: row.index } : undefined,
         );
         rememberSeriesTrackFromRow({
@@ -478,12 +456,12 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
           settings,
         });
       },
-      [item, itemWithSources, settings],
+      [item, itemWithSources, settings, pickOptions],
     );
 
     const handleSubtitleChange = useCallback(
       (row: TrackMenuRow) => {
-        setSelectedOptions((prev) =>
+        pickOptions((prev) =>
           prev
             ? {
                 ...prev,
@@ -500,35 +478,25 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
           settings,
         });
       },
-      [item, itemWithSources, settings],
+      [item, itemWithSources, settings, pickOptions],
     );
 
     // Keep the ref updated with the latest callback
     handleSubtitleChangeRef.current = handleSubtitleChange;
 
+    // The version's own tracks come with it, see usePlayOptions.
     const handleMediaSourceChange = useCallback(
-      (mediaSource: MediaSourceInfo) => {
-        const source = itemWithSources ?? item;
-        if (!source) return;
-        const tracks = getVersionTrackDefaults(source, mediaSource, settings);
-        setSelectedOptions((prev) =>
-          prev
-            ? {
-                ...prev,
-                mediaSource,
-                audioIndex: tracks.audioIndex ?? prev.audioIndex,
-                subtitleIndex: tracks.subtitleIndex,
-                subtitlePath: undefined,
-              }
-            : undefined,
-        );
-      },
-      [item, itemWithSources, settings],
+      (mediaSource: MediaSourceInfo) =>
+        pickOptions((prev) => (prev ? { ...prev, mediaSource } : undefined)),
+      [pickOptions],
     );
 
-    const handleQualityChange = useCallback((bitrate: Bitrate) => {
-      setSelectedOptions((prev) => (prev ? { ...prev, bitrate } : undefined));
-    }, []);
+    const handleQualityChange = useCallback(
+      (bitrate: Bitrate) => {
+        pickOptions((prev) => (prev ? { ...prev, bitrate } : undefined));
+      },
+      [pickOptions],
+    );
 
     // Handle server-side subtitle download - invalidate queries to refresh tracks
     const handleServerSubtitleDownloaded = useCallback(() => {

@@ -1,11 +1,13 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { useSetAtom } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useRef } from "react";
 import { usePlayMedia } from "@/hooks/usePlayMedia";
 import { useServerVersion } from "@/hooks/useServerVersion";
+import { apiAtom } from "@/utils/atoms/api";
 import { useSettings } from "@/utils/atoms/settings";
 import { shuffleQueueAtom } from "@/utils/atoms/shuffleQueue";
 import { toBitrateRequest } from "@/utils/bitrate";
+import { autoMediaSource } from "@/utils/jellyfin/autoVersion";
 import {
   getAdjacentStartTicks,
   getDefaultPlaySettings,
@@ -37,6 +39,7 @@ interface StartQueueOptions {
 export const useShuffleQueue = () => {
   const playMedia = usePlayMedia();
   const { settings } = useSettings();
+  const api = useAtomValue(apiAtom);
   const setShuffleQueue = useSetAtom(shuffleQueueAtom);
   // Decides where a matched alternate version starts, see
   // getAdjacentStartTicks. Whatever is cached will do: a server does not go
@@ -47,8 +50,8 @@ export const useShuffleQueue = () => {
   // usePlayMedia hands out a new function on every render, and these
   // callbacks end up in header options set from an effect: reading the latest
   // through a ref keeps them stable, so the header is not rebuilt per render.
-  const latest = useRef({ playMedia, settings, serverVersion });
-  latest.current = { playMedia, settings, serverVersion };
+  const latest = useRef({ playMedia, settings, serverVersion, api });
+  latest.current = { playMedia, settings, serverVersion, api };
 
   const clearShuffleQueue = useCallback(() => {
     setShuffleQueue(null);
@@ -62,10 +65,14 @@ export const useShuffleQueue = () => {
 
       setShuffleQueue({ items });
 
-      const { playMedia, settings, serverVersion } = latest.current;
+      const { playMedia, settings, serverVersion, api } = latest.current;
       const first = items[0];
       const { mediaSource, audioIndex, subtitleIndex, bitrate } =
-        getDefaultPlaySettings(first, settings);
+        getDefaultPlaySettings(first, settings, {
+          fallbackSource: options.isOffline
+            ? undefined
+            : autoMediaSource(first, { api, settings, serverVersion }),
+        });
 
       // The queue was just set — the chooser must not clear it.
       void playMedia(

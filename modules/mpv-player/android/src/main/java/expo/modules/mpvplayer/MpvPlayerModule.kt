@@ -1,8 +1,11 @@
 package expo.modules.mpvplayer
 
+import android.content.Context
+import android.hardware.display.DisplayManager
 import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.os.Build
+import android.view.Display
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.mpvplayer.nativeplayer.engine.VideoLoadConfig
@@ -31,6 +34,18 @@ class MpvPlayerModule : Module() {
         // otherwise every transcoded frame would be decoded on the CPU.
         Function("supportsAv1HardwareDecode") {
             hasHardwareAv1Decoder()
+        }
+
+        // The display as it is driven now: Android TV draws the app in 1080p on a 4K panel
+        // too, so only its mode tells the size. The JS picks among an item's versions by it.
+        Function("displayCapabilities") {
+            defaultDisplay(appContext.reactContext)?.let { display ->
+                mapOf(
+                    "width" to display.mode.physicalWidth,
+                    "height" to display.mode.physicalHeight,
+                    "hdr" to display.isHdr
+                )
+            }
         }
 
         // Enables the module to be used as a native view.
@@ -277,6 +292,10 @@ class MpvPlayerModule : Module() {
         }
     }
 }
+
+private fun defaultDisplay(context: Context?): Display? =
+    (context?.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager)
+        ?.getDisplay(Display.DEFAULT_DISPLAY)
 
 /** Whether a hardware MediaCodec decoder advertises AV1 (`video/av01`). */
 private fun hasHardwareAv1Decoder(): Boolean =
