@@ -9,7 +9,7 @@ dist/
 dist-web/
 tauri/portable/
 tauri/.libmpv-download/
-desktop/
+/desktop/
 web-build/
 .tsbuildinfo
 
