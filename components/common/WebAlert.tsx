@@ -174,12 +174,17 @@ const Dialog = ({ alert }: { alert: WebAlert }) => {
                   key={`${index}-${button.text}`}
                   accessibilityRole='button'
                   onPress={() => answer(button)}
-                  style={({ hovered }: { hovered?: boolean }) => ({
+                  // react-native-web adds `hovered` to the state; its type
+                  // comes only with expo-env.d.ts, which a fresh checkout
+                  // lacks until Expo first runs.
+                  style={(state) => ({
                     paddingHorizontal: 16,
                     paddingVertical: 8,
                     borderRadius: 8,
                     backgroundColor: background,
-                    opacity: hovered ? 0.85 : 1,
+                    opacity: (state as { hovered?: boolean }).hovered
+                      ? 0.85
+                      : 1,
                   })}
                 >
                   <Text className='font-medium'>{button.text ?? "OK"}</Text>
