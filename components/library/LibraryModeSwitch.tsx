@@ -30,6 +30,8 @@ interface Props<K extends string> {
   segments: LibraryModeSegment<K>[];
   selected: K;
   onSelect: (key: K) => void;
+  /** As wide as its words, beside a title, rather than across the page. */
+  compact?: boolean;
 }
 
 /**
@@ -40,6 +42,7 @@ export const LibraryModeSwitch = <K extends string>({
   segments,
   selected,
   onSelect,
+  compact = false,
 }: Props<K>) => {
   if (Platform.OS === "ios" && !Platform.isTV) {
     return (
@@ -64,7 +67,9 @@ export const LibraryModeSwitch = <K extends string>({
   return (
     <View
       accessibilityRole='tablist'
-      className='flex flex-row mx-4 mt-3 p-1 rounded-xl bg-neutral-900'
+      className={`flex flex-row p-1 rounded-xl bg-neutral-900 ${
+        compact ? "" : "mx-4 mt-3"
+      }`}
     >
       {segments.map((segment) => {
         const isSelected = segment.key === selected;
@@ -74,7 +79,7 @@ export const LibraryModeSwitch = <K extends string>({
             accessibilityRole='tab'
             accessibilityState={{ selected: isSelected }}
             onPress={() => onSelect(segment.key)}
-            className={`flex-1 items-center py-1.5 rounded-lg ${
+            className={`${compact ? "px-4" : "flex-1"} items-center py-1.5 rounded-lg ${
               isSelected ? "bg-neutral-700" : ""
             }`}
           >

@@ -1,6 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native";
 import { createStore, Provider as JotaiProvider } from "jotai";
+import { Dimensions, Platform } from "react-native";
 import { router } from "@/test-utils/expoRouter";
 import { makeApi } from "@/test-utils/jellyfinApi";
 import { stubReactNative } from "@/test-utils/reactNative";
@@ -34,10 +40,14 @@ jest.mock("@/app/(auth)/(tabs)/(libraries)/[libraryId]", () => ({
     listHeader: React.ReactNode;
   }) => {
     const { Text, View } = require("react-native");
+    const { listWidth } = jest
+      .requireActual("@/hooks/useLibraryPane")
+      .useLibraryPane();
     return (
       <View>
         {listHeader}
         <Text testID='library-page'>{JSON.stringify(params)}</Text>
+        <Text testID='pane-width'>{String(listWidth)}</Text>
       </View>
     );
   },
@@ -206,4 +216,62 @@ test("a genre opens the full list filtered to it", async () => {
   expect(screen.getByTestId("library-page")).toHaveTextContent(
     JSON.stringify({ libraryId: "movies-1", genre: "Action" }),
   );
+});
+
+describe("in a browser or desktop window", () => {
+  const openAt = async (width: number) => {
+    jest.replaceProperty(Platform, "OS", "web" as never);
+    const window = { width, height: 800, scale: 1, fontScale: 1 };
+    jest.spyOn(Dimensions, "get").mockReturnValue(window);
+    await renderBrowser([MOVIES, COLLECTIONS]);
+    await screen.findByRole("button", { name: "Movies" });
+  };
+  afterEach(() => jest.restoreAllMocks());
+
+  test("the libraries stand in a sidebar, which stays beside the full list", async () => {
+    await openAt(1280);
+    expect(screen.getByTestId("library-sidebar")).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Collections" }));
+
+    expect(screen.getByTestId("library-sidebar")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Collections" })).toBeSelected();
+    expect(screen.getByTestId("library-page")).toHaveTextContent(
+      JSON.stringify({ libraryId: "boxsets-1" }),
+    );
+    // The grid is told what the sidebar leaves it.
+    expect(screen.getByTestId("pane-width")).toHaveTextContent("1038");
+  });
+
+  test("folds to its icons and gives the list the room", async () => {
+    await openAt(1280);
+    await fireEvent.press(screen.getByRole("button", { name: "Collections" }));
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "library.sidebar.collapse" }),
+    );
+
+    expect(
+      within(screen.getByTestId("library-sidebar")).queryByText("Movies"),
+    ).toBeNull();
+    // Still there to pick, by its icon.
+    expect(screen.getByRole("button", { name: "Movies" })).toBeTruthy();
+    expect(screen.getByTestId("pane-width")).toHaveTextContent("1209");
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "library.sidebar.expand" }),
+    );
+    expect(screen.getByTestId("pane-width")).toHaveTextContent("1038");
+  });
+
+  test("a narrow window keeps the bar", async () => {
+    await openAt(600);
+    expect(screen.queryByTestId("library-sidebar")).toBeNull();
+  });
+});
+
+test("a phone or tablet keeps the bar", async () => {
+  await renderBrowser([MOVIES]);
+  await screen.findByRole("button", { name: "Movies" });
+  expect(screen.queryByTestId("library-sidebar")).toBeNull();
 });

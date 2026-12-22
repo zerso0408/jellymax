@@ -11,3 +11,9 @@ export const WEB_TAB_BAR_HEIGHT = 36;
 
 /** Kept between the header's buttons and the window's edges, as the rows below. */
 export const WEB_HEADER_INSET = 16;
+
+/**
+ * What the thin scroll bar (utils/webStyles.ts) takes of a list in Chromium on
+ * Windows, measured. A grid sized by the window leaves it this much.
+ */
+export const WEB_SCROLLBAR_WIDTH = 10;

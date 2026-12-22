@@ -2,12 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { FlashList } from "@shopify/flash-list";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  RefreshControl,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { RefreshControl, TextInput, View } from "react-native";
 import { AudiobookCard } from "@/components/audiobooks/AudiobookCard";
 import { useAudiobookLibraryId } from "@/components/audiobooks/AudiobookLibraryContext";
 import { Text } from "@/components/common/Text";
@@ -18,6 +13,7 @@ import {
   useAudiobookLibrary,
   useAudiobookProgressMap,
 } from "@/hooks/useAudiobookLibrary";
+import { useLibraryPane } from "@/hooks/useLibraryPane";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import {
   type AudiobookFilter,
@@ -34,7 +30,7 @@ export default function AudiobookBooksScreen() {
   const libraryId = useAudiobookLibraryId();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const { width: windowWidth } = useWindowDimensions();
+  const { listWidth } = useLibraryPane();
   const { books, isLoading, isError, refetch, isRefetching, isOffline } =
     useAudiobookLibrary(libraryId);
   const progress = useAudiobookProgressMap(books);
@@ -45,11 +41,11 @@ export default function AudiobookBooksScreen() {
   const columns = Math.max(
     2,
     Math.floor(
-      (windowWidth - GRID_PADDING * 2 + GRID_GAP) / (MIN_CARD_WIDTH + GRID_GAP),
+      (listWidth - GRID_PADDING * 2 + GRID_GAP) / (MIN_CARD_WIDTH + GRID_GAP),
     ),
   );
   const cardWidth =
-    (windowWidth - GRID_PADDING * 2 - GRID_GAP * (columns - 1)) / columns;
+    (listWidth - GRID_PADDING * 2 - GRID_GAP * (columns - 1)) / columns;
 
   const shown = useMemo(
     () => filterAndSortBooks(books, progress, { search, sort, filter }),

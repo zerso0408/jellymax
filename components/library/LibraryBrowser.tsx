@@ -1,12 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
-import type {
-  BaseItemDto,
-  CollectionType,
-} from "@jellyfin/sdk/lib/generated-client/models";
-import { getUserViewApi } from "@jellyfin/sdk/lib/utils/api";
+import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigation } from "expo-router";
-import { useAtomValue } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -24,97 +20,75 @@ import { Loader } from "@/components/Loader";
 import { LIBRARY_OVERVIEW_PAGE_SIZE } from "@/constants/LibraryOverview";
 import { TAB_HEIGHT } from "@/constants/Values";
 import useRouter from "@/hooks/useAppRouter";
+import { useLibraryPane } from "@/hooks/useLibraryPane";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { useUserLibraries } from "@/hooks/useUserLibraries";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import type { SortByOption, SortOrderOption } from "@/utils/atoms/filters";
-import { useSettings } from "@/utils/atoms/settings";
+import { selectedLibraryIdAtom } from "@/utils/atoms/librarySidebar";
+import { libraryIcon } from "@/utils/library/libraryIcon";
 import {
   fetchLibraryRecommendations,
   getLibraryOverviewSections,
   type LibraryOverviewSection,
   libraryHasOverview,
 } from "@/utils/library/libraryOverview";
+import { opensInLibraryTab } from "@/utils/library/opensInLibraryTab";
 import { LibraryGenres } from "./LibraryGenres";
 import { LibraryModeSwitch } from "./LibraryModeSwitch";
+import { LibrarySidebarFrame } from "./LibrarySidebar";
 
 type SeeAll = { sortBy: SortByOption; sortOrder: SortOrderOption };
 /** How "All" opens: a row's sort, or a genre from the Genres row. */
 type AllParams = Partial<SeeAll> & { genre?: string };
 type Mode = { kind: "overview" } | { kind: "all"; seeAll?: AllParams };
-type IconName = React.ComponentProps<typeof Ionicons>["name"];
-
-const ICONS: Partial<Record<CollectionType, IconName>> = {
-  movies: "film-outline",
-  tvshows: "tv-outline",
-  music: "musical-notes-outline",
-  books: "book-outline",
-  homevideos: "videocam-outline",
-  boxsets: "albums-outline",
-  playlists: "list-outline",
-  livetv: "radio-outline",
-  musicvideos: "musical-notes-outline",
-  photos: "images-outline",
-};
-
-const ROUTE_PREFIX = "/(auth)/(tabs)/(libraries)/";
-
-/**
- * Whether a library opens on this page. Music, books and Live TV have
- * screens of their own, which the bar opens as the list before it did.
- */
-const opensHere = (library: BaseItemDto) =>
-  itemRouter(library, "(libraries)") === `${ROUTE_PREFIX}${library.Id}`;
 
 /**
  * The phone's Libraries tab: the libraries as a bar across the top, and the
- * one picked below it, its overview rows or its full list, as on TV.
+ * one picked below it, its overview rows or its full list, as on TV. A
+ * browser or desktop window has the width for TV's sidebar instead of the bar.
  */
 export const LibraryBrowser: React.FC = () => {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
-  const { settings } = useSettings();
   const { t } = useTranslation();
   const router = useRouter();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
+  const { hasSidebar } = useLibraryPane();
 
-  // Shared with TV and Home: one answer for every screen.
-  const { data: userViews, isLoading } = useQuery({
-    queryKey: ["user-views", user?.Id],
-    queryFn: async () =>
-      (await getUserViewApi(api!).getUserViews({ userId: user?.Id })).data
-        .Items ?? [],
-    staleTime: 60 * 1000,
-    enabled: !!api && !!user?.Id,
-  });
+  const { libraries, isLoading } = useUserLibraries();
 
-  const libraries = useMemo(
-    () =>
-      (userViews ?? []).filter(
-        (library) => !settings?.hiddenLibraries?.includes(library.Id!),
-      ),
-    [userViews, settings?.hiddenLibraries],
-  );
-
-  const [selectedId, setSelectedId] = useState<string>();
+  const [selectedId, setSelectedId] = useAtom(selectedLibraryIdAtom);
   const selected =
     libraries.find((library) => library.Id === selectedId) ??
-    libraries.find(opensHere);
+    libraries.find(opensInLibraryTab);
 
-  const [mode, setMode] = useState<Mode>({ kind: "overview" });
+  // Kept with its library: the sidebar of a music or book page picks another
+  // one without passing through here, and that one opens on its overview.
+  const [modeOf, setModeOf] = useState<{ libraryId?: string; mode: Mode }>();
+  const mode: Mode =
+    modeOf && modeOf.libraryId === selected?.Id
+      ? modeOf.mode
+      : { kind: "overview" };
+  const selectedLibraryId = selected?.Id;
+  const setMode = useCallback(
+    (next: Mode) => setModeOf({ libraryId: selectedLibraryId, mode: next }),
+    [selectedLibraryId],
+  );
   const hasOverview = !!selected && libraryHasOverview(selected);
   const showsAll = !hasOverview || mode.kind === "all";
 
   const pick = useCallback(
     (library: BaseItemDto) => {
-      if (!opensHere(library)) {
+      if (!opensInLibraryTab(library)) {
         router.push(itemRouter(library, "(libraries)") as never);
         return;
       }
       setSelectedId(library.Id!);
-      setMode({ kind: "overview" });
+      setModeOf(undefined);
     },
-    [router],
+    [router, setSelectedId],
   );
 
   // The header's right slot belongs to the full list (Upcoming, Play All);
@@ -128,7 +102,36 @@ export const LibraryBrowser: React.FC = () => {
     [selected],
   );
 
-  const header = (
+  const modeSwitch = hasOverview && (
+    <LibraryModeSwitch
+      compact={hasSidebar}
+      segments={[
+        { key: "overview", label: t("library.overview.title") },
+        { key: "all", label: t("library.overview.all") },
+      ]}
+      selected={mode.kind}
+      onSelect={(key) =>
+        setMode(key === "all" ? { kind: "all" } : { kind: "overview" })
+      }
+    />
+  );
+
+  const header = hasSidebar ? (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 20,
+        paddingHorizontal: 16,
+        paddingTop: 16,
+      }}
+    >
+      <Text numberOfLines={1} className='text-2xl font-bold shrink'>
+        {selected?.Name}
+      </Text>
+      {modeSwitch}
+    </View>
+  ) : (
     <View className='pb-2'>
       <ScrollView
         horizontal
@@ -153,11 +156,7 @@ export const LibraryBrowser: React.FC = () => {
               }`}
             >
               <Ionicons
-                name={
-                  (library.CollectionType &&
-                    ICONS[library.CollectionType as CollectionType]) ||
-                  "folder-outline"
-                }
+                name={libraryIcon(library)}
                 size={16}
                 color={isSelected ? "#000000" : "#D4D4D4"}
               />
@@ -173,18 +172,7 @@ export const LibraryBrowser: React.FC = () => {
           );
         })}
       </ScrollView>
-      {hasOverview && (
-        <LibraryModeSwitch
-          segments={[
-            { key: "overview", label: t("library.overview.title") },
-            { key: "all", label: t("library.overview.all") },
-          ]}
-          selected={mode.kind}
-          onSelect={(key) =>
-            setMode(key === "all" ? { kind: "all" } : { kind: "overview" })
-          }
-        />
-      )}
+      {modeSwitch}
     </View>
   );
 
@@ -228,7 +216,7 @@ export const LibraryBrowser: React.FC = () => {
         />
       );
     },
-    [api, user, selected, t],
+    [api, user, selected, t, setMode],
   );
 
   if (isLoading && libraries.length === 0) {
@@ -249,22 +237,18 @@ export const LibraryBrowser: React.FC = () => {
     );
   }
 
-  if (showsAll) {
-    return (
-      <LibraryPage
-        key={`${selected.Id}|${JSON.stringify(
-          mode.kind === "all" ? (mode.seeAll ?? {}) : {},
-        )}`}
-        params={{
-          libraryId: selected.Id!,
-          ...(mode.kind === "all" ? mode.seeAll : undefined),
-        }}
-        listHeader={header}
-      />
-    );
-  }
-
-  return (
+  const content = showsAll ? (
+    <LibraryPage
+      key={`${selected.Id}|${JSON.stringify(
+        mode.kind === "all" ? (mode.seeAll ?? {}) : {},
+      )}`}
+      params={{
+        libraryId: selected.Id!,
+        ...(mode.kind === "all" ? mode.seeAll : undefined),
+      }}
+      listHeader={header}
+    />
+  ) : (
     <FlatList
       key={selected.Id}
       data={sections}
@@ -278,6 +262,12 @@ export const LibraryBrowser: React.FC = () => {
         gap: 24,
       }}
     />
+  );
+
+  return (
+    <LibrarySidebarFrame selectedId={selected.Id} onPick={pick}>
+      {content}
+    </LibrarySidebarFrame>
   );
 };
 

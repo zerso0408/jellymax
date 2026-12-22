@@ -37,9 +37,9 @@ const MOVIE: BaseItemDto = {
   BackdropImageTags: [],
 };
 
-const fillWidthOf = async (columns: number) => {
+const fillWidthOf = async (columns: number, width?: number) => {
   const { result } = await renderHook(() =>
-    useCardGrid({ items: [MOVIE], columns }),
+    useCardGrid({ items: [MOVIE], columns, width }),
   );
   return new URL(result.current.data[0].imageUrl ?? "").searchParams.get(
     "fillWidth",
@@ -60,5 +60,14 @@ describe("useCardGrid artwork size", () => {
     expect(await fillWidthOf(2)).toBe("600");
     // Over three: 126 points.
     expect(await fillWidthOf(3)).toBe("400");
+  });
+
+  // Beside the web's library sidebar the cards were sized for the whole window
+  // and overlapped.
+  test("fits its cards into a pane narrower than the window", async () => {
+    jest.spyOn(PixelRatio, "get").mockReturnValue(3);
+
+    const inWindow = Number(await fillWidthOf(2));
+    expect(Number(await fillWidthOf(2, 230))).toBeLessThan(inWindow);
   });
 });

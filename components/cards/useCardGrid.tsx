@@ -10,6 +10,8 @@ type Options = {
   items: BaseItemDto[];
   /** Cards per row, as the screen's own breakpoints decide. */
   columns: number;
+  /** The grid's width, where it is not the whole window's. */
+  width?: number;
   kind?: CardKind;
   /** Replaces the default navigation. */
   onPressItem?: (item: BaseItemDto) => void;
@@ -31,6 +33,7 @@ type Options = {
 export function useCardGrid({
   items,
   columns,
+  width,
   kind = "portrait",
   onPressItem,
   onLongPressItem,
@@ -38,19 +41,20 @@ export function useCardGrid({
   onRemoveFromPlaylist,
 }: Options) {
   const { width: windowWidth } = useWindowDimensions();
+  const gridWidth = width ?? windowWidth;
   const insets = useSafeAreaInsets();
 
   const layout = CARD_LAYOUTS[kind];
   const cardWidth = useMemo(() => {
     const safeColumns = Math.max(columns, 1);
     const available =
-      windowWidth -
+      gridWidth -
       insets.left -
       insets.right -
       layout.contentInset * 2 -
       layout.spacing * (safeColumns - 1);
     return Math.floor(available / safeColumns);
-  }, [windowWidth, insets.left, insets.right, columns, layout]);
+  }, [gridWidth, insets.left, insets.right, columns, layout]);
 
   // The artwork is requested for the column width, not the kind's row width.
   const { cards, handlePress, handleLongPress, actionSheet } =
