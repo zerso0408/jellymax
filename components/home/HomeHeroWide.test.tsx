@@ -89,11 +89,11 @@ describe("the hero beside the iPad's sidebar", () => {
     expect(screen.getAllByLabelText("Title a")[0]).toHaveStyle({
       width: 1052,
     });
-    // A picture never resized with the sidebar, cut around its middle: a
-    // new size decoded and masked every slide again and held the screen.
+    // A picture never resized with the sidebar, cut at its right: a new
+    // size decoded and masked every slide again and held the screen.
     expect(screen.getByTestId("hero-canvas")).toHaveStyle({
       width: 1316,
-      left: -132,
+      left: 0,
     });
   });
 });

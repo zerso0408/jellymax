@@ -183,8 +183,9 @@ const HeroSlide: React.FC<{
   item: HeroCarouselItem;
   width: number;
   /**
-   * The width the picture is drawn at, the window's, whatever the slide's:
-   * cut to the slide around its middle, as `cover` would. A picture resized
+   * The width the picture is drawn at, the window's, whatever the slide's,
+   * cut at its right: it stays put while the sidebar comes and goes, where a
+   * cut around the middle moved it at the end of the slide. A picture resized
    * with the iPad's sidebar redrew its mask and decoded again, every slide,
    * and held the screen for the whole slide of the sidebar.
    */
@@ -221,7 +222,7 @@ const HeroSlide: React.FC<{
         position: "absolute",
         top: 0,
         bottom: 0,
-        left: (width - canvasWidth) / 2,
+        left: 0,
         width: canvasWidth,
       }}
     >

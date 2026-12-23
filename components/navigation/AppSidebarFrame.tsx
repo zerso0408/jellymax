@@ -1,15 +1,14 @@
 import { useAtomValue } from "jotai";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import Animated, {
-  Easing,
+  runOnJS,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withTiming,
+  withSpring,
 } from "react-native-reanimated";
 import {
-  APP_SIDEBAR_ANIMATION_CURVE,
   APP_SIDEBAR_ANIMATION_MS,
   APP_SIDEBAR_WIDTH,
 } from "@/constants/WebSidebar";
@@ -18,43 +17,59 @@ import {
   SidebarPaneWidthContext,
 } from "@/utils/atoms/webSidebar";
 
-const SIDEBAR_EASING = Easing.bezier(...APP_SIDEBAR_ANIMATION_CURVE);
+const SIDEBAR_SPRING = {
+  duration: APP_SIDEBAR_ANIMATION_MS,
+  dampingRatio: 1,
+} as const;
 
 /**
- * The app's sidebar sliding in and out from the left, and the page's leading
- * edge following it on the same curve, as iPadOS moves its own sidebars. With
- * Reduce Motion on, both move at once.
+ * The app's sidebar sliding in and out from the left, and the page beside it
+ * following, as iPadOS moves its own sidebars. With Reduce Motion on, both
+ * move at once.
+ *
+ * The page is laid out a single time for each move, never frame by frame (a
+ * margin moved each frame laid the whole page out each frame, and the iPad
+ * dropped them all): `laidOutShown` says which width it has, and a shift
+ * drawn over it takes it to where the slide is. Coming in, the sidebar slides
+ * over a page still at the full width, running off the right edge, which
+ * narrows once the slide is over: narrowed first, it left a black band at the
+ * right. Going away, the page widens first and slides back over the room.
  */
-const useSidebarSlide = (shown: boolean) => {
+const useSidebarSlide = (
+  shown: boolean,
+  laidOutShown: boolean,
+  onShown: () => void,
+) => {
   const reduceMotion = useReducedMotion();
   const progress = useSharedValue(shown ? 1 : 0);
   useEffect(() => {
     const target = shown ? 1 : 0;
     if (reduceMotion) {
       progress.value = target;
+      if (shown) onShown();
       return;
     }
-    // The pages lay out for the new width first, and the iPad holds the
-    // screen a moment for it: a slide already running then came back nearly
-    // over, a jump. It starts on the frame after that layout is on screen.
-    let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => {
-        progress.value = withTiming(target, {
-          duration: APP_SIDEBAR_ANIMATION_MS,
-          easing: SIDEBAR_EASING,
-        });
+    const slide = () => {
+      progress.value = withSpring(target, SIDEBAR_SPRING, (finished) => {
+        if (finished && target === 1) runOnJS(onShown)();
       });
+    };
+    if (shown) {
+      slide();
+      return;
+    }
+    // The page has just been laid out wider, and the iPad holds the screen a
+    // moment for it: a slide already running then came back nearly over, a
+    // jump. It starts on the frame after that layout is on screen.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(slide);
     });
     return () => cancelAnimationFrame(frame);
-  }, [shown, reduceMotion, progress]);
+  }, [shown, reduceMotion, progress, onShown]);
   const sidebarStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: (progress.value - 1) * APP_SIDEBAR_WIDTH }],
   }));
-  // The page takes its new place at once, laid out a single time, and is
-  // drawn shifted back to where it was, the shift running out with the
-  // slide: a margin moved frame by frame laid the whole page out each frame,
-  // and the iPad dropped them all.
-  const margin = shown ? APP_SIDEBAR_WIDTH : 0;
+  const margin = laidOutShown ? APP_SIDEBAR_WIDTH : 0;
   const paneStyle = useAnimatedStyle(
     () => ({
       marginLeft: margin,
@@ -87,10 +102,18 @@ export const AppSidebarFrame: React.FC<{
   const hidden = useAtomValue(appSidebarHiddenAtom);
   const shown = enabled && !hidden;
   const { width: windowWidth } = useWindowDimensions();
-  const { sidebarStyle, paneStyle } = useSidebarSlide(shown);
-  // Its width at once, not measured: the pages lay out for where the slide
-  // ends, and the slide moves them there.
-  const paneWidth = windowWidth - (shown ? APP_SIDEBAR_WIDTH : 0);
+  // The width the pages are laid out for: the narrow one only once the
+  // sidebar is in (useSidebarSlide says why), the wide one at once.
+  const [laidOutShown, setLaidOutShown] = useState(shown);
+  if (!shown && laidOutShown) setLaidOutShown(false);
+  const markShown = useCallback(() => setLaidOutShown(true), []);
+  const { sidebarStyle, paneStyle } = useSidebarSlide(
+    shown,
+    laidOutShown,
+    markShown,
+  );
+  // Its width from the window, not measured: the pages lay out at once.
+  const paneWidth = windowWidth - (laidOutShown ? APP_SIDEBAR_WIDTH : 0);
 
   if (!enabled) return <View style={{ flex: 1 }}>{children}</View>;
 

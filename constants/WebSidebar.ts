@@ -36,7 +36,8 @@ export const APP_SIDEBAR_HIDDEN_KEY = "appSidebarHidden";
 
 /**
  * How long the app's sidebar takes to slide in or out, the page beside it
- * widening or narrowing with it, on the curve iOS moves its own panels on.
+ * moving with it: a critically damped spring, as iOS moves its own panels,
+ * easing in and out. The bezier curve before it set off at full speed and
+ * felt abrupt.
  */
-export const APP_SIDEBAR_ANIMATION_MS = 380;
-export const APP_SIDEBAR_ANIMATION_CURVE = [0.32, 0.72, 0, 1] as const;
+export const APP_SIDEBAR_ANIMATION_MS = 450;
