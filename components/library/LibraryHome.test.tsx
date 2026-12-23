@@ -41,9 +41,9 @@ jest.mock("expo-router", () => ({
   ...jest.requireActual("@/test-utils/expoRouter").expoRouterModule,
   useNavigation: () => mockNavigation,
 }));
-let mockAppSidebar = false;
+let mockHasSidebar = false;
 jest.mock("@/hooks/useSidebarPane", () => ({
-  useSidebarPane: () => ({ appSidebar: mockAppSidebar }),
+  useSidebarPane: () => ({ hasSidebar: mockHasSidebar }),
 }));
 jest.mock("@/hooks/useAppRouter", () => ({
   __esModule: true,
@@ -129,7 +129,7 @@ const renderHome = async (library: { Id: string }) => {
 
 afterEach(() => {
   jest.clearAllMocks();
-  mockAppSidebar = false;
+  mockHasSidebar = false;
 });
 
 /** The header title the page set last, drawn. */
@@ -141,8 +141,8 @@ const headerTitle = () => {
   return typeof last === "function" ? last() : last;
 };
 
-test("beside the iPad's sidebar the switch stands in the header", async () => {
-  mockAppSidebar = true;
+test("beside the app's sidebar the switch stands in the header", async () => {
+  mockHasSidebar = true;
   await renderHome(MOVIES);
   expect(await screen.findByText("open home.recently_added")).toBeTruthy();
 

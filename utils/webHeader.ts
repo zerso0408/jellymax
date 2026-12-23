@@ -22,9 +22,25 @@ export const webHeaderOptions = isWeb
   ? {
       headerStyle: { ...webHeaderSize, backgroundColor: "black" },
       headerShadowVisible: false,
-      headerLeftContainerStyle: { paddingStart: WEB_HEADER_INSET },
+      // Beside the menu button of the put-away sidebar (utils/webStyles.ts).
+      headerLeftContainerStyle: {
+        paddingStart: `calc(${WEB_HEADER_INSET}px + var(--sidebar-toggle, 0px))`,
+      },
       headerRightContainerStyle: {
         paddingEnd: WEB_HEADER_INSET + windowChromeInsets().right,
       },
     }
   : {};
+
+/**
+ * Header options without the back button, and with it again. The router's web
+ * header ignores `headerBackVisible`; an empty left side stands in for it.
+ */
+export const hideBackOptions = {
+  headerBackVisible: false,
+  ...(isWeb && { headerLeft: () => null }),
+};
+export const showBackOptions = {
+  headerBackVisible: true,
+  ...(isWeb && { headerLeft: undefined }),
+};

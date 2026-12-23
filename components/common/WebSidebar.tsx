@@ -1,7 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useAtomValue, useSetAtom } from "jotai";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
 import {
   Platform,
   Pressable,
@@ -12,51 +10,29 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Text } from "@/components/common/Text";
-import {
-  WEB_SIDEBAR_COLLAPSED_WIDTH,
-  WEB_SIDEBAR_WIDTH,
-} from "@/constants/WebSidebar";
-import {
-  SidebarCollapsibleContext,
-  SidebarPaneWidthContext,
-  useSidebarCollapsed,
-  webSidebarCollapsedAtom,
-} from "@/utils/atoms/webSidebar";
+import { WEB_SIDEBAR_WIDTH } from "@/constants/WebSidebar";
+import { usePaneWidth } from "@/hooks/useSidebarPane";
+import { SidebarPaneWidthContext } from "@/utils/atoms/webSidebar";
 
 const ICON_SIZE = 20;
 
-/** One entry of the sidebar: its icon, and its name unless it is folded. */
+/** One entry of the sidebar: its icon and its name. */
 export const WebSidebarItem: React.FC<{
   label: string;
   icon?: React.ComponentProps<typeof Ionicons>["name"];
   /** Draws the icon white on a tile of this colour, as the settings list does. */
   iconBackground?: string;
-  /** In place of the icon: a profile's picture. */
-  image?: ReactNode;
   selected?: boolean;
-  /** The icon alone, open as folded. */
-  iconOnly?: boolean;
   testID?: string;
   onPress: () => void;
-}> = ({
-  label,
-  icon,
-  iconBackground,
-  image,
-  selected = false,
-  iconOnly = false,
-  testID,
-  onPress,
-}) => {
-  const collapsed = useSidebarCollapsed();
+}> = ({ label, icon, iconBackground, selected = false, testID, onPress }) => {
   const [hovered, setHovered] = useState(false);
   const color = selected ? "#FFFFFF" : hovered ? "#E5E5E5" : "#A3A3A3";
-  const hidesLabel = collapsed || iconOnly;
 
   return (
     <Pressable
-      // The browser's tooltip, which react-native-web has no prop for: the
-      // folded sidebar shows no names, and an open one cuts a long one off.
+      // The browser's tooltip, which react-native-web has no prop for: a long
+      // name is cut off.
       ref={(node: ViewInstance | null) => {
         if (node && Platform.OS === "web") {
           (node as unknown as HTMLElement).title = label;
@@ -83,89 +59,66 @@ export const WebSidebarItem: React.FC<{
             : "transparent",
       }}
     >
-      {image ??
-        (iconBackground ? (
-          <View
-            style={{
-              width: ICON_SIZE,
-              height: ICON_SIZE,
-              borderRadius: 5,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: iconBackground,
-            }}
-          >
-            <Ionicons name={icon} size={13} color='#FFFFFF' />
-          </View>
-        ) : (
-          <Ionicons name={icon} size={ICON_SIZE} color={color} />
-        ))}
-      {!hidesLabel && (
-        <Text
-          numberOfLines={1}
+      {iconBackground ? (
+        <View
           style={{
-            flex: 1,
-            fontSize: 15,
-            fontWeight: selected ? "600" : "400",
-            color,
+            width: ICON_SIZE,
+            height: ICON_SIZE,
+            borderRadius: 5,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: iconBackground,
           }}
         >
-          {label}
-        </Text>
+          <Ionicons name={icon} size={13} color='#FFFFFF' />
+        </View>
+      ) : (
+        <Ionicons name={icon} size={ICON_SIZE} color={color} />
       )}
+      <Text
+        numberOfLines={1}
+        style={{
+          flex: 1,
+          fontSize: 15,
+          fontWeight: selected ? "600" : "400",
+          color,
+        }}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 };
 
-/** The title over a group of entries; without one, or folded, a line keeps the groups apart. */
-export const WebSidebarHeading: React.FC<{ title?: string }> = ({ title }) => {
-  const collapsed = useSidebarCollapsed();
-  return collapsed || !title ? (
-    <View
-      style={{
-        height: 1,
-        marginVertical: 6,
-        marginHorizontal: 10,
-        backgroundColor: "rgba(255,255,255,0.12)",
-      }}
-    />
-  ) : (
-    <Text
-      numberOfLines={1}
-      className='uppercase text-[#8E8D91] text-xs'
-      style={{ marginTop: 10, marginBottom: 2, marginLeft: 12 }}
-    >
-      {title}
-    </Text>
-  );
-};
+/** The title over a group of entries. */
+export const WebSidebarHeading: React.FC<{ title: string }> = ({ title }) => (
+  <Text
+    numberOfLines={1}
+    className='uppercase text-[#8E8D91] text-xs'
+    style={{ marginTop: 10, marginBottom: 2, marginLeft: 12 }}
+  >
+    {title}
+  </Text>
+);
 
 /** How far each sidebar was scrolled: every page draws its own copy of it. */
 const scrollOffsets = new Map<string, number>();
 
 /**
- * A page of a browser or desktop window with a sidebar at its left, as TV has
- * them. TV folds its sidebar when the focus leaves it; here a button does.
+ * A page with a list of entries down its left, the settings' categories: in a
+ * browser or desktop window and on a wide iPad, beside the app's own sidebar.
  * Whether a window has one at all is useSidebarPane's to say.
  */
 export const WebSidebarFrame: React.FC<{
   /** Tells the sidebars apart, and names each for a test. */
   id: string;
   sidebar: ReactNode;
-  /** Folds to its icons with a menu button. Always so in a browser. */
-  collapsible?: boolean;
   children: ReactNode;
-}> = ({ id, sidebar, collapsible: asked = false, children }) => {
-  const { t } = useTranslation();
-  const collapsible = asked || Platform.OS === "web";
-  const folded = useAtomValue(webSidebarCollapsedAtom);
-  const collapsed = collapsible && folded;
-  const sidebarWidth = collapsed
-    ? WEB_SIDEBAR_COLLAPSED_WIDTH
-    : WEB_SIDEBAR_WIDTH;
-  const setCollapsed = useSetAtom(webSidebarCollapsedAtom);
+}> = ({ id, sidebar, children }) => {
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const [paneWidth, setPaneWidth] = useState<number | null>(null);
+  // Until it is measured, what this sidebar leaves of the page's room.
+  const roomWidth = usePaneWidth();
+  const [measured, setMeasured] = useState<number | null>(null);
 
   useLayoutEffect(() => {
     const y = scrollOffsets.get(id);
@@ -173,67 +126,42 @@ export const WebSidebarFrame: React.FC<{
   }, [id]);
 
   return (
-    // Around the page too: its width beside the sidebar (useSidebarPane)
-    // follows whether this one is folded.
-    <SidebarCollapsibleContext value={collapsible}>
-      <SidebarPaneWidthContext value={paneWidth}>
-        {/* Native, so it sees the tabs' own sidebar on an iPad, which stands
-            over the window's left edge as a safe-area inset. */}
-        <SafeAreaView
-          edges={["left"]}
-          style={{ flex: 1, flexDirection: "row" }}
+    <SidebarPaneWidthContext value={measured ?? roomWidth - WEB_SIDEBAR_WIDTH}>
+      {/* Native, so it sees the safe area on the left of an iPad. */}
+      <SafeAreaView edges={["left"]} style={{ flex: 1, flexDirection: "row" }}>
+        <ScrollView
+          ref={scrollRef}
+          testID={`${id}-sidebar`}
+          showsVerticalScrollIndicator={false}
+          scrollEventThrottle={64}
+          onScroll={({ nativeEvent }) =>
+            scrollOffsets.set(id, nativeEvent.contentOffset.y)
+          }
+          style={{
+            width: WEB_SIDEBAR_WIDTH,
+            flexGrow: 0,
+            flexShrink: 0,
+            borderRightWidth: 1,
+            borderRightColor: "rgba(255,255,255,0.08)",
+          }}
+          // The first entry sits right under the header, as the page's first
+          // title beside it does.
+          contentContainerStyle={{
+            paddingHorizontal: 8,
+            paddingBottom: 12,
+            gap: 4,
+          }}
         >
-          <ScrollView
-            ref={scrollRef}
-            testID={`${id}-sidebar`}
-            showsVerticalScrollIndicator={false}
-            scrollEventThrottle={64}
-            onScroll={({ nativeEvent }) =>
-              scrollOffsets.set(id, nativeEvent.contentOffset.y)
-            }
-            style={{
-              width: sidebarWidth,
-              flexGrow: 0,
-              flexShrink: 0,
-              borderRightWidth: 1,
-              borderRightColor: "rgba(255,255,255,0.08)",
-            }}
-            contentContainerStyle={{
-              paddingHorizontal: 8,
-              // Without the menu button the first entry sits right under the
-              // header, as the page's first title beside it does.
-              paddingTop: collapsible ? 12 : 0,
-              paddingBottom: 12,
-              gap: 4,
-            }}
-          >
-            {collapsible && (
-              <View style={{ alignSelf: "flex-start" }}>
-                <WebSidebarItem
-                  iconOnly
-                  icon='menu-outline'
-                  label={t(
-                    collapsed
-                      ? "common.expand_sidebar"
-                      : "common.collapse_sidebar",
-                  )}
-                  onPress={() => setCollapsed(!collapsed)}
-                />
-              </View>
-            )}
-            {sidebar}
-          </ScrollView>
-          {/* minWidth: without it a row of cards widens the pane past the window. */}
-          <View
-            style={{ flex: 1, minWidth: 0 }}
-            onLayout={({ nativeEvent }) =>
-              setPaneWidth(nativeEvent.layout.width)
-            }
-          >
-            {children}
-          </View>
-        </SafeAreaView>
-      </SidebarPaneWidthContext>
-    </SidebarCollapsibleContext>
+          {sidebar}
+        </ScrollView>
+        {/* minWidth: without it a row of cards widens the pane past the window. */}
+        <View
+          style={{ flex: 1, minWidth: 0 }}
+          onLayout={({ nativeEvent }) => setMeasured(nativeEvent.layout.width)}
+        >
+          {children}
+        </View>
+      </SafeAreaView>
+    </SidebarPaneWidthContext>
   );
 };

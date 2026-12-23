@@ -2,9 +2,15 @@ import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useGlobalSearchParams, useSegments } from "expo-router";
 import { useAtom, useAtomValue } from "jotai";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View } from "react-native";
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+  type ViewInstance,
+} from "react-native";
 import { Text } from "@/components/common/Text";
 import { itemRouter } from "@/components/common/TouchableItemRouter";
 import { SidebarHideButton } from "@/components/navigation/SidebarToggle";
@@ -25,6 +31,8 @@ import { useUserLibraries } from "@/hooks/useUserLibraries";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { selectedLibraryIdAtom } from "@/utils/atoms/librarySidebar";
 import { useSettings } from "@/utils/atoms/settings";
+import { downloadsSupported } from "@/utils/downloadsSupported";
+import { eventBus } from "@/utils/eventBus";
 import { libraryIcon } from "@/utils/library/libraryIcon";
 import { opensInLibraryTab } from "@/utils/library/opensInLibraryTab";
 import { showsWatchlists } from "@/utils/tvTabs";
@@ -41,47 +49,58 @@ const SidebarRow: React.FC<{
   selected?: boolean;
   testID?: string;
   onPress: () => void;
-}> = ({ label, icon, image, selected = false, testID, onPress }) => (
-  <Pressable
-    testID={testID}
-    accessibilityRole='button'
-    accessibilityLabel={label}
-    accessibilityState={{ selected }}
-    onPress={onPress}
-    style={({ pressed }) => ({
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-      height: 40,
-      paddingHorizontal: 12,
-      borderRadius: 10,
-      backgroundColor: selected
-        ? Colors.primary
-        : pressed
-          ? "rgba(255,255,255,0.08)"
-          : "transparent",
-    })}
-  >
-    {image ?? (
-      <Ionicons
-        name={icon}
-        size={APP_SIDEBAR_ICON_SIZE}
-        color={selected ? "#FFFFFF" : Colors.primary}
-      />
-    )}
-    <Text
-      numberOfLines={1}
-      style={{
-        flex: 1,
-        fontSize: 16,
-        fontWeight: selected ? "600" : "400",
-        color: "#FFFFFF",
+}> = ({ label, icon, image, selected = false, testID, onPress }) => {
+  const [hovered, setHovered] = useState(false);
+  return (
+    <Pressable
+      // The browser's tooltip, for a name the sidebar cuts off.
+      ref={(node: ViewInstance | null) => {
+        if (node && Platform.OS === "web") {
+          (node as unknown as HTMLElement).title = label;
+        }
       }}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      testID={testID}
+      accessibilityRole='button'
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        height: 40,
+        paddingHorizontal: 12,
+        borderRadius: 10,
+        backgroundColor: selected
+          ? Colors.primary
+          : pressed || hovered
+            ? "rgba(255,255,255,0.08)"
+            : "transparent",
+      })}
     >
-      {label}
-    </Text>
-  </Pressable>
-);
+      {image ?? (
+        <Ionicons
+          name={icon}
+          size={APP_SIDEBAR_ICON_SIZE}
+          color={selected ? "#FFFFFF" : Colors.primary}
+        />
+      )}
+      <Text
+        numberOfLines={1}
+        style={{
+          flex: 1,
+          fontSize: 16,
+          fontWeight: selected ? "600" : "400",
+          color: "#FFFFFF",
+        }}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+};
 
 /** A group's title, as Apple's sidebars set it: small, bold and grey. */
 const SidebarHeading: React.FC<{ title: string }> = ({ title }) => (
@@ -124,7 +143,8 @@ const CustomLinkRows: React.FC = () => {
 };
 
 /**
- * The app's navigation on a wide iPad, in the tab bar's place: one sidebar,
+ * The app's navigation on a wide iPad and in a wide browser or desktop
+ * window, in the tab bar's place: one sidebar,
  * as Apple's TV and Music apps have, with the tabs, every library and what
  * the More tab holds. The native tab bar cannot hold the libraries, which
  * come from the server, nor groups of entries.
@@ -153,7 +173,7 @@ export const AppSidebar: React.FC = () => {
 
   // The library on screen: a library's own page names it; the tab's page shows
   // the one picked last, or the first it can show (LibrarySidebarHome).
-  const shownLibraryId =
+  const openLibraryId =
     tab !== "(libraries)"
       ? undefined
       : atTabRoot
@@ -161,7 +181,20 @@ export const AppSidebar: React.FC = () => {
             libraries.find((library) => library.Id === selectedLibraryId) ??
             libraries.find(opensInLibraryTab)
           )?.Id
-        : routeLibraryId;
+        : // Only a library's own page: over it the parameter is still the last
+          // library's that had one.
+          segments.includes("[libraryId]")
+          ? routeLibraryId
+          : undefined;
+  // A film or an album over it belongs to the library it was opened from.
+  const lastLibraryId = useRef(openLibraryId);
+  useEffect(() => {
+    if (openLibraryId) lastLibraryId.current = openLibraryId;
+  }, [openLibraryId]);
+  const shownLibraryId =
+    tab === "(libraries)"
+      ? (openLibraryId ?? lastLibraryId.current)
+      : undefined;
 
   const moreSection =
     tab !== "(more)"
@@ -173,19 +206,27 @@ export const AppSidebar: React.FC = () => {
           : page;
 
   const go = (path: string) => router.navigate(path as never);
+  // A tab's own page, whatever lay over it gone: `navigate` put another one on
+  // top at every press, all of them kept alive.
+  const openTab = (group: string) =>
+    router.dismissTo(`${TABS}/${group}` as never);
   // A page of the More tab: the tab first, then the page. A tab not shown yet
   // has no navigator, and a page asked for in it was dropped; from its root
   // the entries are peers, so one replaces the other instead of piling up.
   const openMore = (page: string) => {
-    go(`${TABS}/(more)`);
-    setTimeout(() => go(`${TABS}/(more)/${page}`), MORE_PAGE_DELAY_MS);
+    openTab("(more)");
+    const path = `${TABS}/(more)/${page}`;
+    if (tab === "(more)") go(path);
+    else setTimeout(() => go(path), MORE_PAGE_DELAY_MS);
   };
 
   const openLibrary = (library: BaseItemDto) => {
     if (opensInLibraryTab(library)) {
       setSelectedLibraryId(library.Id);
-      go(`${TABS}/(libraries)`);
-    } else {
+      openTab("(libraries)");
+    } else if (library.Id !== openLibraryId) {
+      // Peers as well: one takes the other's place over the tab's page.
+      if (tab === "(libraries)" && !atTabRoot) openTab("(libraries)");
       go(itemRouter(library, "(libraries)") as string);
     }
   };
@@ -237,13 +278,20 @@ export const AppSidebar: React.FC = () => {
           label={t("tabs.home")}
           icon='home-outline'
           selected={tab === "(home)"}
-          onPress={() => go(`${TABS}/(home)`)}
+          onPress={() => {
+            if (tab === "(home)" && atTabRoot) eventBus.emit("scrollToTop");
+            else openTab("(home)");
+          }}
         />
         <SidebarRow
           label={t("tabs.search")}
           icon='search-outline'
           selected={tab === "(search)"}
-          onPress={() => go(`${TABS}/(search)`)}
+          onPress={() => {
+            if (tab === "(search)" && atTabRoot)
+              eventBus.emit("searchTabPressed");
+            else openTab("(search)");
+          }}
         />
 
         {libraries.length > 0 && <SidebarHeading title={t("tabs.library")} />}
@@ -263,7 +311,7 @@ export const AppSidebar: React.FC = () => {
           label={t("tabs.favorites")}
           icon='heart-outline'
           selected={moreSection === "favorites"}
-          onPress={() => go(`${TABS}/(more)`)}
+          onPress={() => openTab("(more)")}
         />
         {showsWatchlists(settings) && !kidsMode && (
           <SidebarRow
@@ -273,12 +321,14 @@ export const AppSidebar: React.FC = () => {
             onPress={() => openMore("watchlists")}
           />
         )}
-        <SidebarRow
-          label={t("home.downloads.downloads_title")}
-          icon='arrow-down-circle-outline'
-          selected={segments[1] === "downloads"}
-          onPress={() => router.push("/(auth)/downloads")}
-        />
+        {downloadsSupported && (
+          <SidebarRow
+            label={t("home.downloads.downloads_title")}
+            icon='arrow-down-circle-outline'
+            selected={segments[1] === "downloads"}
+            onPress={() => router.push("/(auth)/downloads")}
+          />
+        )}
 
         {settings?.showCustomMenuLinks && <CustomLinkRows />}
 

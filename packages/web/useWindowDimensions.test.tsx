@@ -2,9 +2,11 @@ import { act, renderHook } from "@testing-library/react-native";
 import type { PropsWithChildren } from "react";
 import { Dimensions } from "react-native";
 import {
+  currentWindow,
   holdWindow,
   PageBehindPlayerContext,
 } from "@/utils/desktop/heldWindow";
+import { PaneWindowContext } from "@/utils/desktop/paneWindow";
 import useWindowDimensions from "./useWindowDimensions";
 
 const resize = (width: number, height: number) =>
@@ -80,4 +82,15 @@ test("an old player's release leaves the next one's hold", async () => {
   expect(page.result.current).toBe(1400);
   await act(async () => second());
   expect(page.result.current).toBe(2560);
+});
+
+test("beside the app's sidebar a page goes by the room it leaves", async () => {
+  const { result } = await renderHook(() => useWindowDimensions(), {
+    wrapper: ({ children }: PropsWithChildren) => (
+      <PaneWindowContext value={{ paneWidth: 736, windowWidth: 1000 }}>
+        {children}
+      </PaneWindowContext>
+    ),
+  });
+  expect(result.current).toEqual({ ...currentWindow(), width: 736 });
 });

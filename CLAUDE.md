@@ -401,22 +401,24 @@ import { apiAtom } from "@/utils/atoms/api";
 - On web, every bottom sheet opens as a dialog in the middle of the window:
   `packages/web/bottom-sheet.tsx` stands in for `@gorhom/bottom-sheet` there. An export
   of the package the app starts to use needs one there too.
-- On web, a window at least 800 wide shows the Libraries and More tabs with a sidebar
-  (`components/common/WebSidebar.tsx`): the libraries, the More menu, or the settings'
-  categories. A page there sizes its grid by `useSidebarPane()`, not the window. A page
-  added to More gets its sidebar entry in `utils/moreSidebar.ts`.
-- On an iPad at least 800 wide the tab bar is hidden and `AppSidebar`
+- On web and on an iPad, a window at least 800 wide hides the tab bar and `AppSidebar`
   (`components/navigation/AppSidebar.tsx`, `hooks/useAppSidebar.ts`) stands in its
   place: the tabs, every library and the More menu in one list. The Libraries and More
-  frames then draw no menu of their own; the settings keep their categories. A page
-  added to More gets an entry there too. Put away (☰), the page takes the whole
+  frames draw no menu of their own; the settings keep their categories
+  (`components/common/WebSidebar.tsx`). A page added to More gets an entry there, and its
+  place in `utils/moreSidebar.ts`. Put away (☰), the page takes the whole
   window and a ☰ comes back in the header's leading corner where a screen offers it
   (`useSidebarToggleSpot`, none where a back button stands); Home has it in its group.
-  A swipe from the left edge brings it out on those same pages, and one to the left
+  On web the ☰ is always there, the header moving aside for it. On a touch screen
+  a swipe from the left edge brings it out on those same pages, and one to the left
   takes it away (`AppSidebarFrame`, `useSidebarSwipeSpot` for a page with its own ☰).
   The music and audiobook players there take the browser's wide layout
   (`useWideAudioPlayer`, `components/music/WebAudioPlayer.tsx`) and fill the screen,
   with the device's volume in the bar (`DeviceVolumeControl`).
+- Beside that sidebar `useWindowDimensions()` answers the page's width on web
+  (`utils/desktop/paneWindow.ts`), so pages need nothing of their own; what asks for the
+  whole window takes `useFullWindowWidth()`. On an iPad it stays the window's: a page
+  there sizes by `useSidebarPane()` or `usePaneWidth()`.
 - On web, SyncPlay plays in the player screen (`hooks/useWebSyncPlayPlayer.ts`), not in
   a native player; see `utils/syncplay/README.md`.
 - On web, the player's buttons stand in one bar under the timeline

@@ -7,16 +7,23 @@ import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { selectedLibraryIdAtom } from "@/utils/atoms/librarySidebar";
 import { AppSidebar } from "./AppSidebar";
 
+let mockParams: { libraryId?: string } = {};
 let mockSegments: string[] = ["(auth)", "(tabs)", "(home)"];
 const mockNavigate = jest.fn();
 const mockPush = jest.fn();
+const mockDismissTo = jest.fn();
 jest.mock("expo-router", () => ({
   ...jest.requireActual("@/test-utils/expoRouter").expoRouterModule,
   useSegments: () => mockSegments,
+  useGlobalSearchParams: () => mockParams,
 }));
 jest.mock("@/hooks/useAppRouter", () => ({
   __esModule: true,
-  default: () => ({ navigate: mockNavigate, push: mockPush }),
+  default: () => ({
+    navigate: mockNavigate,
+    push: mockPush,
+    dismissTo: mockDismissTo,
+  }),
 }));
 jest.mock("@/providers/JellyfinProvider", () =>
   jest.requireActual("@/test-utils/realSessionAtoms"),
@@ -64,20 +71,22 @@ const renderSidebar = async () => {
   const client = new QueryClient({
     defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
   });
-  await render(
+  const tree = () => (
     <QueryClientProvider client={client}>
       <JotaiProvider store={store}>
         <AppSidebar />
       </JotaiProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
-  return store;
+  const view = await render(tree());
+  return Object.assign(store, { rerender: () => view.rerender(tree()) });
 };
 
 afterEach(() => {
   jest.useRealTimers();
   jest.clearAllMocks();
   mockSegments = ["(auth)", "(tabs)", "(home)"];
+  mockParams = {};
 });
 
 test("lists the tabs and every library, the tab on screen picked", async () => {
@@ -94,7 +103,7 @@ test("a library the tab shows is picked in place, one with a screen opens it", a
   const store = await renderSidebar();
   await fireEvent.press(await screen.findByRole("button", { name: "Movies" }));
   expect(store.get(selectedLibraryIdAtom)).toBe("movies-1");
-  expect(mockNavigate).toHaveBeenLastCalledWith("/(auth)/(tabs)/(libraries)");
+  expect(mockDismissTo).toHaveBeenLastCalledWith("/(auth)/(tabs)/(libraries)");
 
   await fireEvent.press(screen.getByRole("button", { name: "Music" }));
   expect(mockNavigate).toHaveBeenLastCalledWith(
@@ -113,8 +122,44 @@ test("a page of the More tab opens from the tab's root, which a first visit need
   jest.useFakeTimers();
   await renderSidebar();
   await fireEvent.press(screen.getByRole("button", { name: "tabs.settings" }));
-  expect(mockNavigate).toHaveBeenLastCalledWith("/(auth)/(tabs)/(more)");
+  expect(mockDismissTo).toHaveBeenLastCalledWith("/(auth)/(tabs)/(more)");
   await act(() => jest.advanceTimersByTime(APP_SIDEBAR_MORE_PAGE_DELAY_MS));
+  expect(mockNavigate).toHaveBeenLastCalledWith(
+    "/(auth)/(tabs)/(more)/settings",
+  );
+});
+
+// The router still answers the music library's id there: Music was picked on a
+// series opened from Shows.
+test("a page over a library keeps that library picked, and leads back to it", async () => {
+  mockSegments = ["(auth)", "(tabs)", "(libraries)"];
+  mockParams = { libraryId: "music-1" };
+  const { rerender } = await renderSidebar();
+  await screen.findByRole("button", { name: "Movies" });
+  mockSegments = ["(auth)", "(tabs)", "(libraries)", "series", "[id]"];
+  await rerender();
+  expect(screen.getByRole("button", { name: "Movies" })).toBeSelected();
+  expect(screen.getByRole("button", { name: "Music" })).not.toBeSelected();
+
+  await fireEvent.press(screen.getByRole("button", { name: "Music" }));
+  expect(mockNavigate).toHaveBeenLastCalledWith(
+    "/(auth)/(tabs)/(libraries)/music/music-1",
+  );
+});
+
+// `navigate` put another page over the open one at every press, and each of
+// them stayed mounted.
+test("an entry clears what lies over the tab's page", async () => {
+  mockSegments = ["(auth)", "(tabs)", "(home)", "items", "page"];
+  const { rerender } = await renderSidebar();
+  await fireEvent.press(screen.getByRole("button", { name: "tabs.home" }));
+  expect(mockDismissTo).toHaveBeenLastCalledWith("/(auth)/(tabs)/(home)");
+
+  mockSegments = ["(auth)", "(tabs)", "(more)", "sessions"];
+  await rerender();
+  await fireEvent.press(screen.getByRole("button", { name: "tabs.settings" }));
+  expect(mockDismissTo).toHaveBeenLastCalledWith("/(auth)/(tabs)/(more)");
+  expect(mockNavigate).toHaveBeenCalledTimes(1);
   expect(mockNavigate).toHaveBeenLastCalledWith(
     "/(auth)/(tabs)/(more)/settings",
   );

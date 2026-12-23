@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react-native";
 import { createStore, Provider as JotaiProvider } from "jotai";
-import { useContext } from "react";
+import { useContext, useEffect } from "react";
 import { Dimensions, Text } from "react-native";
 import {
   APP_SIDEBAR_HIDDEN_KEY,
@@ -62,6 +62,28 @@ test("off, the tabs stand alone and size by the window", async () => {
   expect(screen.getByTestId("pane")).toHaveTextContent("null");
 });
 
+// A desktop window dragged past the threshold built every open page again.
+test("coming and going, the sidebar leaves the pages mounted", async () => {
+  const mounted = jest.fn();
+  const Page = () => {
+    useEffect(() => {
+      mounted();
+    }, []);
+    return null;
+  };
+  const tree = (enabled: boolean) => (
+    <JotaiProvider store={createStore()}>
+      <AppSidebarFrame enabled={enabled}>
+        <Page />
+      </AppSidebarFrame>
+    </JotaiProvider>
+  );
+  const view = await render(tree(true));
+  await view.rerender(tree(false));
+  await view.rerender(tree(true));
+  expect(mounted).toHaveBeenCalledTimes(1);
+});
+
 test("on, the pages size by what the sidebar leaves", async () => {
   await renderFrame(true);
   expect(screen.getByTestId("app-sidebar")).toBeTruthy();
@@ -104,4 +126,19 @@ test("put away, a page with its left edge free offers it to a swipe", async () =
   // A back button's page leaves the edge to the system's back swipe.
   await act(() => store.set(sidebarSwipeSpotsAtom, 0));
   expect(screen.queryByTestId("app-sidebar-edge")).toBeNull();
+});
+
+test("a window dragged wide has its pages narrowed at once, without a slide", async () => {
+  const tree = (enabled: boolean) => (
+    <JotaiProvider store={createStore()}>
+      <AppSidebarFrame enabled={enabled}>
+        <Pane />
+      </AppSidebarFrame>
+    </JotaiProvider>
+  );
+  const view = await render(tree(false));
+  await view.rerender(tree(true));
+  expect(screen.getByTestId("pane")).toHaveTextContent(
+    String(1316 - APP_SIDEBAR_WIDTH),
+  );
 });

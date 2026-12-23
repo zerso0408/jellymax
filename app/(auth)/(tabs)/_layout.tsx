@@ -131,7 +131,7 @@ function TVHomeBackHandler() {
   return null;
 }
 
-// The iPad's sidebar frame, loaded only where it shows: it brings in
+// The app's sidebar frame, loaded only where it shows: it brings in
 // Reanimated and, through the sidebar, the download and discovery modules,
 // which the layout otherwise reaches only through its screens.
 function SidebarFrameSlot({
@@ -141,10 +141,12 @@ function SidebarFrameSlot({
   enabled: boolean;
   children: React.ReactNode;
 }) {
-  if (!enabled) return <View style={{ flex: 1 }}>{children}</View>;
+  // A browser window can be dragged wide at any time: there the frame stays.
+  if (!enabled && Platform.OS !== "web")
+    return <View style={{ flex: 1 }}>{children}</View>;
   const { AppSidebarFrame } =
     require("@/components/navigation/AppSidebarFrame") as typeof import("@/components/navigation/AppSidebarFrame");
-  return <AppSidebarFrame enabled>{children}</AppSidebarFrame>;
+  return <AppSidebarFrame enabled={enabled}>{children}</AppSidebarFrame>;
 }
 
 function NativeTabsLayout() {
@@ -195,7 +197,7 @@ function NativeTabsLayout() {
   ];
 
   return (
-    // A wide iPad has the app's sidebar in the tab bar's place: the tabs, the
+    // A wide window has the app's sidebar in the tab bar's place: the tabs, the
     // libraries and the More tab's entries in one list down the left. The
     // system's own sidebar holds no libraries nor groups of entries.
     <View style={{ flex: 1 }}>

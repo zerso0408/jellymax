@@ -7,7 +7,12 @@ import {
   useRef,
   useState,
 } from "react";
-import { useWindowDimensions, View } from "react-native";
+import {
+  Platform,
+  useWindowDimensions,
+  View,
+  type ViewProps,
+} from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
@@ -28,6 +33,7 @@ import {
   SidebarPaneWidthContext,
   sidebarSwipeSpotsAtom,
 } from "@/utils/atoms/webSidebar";
+import { PaneWindowContext } from "@/utils/desktop/paneWindow";
 
 const SIDEBAR_SPRING = {
   duration: APP_SIDEBAR_ANIMATION_MS,
@@ -48,6 +54,7 @@ const SIDEBAR_SPRING = {
  * right. Going away, the page widens first and slides back over the room.
  */
 const useSidebarSlide = (
+  enabled: boolean,
   shown: boolean,
   laidOutShown: boolean,
   onShown: () => void,
@@ -56,13 +63,18 @@ const useSidebarSlide = (
 ) => {
   const reduceMotion = useReducedMotion();
   const progress = useSharedValue(shown ? 1 : 0);
+  const wasEnabled = useRef(enabled);
   useEffect(() => {
     if (movedBySwipe.current) {
       movedBySwipe.current = false;
       return;
     }
     const target = shown ? 1 : 0;
-    if (reduceMotion) {
+    // A desktop window dragged past the threshold: nothing to slide, the
+    // sidebar stands or is gone.
+    const resized = wasEnabled.current !== enabled;
+    wasEnabled.current = enabled;
+    if (reduceMotion || resized) {
       progress.value = target;
       if (shown) onShown();
       return;
@@ -83,7 +95,7 @@ const useSidebarSlide = (
       frame = requestAnimationFrame(slide);
     });
     return () => cancelAnimationFrame(frame);
-  }, [shown, reduceMotion, progress, onShown, movedBySwipe]);
+  }, [enabled, shown, reduceMotion, progress, onShown, movedBySwipe]);
   const sidebarStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: (progress.value - 1) * APP_SIDEBAR_WIDTH }],
   }));
@@ -165,9 +177,24 @@ const useSidebarSwipes = ({
     return { bringOut, takeAway };
   }, [progress, onSwipeStart, onSettle, onShown]);
 
-// Loaded only where it shows, a wide iPad: its quick connect and item routes
+// Loaded only where it shows, a wide window: its quick connect and item routes
 // pull in the download and discovery modules, which the tabs layout otherwise
 // reaches only through its screens.
+// A mouse brings the sidebar out and puts it away with its ☰: a drag is no
+// gesture for it in a window.
+const touch = Platform.OS !== "web";
+
+/** The sidebar taking a swipe where a finger drives the app. */
+const TouchSwipe: React.FC<{
+  gesture: ReturnType<typeof Gesture.Pan>;
+  children: React.ReactElement;
+}> = ({ gesture, children }) =>
+  touch ? (
+    <GestureDetector gesture={gesture}>{children}</GestureDetector>
+  ) : (
+    children
+  );
+
 function AppSidebarSlot() {
   const { AppSidebar } =
     require("./AppSidebar") as typeof import("./AppSidebar");
@@ -175,7 +202,7 @@ function AppSidebarSlot() {
 }
 
 /**
- * The tabs beside the app's sidebar on a wide iPad (`enabled`), the sidebar
+ * The tabs beside the app's sidebar in a wide window (`enabled`), the sidebar
  * sliding away and back when put away. A component of its own, so putting it
  * away renders the sidebar and the pages that read the pane's width, not the
  * tabs: rebuilding those held the screen for the whole slide.
@@ -195,6 +222,7 @@ export const AppSidebarFrame: React.FC<{
   const markShown = useCallback(() => setLaidOutShown(true), []);
   const movedBySwipe = useRef(false);
   const { progress, sidebarStyle, paneStyle } = useSidebarSlide(
+    enabled,
     shown,
     laidOutShown,
     markShown,
@@ -217,38 +245,56 @@ export const AppSidebarFrame: React.FC<{
   // Its width from the window, not measured: the pages lay out at once.
   const paneWidth = windowWidth - (laidOutShown ? APP_SIDEBAR_WIDTH : 0);
 
-  if (!enabled) return <View style={{ flex: 1 }}>{children}</View>;
+  const pane = useMemo(
+    () => ({ paneWidth, windowWidth }),
+    [paneWidth, windowWidth],
+  );
+  // The browser's tab bar has no `hidden`: `utils/webStyles.ts` takes it out
+  // by this mark, and makes room for the menu button by its value.
+  const webMark = (
+    enabled ? { dataSet: { appSidebar: hidden ? "hidden" : "shown" } } : {}
+  ) as ViewProps;
+
+  // The same tree either way: a desktop window dragged past the threshold
+  // would otherwise build every open page again.
 
   return (
     <View style={{ flex: 1, flexDirection: "row" }}>
       {/* Kept mounted, so it slides in at once: built on demand it came in
           late, after the page had moved. */}
-      <GestureDetector gesture={swipes.takeAway}>
-        <Animated.View
-          pointerEvents={hidden ? "none" : "auto"}
-          accessibilityElementsHidden={hidden}
-          importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
-          style={[
-            {
-              position: "absolute",
-              top: 0,
-              bottom: 0,
-              left: 0,
-              flexDirection: "row",
-              zIndex: 1,
-            },
-            sidebarStyle,
-          ]}
-        >
-          <AppSidebarSlot />
-        </Animated.View>
-      </GestureDetector>
-      <Animated.View style={[{ flex: 1, overflow: "hidden" }, paneStyle]}>
-        <SidebarPaneWidthContext value={paneWidth}>
-          {children}
+      {enabled && (
+        <TouchSwipe gesture={swipes.takeAway}>
+          <Animated.View
+            pointerEvents={hidden ? "none" : "auto"}
+            accessibilityElementsHidden={hidden}
+            importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
+            style={[
+              {
+                position: "absolute",
+                top: 0,
+                bottom: 0,
+                left: 0,
+                flexDirection: "row",
+                zIndex: 1,
+              },
+              sidebarStyle,
+            ]}
+          >
+            <AppSidebarSlot />
+          </Animated.View>
+        </TouchSwipe>
+      )}
+      <Animated.View
+        {...webMark}
+        style={[{ flex: 1, overflow: "hidden" }, paneStyle]}
+      >
+        <SidebarPaneWidthContext value={enabled ? paneWidth : null}>
+          <PaneWindowContext value={enabled ? pane : null}>
+            {children}
+          </PaneWindowContext>
         </SidebarPaneWidthContext>
       </Animated.View>
-      {hidden && swipeSpots > 0 && (
+      {enabled && touch && hidden && swipeSpots > 0 && (
         <GestureDetector gesture={swipes.bringOut}>
           <View
             testID='app-sidebar-edge'

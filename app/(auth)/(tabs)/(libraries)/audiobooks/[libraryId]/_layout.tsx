@@ -26,7 +26,7 @@ const Layout = () => {
           headerShadowVisible: false,
         }}
       />
-      <LibrarySidebarFrame selectedId={libraryId}>
+      <LibrarySidebarFrame>
         <AudiobookLibraryIdContext value={libraryId}>
           <TopTabs
             keyboardDismissMode='on-drag'

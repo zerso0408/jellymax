@@ -3,11 +3,12 @@ import { useFocusEffect } from "expo-router";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
+import { Platform, Pressable } from "react-native";
 import {
   HEADER_ICON_SIZE,
   HeaderButton,
 } from "@/components/common/HeaderButton";
+import { WEB_HEADER_HEIGHT, WEB_HEADER_INSET } from "@/constants/WebHeader";
 import { useAppSidebar } from "@/hooks/useAppSidebar";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import {
@@ -16,7 +17,10 @@ import {
   sidebarToggleSpotsAtom,
 } from "@/utils/atoms/webSidebar";
 
+const isWeb = Platform.OS === "web";
+
 const FLOATING_TOGGLE_TOP_OFFSET = -3;
+const WEB_TOGGLE_SIZE = 36;
 
 /** Whether the app's sidebar could show here but is put away. */
 export const useAppSidebarHidden = () => {
@@ -97,14 +101,16 @@ export const SidebarShowHeaderButton: React.FC = () => {
 
 /**
  * The menu button over the page's leading corner while the sidebar is put
- * away, where the focused screen's header leaves that corner free.
+ * away, where the focused screen's header leaves that corner free. In a
+ * browser always: the header there moves its back button and title aside
+ * (WEB_SIDEBAR_TOGGLE_ROOM).
  */
 export const FloatingSidebarToggle: React.FC = () => {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [hidden, setHidden] = useAtom(appSidebarHiddenAtom);
   const spots = useAtomValue(sidebarToggleSpotsAtom);
-  if (!hidden || spots <= 0) return null;
+  if (!hidden || (spots <= 0 && !isWeb)) return null;
   return (
     <Pressable
       testID='app-sidebar-show'
@@ -113,21 +119,34 @@ export const FloatingSidebarToggle: React.FC = () => {
       onPress={() => setHidden(false)}
       style={({ pressed }) => ({
         position: "absolute",
-        // Centred on the header's glass buttons, which iOS draws a little
-        // above the middle of its bar.
-        top: insets.top + FLOATING_TOGGLE_TOP_OFFSET,
-        left: insets.left + 16,
-        width: 48,
-        height: 48,
-        borderRadius: 24,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: pressed
-          ? "rgba(70,70,74,0.95)"
-          : "rgba(44,44,46,0.85)",
-        borderWidth: 1,
-        borderColor: "rgba(255,255,255,0.08)",
         zIndex: 10,
+        ...(isWeb
+          ? {
+              top: (WEB_HEADER_HEIGHT - WEB_TOGGLE_SIZE) / 2,
+              left: WEB_HEADER_INSET - 4,
+              width: WEB_TOGGLE_SIZE,
+              height: WEB_TOGGLE_SIZE,
+              borderRadius: WEB_TOGGLE_SIZE / 2,
+              backgroundColor: pressed
+                ? "rgba(255,255,255,0.12)"
+                : "transparent",
+            }
+          : {
+              // Centred on the header's glass buttons, which iOS draws a
+              // little above the middle of its bar.
+              top: insets.top + FLOATING_TOGGLE_TOP_OFFSET,
+              left: insets.left + 16,
+              width: 48,
+              height: 48,
+              borderRadius: 24,
+              backgroundColor: pressed
+                ? "rgba(70,70,74,0.95)"
+                : "rgba(44,44,46,0.85)",
+              borderWidth: 1,
+              borderColor: "rgba(255,255,255,0.08)",
+            }),
       })}
     >
       <Ionicons name='menu' size={HEADER_ICON_SIZE} color='white' />

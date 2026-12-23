@@ -1,10 +1,9 @@
 import { renderHook } from "@testing-library/react-native";
 import { Dimensions, Platform } from "react-native";
-import {
-  WEB_SIDEBAR_MIN_WINDOW,
-  WEB_SIDEBAR_WIDTH,
-} from "@/constants/WebSidebar";
+import { WEB_SCROLLBAR_WIDTH } from "@/constants/WebHeader";
+import { WEB_SIDEBAR_MIN_WINDOW } from "@/constants/WebSidebar";
 import { SidebarPaneWidthContext } from "@/utils/atoms/webSidebar";
+import { PaneWindowContext } from "@/utils/desktop/paneWindow";
 import { useSidebarPane } from "./useSidebarPane";
 
 const at = (width: number) =>
@@ -34,10 +33,8 @@ test("a wide iPad gets the sidebar, its list the rest, no scroll bar", async () 
   const { result } = await renderHook(() => useSidebarPane());
   expect(result.current).toEqual({
     hasSidebar: true,
-    appSidebar: true,
-    sidebarWidth: WEB_SIDEBAR_WIDTH,
     scrollbarWidth: 0,
-    listWidth: 915 - WEB_SIDEBAR_WIDTH,
+    listWidth: 915,
   });
 });
 
@@ -66,11 +63,28 @@ test("inside a frame or beside the app's sidebar, the list takes the measured pa
   expect(result.current.listWidth).toBe(760);
 });
 
-test("a browser window has a sidebar of its own, not the app's", async () => {
+test("a browser window as wide has the sidebar, and its scroll bar in the page", async () => {
   jest.replaceProperty(Platform, "OS", "web" as never);
   at(1280);
   const { result } = await renderHook(() => useSidebarPane());
-  expect(result.current).toEqual(
-    expect.objectContaining({ hasSidebar: true, appSidebar: false }),
-  );
+  expect(result.current).toEqual({
+    hasSidebar: true,
+    scrollbarWidth: WEB_SCROLLBAR_WIDTH,
+    listWidth: 1280 - WEB_SCROLLBAR_WIDTH,
+  });
+});
+
+// There the page's window width is the room beside the sidebar: the sidebar
+// went again as soon as it stood.
+test("the sidebar goes by the whole window, not by what it leaves", async () => {
+  jest.replaceProperty(Platform, "OS", "web" as never);
+  at(700);
+  const { result } = await renderHook(() => useSidebarPane(), {
+    wrapper: ({ children }) => (
+      <PaneWindowContext value={{ paneWidth: 700, windowWidth: 964 }}>
+        {children}
+      </PaneWindowContext>
+    ),
+  });
+  expect(result.current.hasSidebar).toBe(true);
 });

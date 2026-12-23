@@ -1,9 +1,4 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  within,
-} from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { getDefaultStore } from "jotai";
 import { Dimensions, Platform, Text } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -101,29 +96,10 @@ afterEach(() => {
   });
 });
 
-test("the menu stands beside its first page", async () => {
+test("the More menu's pages stand alone: the app's sidebar holds the menu", async () => {
   await renderAt("index", ["index"]);
-  const sidebar = within(screen.getByTestId("more-sidebar"));
-  expect(
-    sidebar.getByRole("button", { name: "tabs.favorites" }),
-  ).toBeSelected();
-  expect(sidebar.getByRole("button", { name: "Ada" })).toBeTruthy();
   expect(screen.getByTestId("page")).toBeTruthy();
-});
-
-test("an entry takes the place of the one before it, over the tab's page", async () => {
-  const stack = await renderAt("server/users/index", [
-    "index",
-    "server/index",
-    "server/users/index",
-  ]);
-  await fireEvent.press(
-    screen.getByRole("button", { name: "home.sessions.title" }),
-  );
-  expect(stack()).toEqual([
-    { name: "index", key: "index-key" },
-    { name: "sessions/index" },
-  ]);
+  expect(screen.queryByRole("button", { name: "tabs.favorites" })).toBeNull();
 });
 
 test("a settings page lists the categories, and opens the next over the overview", async () => {
@@ -164,26 +140,18 @@ test("rows of settings keep a readable width, posters take it all", async () => 
   expect(screen.getByTestId("page")).toHaveTextContent("0");
 });
 
-test("no sidebar beside an item, in a narrow window, or on a phone", async () => {
-  await renderAt("items/page", ["index", "items/page"]);
-  expect(screen.queryByTestId("more-sidebar")).toBeNull();
-  await screen.unmount();
-
-  await renderAt("index", ["index"], 600);
-  expect(screen.queryByTestId("more-sidebar")).toBeNull();
+test("no categories in a narrow window or on a phone", async () => {
+  await renderAt("settings", ["index", "settings"], 600);
+  expect(screen.queryByTestId("settings-sidebar")).toBeNull();
   await screen.unmount();
 
   jest.replaceProperty(Platform, "OS", "ios");
-  await renderAt("index", ["index"]);
-  expect(screen.queryByTestId("more-sidebar")).toBeNull();
+  await renderAt("settings", ["index", "settings"]);
+  expect(screen.queryByTestId("settings-sidebar")).toBeNull();
 });
 
 test("a kids profile gets no settings", async () => {
   mockKidsMode = true;
-  await renderAt("index", ["index"]);
-  expect(screen.queryByRole("button", { name: "tabs.settings" })).toBeNull();
-  await screen.unmount();
-
   await renderAt("settings", ["index", "settings"]);
   expect(screen.queryByTestId("settings-sidebar")).toBeNull();
 });
@@ -219,8 +187,6 @@ test("a page of the More menu drops it too, an item's page keeps it", async () =
   jest.replaceProperty(Platform, "OS", "ios");
   Object.defineProperty(Platform, "isPad", { value: true, configurable: true });
   await renderAt("sessions/index", ["index", "sessions/index"]);
-  // The app's sidebar holds the More menu on an iPad.
-  expect(screen.queryByTestId("more-sidebar")).toBeNull();
   expect(screen.getByTestId("page")).toBeTruthy();
   expect(setOptions).toHaveBeenLastCalledWith({
     headerBackVisible: false,
@@ -239,18 +205,4 @@ test("in a browser the header keeps its title, only the back button goes", async
     "settings/appearance/page",
   ]);
   expect(setOptions).toHaveBeenLastCalledWith({ headerBackVisible: false });
-});
-
-test("on an iPad the settings' categories have no way back to More, nor a fold button", async () => {
-  jest.replaceProperty(Platform, "OS", "ios");
-  Object.defineProperty(Platform, "isPad", { value: true, configurable: true });
-  await renderAt("settings/appearance/page", [
-    "index",
-    "settings/appearance/page",
-  ]);
-  const sidebar = within(screen.getByTestId("settings-sidebar"));
-  expect(sidebar.queryByRole("button", { name: "tabs.more" })).toBeNull();
-  expect(
-    sidebar.queryByRole("button", { name: "common.collapse_sidebar" }),
-  ).toBeNull();
 });
