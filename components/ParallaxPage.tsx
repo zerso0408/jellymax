@@ -3,7 +3,9 @@ import {
   createContext,
   type PropsWithChildren,
   type ReactElement,
+  useEffect,
   useMemo,
+  useRef,
 } from "react";
 import { type NativeScrollEvent, View, type ViewProps } from "react-native";
 import Animated, {
@@ -39,6 +41,9 @@ export const ParallaxScrollContext = createContext<ParallaxScroll | null>(null);
 
 /** Height of the header when a page does not set its own, in layout points. */
 export const PARALLAX_HEADER_HEIGHT = 400;
+
+/** How far before its end a page asks for more, in windows. */
+const LOAD_AHEAD_WINDOWS = 0.5;
 
 interface Props extends ViewProps {
   headerImage: ReactElement;
@@ -87,13 +92,25 @@ export const ParallaxScrollView: React.FC<PropsWithChildren<Props>> = ({
     };
   });
 
+  // A first page of titles that fits a large window leaves nothing to scroll,
+  // so the scroll below never asked for the next one: ask until it overflows.
+  const viewport = useRef(0);
+  const content = useRef(0);
+  const fillWindow = () => {
+    if (viewport.current > 0 && content.current <= viewport.current)
+      onEndReached?.();
+  };
+  // The caller's function is new with each page that arrives.
+  useEffect(fillWindow, [onEndReached]);
+
   function isCloseToBottom({
     layoutMeasurement,
     contentOffset,
     contentSize,
   }: NativeScrollEvent) {
     return (
-      layoutMeasurement.height + contentOffset.y >= contentSize.height - 20
+      layoutMeasurement.height * (1 + LOAD_AHEAD_WINDOWS) + contentOffset.y >=
+      contentSize.height
     );
   }
 
@@ -103,8 +120,17 @@ export const ParallaxScrollView: React.FC<PropsWithChildren<Props>> = ({
         style={{
           position: "relative",
         }}
+        testID='parallax-scroll'
         ref={scrollRef}
         scrollEventThrottle={16}
+        onLayout={(event) => {
+          viewport.current = event.nativeEvent.layout.height;
+          fillWindow();
+        }}
+        onContentSizeChange={(_width, height) => {
+          content.current = height;
+          fillWindow();
+        }}
         onScroll={(e) => {
           if (isCloseToBottom(e.nativeEvent)) onEndReached?.();
         }}

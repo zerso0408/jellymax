@@ -188,3 +188,19 @@ export const SEERR_TV_HERO_GAP = 28;
 
 /** Stands for a genre's id on the page of all titles, whatever the genre. */
 export const SEERR_ALL_TITLES_ID = "all";
+
+/**
+ * A title's page in a wide browser or desktop window: the poster beside its
+ * name, how far the two reach up into the backdrop, and the column its facts'
+ * labels take.
+ */
+export const SEERR_WIDE_POSTER_WIDTH = 180;
+export const SEERR_WIDE_POSTER_RISE = 110;
+export const SEERR_WIDE_FACT_LABEL_WIDTH = 184;
+
+/** Between the posters of a company's, a genre's or a person's page in such a window. */
+export const SEERR_WIDE_GRID_GAP = 16;
+
+/** How long each backdrop of such a page stays in a browser, and melts into the next. */
+export const SEERR_WEB_BACKDROP_DURATION_MS = 14_000;
+export const SEERR_WEB_BACKDROP_FADE_MS = 2_000;

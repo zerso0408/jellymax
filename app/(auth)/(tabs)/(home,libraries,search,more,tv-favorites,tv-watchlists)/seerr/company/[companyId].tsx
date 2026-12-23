@@ -93,7 +93,9 @@ function MobileCompanyPage() {
           }}
         />
       }
-      renderItem={(item, _index) => <SeerrPoster item={item} />}
+      renderItem={(item, _index, width) => (
+        <SeerrPoster item={item} width={width} />
+      )}
     />
   );
 }

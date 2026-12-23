@@ -34,3 +34,15 @@ export const WEB_OVERLAY_BUTTON_ROOM = 40;
  * Windows, measured. A grid sized by the window leaves it this much.
  */
 export const WEB_SCROLLBAR_WIDTH = 10;
+
+/**
+ * The shade over the top of a picture under the web's header, which is solid
+ * black: the picture comes out of it with no edge. And its height on a page's
+ * backdrop.
+ */
+export const WEB_TOP_SHADE_COLORS = [
+  "#000000",
+  "rgba(0,0,0,0.5)",
+  "transparent",
+] as const;
+export const WEB_BACKDROP_SHADE_HEIGHT = 140;
