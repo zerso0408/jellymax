@@ -2,6 +2,7 @@ import { Platform } from "react-native";
 import { Colors } from "@/constants/Colors";
 import {
   WEB_HEADER_HEIGHT,
+  WEB_SIDEBAR_TOGGLE_ROOM,
   WEB_TAB_BAR_HEIGHT,
   WEB_TAB_BAR_TIGHT_BELOW,
   WEB_TAB_TIGHT_PADDING,
@@ -16,7 +17,9 @@ import {
  * router's tabs come with a fixed place of their own; here they are centred in
  * the header, and closer together in a small window, which the extra tabs would
  * otherwise fill up to the page's title; with both of them that is cut short.
- * Their class names carry a hash, hence the match on a part.
+ * Their class names carry a hash, hence the match on a part. Beside the app's
+ * sidebar (AppSidebarFrame) there are none: the router's web tabs have no
+ * `hidden`.
  *
  * The router hides a tab, and the page under an open one (`inert`), with
  * `display: none`, which takes every size in it to zero and back: each list
@@ -40,10 +43,12 @@ input:focus-visible, textarea:focus-visible { outline: none; }
   [role="tablist"] [class*="navigationMenuTrigger"] {
     padding: 0 ${WEB_TAB_TIGHT_PADDING}px;
   }
-  [class*="nativeTabsContainer"]:has([role="tab"]:nth-child(6)) h1 {
+  :not([data-app-sidebar]) > * > [class*="nativeTabsContainer"]:has([role="tab"]:nth-child(6)) h1 {
     max-width: max(80px, calc(50vw - ${WEB_TITLE_CLEARANCE}px));
   }
 }
+[data-app-sidebar] [role="tablist"][class*="navigationMenuRoot"] { display: none; }
+[data-app-sidebar="hidden"] { --sidebar-toggle: ${WEB_SIDEBAR_TOGGLE_ROOM}px; }
 [class*="nativeTabsContainer"] { position: relative; }
 [role="tabpanel"][class*="tabContent"][data-state="inactive"] {
   position: absolute;

@@ -1742,7 +1742,7 @@ const Page = () => {
       params.genre
     );
   return (
-    <LibrarySidebarFrame selectedId={libraryId as string}>
+    <LibrarySidebarFrame>
       {opensList ? (
         <LibraryPage />
       ) : (

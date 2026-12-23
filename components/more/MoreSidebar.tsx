@@ -1,5 +1,4 @@
 import { CommonActions } from "expo-router/react-navigation";
-import { useAtomValue } from "jotai";
 import { type ReactNode, useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, View } from "react-native";
@@ -10,8 +9,6 @@ import {
   WebSidebarItem,
 } from "@/components/common/WebSidebar";
 import { useSidebarToggleSpot } from "@/components/navigation/SidebarToggle";
-import { ProfileAvatar } from "@/components/profiles/ProfileAvatar";
-import { QuickConnect } from "@/components/settings/QuickConnect";
 import {
   SettingsSearchField,
   SettingsSearchResults,
@@ -22,22 +19,16 @@ import {
   WEB_SIDEBAR_PAGE_TOP,
 } from "@/constants/WebSidebar";
 import { useKidsMode } from "@/hooks/useKidsMode";
-import { useMenuLinks } from "@/hooks/useMenuLinks";
-import { useOpenCustomLink } from "@/hooks/useOpenCustomLink";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useSettingsCategories } from "@/hooks/useSettingsCategories";
 import { useSidebarPane } from "@/hooks/useSidebarPane";
-import { apiAtom, userAtom } from "@/utils/atoms/api";
-import { useSettings } from "@/utils/atoms/settings";
-import { useSidebarCollapsed } from "@/utils/atoms/webSidebar";
 import {
-  type MoreSection,
   type MoreSidebarPlace,
   moreSidebarPlace,
   SETTINGS_OVERVIEW,
   settingsRouteName,
 } from "@/utils/moreSidebar";
-import { showsWatchlists } from "@/utils/tvTabs";
+import { hideBackOptions, showBackOptions } from "@/utils/webHeader";
 
 type StackState = Readonly<{
   index: number;
@@ -51,6 +42,7 @@ export interface MoreNavigation {
   setOptions?: (options: {
     headerTitle?: string;
     headerBackVisible?: boolean;
+    headerLeft?: () => null;
   }) => void;
 }
 
@@ -74,16 +66,17 @@ const openPage = (navigation: MoreNavigation, names: string[]) => {
 };
 
 /**
- * The More tab in a browser or desktop window: its menu down the left, or the
- * settings' categories on a page of the settings, and the page beside it.
- * Anywhere else, and on a page that is not the tab's own, the page alone.
+ * A page of the More tab beside the app's sidebar, which holds the tab's menu;
+ * a page of the settings has their categories down its left. Anywhere else,
+ * and on a page that is not the tab's own, the page alone.
  */
 export const MoreSidebarFrame: React.FC<{
   routeName: string;
   navigation: MoreNavigation;
   children: ReactNode;
 }> = ({ routeName, navigation, children }) => {
-  const { hasSidebar, appSidebar } = useSidebarPane();
+  const { t } = useTranslation();
+  const { hasSidebar } = useSidebarPane();
   // A kids profile gets no settings, so no list of them either.
   const kidsMode = useKidsMode();
   const place = moreSidebarPlace(routeName);
@@ -103,17 +96,22 @@ export const MoreSidebarFrame: React.FC<{
   useLayoutEffect(() => {
     if (!isSidebarPage) return;
     setOptions?.({
-      headerBackVisible: !showsSidebar,
+      ...(showsSidebar ? hideBackOptions : showBackOptions),
+      // The tab's first page shows the favorites beside the sidebar.
+      ...(Platform.OS === "web" &&
+        routeName === "index" && {
+          headerTitle: t(showsSidebar ? "tabs.favorites" : "tabs.more"),
+        }),
       ...(Platform.OS === "ios" && {
         headerTitle: showsSidebar ? "" : undefined,
       }),
     });
-  }, [isSidebarPage, showsSidebar, setOptions]);
+  }, [isSidebarPage, showsSidebar, setOptions, routeName, t]);
 
   if (!showsSidebar || !place) return children;
-  // On a wide iPad the app's sidebar holds the More menu; the settings keep
+  // The app's sidebar holds the More menu; the settings keep
   // their categories beside the page, as Apple's Settings does.
-  if (appSidebar && place.sidebar !== "settings") {
+  if (place.sidebar !== "settings") {
     return (
       <View style={{ flex: 1, paddingTop: WEB_SIDEBAR_PAGE_TOP }}>
         {isWide(place) ? children : <ReadableWidth>{children}</ReadableWidth>}
@@ -125,16 +123,12 @@ export const MoreSidebarFrame: React.FC<{
     <WebSidebarFrame
       id={place.sidebar}
       sidebar={
-        place.sidebar === "settings" ? (
-          <SettingsEntries selected={place.selected} navigation={navigation} />
-        ) : (
-          <MoreEntries selected={place.selected} navigation={navigation} />
-        )
+        <SettingsEntries selected={place.selected} navigation={navigation} />
       }
     >
       {/* The pages start right under the header, their first title against it. */}
       <View style={{ flex: 1, paddingTop: WEB_SIDEBAR_PAGE_TOP }}>
-        {isWide(place) ? children : <ReadableWidth>{children}</ReadableWidth>}
+        <ReadableWidth>{children}</ReadableWidth>
       </View>
     </WebSidebarFrame>
   );
@@ -163,154 +157,20 @@ const ReadableWidth: React.FC<{ children: ReactNode }> = ({ children }) => {
   );
 };
 
-const MoreEntries: React.FC<{
-  selected: MoreSection;
-  navigation: MoreNavigation;
-}> = ({ selected, navigation }) => {
-  const { t } = useTranslation();
-  const api = useAtomValue(apiAtom);
-  const user = useAtomValue(userAtom);
-  const { settings } = useSettings();
-  const kidsMode = useKidsMode();
-  const isAdmin = !!user?.Policy?.IsAdministrator;
-  const open = (name: string) => openPage(navigation, ["index", name]);
-
-  return (
-    <>
-      {user?.Id && api?.basePath && (
-        <WebSidebarItem
-          label={user.Name ?? ""}
-          image={
-            <ProfileAvatar
-              serverUrl={api.basePath}
-              userId={user.Id}
-              name={user.Name ?? ""}
-              primaryImageTag={user.PrimaryImageTag ?? undefined}
-              size={20}
-            />
-          }
-          selected={selected === "profile"}
-          onPress={() => open("profiles")}
-        />
-      )}
-
-      <WebSidebarHeading title={t("more.your_media")} />
-      <WebSidebarItem
-        label={t("tabs.favorites")}
-        icon='heart-outline'
-        selected={selected === "favorites"}
-        onPress={() => openPage(navigation, ["index"])}
-      />
-      {showsWatchlists(settings) && !kidsMode && (
-        <WebSidebarItem
-          label={t("watchlists.title")}
-          icon='list-outline'
-          selected={selected === "watchlist"}
-          onPress={() => open("watchlists/index")}
-        />
-      )}
-
-      {settings?.showCustomMenuLinks && <CustomLinkEntries />}
-
-      {!kidsMode && (
-        <>
-          <WebSidebarHeading title={t("more.other_devices")} />
-          <QuickConnect
-            renderTrigger={(openSheet) => (
-              <WebSidebarItem
-                label={t("home.settings.quick_connect.quick_connect_title")}
-                icon='key-outline'
-                onPress={openSheet}
-              />
-            )}
-          />
-          <WebSidebarItem
-            label={t("pairing.pair_with_phone")}
-            icon='tv-outline'
-            selected={selected === "pairing"}
-            onPress={() => open("companion-login")}
-          />
-          <WebSidebarItem
-            label={t("remote.title")}
-            icon='phone-portrait-outline'
-            selected={selected === "remote"}
-            onPress={() => open("remote/index")}
-          />
-
-          <WebSidebarHeading />
-          {isAdmin && (
-            <WebSidebarItem
-              label={t("home.sessions.title")}
-              icon='play-circle-outline'
-              selected={selected === "sessions"}
-              onPress={() => open("sessions/index")}
-            />
-          )}
-          {isAdmin && (
-            <WebSidebarItem
-              label={t("server_admin.title")}
-              icon='server-outline'
-              selected={selected === "server"}
-              onPress={() => open("server/index")}
-            />
-          )}
-          <WebSidebarItem
-            label={t("tabs.settings")}
-            icon='settings-outline'
-            onPress={() => open("settings")}
-          />
-        </>
-      )}
-    </>
-  );
-};
-
-const CustomLinkEntries: React.FC = () => {
-  const { t } = useTranslation();
-  const { data: links = [] } = useMenuLinks();
-  const openLink = useOpenCustomLink();
-  if (links.length === 0) return null;
-  return (
-    <>
-      <WebSidebarHeading title={t("tabs.custom_links")} />
-      {links.map((link, index) => (
-        <WebSidebarItem
-          // Names come from a file the admin edits by hand: nothing makes
-          // them unique.
-          key={`${index}-${link.name}`}
-          label={link.name}
-          icon='link-outline'
-          onPress={() => openLink(link.url)}
-        />
-      ))}
-    </>
-  );
-};
-
 const SettingsEntries: React.FC<{
   selected: string;
   navigation: MoreNavigation;
 }> = ({ selected, navigation }) => {
   const { t } = useTranslation();
   const categories = useSettingsCategories();
-  const { appSidebar } = useSidebarPane();
-  const collapsed = useSidebarCollapsed();
   const [query, setQuery] = useState("");
-  const searches = !collapsed && query.trim().length > 0;
+  const searches = query.trim().length > 0;
   const open = (route: string) =>
     openPage(navigation, ["index", "settings", settingsRouteName(route)]);
 
   return (
     <>
-      {/* The app's sidebar on an iPad holds the More menu itself. */}
-      {!appSidebar && (
-        <WebSidebarItem
-          label={t("tabs.more")}
-          icon='arrow-back-outline'
-          onPress={() => openPage(navigation, ["index"])}
-        />
-      )}
-      {!collapsed && <SettingsSearchField value={query} onChange={setQuery} />}
+      <SettingsSearchField value={query} onChange={setQuery} />
       {searches ? (
         <SettingsSearchResults
           query={query}

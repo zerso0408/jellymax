@@ -1,8 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, render, screen } from "@testing-library/react-native";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import { Dimensions, Platform } from "react-native";
-import { router } from "@/test-utils/expoRouter";
 import { makeApi } from "@/test-utils/jellyfinApi";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { selectedLibraryIdAtom } from "@/utils/atoms/librarySidebar";
@@ -76,22 +75,11 @@ test("opens on the first library this page shows, not on music", async () => {
   expect(await screen.findByTestId("library-home")).toHaveTextContent(
     "movies-1",
   );
-  expect(screen.getByRole("button", { name: "Movies" })).toBeSelected();
 });
 
-test("another library takes its place beside the sidebar", async () => {
+test("the library picked in the app's sidebar takes its place", async () => {
   const store = await renderTab();
-  await fireEvent.press(await screen.findByRole("button", { name: "Shows" }));
-  expect(store.get(selectedLibraryIdAtom)).toBe("shows-1");
+  await screen.findByTestId("library-home");
+  await act(() => store.set(selectedLibraryIdAtom, "shows-1"));
   expect(screen.getByTestId("library-home")).toHaveTextContent("shows-1");
-  expect(router.push).not.toHaveBeenCalled();
-});
-
-test("music opens its own screen", async () => {
-  await renderTab();
-  await fireEvent.press(await screen.findByRole("button", { name: "Music" }));
-  expect(router.push).toHaveBeenCalledWith(
-    "/(auth)/(tabs)/(libraries)/music/music-1",
-  );
-  expect(screen.getByTestId("library-home")).toHaveTextContent("movies-1");
 });

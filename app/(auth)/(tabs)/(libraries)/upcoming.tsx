@@ -15,7 +15,7 @@ export default function UpcomingPage() {
   const { parentId } = useLocalSearchParams<{ parentId?: string }>();
   if (TVUpcoming) return <TVUpcoming parentId={parentId} />;
   return (
-    <LibrarySidebarFrame selectedId={parentId}>
+    <LibrarySidebarFrame>
       <Upcoming parentId={parentId} />
     </LibrarySidebarFrame>
   );

@@ -1,6 +1,6 @@
 import { useAtomValue } from "jotai";
-import { type ReactNode, useEffect } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { type ReactNode, useEffect, useMemo } from "react";
+import { useWindowDimensions, View, type ViewProps } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -17,6 +17,7 @@ import {
   appSidebarHiddenAtom,
   SidebarPaneWidthContext,
 } from "@/utils/atoms/webSidebar";
+import { PaneWindowContext } from "@/utils/desktop/paneWindow";
 
 const SIDEBAR_EASING = Easing.bezier(...APP_SIDEBAR_ANIMATION_CURVE);
 
@@ -65,7 +66,7 @@ const useSidebarSlide = (shown: boolean) => {
   return { sidebarStyle, paneStyle };
 };
 
-// Loaded only where it shows, a wide iPad: its quick connect and item routes
+// Loaded only where it shows, a wide window: its quick connect and item routes
 // pull in the download and discovery modules, which the tabs layout otherwise
 // reaches only through its screens.
 function AppSidebarSlot() {
@@ -75,7 +76,7 @@ function AppSidebarSlot() {
 }
 
 /**
- * The tabs beside the app's sidebar on a wide iPad (`enabled`), the sidebar
+ * The tabs beside the app's sidebar in a wide window (`enabled`), the sidebar
  * sliding away and back when put away. A component of its own, so putting it
  * away renders the sidebar and the pages that read the pane's width, not the
  * tabs: rebuilding those held the screen for the whole slide.
@@ -92,33 +93,51 @@ export const AppSidebarFrame: React.FC<{
   // ends, and the slide moves them there.
   const paneWidth = windowWidth - (shown ? APP_SIDEBAR_WIDTH : 0);
 
-  if (!enabled) return <View style={{ flex: 1 }}>{children}</View>;
+  const pane = useMemo(
+    () => ({ paneWidth, windowWidth }),
+    [paneWidth, windowWidth],
+  );
+  // The browser's tab bar has no `hidden`: `utils/webStyles.ts` takes it out
+  // by this mark, and makes room for the menu button by its value.
+  const webMark = (
+    enabled ? { dataSet: { appSidebar: hidden ? "hidden" : "shown" } } : {}
+  ) as ViewProps;
+
+  // The same tree either way: a desktop window dragged past the threshold
+  // would otherwise build every open page again.
 
   return (
     <View style={{ flex: 1, flexDirection: "row" }}>
       {/* Kept mounted, so it slides in at once: built on demand it came in
           late, after the page had moved. */}
+      {enabled && (
+        <Animated.View
+          pointerEvents={hidden ? "none" : "auto"}
+          accessibilityElementsHidden={hidden}
+          importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
+          style={[
+            {
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              left: 0,
+              flexDirection: "row",
+              zIndex: 1,
+            },
+            sidebarStyle,
+          ]}
+        >
+          <AppSidebarSlot />
+        </Animated.View>
+      )}
       <Animated.View
-        pointerEvents={hidden ? "none" : "auto"}
-        accessibilityElementsHidden={hidden}
-        importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
-        style={[
-          {
-            position: "absolute",
-            top: 0,
-            bottom: 0,
-            left: 0,
-            flexDirection: "row",
-            zIndex: 1,
-          },
-          sidebarStyle,
-        ]}
+        {...webMark}
+        style={[{ flex: 1, overflow: "hidden" }, paneStyle]}
       >
-        <AppSidebarSlot />
-      </Animated.View>
-      <Animated.View style={[{ flex: 1, overflow: "hidden" }, paneStyle]}>
-        <SidebarPaneWidthContext value={paneWidth}>
-          {children}
+        <SidebarPaneWidthContext value={enabled ? paneWidth : null}>
+          <PaneWindowContext value={enabled ? pane : null}>
+            {children}
+          </PaneWindowContext>
         </SidebarPaneWidthContext>
       </Animated.View>
     </View>

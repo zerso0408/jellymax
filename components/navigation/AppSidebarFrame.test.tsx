@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react-native";
 import { createStore, Provider as JotaiProvider } from "jotai";
-import { useContext } from "react";
+import { useContext, useEffect } from "react";
 import { Dimensions, Text } from "react-native";
 import {
   APP_SIDEBAR_HIDDEN_KEY,
@@ -55,6 +55,28 @@ test("off, the tabs stand alone and size by the window", async () => {
   await renderFrame(false);
   expect(screen.queryByTestId("app-sidebar")).toBeNull();
   expect(screen.getByTestId("pane")).toHaveTextContent("null");
+});
+
+// A desktop window dragged past the threshold built every open page again.
+test("coming and going, the sidebar leaves the pages mounted", async () => {
+  const mounted = jest.fn();
+  const Page = () => {
+    useEffect(() => {
+      mounted();
+    }, []);
+    return null;
+  };
+  const tree = (enabled: boolean) => (
+    <JotaiProvider store={createStore()}>
+      <AppSidebarFrame enabled={enabled}>
+        <Page />
+      </AppSidebarFrame>
+    </JotaiProvider>
+  );
+  const view = await render(tree(true));
+  await view.rerender(tree(false));
+  await view.rerender(tree(true));
+  expect(mounted).toHaveBeenCalledTimes(1);
 });
 
 test("on, the pages size by what the sidebar leaves", async () => {

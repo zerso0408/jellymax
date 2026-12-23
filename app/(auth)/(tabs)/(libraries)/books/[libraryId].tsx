@@ -61,7 +61,7 @@ const audiobooksHref = (libraryId: string) =>
 export default function BookLibraryPage() {
   const { libraryId } = useLocalSearchParams<{ libraryId: string }>();
   return (
-    <LibrarySidebarFrame selectedId={libraryId}>
+    <LibrarySidebarFrame>
       <BookLibraryScreen libraryId={libraryId} />
     </LibrarySidebarFrame>
   );

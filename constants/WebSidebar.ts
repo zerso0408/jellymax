@@ -1,14 +1,10 @@
 /**
- * The sidebar of the Libraries and More tabs in a browser or desktop window,
- * and on a wide iPad (components/common/WebSidebar.tsx): its width, open and folded to its icons,
- * and the narrowest window that gets it rather than the phone's layout.
+ * The settings' categories beside their page
+ * (components/common/WebSidebar.tsx): their width, and the narrowest window
+ * that gets sidebars rather than the phone's layout.
  */
 export const WEB_SIDEBAR_WIDTH = 232;
-export const WEB_SIDEBAR_COLLAPSED_WIDTH = 61;
 export const WEB_SIDEBAR_MIN_WINDOW = 800;
-
-/** Where the browser keeps whether the sidebar is folded. */
-export const WEB_SIDEBAR_COLLAPSED_KEY = "webSidebarCollapsed";
 
 /**
  * How wide a page of settings rows gets beside the sidebar: across a whole
@@ -20,7 +16,7 @@ export const WEB_SETTINGS_MAX_WIDTH = 792;
 export const WEB_SIDEBAR_PAGE_TOP = 12;
 
 /**
- * The app's sidebar on a wide iPad (components/navigation/AppSidebar.tsx),
+ * The app's sidebar on a wide iPad and in a browser or desktop window (components/navigation/AppSidebar.tsx),
  * which takes the tab bar's place: its width, and the size of its icons.
  */
 export const APP_SIDEBAR_WIDTH = 264;
@@ -31,7 +27,7 @@ export const APP_SIDEBAR_ICON_SIZE = 20;
  */
 export const APP_SIDEBAR_MORE_PAGE_DELAY_MS = 50;
 
-/** Where the iPad keeps whether the app's sidebar is hidden. */
+/** Where the device keeps whether the app's sidebar is hidden. */
 export const APP_SIDEBAR_HIDDEN_KEY = "appSidebarHidden";
 
 /**

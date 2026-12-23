@@ -15,7 +15,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, View } from "react-native";
+import { FlatList, Platform, View } from "react-native";
 import { InfiniteScrollingCollectionList } from "@/components/home/InfiniteScrollingCollectionList";
 import { Loader } from "@/components/Loader";
 import {
@@ -220,11 +220,18 @@ export const LibraryHome: React.FC<Props> = ({ libraryId, renderList }) => {
         ? { kind: "overview" }
         : { kind: "all", tab: key as LibraryTab },
     );
-  // Beside the iPad's sidebar the header's middle is free: the switch goes up
+  // Beside the app's sidebar the header has room: the switch goes up
   // there, as in Apple's TV app, rather than taking a row of the page. After
   // the frame's own header effect, which clears the title on an iPad.
-  const { appSidebar } = useSidebarPane();
-  const switchInHeader = appSidebar && segments.length > 1;
+  const { hasSidebar } = useSidebarPane();
+  const switchInHeader = hasSidebar && segments.length > 1;
+  // Without the switch a browser's header names the library, as the tab's
+  // page is titled "Library" itself; an iPad's keeps clear.
+  const plainTitle = Platform.OS === "web" ? (library?.Name ?? "") : "";
+  useEffect(() => {
+    if (Platform.OS === "web" && hasSidebar && !switchInHeader)
+      navigation.setOptions({ headerTitle: plainTitle });
+  }, [hasSidebar, switchInHeader, plainTitle, navigation]);
   useEffect(() => {
     if (!switchInHeader) return;
     navigation.setOptions({
@@ -242,9 +249,9 @@ export const LibraryHome: React.FC<Props> = ({ libraryId, renderList }) => {
   useEffect(
     () =>
       switchInHeader
-        ? () => navigation.setOptions({ headerTitle: "" })
+        ? () => navigation.setOptions({ headerTitle: plainTitle })
         : undefined,
-    [switchInHeader, navigation],
+    [switchInHeader, plainTitle, navigation],
   );
 
   if (isLoading) {
