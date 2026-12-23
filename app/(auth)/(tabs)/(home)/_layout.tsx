@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 import { OutputButton } from "@/components/cast/OutputButton";
 import { HeaderButtonGroup } from "@/components/common/HeaderButton";
+import { NotificationCenterButton } from "@/components/notifications/NotificationCenterButton";
 import { ProfileHeaderButton } from "@/components/profiles/ProfileHeaderButton";
 import {
   nestedTabPageScreenOptions,
@@ -55,6 +56,8 @@ export default function IndexLayout() {
               <HeaderButtonGroup>
                 <OutputButton />
                 <SyncPlayButton />
+                {/* On a device it stands on the left, beside the downloads. */}
+                {Platform.OS === "web" && <NotificationCenterButton />}
                 <ProfileHeaderButton />
               </HeaderButtonGroup>
             ),

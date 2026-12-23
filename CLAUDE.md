@@ -409,7 +409,8 @@ import { apiAtom } from "@/utils/atoms/api";
   place in `utils/moreSidebar.ts`. Put away (☰), the page takes the whole
   window and a ☰ comes back in the header's leading corner where a screen offers it
   (`useSidebarToggleSpot`, none where a back button stands); Home has it in its group.
-  On web the ☰ is always there, the header moving aside for it.
+  On web the ☰ is always there, and a search beside it
+  (`components/navigation/WebSearchButton.tsx`), the header moving aside for both.
 - Beside that sidebar `useWindowDimensions()` answers the page's width on web
   (`utils/desktop/paneWindow.ts`), so pages need nothing of their own; what asks for the
   whole window takes `useFullWindowWidth()`. On an iPad it stays the window's: a page

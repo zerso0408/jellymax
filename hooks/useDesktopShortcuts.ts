@@ -36,6 +36,11 @@ export const desktopShortcut = (key: ShortcutKey): DesktopShortcut | null => {
 // does not exist yet.
 let searchFocusRequested = false;
 
+/** Asks the search page, once it is shown, to take the keyboard. */
+export const requestSearchFocus = () => {
+  searchFocusRequested = true;
+};
+
 /** Whether a shortcut asked for the search field; answers yes once. */
 export const takeSearchFocusRequest = () => {
   const requested = searchFocusRequested;
@@ -80,7 +85,7 @@ export const useDesktopShortcuts = () => {
         if (router.canGoBack()) router.back();
         return;
       }
-      searchFocusRequested = true;
+      requestSearchFocus();
       // A jump to the tab by name, sent to the tab navigator: its URL is "/",
       // which the home tab takes first, so navigating by path lands at home.
       const tabs = navigation

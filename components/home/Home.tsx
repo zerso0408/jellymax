@@ -256,17 +256,10 @@ const HomeMobile = () => {
   }, [downloadedItems]);
 
   useEffect(() => {
-    if (Platform.isTV) {
+    // No downloads in the browser, and the bell is on the right there.
+    if (Platform.isTV || !downloadsSupported) {
       navigation.setOptions({
         headerLeft: () => null,
-      });
-      return;
-    }
-    // No downloads here: the bell alone, or nothing.
-    if (!downloadsSupported) {
-      navigation.setOptions({
-        headerLeft: () =>
-          hasNotificationCenter ? <NotificationCenterButton /> : null,
       });
       return;
     }

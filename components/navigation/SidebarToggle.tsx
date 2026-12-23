@@ -8,7 +8,11 @@ import {
   HEADER_ICON_SIZE,
   HeaderButton,
 } from "@/components/common/HeaderButton";
-import { WEB_HEADER_HEIGHT, WEB_HEADER_INSET } from "@/constants/WebHeader";
+import {
+  WEB_HEADER_HEIGHT,
+  WEB_HEADER_INSET,
+  WEB_OVERLAY_BUTTON_SIZE,
+} from "@/constants/WebHeader";
 import { useAppSidebar } from "@/hooks/useAppSidebar";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import {
@@ -19,7 +23,6 @@ import {
 const isWeb = Platform.OS === "web";
 
 const FLOATING_TOGGLE_TOP_OFFSET = -3;
-const WEB_TOGGLE_SIZE = 36;
 
 /** Whether the app's sidebar could show here but is put away. */
 export const useAppSidebarHidden = () => {
@@ -87,7 +90,7 @@ export const SidebarShowHeaderButton: React.FC = () => {
  * The menu button over the page's leading corner while the sidebar is put
  * away, where the focused screen's header leaves that corner free. In a
  * browser always: the header there moves its back button and title aside
- * (WEB_SIDEBAR_TOGGLE_ROOM).
+ * (WEB_OVERLAY_BUTTON_ROOM).
  */
 export const FloatingSidebarToggle: React.FC = () => {
   const { t } = useTranslation();
@@ -108,11 +111,11 @@ export const FloatingSidebarToggle: React.FC = () => {
         zIndex: 10,
         ...(isWeb
           ? {
-              top: (WEB_HEADER_HEIGHT - WEB_TOGGLE_SIZE) / 2,
+              top: (WEB_HEADER_HEIGHT - WEB_OVERLAY_BUTTON_SIZE) / 2,
               left: WEB_HEADER_INSET - 4,
-              width: WEB_TOGGLE_SIZE,
-              height: WEB_TOGGLE_SIZE,
-              borderRadius: WEB_TOGGLE_SIZE / 2,
+              width: WEB_OVERLAY_BUTTON_SIZE,
+              height: WEB_OVERLAY_BUTTON_SIZE,
+              borderRadius: WEB_OVERLAY_BUTTON_SIZE / 2,
               backgroundColor: pressed
                 ? "rgba(255,255,255,0.12)"
                 : "transparent",
