@@ -12,6 +12,7 @@ import { useAppSidebar } from "@/hooks/useAppSidebar";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import {
   appSidebarHiddenAtom,
+  sidebarSwipeSpotsAtom,
   sidebarToggleSpotsAtom,
 } from "@/utils/atoms/webSidebar";
 
@@ -24,13 +25,9 @@ export const useAppSidebarHidden = () => {
   return appSidebar && hidden;
 };
 
-/**
- * A focused screen whose header leaves its leading corner free (no back
- * button there) offers it to the floating menu button. `free` false, or a
- * screen out of focus, offers nothing.
- */
-export const useSidebarToggleSpot = (free = true) => {
-  const setSpots = useSetAtom(sidebarToggleSpotsAtom);
+/** Counts a focused screen in `atom` while `free` holds. */
+const useFocusedSpot = (atom: typeof sidebarToggleSpotsAtom, free: boolean) => {
+  const setSpots = useSetAtom(atom);
   useFocusEffect(
     useCallback(() => {
       if (!free) return;
@@ -38,6 +35,25 @@ export const useSidebarToggleSpot = (free = true) => {
       return () => setSpots((n) => n - 1);
     }, [free, setSpots]),
   );
+};
+
+/**
+ * A focused screen whose header leaves its leading corner free (no back
+ * button there) offers it to the floating menu button, and its left edge to
+ * the swipe that brings the sidebar out. `free` false, or a screen out of
+ * focus, offers nothing.
+ */
+export const useSidebarToggleSpot = (free = true) => {
+  useFocusedSpot(sidebarToggleSpotsAtom, free);
+  useFocusedSpot(sidebarSwipeSpotsAtom, free);
+};
+
+/**
+ * The left edge alone, for a screen with a ☰ of its own (Home's header): with
+ * no back button there, a swipe from it can bring the sidebar out.
+ */
+export const useSidebarSwipeSpot = (free = true) => {
+  useFocusedSpot(sidebarSwipeSpotsAtom, free);
 };
 
 /** The sidebar's own button, at its top: puts it away. */

@@ -41,3 +41,16 @@ export const APP_SIDEBAR_HIDDEN_KEY = "appSidebarHidden";
  * felt abrupt.
  */
 export const APP_SIDEBAR_ANIMATION_MS = 450;
+
+/**
+ * The strip at the screen's left edge a swipe brings the app's sidebar out
+ * of, where a page offers the ☰ (a back button's page leaves the edge to the
+ * system's back swipe). Narrow enough to clear the floating ☰ beside it.
+ */
+export const APP_SIDEBAR_EDGE_SWIPE_WIDTH = 16;
+/**
+ * How far a swipe has to bring the sidebar (a share of its width), or how
+ * fast it has to be let go (points a second), for it to finish the move.
+ */
+export const APP_SIDEBAR_SWIPE_SHARE = 0.4;
+export const APP_SIDEBAR_SWIPE_FLING_VELOCITY = 500;

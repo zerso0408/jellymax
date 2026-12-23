@@ -1,6 +1,14 @@
-import { useAtomValue } from "jotai";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { useAtom, useAtomValue } from "jotai";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useWindowDimensions, View } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
   useAnimatedStyle,
@@ -10,11 +18,15 @@ import Animated, {
 } from "react-native-reanimated";
 import {
   APP_SIDEBAR_ANIMATION_MS,
+  APP_SIDEBAR_EDGE_SWIPE_WIDTH,
+  APP_SIDEBAR_SWIPE_FLING_VELOCITY,
+  APP_SIDEBAR_SWIPE_SHARE,
   APP_SIDEBAR_WIDTH,
 } from "@/constants/WebSidebar";
 import {
   appSidebarHiddenAtom,
   SidebarPaneWidthContext,
+  sidebarSwipeSpotsAtom,
 } from "@/utils/atoms/webSidebar";
 
 const SIDEBAR_SPRING = {
@@ -39,10 +51,16 @@ const useSidebarSlide = (
   shown: boolean,
   laidOutShown: boolean,
   onShown: () => void,
+  /** Set when a swipe let go has already started the move to its end. */
+  movedBySwipe: React.RefObject<boolean>,
 ) => {
   const reduceMotion = useReducedMotion();
   const progress = useSharedValue(shown ? 1 : 0);
   useEffect(() => {
+    if (movedBySwipe.current) {
+      movedBySwipe.current = false;
+      return;
+    }
     const target = shown ? 1 : 0;
     if (reduceMotion) {
       progress.value = target;
@@ -65,7 +83,7 @@ const useSidebarSlide = (
       frame = requestAnimationFrame(slide);
     });
     return () => cancelAnimationFrame(frame);
-  }, [shown, reduceMotion, progress, onShown]);
+  }, [shown, reduceMotion, progress, onShown, movedBySwipe]);
   const sidebarStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: (progress.value - 1) * APP_SIDEBAR_WIDTH }],
   }));
@@ -77,8 +95,75 @@ const useSidebarSlide = (
     }),
     [margin],
   );
-  return { sidebarStyle, paneStyle };
+  return { progress, sidebarStyle, paneStyle };
 };
+
+/**
+ * The sidebar following a finger: out of the screen's left edge while it is
+ * put away, back off to the left while it shows. Let go far or fast enough it
+ * finishes the move, else it goes back. While the finger takes it away the
+ * page is laid out wide already, as for a press of the ☰.
+ */
+const useSidebarSwipes = ({
+  progress,
+  onSwipeStart,
+  onSettle,
+  onShown,
+}: {
+  progress: { value: number };
+  /** A swipe taking the sidebar away has begun. */
+  onSwipeStart: () => void;
+  /** Let go: shows the sidebar or puts it away, the move already running. */
+  onSettle: (shown: boolean) => void;
+  onShown: () => void;
+}) =>
+  useMemo(() => {
+    const settle = (open: boolean, from: boolean) => {
+      "worklet";
+      progress.value = withSpring(open ? 1 : 0, SIDEBAR_SPRING, (finished) => {
+        if (finished && open) runOnJS(onShown)();
+      });
+      if (open !== from) runOnJS(onSettle)(open);
+    };
+    const bringOut = Gesture.Pan()
+      .activeOffsetX(10)
+      .failOffsetY([-20, 20])
+      .onUpdate((event) => {
+        progress.value = Math.min(
+          Math.max(event.translationX / APP_SIDEBAR_WIDTH, 0),
+          1,
+        );
+      })
+      .onEnd((event) => {
+        settle(
+          progress.value > APP_SIDEBAR_SWIPE_SHARE ||
+            event.velocityX > APP_SIDEBAR_SWIPE_FLING_VELOCITY,
+          false,
+        );
+      });
+    const takeAway = Gesture.Pan()
+      .activeOffsetX(-10)
+      .failOffsetY([-20, 20])
+      .onStart(() => {
+        runOnJS(onSwipeStart)();
+      })
+      .onUpdate((event) => {
+        progress.value = Math.min(
+          Math.max(1 + event.translationX / APP_SIDEBAR_WIDTH, 0),
+          1,
+        );
+      })
+      .onEnd((event) => {
+        settle(
+          !(
+            progress.value < 1 - APP_SIDEBAR_SWIPE_SHARE ||
+            event.velocityX < -APP_SIDEBAR_SWIPE_FLING_VELOCITY
+          ),
+          true,
+        );
+      });
+    return { bringOut, takeAway };
+  }, [progress, onSwipeStart, onSettle, onShown]);
 
 // Loaded only where it shows, a wide iPad: its quick connect and item routes
 // pull in the download and discovery modules, which the tabs layout otherwise
@@ -99,19 +184,36 @@ export const AppSidebarFrame: React.FC<{
   enabled: boolean;
   children: ReactNode;
 }> = ({ enabled, children }) => {
-  const hidden = useAtomValue(appSidebarHiddenAtom);
+  const [hidden, setHidden] = useAtom(appSidebarHiddenAtom);
   const shown = enabled && !hidden;
+  const swipeSpots = useAtomValue(sidebarSwipeSpotsAtom);
   const { width: windowWidth } = useWindowDimensions();
   // The width the pages are laid out for: the narrow one only once the
   // sidebar is in (useSidebarSlide says why), the wide one at once.
   const [laidOutShown, setLaidOutShown] = useState(shown);
   if (!shown && laidOutShown) setLaidOutShown(false);
   const markShown = useCallback(() => setLaidOutShown(true), []);
-  const { sidebarStyle, paneStyle } = useSidebarSlide(
+  const movedBySwipe = useRef(false);
+  const { progress, sidebarStyle, paneStyle } = useSidebarSlide(
     shown,
     laidOutShown,
     markShown,
+    movedBySwipe,
   );
+  const widen = useCallback(() => setLaidOutShown(false), []);
+  const settleSwipe = useCallback(
+    (open: boolean) => {
+      movedBySwipe.current = true;
+      setHidden(!open);
+    },
+    [setHidden],
+  );
+  const swipes = useSidebarSwipes({
+    progress,
+    onSwipeStart: widen,
+    onSettle: settleSwipe,
+    onShown: markShown,
+  });
   // Its width from the window, not measured: the pages lay out at once.
   const paneWidth = windowWidth - (laidOutShown ? APP_SIDEBAR_WIDTH : 0);
 
@@ -121,29 +223,46 @@ export const AppSidebarFrame: React.FC<{
     <View style={{ flex: 1, flexDirection: "row" }}>
       {/* Kept mounted, so it slides in at once: built on demand it came in
           late, after the page had moved. */}
-      <Animated.View
-        pointerEvents={hidden ? "none" : "auto"}
-        accessibilityElementsHidden={hidden}
-        importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
-        style={[
-          {
-            position: "absolute",
-            top: 0,
-            bottom: 0,
-            left: 0,
-            flexDirection: "row",
-            zIndex: 1,
-          },
-          sidebarStyle,
-        ]}
-      >
-        <AppSidebarSlot />
-      </Animated.View>
+      <GestureDetector gesture={swipes.takeAway}>
+        <Animated.View
+          pointerEvents={hidden ? "none" : "auto"}
+          accessibilityElementsHidden={hidden}
+          importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
+          style={[
+            {
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              left: 0,
+              flexDirection: "row",
+              zIndex: 1,
+            },
+            sidebarStyle,
+          ]}
+        >
+          <AppSidebarSlot />
+        </Animated.View>
+      </GestureDetector>
       <Animated.View style={[{ flex: 1, overflow: "hidden" }, paneStyle]}>
         <SidebarPaneWidthContext value={paneWidth}>
           {children}
         </SidebarPaneWidthContext>
       </Animated.View>
+      {hidden && swipeSpots > 0 && (
+        <GestureDetector gesture={swipes.bringOut}>
+          <View
+            testID='app-sidebar-edge'
+            style={{
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              left: 0,
+              width: APP_SIDEBAR_EDGE_SWIPE_WIDTH,
+              zIndex: 2,
+            }}
+          />
+        </GestureDetector>
+      )}
     </View>
   );
 };

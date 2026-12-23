@@ -5,6 +5,7 @@ const pan = {
   activeOffsetY: () => pan,
   failOffsetY: () => pan,
   onBegin: () => pan,
+  onStart: () => pan,
   onUpdate: () => pan,
   onEnd: () => pan,
 };

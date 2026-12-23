@@ -9,6 +9,7 @@ import {
 import {
   appSidebarHiddenAtom,
   SidebarPaneWidthContext,
+  sidebarSwipeSpotsAtom,
 } from "@/utils/atoms/webSidebar";
 import { storage } from "@/utils/mmkv";
 import { AppSidebarFrame } from "./AppSidebarFrame";
@@ -16,6 +17,10 @@ import { AppSidebarFrame } from "./AppSidebarFrame";
 jest.mock(
   "react-native-reanimated",
   () => jest.requireActual("@/test-utils/reanimated").reanimatedModule,
+);
+jest.mock(
+  "react-native-gesture-handler",
+  () => jest.requireActual("@/test-utils/gestureHandler").gestureHandlerModule,
 );
 // The sidebar has its own spec: here it only has to be there.
 jest.mock("./AppSidebar", () => ({
@@ -87,4 +92,16 @@ test("brought back, the pages narrow once the sidebar is in", async () => {
     String(1316 - APP_SIDEBAR_WIDTH),
   );
   expect(screen.getByTestId("app-sidebar")).toBeTruthy();
+});
+
+test("put away, a page with its left edge free offers it to a swipe", async () => {
+  const store = await renderFrame(true);
+  // Shown, the sidebar itself takes the swipe away: no edge.
+  await act(() => store.set(sidebarSwipeSpotsAtom, 1));
+  expect(screen.queryByTestId("app-sidebar-edge")).toBeNull();
+  await act(() => store.set(appSidebarHiddenAtom, true));
+  expect(screen.getByTestId("app-sidebar-edge")).toBeTruthy();
+  // A back button's page leaves the edge to the system's back swipe.
+  await act(() => store.set(sidebarSwipeSpotsAtom, 0));
+  expect(screen.queryByTestId("app-sidebar-edge")).toBeNull();
 });
