@@ -263,6 +263,7 @@ const page: React.FC = () => {
             id={collectionId}
             filters={filters}
             count={count}
+            chipInHeader
             fetchSuggestions={suggestions}
           />
         }

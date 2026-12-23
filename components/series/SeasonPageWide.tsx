@@ -12,6 +12,7 @@ import { useItemCardBehavior } from "@/components/cards/useItemCardBehavior";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { usePaneWidth } from "@/hooks/useSidebarPane";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { seasonLabel } from "@/utils/seasonLabel";
@@ -19,8 +20,13 @@ import { seasonLabel } from "@/utils/seasonLabel";
 const INSET = 32;
 const GAP = 20;
 const POSTER_WIDTH = 150;
-/** From this window width a row holds three episodes, below it two. */
-const THREE_COLUMNS_MIN_WIDTH = 1000;
+/**
+ * An episode's card is at least this wide: beside the iPad's sidebar three
+ * stand in a row, without it four. One at a time filled the page.
+ */
+const EPISODE_MIN_WIDTH = 140;
+const MIN_COLUMNS = 3;
+const MAX_COLUMNS = 4;
 /** The backdrop's height against the window width. */
 const HEADER_RATIO = 0.4;
 
@@ -37,7 +43,9 @@ export const SeasonPageWide: React.FC<{ season: BaseItemDto }> = ({
   const user = useAtomValue(userAtom);
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const { height: windowHeight } = useWindowDimensions();
+  // The page's own width: beside the iPad's sidebar it is not the window's.
+  const windowWidth = usePaneWidth();
 
   const { data: episodes } = useQuery({
     queryKey: ["episodes", season.SeriesId, season.Id, false],
@@ -56,7 +64,13 @@ export const SeasonPageWide: React.FC<{ season: BaseItemDto }> = ({
     enabled: !!api && !!user?.Id && !!season.SeriesId && !!season.Id,
   });
 
-  const columns = windowWidth >= THREE_COLUMNS_MIN_WIDTH ? 3 : 2;
+  const columns = Math.min(
+    MAX_COLUMNS,
+    Math.max(
+      MIN_COLUMNS,
+      Math.floor((windowWidth - INSET * 2 + GAP) / (EPISODE_MIN_WIDTH + GAP)),
+    ),
+  );
   const cardWidth = Math.floor(
     (windowWidth - INSET * 2 - GAP * (columns - 1)) / columns,
   );

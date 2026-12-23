@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import type {
   BaseItemDto,
   BaseItemDtoQueryResult,
@@ -32,7 +31,6 @@ import {
   Animated,
   FlatList,
   Platform,
-  TouchableOpacity,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -46,6 +44,7 @@ import { HeaderButton } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Text } from "@/components/common/Text";
 import { FilterButton } from "@/components/filters/FilterButton";
+import { FilterMenuChip } from "@/components/filters/FilterMenuChip";
 import { FilterMenuSheet } from "@/components/filters/FilterMenuSheet";
 import { OfficialRatingsFilterButton } from "@/components/filters/OfficialRatingsFilterButton";
 import { SavedFilterChip } from "@/components/filters/SavedFilterChip";
@@ -62,7 +61,6 @@ import {
   type TVLibraryEmbedding,
   TVLibraryNotFound,
 } from "@/components/library/TVLibraryContent";
-import { Colors } from "@/constants/Colors";
 import { TAB_HEIGHT } from "@/constants/Values";
 import useRouter from "@/hooks/useAppRouter";
 import {
@@ -1651,49 +1649,6 @@ export const LibraryPage = ({
       )}
       {grid.actionSheet}
     </>
-  );
-};
-
-/**
- * The one chip for every filter, with how many values they hold; it opens
- * them all in one sheet.
- */
-const FilterMenuChip = ({
-  count,
-  onPress,
-}: {
-  count: number;
-  onPress: () => void;
-}) => {
-  const { t } = useTranslation();
-  return (
-    <TouchableOpacity
-      accessibilityRole='button'
-      accessibilityLabel={t("library.filters.title")}
-      accessibilityValue={{ text: String(count) }}
-      onPress={onPress}
-      className={`mr-1 px-3 py-1.5 rounded-full flex-row items-center border ${
-        count > 0
-          ? "bg-accent-600 border-accent-700"
-          : "bg-neutral-900 border-neutral-900"
-      }`}
-    >
-      <Ionicons
-        name='options-outline'
-        size={14}
-        color={count > 0 ? Colors.onPrimary : "white"}
-      />
-      <Text
-        className={`ml-1.5 text-xs font-semibold ${count > 0 ? "text-black" : ""}`}
-      >
-        {t("library.filters.title")}
-      </Text>
-      {count > 0 && (
-        <View className='ml-1.5 bg-black rounded-full px-1.5'>
-          <Text className='text-[10px] font-bold text-white'>{count}</Text>
-        </View>
-      )}
-    </TouchableOpacity>
   );
 };
 

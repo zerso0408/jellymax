@@ -488,6 +488,19 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
                   }}
                 >
                   {playRow}
+                  {/* When it ends, small under Play, where one decides to
+                      start it. */}
+                  {endsAt && item.Type !== "Episode" ? (
+                    <Text
+                      style={{
+                        fontSize: 12,
+                        color: "#a3a3a3",
+                        textAlign: "center",
+                      }}
+                    >
+                      {endsAt}
+                    </Text>
+                  ) : null}
                 </View>
                 <View
                   style={
@@ -523,19 +536,19 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
                   flexDirection: "row",
                   flexWrap: "wrap",
                   alignItems: "center",
-                  columnGap: 10,
+                  columnGap: 12,
+                  rowGap: 4,
                 }}
               >
-                {item.Type !== "Episode" && (
-                  <Text className='text-neutral-300'>
-                    {[item.ProductionYear, endsAt].filter(Boolean).join(" · ")}
+                {item.Type !== "Episode" && item.ProductionYear ? (
+                  <Text style={{ fontSize: 14, color: "#d4d4d4" }}>
+                    {item.ProductionYear}
                   </Text>
-                )}
-                <Ratings
-                  item={item}
-                  formats={isOffline ? undefined : mediaFormats}
-                  className='mb-2'
-                />
+                ) : null}
+                {/* The quality is one of the facts below, the end under
+                    Play: on this line they made it too full. */}
+                {/* The age rating stands beside the genres on the poster. */}
+                <Ratings item={item} plain hideOfficialRating />
               </View>
             </View>
             {/* The season's other episodes before the credits: what one
@@ -551,7 +564,10 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
                 marginBottom: 16,
               }}
             >
-              <ItemFacts item={item} />
+              <ItemFacts
+                item={item}
+                formats={isOffline ? undefined : mediaFormats}
+              />
             </View>
             {belowColumns}
           </View>

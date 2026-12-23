@@ -46,6 +46,27 @@ const SETTINGS_SUBPAGES: Record<string, string> = {
   "settings/hide-libraries/page": "appearance",
 };
 
+/**
+ * A page opened from a section's own page (a favorites list in full, the
+ * server's users, one log): it keeps a way back to that page, where the
+ * section's pages are peers and have none. A section's own page is its
+ * folder's index; the settings' categories are peers of each other.
+ * Spec: utils/moreSidebar.test.ts.
+ */
+export const isMoreSubpage = (routeName: string) => {
+  if (routeName === "settings" || routeName.startsWith("settings/"))
+    return false;
+  const parts = routeName.split("/");
+  return parts.length > 1 && !(parts.length === 2 && parts[1] === "index");
+};
+
+/**
+ * A section's page that puts its own controls in the header's middle (the
+ * watchlist's kinds on an iPad); the sidebar leaves its title alone.
+ */
+export const ownsMoreHeaderTitle = (routeName: string) =>
+  routeName === "watchlists/index";
+
 /** A category's route as the stack names it. */
 export const settingsRouteName = (route: string) => route.replace(/^\//, "");
 

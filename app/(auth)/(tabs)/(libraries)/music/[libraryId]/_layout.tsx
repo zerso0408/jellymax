@@ -4,7 +4,9 @@ import { useTranslation } from "react-i18next";
 import { LibrarySidebarFrame } from "@/components/library/LibrarySidebar";
 import { MusicLibraryIdContext } from "@/components/music/MusicLibraryContext";
 import { deferredTopTabLayout } from "@/components/navigation/DeferredTopTab";
+import { HeaderTabSwitch } from "@/components/navigation/HeaderTabSwitch";
 import { Colors } from "@/constants/Colors";
+import { useSidebarPane } from "@/hooks/useSidebarPane";
 import { webHeaderSize } from "@/utils/webHeader";
 
 const TAB_LABEL_FONT_SIZE = 13;
@@ -17,6 +19,7 @@ export const unstable_settings = { anchor: "suggestions" };
 const Layout = () => {
   const { libraryId } = useLocalSearchParams<{ libraryId: string }>();
   const { t } = useTranslation();
+  const { hasSidebar } = useSidebarPane();
 
   return (
     <>
@@ -30,6 +33,10 @@ const Layout = () => {
       <LibrarySidebarFrame>
         <MusicLibraryIdContext value={libraryId}>
           <TopTabs
+            // Beside the sidebar the tabs are the header's glass switch.
+            tabBar={
+              hasSidebar ? (props) => <HeaderTabSwitch {...props} /> : undefined
+            }
             screenLayout={deferredTopTabLayout}
             keyboardDismissMode='none'
             screenOptions={{

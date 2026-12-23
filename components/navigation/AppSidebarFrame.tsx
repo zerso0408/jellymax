@@ -254,6 +254,25 @@ export const AppSidebarFrame: React.FC<{
     onSettle: settleSwipe,
     onShown: markShown,
   });
+  // On a touch screen a tap on the page puts the sidebar away, as a menu
+  // closes when one taps beside it. The tap still reaches the page: what was
+  // tapped opens as well.
+  // It stays on and asks whether the sidebar is out as the tap lands:
+  // switched off by the tap that put the sidebar away, the recognizer
+  // swallowed the next tap, and a card took two more to open.
+  const sidebarOut = useRef(false);
+  sidebarOut.current = enabled && touch && !hidden;
+  const closeOnPageTap = useMemo(
+    () =>
+      Gesture.Tap()
+        .enabled(enabled && touch)
+        .cancelsTouchesInView(false)
+        .runOnJS(true)
+        .onEnd((_event, success) => {
+          if (success && sidebarOut.current) setHidden(true);
+        }),
+    [enabled, setHidden],
+  );
   // Its width from the window, not measured: the pages lay out at once.
   const paneWidth = windowWidth - (laidOutShown ? APP_SIDEBAR_WIDTH : 0);
 
@@ -296,16 +315,18 @@ export const AppSidebarFrame: React.FC<{
           </Animated.View>
         </TouchSwipe>
       )}
-      <Animated.View
-        {...webMark}
-        style={[{ flex: 1, overflow: "hidden" }, paneStyle]}
-      >
-        <SidebarPaneWidthContext value={enabled ? paneWidth : null}>
-          <PaneWindowContext value={enabled ? pane : null}>
-            {children}
-          </PaneWindowContext>
-        </SidebarPaneWidthContext>
-      </Animated.View>
+      <GestureDetector gesture={closeOnPageTap}>
+        <Animated.View
+          {...webMark}
+          style={[{ flex: 1, overflow: "hidden" }, paneStyle]}
+        >
+          <SidebarPaneWidthContext value={enabled ? paneWidth : null}>
+            <PaneWindowContext value={enabled ? pane : null}>
+              {children}
+            </PaneWindowContext>
+          </SidebarPaneWidthContext>
+        </Animated.View>
+      </GestureDetector>
       {enabled && touch && hidden && swipeSpots > 0 && (
         <GestureDetector gesture={swipes.bringOut}>
           <View

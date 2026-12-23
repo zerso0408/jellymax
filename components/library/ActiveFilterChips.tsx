@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, TouchableOpacity, View } from "react-native";
 import { Text } from "@/components/common/Text";
 import { useSavedFilterActions } from "@/components/filters/useSavedFilterActions";
+import { Colors } from "@/constants/Colors";
 import type { SavedFilters } from "@/hooks/useSavedFilters";
 
 /** One value picked in one filter, and how to take it back out. */
@@ -47,7 +48,7 @@ export const ActiveFilterChips: React.FC<{
           <Ionicons
             name={active ? "bookmark" : "bookmark-outline"}
             size={16}
-            color='#FB923C'
+            color={Colors.primaryLight}
           />
         </TouchableOpacity>
       ) : null}

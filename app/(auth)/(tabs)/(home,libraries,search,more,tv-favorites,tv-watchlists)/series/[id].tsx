@@ -1,3 +1,4 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useNavigation } from "expo-router";
 import { useAtom } from "jotai";
 import type React from "react";
@@ -15,9 +16,11 @@ import {
 } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Image } from "@/components/common/ServerImage";
+import { Text } from "@/components/common/Text";
 import { DownloadItems } from "@/components/DownloadItem";
 import { ItemActionRow } from "@/components/item/ItemActionRow";
 import { ItemFacts } from "@/components/item/ItemFacts";
+import { ItemHeroGenres } from "@/components/item/ItemHeroGenres";
 import { ItemPeopleSections } from "@/components/item/ItemPeopleSections";
 import { ParallaxScrollView } from "@/components/ParallaxPage";
 import { SimilarItems } from "@/components/SimilarItems";
@@ -33,14 +36,18 @@ import { TVSeriesPage } from "@/components/series/TVSeriesPage";
 import { useSeriesQueries } from "@/components/series/useSeriesQueries";
 import { SyncPlayButton } from "@/components/syncplay/SyncPlayButton";
 import {
+  LARGE_ITEM_HERO_RATIO,
+  LARGE_ITEM_HERO_SHARE,
+  LARGE_ITEM_PLAY_WIDTH,
   LARGE_WINDOW_ACTION_ROW_MAX_WIDTH,
+  LARGE_WINDOW_ACTION_ROW_MIN_WIDTH,
   LARGE_WINDOW_PLAY_ROW_GAP,
-  LARGE_WINDOW_PLAY_WIDTH,
 } from "@/constants/HomeLayout";
 import { LOGO_HEIGHT } from "@/constants/Images";
 import { useLargeWindow } from "@/hooks/useLargeWindow";
 import { useLeaveWhenGone } from "@/hooks/useLeaveWhenGone";
 import { playableQueueItems, useShuffleQueue } from "@/hooks/useShuffleQueue";
+import { usePaneWidth } from "@/hooks/useSidebarPane";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
@@ -49,11 +56,15 @@ import { getSeriesPlaybackTarget } from "@/utils/seriesPlaybackTarget";
 
 // Height of the backdrop header, in layout points.
 const HEADER_HEIGHT = 400;
+/** The page's inset in a large window: SeriesHeader's px-4. */
+const WIDE_INSET = 16;
+/** Between the genres under the logo and Play. */
+const WIDE_LOGO_GAP = 20;
 
 const page: React.FC = () => {
   const navigation = useNavigation();
   const { t } = useTranslation();
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const params = useLocalSearchParams();
   const {
     id: seriesId,
@@ -76,6 +87,23 @@ const page: React.FC = () => {
 
   const [api] = useAtom(apiAtom);
   const { isLarge } = useLargeWindow();
+  // As on a film's page: the poster over most of the page, Play and the
+  // actions on one line where the page beside the sidebar has the room.
+  const paneWidth = usePaneWidth();
+  const contentWidth = paneWidth - WIDE_INSET * 2;
+  const actionsBesidePlay =
+    contentWidth >=
+    LARGE_ITEM_PLAY_WIDTH +
+      LARGE_WINDOW_PLAY_ROW_GAP +
+      LARGE_WINDOW_ACTION_ROW_MIN_WIDTH;
+  const heroHeight = isLarge
+    ? Math.round(
+        Math.min(
+          paneWidth * LARGE_ITEM_HERO_RATIO,
+          windowHeight * LARGE_ITEM_HERO_SHARE,
+        ),
+      )
+    : HEADER_HEIGHT;
   const { startShuffle } = useShuffleQueue();
 
   // The series and its episodes, from the server or, offline, from the
@@ -204,18 +232,27 @@ const page: React.FC = () => {
   return (
     <OfflineModeProvider isOffline={isOffline}>
       <ParallaxScrollView
-        headerHeight={HEADER_HEIGHT}
+        headerHeight={heroHeight}
         headerImage={
           backdropUrl ? (
-            <Image
-              source={{
-                uri: backdropUrl,
-              }}
-              style={{
-                width: "100%",
-                height: "100%",
-              }}
-            />
+            <View style={{ flex: 1 }}>
+              <Image
+                source={{
+                  uri: backdropUrl,
+                }}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                }}
+              />
+              {isLarge && (
+                <LinearGradient
+                  colors={["transparent", "rgba(0,0,0,0.45)", "#000000"]}
+                  locations={[0.35, 0.72, 1]}
+                  style={{ position: "absolute", inset: 0 }}
+                />
+              )}
+            </View>
           ) : (
             <View
               style={{
@@ -227,7 +264,7 @@ const page: React.FC = () => {
           )
         }
         logo={
-          logoUrl ? (
+          logoUrl && !isLarge ? (
             <Image
               source={{
                 uri: logoUrl,
@@ -242,8 +279,49 @@ const page: React.FC = () => {
         }
       >
         <View className='flex flex-col pt-4'>
+          {isLarge && (
+            // The logo and the genres on the poster's lower part, over the
+            // page's fade, held just above Play by a row of no height.
+            <View style={{ height: 0 }}>
+              <View
+                style={{
+                  position: "absolute",
+                  left: WIDE_INSET,
+                  right: WIDE_INSET,
+                  bottom: WIDE_LOGO_GAP,
+                  alignItems: "center",
+                  gap: 14,
+                }}
+              >
+                {logoUrl ? (
+                  <Image
+                    source={{ uri: logoUrl }}
+                    style={{
+                      height: LOGO_HEIGHT,
+                      width: "60%",
+                      maxWidth: 560,
+                    }}
+                    contentFit='contain'
+                  />
+                ) : (
+                  <Text
+                    numberOfLines={2}
+                    style={{
+                      fontSize: 40,
+                      fontWeight: "800",
+                      textAlign: "center",
+                    }}
+                  >
+                    {item.Name}
+                  </Text>
+                )}
+                <ItemHeroGenres item={item} />
+              </View>
+            </View>
+          )}
           <SeriesHeader
             item={item}
+            wide={isLarge}
             actions={
               allEpisodes && allEpisodes.length > 0 ? (
                 // Play and what a user does with the series, as on a film's
@@ -252,19 +330,29 @@ const page: React.FC = () => {
                   className='mb-4'
                   style={
                     // A large window has room for both on one line, as on a
-                    // film's page; a full-width Play looked far too big.
+                    // film's page; beside the sidebar they were pressed into
+                    // one another, so there the actions go under Play.
                     isLarge
-                      ? {
-                          flexDirection: "row",
-                          alignItems: "center",
-                          gap: LARGE_WINDOW_PLAY_ROW_GAP,
-                        }
+                      ? actionsBesidePlay
+                        ? {
+                            flexDirection: "row",
+                            alignItems: "center",
+                            gap: LARGE_WINDOW_PLAY_ROW_GAP,
+                          }
+                        : { gap: 14 }
                       : undefined
                   }
                 >
                   <View
                     style={
-                      isLarge ? { width: LARGE_WINDOW_PLAY_WIDTH } : undefined
+                      isLarge
+                        ? {
+                            width: Math.min(
+                              LARGE_ITEM_PLAY_WIDTH,
+                              contentWidth,
+                            ),
+                          }
+                        : undefined
                     }
                   >
                     <SeriesPlayButton
@@ -275,10 +363,17 @@ const page: React.FC = () => {
                   <View
                     style={
                       isLarge
-                        ? {
-                            flex: 1,
-                            maxWidth: LARGE_WINDOW_ACTION_ROW_MAX_WIDTH,
-                          }
+                        ? actionsBesidePlay
+                          ? {
+                              flex: 1,
+                              maxWidth: LARGE_WINDOW_ACTION_ROW_MAX_WIDTH,
+                            }
+                          : {
+                              width: Math.min(
+                                LARGE_WINDOW_ACTION_ROW_MAX_WIDTH,
+                                contentWidth,
+                              ),
+                            }
                         : undefined
                     }
                   >

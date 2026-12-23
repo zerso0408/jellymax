@@ -4,6 +4,7 @@ import { Platform } from "react-native";
 import { HomeHeaderRight } from "@/components/home/HomeHeaderRight";
 import {
   nestedTabPageScreenOptions,
+  sidebarAndBackOptions,
   stackScreenOptions,
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
@@ -53,6 +54,8 @@ export default function IndexLayout() {
       <Stack.Screen
         name='downloads/index'
         options={{
+          // On an iPad the sidebar's ☰ before the back button.
+          ...sidebarAndBackOptions,
           headerShown: !Platform.isTV,
           headerBlurEffect: "none",
           headerTransparent: Platform.OS === "ios",
@@ -62,6 +65,7 @@ export default function IndexLayout() {
       <Stack.Screen
         name='section'
         options={{
+          ...sidebarAndBackOptions,
           // The page names itself after the row it shows.
           headerShown: !Platform.isTV,
           headerBlurEffect: "prominent",
@@ -72,6 +76,7 @@ export default function IndexLayout() {
       <Stack.Screen
         name='notifications'
         options={{
+          ...sidebarAndBackOptions,
           headerShown: !Platform.isTV,
           headerBlurEffect: "none",
           headerTransparent: Platform.OS === "ios",
@@ -81,6 +86,7 @@ export default function IndexLayout() {
       <Stack.Screen
         name='notification-settings'
         options={{
+          ...sidebarAndBackOptions,
           title: t("home.settings.notifications.title"),
           headerShown: !Platform.isTV,
           headerBlurEffect: "none",
@@ -97,6 +103,7 @@ export default function IndexLayout() {
       <Stack.Screen
         name='collections/[collectionId]'
         options={{
+          ...sidebarAndBackOptions,
           title: "",
           headerShown: !Platform.isTV,
           headerBlurEffect: "prominent",

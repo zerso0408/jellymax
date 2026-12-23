@@ -73,7 +73,10 @@ interface Props {
 const ACCENT = Colors.primary;
 const isWeb = Platform.OS === "web";
 /** The rows of a list on a panel of its own colour: a wide player's. */
-const PANEL_ROWS = { current: "rgba(234,88,12,0.16)", other: "transparent" };
+const PANEL_ROWS = {
+  current: "rgba(255,255,255,0.12)",
+  other: "transparent",
+};
 const PAGE_ROWS = { current: "rgba(147, 52, 233, 0.3)", other: "#121212" };
 /**
  * A drag starts on the handle at once: the rest of a row stays free to

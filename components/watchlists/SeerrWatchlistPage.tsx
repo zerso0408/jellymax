@@ -1,5 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useCallback, useMemo, useState } from "react";
+import { useNavigation } from "expo-router";
+import {
+  cloneElement,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   Platform,
@@ -11,9 +18,11 @@ import {
 import { Button } from "@/components/Button";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
+import { LibraryModeSwitch } from "@/components/library/LibraryModeSwitch";
 import SeerrPoster from "@/components/posters/SeerrPoster";
 import { SearchSortMenu } from "@/components/search/SearchSortMenu";
 import type { SortOrder } from "@/components/search/searchSort";
+import { LIBRARY_HEADER_SEGMENT_WIDTH } from "@/constants/LibraryOverview";
 import useRouter from "@/hooks/useAppRouter";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useSeerr } from "@/hooks/useSeerr";
@@ -60,6 +69,9 @@ const PageMessage: React.FC<{
  * the Seerr page, which plays what the library has and requests the rest.
  * Above them, movies or series only, and the order within each shelf.
  */
+/** An iPad's header holds the kinds, in its middle, and the sort. */
+const CONTROLS_IN_HEADER = Platform.OS === "ios" && Platform.isPad;
+
 export const SeerrWatchlistPage: React.FC = () => {
   const { t } = useTranslation();
   const router = useRouter();
@@ -114,6 +126,53 @@ export const SeerrWatchlistPage: React.FC = () => {
     await refetch();
     setRefreshing(false);
   }, [refetch]);
+
+  const sortMenu = (
+    <SearchSortMenu
+      sorts={WATCHLIST_SORTS.map((value) => ({
+        value,
+        label: sortLabels[value],
+      }))}
+      sort={sort}
+      onSort={(value) => {
+        setSort(value);
+        setOrder(naturalWatchlistOrder(value));
+      }}
+      order={order}
+      onOrder={setOrder}
+      t={t}
+    />
+  );
+
+  const navigation = useNavigation();
+  const showsList = !!seerrApi && !!data && visibleCount > 0;
+  const kindsKey = kinds.join(",");
+  // kindsKey and the sort stand for the labels and the menu, made anew on
+  // every render: the header is set again only when they change.
+  useLayoutEffect(() => {
+    if (!CONTROLS_IN_HEADER) return;
+    navigation.setOptions({
+      headerTitle:
+        showsList && kinds.length > 1
+          ? () => (
+              <LibraryModeSwitch
+                compact
+                inHeader
+                width={kinds.length * LIBRARY_HEADER_SEGMENT_WIDTH}
+                segments={kinds.map((key) => ({
+                  key,
+                  label: kindLabels[key],
+                }))}
+                selected={shownKind}
+                onSelect={setKind}
+              />
+            )
+          : "",
+      headerRight: showsList
+        ? () => cloneElement(sortMenu, { inHeader: true })
+        : undefined,
+    });
+  }, [navigation, showsList, kindsKey, shownKind, sort, order, t]);
 
   if (!seerrApi) {
     return (
@@ -180,53 +239,44 @@ export const SeerrWatchlistPage: React.FC = () => {
         <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
       }
     >
-      <View className='flex-row items-center mb-4'>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8 }}
-          style={{ flex: 1 }}
-        >
-          {kinds.length > 1 &&
-            kinds.map((value) => {
-              const selected = value === shownKind;
-              return (
-                <TouchableOpacity
-                  key={value}
-                  testID={`watchlist-kind-${value}`}
-                  onPress={() => setKind(value)}
-                  accessibilityRole='tab'
-                  accessibilityState={{ selected }}
-                  className={`rounded-full px-4 py-2 ${
-                    selected ? "bg-accent-600" : "bg-neutral-900"
-                  }`}
-                >
-                  <Text
-                    className={
-                      selected ? "font-semibold text-black" : "text-neutral-300"
-                    }
+      {!CONTROLS_IN_HEADER && (
+        <View className='flex-row items-center mb-4'>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 8 }}
+            style={{ flex: 1 }}
+          >
+            {kinds.length > 1 &&
+              kinds.map((value) => {
+                const selected = value === shownKind;
+                return (
+                  <TouchableOpacity
+                    key={value}
+                    testID={`watchlist-kind-${value}`}
+                    onPress={() => setKind(value)}
+                    accessibilityRole='tab'
+                    accessibilityState={{ selected }}
+                    className={`rounded-full px-4 py-2 ${
+                      selected ? "bg-accent-600" : "bg-neutral-900"
+                    }`}
                   >
-                    {kindLabels[value]}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-        </ScrollView>
-        <SearchSortMenu
-          sorts={WATCHLIST_SORTS.map((value) => ({
-            value,
-            label: sortLabels[value],
-          }))}
-          sort={sort}
-          onSort={(value) => {
-            setSort(value);
-            setOrder(naturalWatchlistOrder(value));
-          }}
-          order={order}
-          onOrder={setOrder}
-          t={t}
-        />
-      </View>
+                    <Text
+                      className={
+                        selected
+                          ? "font-semibold text-black"
+                          : "text-neutral-300"
+                      }
+                    >
+                      {kindLabels[value]}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+          </ScrollView>
+          {sortMenu}
+        </View>
+      )}
       {arranged.map(({ shelf, titles }) => (
         <View key={shelf} className='mb-6'>
           <Text className='text-lg font-bold pb-3'>

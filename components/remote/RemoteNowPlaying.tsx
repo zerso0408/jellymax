@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { TouchableOpacity, View } from "react-native";
 import { Slider } from "react-native-awesome-slider";
 import { useSharedValue } from "react-native-reanimated";
+import { GlassSurface, hasLiquidGlass } from "@/components/common/GlassSurface";
 import { ItemImage } from "@/components/common/ItemImage";
 import { Text } from "@/components/common/Text";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
@@ -27,6 +28,35 @@ import { formatTimeString, secondsToTicks } from "@/utils/time";
 /** The poster on the remote, in points. */
 const POSTER_WIDTH = 150;
 const POSTER_HEIGHT = 225;
+/** The pill holding volume, tracks and stop on Liquid Glass. */
+const SECONDARY_BAR_HEIGHT = 52;
+
+/**
+ * Volume, tracks and stop, in a glass pill on Liquid Glass as on the
+ * sessions page: loose under the transport they read as stray icons.
+ */
+const SecondaryControls: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) =>
+  hasLiquidGlass ? (
+    <GlassSurface
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        height: SECONDARY_BAR_HEIGHT,
+        borderRadius: SECONDARY_BAR_HEIGHT / 2,
+        paddingHorizontal: 8,
+        marginTop: 8,
+      }}
+    >
+      {children}
+    </GlassSurface>
+  ) : (
+    <View className='flex flex-row items-center justify-center'>
+      {children}
+    </View>
+  );
 
 interface ControlProps {
   icon: keyof typeof Ionicons.glyphMap;
@@ -146,7 +176,8 @@ export const RemoteNowPlaying: React.FC<{ session: SessionInfoDto }> = ({
     <View className='items-center'>
       <View
         className='rounded-xl overflow-hidden'
-        style={{ width: POSTER_WIDTH, height: POSTER_HEIGHT }}
+        // Clear of the header's title, which it touched.
+        style={{ width: POSTER_WIDTH, height: POSTER_HEIGHT, marginTop: 16 }}
       >
         <ItemImage
           item={item}
@@ -238,7 +269,7 @@ export const RemoteNowPlaying: React.FC<{ session: SessionInfoDto }> = ({
         />
       </View>
 
-      <View className='flex flex-row items-center justify-center'>
+      <SecondaryControls>
         {supports(GeneralCommandType.VolumeDown) && (
           <Control
             icon='volume-low'
@@ -323,7 +354,7 @@ export const RemoteNowPlaying: React.FC<{ session: SessionInfoDto }> = ({
           size={24}
           onPress={() => void commands.stop(session)}
         />
-      </View>
+      </SecondaryControls>
     </View>
   );
 };

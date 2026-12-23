@@ -4,6 +4,7 @@ import type React from "react";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
+import { hasLiquidGlass } from "@/components/common/GlassSurface";
 import type { SelectedOptions } from "@/components/ItemContent";
 import { PlayButton } from "@/components/PlayButton";
 import { Colors } from "@/constants/Colors";
@@ -15,7 +16,12 @@ import { useSettings } from "@/utils/atoms/settings";
 import { getPlayingRunTimeTicks } from "@/utils/jellyfin/mediaSourceVersion";
 import { getSeriesPlaybackTarget } from "@/utils/seriesPlaybackTarget";
 
-const ACCENT = { primary: Colors.primary, text: "#FFFFFF" };
+// As Play on a film's page: white on the system's glass (iOS 26), black on
+// the white pill elsewhere.
+const ACCENT = {
+  primary: Colors.primary,
+  text: hasLiquidGlass ? "#FFFFFF" : Colors.onPrimary,
+};
 
 /** "S2:E4", as the episode rows name an episode. */
 export const episodeCode = (episode: BaseItemDto): string =>

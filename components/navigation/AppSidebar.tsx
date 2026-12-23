@@ -188,6 +188,9 @@ export const AppSidebar: React.FC = () => {
   const tab = segments[2];
   const page = segments[3];
   const atTabRoot = page === undefined || page === "index";
+  // Downloads is a page of Home's tab ("/(auth)/(tabs)/(home)/downloads"),
+  // with a row of its own: there it is picked, not Home.
+  const onDownloads = tab === "(home)" && page === "downloads";
   const isAdmin = !!user?.Policy?.IsAdministrator;
 
   // The library on screen: a library's own page names it; the tab's page shows
@@ -317,7 +320,7 @@ export const AppSidebar: React.FC = () => {
         <SidebarRow
           label={t("tabs.home")}
           icon='home-outline'
-          selected={tab === "(home)"}
+          selected={tab === "(home)" && !onDownloads}
           onPress={() => {
             if (tab === "(home)" && atTabRoot) eventBus.emit("scrollToTop");
             else openTab("(home)");
@@ -365,7 +368,7 @@ export const AppSidebar: React.FC = () => {
           <SidebarRow
             label={t("home.downloads.downloads_title")}
             icon='arrow-down-circle-outline'
-            selected={segments[1] === "downloads"}
+            selected={onDownloads}
             onPress={() => router.push("/(auth)/downloads")}
           />
         )}

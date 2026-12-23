@@ -1,7 +1,7 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type React from "react";
 import { View, type ViewProps } from "react-native";
-import { GenreTags } from "./GenreTags";
+import { Text } from "./common/Text";
 import { MoviesTitleHeader } from "./movies/MoviesTitleHeader";
 import { Ratings } from "./Ratings";
 import { EpisodeTitleHeader } from "./series/EpisodeTitleHeader";
@@ -13,6 +13,14 @@ interface Props extends ViewProps {
   /** "Ends at 22:45", on the year line. */
   endsAt?: string | null;
 }
+
+/** The genres as one line of text, not chips. */
+const GenreLine: React.FC<{ genres?: string[] | null }> = ({ genres }) =>
+  genres?.length ? (
+    <Text className='mt-2 text-neutral-300' numberOfLines={1}>
+      {genres.join(" • ")}
+    </Text>
+  ) : null;
 
 export const ItemHeader: React.FC<Props> = ({
   item,
@@ -37,17 +45,17 @@ export const ItemHeader: React.FC<Props> = ({
     <View className='flex flex-col' {...props}>
       <View className='flex flex-col' {...props}>
         {/* The trailer is one of the actions under Play. */}
-        <Ratings item={item} formats={formats} className='mb-2' />
+        <Ratings item={item} formats={formats} plain className='mb-2' />
         {item.Type === "Episode" && (
           <View>
             <EpisodeTitleHeader item={item} endsAt={endsAt} />
-            <GenreTags genres={item.Genres!} />
+            <GenreLine genres={item.Genres} />
           </View>
         )}
         {item.Type === "Movie" && (
           <View>
             <MoviesTitleHeader item={item} endsAt={endsAt} />
-            <GenreTags genres={item.Genres!} />
+            <GenreLine genres={item.Genres} />
           </View>
         )}
       </View>

@@ -1,8 +1,19 @@
-import { Stack } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { Stack, useNavigation } from "expo-router";
 import type { TFunction } from "i18next";
 import type { ComponentProps } from "react";
+import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
+import {
+  HEADER_ICON_SIZE,
+  HeaderButton,
+  HeaderButtonGroup,
+} from "@/components/common/HeaderButton";
 import { HeaderGradient } from "@/components/common/HeaderGradient";
+import {
+  SidebarShowHeaderButton,
+  useAppSidebarHidden,
+} from "@/components/navigation/SidebarToggle";
 import { webHeaderOptions, webHeaderSize } from "@/utils/webHeader";
 
 type ICommonScreenOptions = ComponentProps<typeof Stack.Screen>["options"];
@@ -43,12 +54,43 @@ export const tvTabIndexScreenOptions: ICommonScreenOptions = {
   headerTransparent: Platform.OS === "ios",
 };
 
+/**
+ * On an iPad, with the sidebar put away, its ☰ before the back button, in one
+ * glass group as on Home: these pages keep their left edge for the swipe back,
+ * so nothing else brought the sidebar out there. The back button is drawn
+ * here, not by iOS, so the ☰ can stand first; with the sidebar out it stands
+ * alone. The swipe back is the stack's own and stays.
+ */
+const SidebarAndBack = () => {
+  const sidebarHidden = useAppSidebarHidden();
+  const navigation = useNavigation();
+  const { t } = useTranslation();
+  return (
+    <HeaderButtonGroup>
+      {sidebarHidden && <SidebarShowHeaderButton />}
+      <HeaderButton
+        accessibilityLabel={t("common.back")}
+        onPress={() => navigation.goBack()}
+      >
+        <Ionicons name='chevron-back' size={HEADER_ICON_SIZE} color='white' />
+      </HeaderButton>
+    </HeaderButtonGroup>
+  );
+};
+
+/** The iPad's ☰ and back group for a page under another, empty elsewhere. */
+export const sidebarAndBackOptions: ICommonScreenOptions =
+  Platform.OS === "ios" && Platform.isPad && !Platform.isTV
+    ? { headerLeft: () => <SidebarAndBack />, headerBackVisible: false }
+    : {};
+
 export const commonScreenOptions: ICommonScreenOptions = {
   title: "",
   headerShown: !Platform.isTV,
   headerTransparent: Platform.OS === "ios",
   headerShadowVisible: false,
   headerBlurEffect: "none",
+  ...sidebarAndBackOptions,
 };
 
 const routes = [

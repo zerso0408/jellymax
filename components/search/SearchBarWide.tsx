@@ -39,10 +39,12 @@ export const SearchBarWide: React.FC<
   PropsWithChildren<{
     ref?: Ref<TextInputInstance>;
     top: number;
+    /** Kept free before the field, for a button over that corner. */
+    leadingRoom?: number;
     value: string;
     onChangeText: (text: string) => void;
   }>
-> = ({ ref, top, value, onChangeText, children }) => {
+> = ({ ref, top, leadingRoom = 0, value, onChangeText, children }) => {
   const { t } = useTranslation();
   // At the width the page will have: coming in beside the sidebar, it slides
   // in whole instead of running off the right edge (useSettledPaneWidth).
@@ -67,6 +69,7 @@ export const SearchBarWide: React.FC<
           paddingTop: top,
           paddingBottom: SEARCH_BAR_GAP,
           paddingHorizontal: 16,
+          paddingLeft: Math.max(16, leadingRoom),
           flexDirection: oneRow ? "row" : "column",
           alignItems: "center",
           justifyContent: "center",

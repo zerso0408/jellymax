@@ -43,6 +43,11 @@ interface SearchSortMenuProps<T extends string> {
   order?: SortOrder;
   onOrder: (value: SortOrder) => void;
   t: (key: string) => string;
+  /**
+   * In a screen's header, where iOS draws the glass round its buttons: the
+   * button goes without its own.
+   */
+  inHeader?: boolean;
 }
 
 const orderOptions = ["asc", "desc"] as const;
@@ -58,26 +63,32 @@ export const SearchSortMenu = <T extends string>({
   order,
   onOrder,
   t,
+  inHeader = false,
 }: SearchSortMenuProps<T>) => {
   const current = sorts.find((s) => s.value === sort);
 
   if (Platform.OS === "ios" && !Platform.isTV) {
     return (
       <Host
-        style={{
-          justifyContent: "center",
-          alignItems: "center",
-          overflow: "visible",
-          height: SEARCH_TAB_ROW_HEIGHT,
-          width: SEARCH_SORT_BUTTON_WIDTH,
-          marginLeft: "auto",
-        }}
+        matchContents={inHeader}
+        style={
+          inHeader
+            ? { paddingHorizontal: 6 }
+            : {
+                justifyContent: "center",
+                alignItems: "center",
+                overflow: "visible",
+                height: SEARCH_TAB_ROW_HEIGHT,
+                width: SEARCH_SORT_BUTTON_WIDTH,
+                marginLeft: "auto",
+              }
+        }
       >
         <FixedOrderMenu
           label={
             <Button
               modifiers={[
-                buttonStyle("glass"),
+                buttonStyle(inHeader ? "plain" : "glass"),
                 accessibilityLabel(t("library.filters.sort_by")),
               ]}
             >

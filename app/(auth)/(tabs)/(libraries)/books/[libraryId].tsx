@@ -8,15 +8,10 @@ import { useHeaderHeight } from "expo-router/react-navigation";
 import { useAtomValue } from "jotai";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  FlatList,
-  Platform,
-  RefreshControl,
-  TextInput,
-  View,
-} from "react-native";
+import { FlatList, Platform, RefreshControl, View } from "react-native";
 import { BookCard } from "@/components/books/BookCard";
 import { HeaderButton } from "@/components/common/HeaderButton";
+import { LibrarySearchField } from "@/components/common/LibrarySearchField";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import { LibrarySidebarFrame } from "@/components/library/LibrarySidebar";
@@ -223,20 +218,11 @@ const BookLibraryScreen: React.FC<{ libraryId: string }> = ({ libraryId }) => {
         marginHorizontal: -(GRID_PADDING - GRID_GAP / 2),
       }}
     >
-      <View
-        className='flex-row items-center bg-neutral-900 rounded-xl px-3'
-        style={{ marginHorizontal: GRID_PADDING }}
-      >
-        <Ionicons name='search' size={16} color='#737373' />
-        <TextInput
+      <View className='flex-row' style={{ marginHorizontal: GRID_PADDING }}>
+        <LibrarySearchField
           value={search}
           onChangeText={setSearch}
           placeholder={t("books.search_placeholder")}
-          placeholderTextColor='#737373'
-          autoCorrect={false}
-          clearButtonMode='while-editing'
-          returnKeyType='search'
-          style={{ flex: 1, color: "white", paddingVertical: 9, marginLeft: 8 }}
         />
       </View>
 

@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { TextInput, TouchableOpacity, View } from "react-native";
+import { GlassSurface, hasLiquidGlass } from "@/components/common/GlassSurface";
 import { Text } from "@/components/common/Text";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
@@ -12,20 +13,26 @@ import {
 import useRouter from "@/hooks/useAppRouter";
 import { searchSettings } from "@/utils/settingsSearch";
 
+/** The field's height, a pill on Liquid Glass. */
+const SEARCH_FIELD_HEIGHT = 40;
+
 export const SettingsSearchField: React.FC<{
   value: string;
   onChange: (text: string) => void;
 }> = ({ value, onChange }) => {
   const { t } = useTranslation();
-  return (
-    <View className='flex flex-row items-center rounded-xl bg-neutral-900 px-3 h-10 mb-4'>
-      <Ionicons name='search' size={18} color='#8E8D91' />
+  // On iOS 26 the glass pill of the library's search fields, its grey
+  // lightened to read on the glass.
+  const grey = hasLiquidGlass ? "rgba(255,255,255,0.6)" : "#8E8D91";
+  const field = (
+    <>
+      <Ionicons name='search' size={18} color={grey} />
       <TextInput
         testID='settings-search'
         value={value}
         onChangeText={onChange}
         placeholder={t("home.settings.search.placeholder")}
-        placeholderTextColor='#8E8D91'
+        placeholderTextColor={grey}
         autoCorrect={false}
         returnKeyType='search'
         className='flex-1 ml-2 text-white text-base'
@@ -39,9 +46,29 @@ export const SettingsSearchField: React.FC<{
           onPress={() => onChange("")}
           hitSlop={8}
         >
-          <Ionicons name='close-circle' size={18} color='#8E8D91' />
+          <Ionicons name='close-circle' size={18} color={grey} />
         </TouchableOpacity>
       )}
+    </>
+  );
+  if (hasLiquidGlass)
+    return (
+      <GlassSurface
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          height: SEARCH_FIELD_HEIGHT,
+          borderRadius: SEARCH_FIELD_HEIGHT / 2,
+          paddingHorizontal: 14,
+          marginBottom: 16,
+        }}
+      >
+        {field}
+      </GlassSurface>
+    );
+  return (
+    <View className='flex flex-row items-center rounded-xl bg-neutral-900 px-3 h-10 mb-4'>
+      {field}
     </View>
   );
 };

@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { TouchableOpacity, View } from "react-native";
+import { GlassChip } from "@/components/common/GlassChip";
 import { HoverTouchable } from "@/components/common/HoverTouchable";
 import { Text } from "@/components/common/Text";
 import { useLargeWindow } from "@/hooks/useLargeWindow";
@@ -36,13 +37,21 @@ export const RecentSearches: React.FC<{
               key={query}
               onPress={() => onPick(query)}
               accessibilityRole='button'
-              className='flex-row items-center rounded-full bg-neutral-900 px-4'
-              style={{ minHeight: 40, maxWidth: 280 }}
+              style={{ maxWidth: 280 }}
             >
-              <Ionicons name='time-outline' size={16} color='#9CA3AF' />
-              <Text numberOfLines={1} className='ml-2 flex-shrink'>
-                {query}
-              </Text>
+              <GlassChip
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  paddingHorizontal: 16,
+                  minHeight: 40,
+                }}
+              >
+                <Ionicons name='time-outline' size={16} color='#9CA3AF' />
+                <Text numberOfLines={1} className='ml-2 flex-shrink'>
+                  {query}
+                </Text>
+              </GlassChip>
             </HoverTouchable>
           ))}
         </View>

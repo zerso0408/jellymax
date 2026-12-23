@@ -13,6 +13,7 @@ import {
   SettingsSearchField,
   SettingsSearchResults,
 } from "@/components/settings/SettingsSearch";
+import { sidebarAndBackOptions } from "@/components/stacks/NestedTabPageStack";
 import { SETTINGS_GROUPS } from "@/constants/SettingsSearch";
 import {
   WEB_SETTINGS_MAX_WIDTH,
@@ -23,8 +24,10 @@ import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useSettingsCategories } from "@/hooks/useSettingsCategories";
 import { useSidebarPane } from "@/hooks/useSidebarPane";
 import {
+  isMoreSubpage,
   type MoreSidebarPlace,
   moreSidebarPlace,
+  ownsMoreHeaderTitle,
   SETTINGS_OVERVIEW,
   settingsRouteName,
 } from "@/utils/moreSidebar";
@@ -42,7 +45,7 @@ export interface MoreNavigation {
   setOptions?: (options: {
     headerTitle?: string;
     headerBackVisible?: boolean;
-    headerLeft?: () => null;
+    headerLeft?: (() => ReactNode) | undefined;
   }) => void;
 }
 
@@ -90,23 +93,34 @@ export const MoreSidebarFrame: React.FC<{
   // the page and the sidebar start under it; the sidebar names the page. A
   // window narrowed past the sidebar gets both back.
   const isSidebarPage = !!place;
+  // A page under a section's own one keeps its back button, behind the
+  // iPad's ☰ as on every other page opened from another.
+  const subpage = isMoreSubpage(routeName);
   // No back button: the corner is the iPad sidebar's menu button's.
-  useSidebarToggleSpot(isSidebarPage && showsSidebar);
+  useSidebarToggleSpot(isSidebarPage && showsSidebar && !subpage);
   const { setOptions } = navigation;
   useLayoutEffect(() => {
     if (!isSidebarPage) return;
     setOptions?.({
-      ...(showsSidebar ? hideBackOptions : showBackOptions),
+      ...(showsSidebar && !subpage ? hideBackOptions : showBackOptions),
+      ...(subpage &&
+        (sidebarAndBackOptions as {
+          headerLeft?: () => ReactNode;
+          headerBackVisible?: boolean;
+        })),
       // The tab's first page shows the favorites beside the sidebar.
       ...(Platform.OS === "web" &&
         routeName === "index" && {
           headerTitle: t(showsSidebar ? "tabs.favorites" : "tabs.more"),
         }),
-      ...(Platform.OS === "ios" && {
-        headerTitle: showsSidebar ? "" : undefined,
-      }),
+      // A page under a section's own keeps the title it sets ("Series").
+      ...(Platform.OS === "ios" &&
+        !subpage &&
+        !ownsMoreHeaderTitle(routeName) && {
+          headerTitle: showsSidebar ? "" : undefined,
+        }),
     });
-  }, [isSidebarPage, showsSidebar, setOptions, routeName, t]);
+  }, [isSidebarPage, showsSidebar, subpage, setOptions, routeName, t]);
 
   if (!showsSidebar || !place) return children;
   // The app's sidebar holds the More menu; the settings keep
@@ -139,15 +153,20 @@ const isWide = (place: MoreSidebarPlace) =>
 
 /**
  * Keeps a page's rows at a width the eye can follow. The pages keep clear of
- * the safe area's right side already, so the room to spare is handed to them
- * as that: the page still scrolls, and shows its scroll bar, at the edge.
+ * the safe area's sides already, so the room to spare is handed to them as
+ * that, half each side: all on the right, the rows stood off to the left of
+ * a wide page. The page still scrolls, and shows its scroll bar, at the edge.
  */
 const ReadableWidth: React.FC<{ children: ReactNode }> = ({ children }) => {
   const insets = useSafeAreaInsets();
   const { listWidth } = useSidebarPane();
   const spare = Math.max(0, listWidth - WEB_SETTINGS_MAX_WIDTH);
   const value = useMemo(
-    () => ({ ...insets, right: insets.right + spare }),
+    () => ({
+      ...insets,
+      left: insets.left + spare / 2,
+      right: insets.right + spare / 2,
+    }),
     [insets, spare],
   );
   return (

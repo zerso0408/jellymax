@@ -100,7 +100,9 @@ describe("series page", () => {
   test("shows a series that has no artwork", async () => {
     await renderPage({ Id: "series-1", Name: "A Show", Type: "Series" });
 
-    expect(await screen.findByText("A Show")).toBeTruthy();
+    // In a large window the name also stands on the poster, where a series
+    // without a logo has it.
+    expect((await screen.findAllByText("A Show")).length).toBeGreaterThan(0);
     expect(screen.getByTestId("header")).toBeTruthy();
   });
 
@@ -112,7 +114,7 @@ describe("series page", () => {
       BackdropImageTags: ["backdrop"],
     });
 
-    await screen.findByText("A Show");
+    await screen.findAllByText("A Show");
     expect(
       screen.getByTestId(/\/Items\/series-1\/Images\/Backdrop\?.*tag=backdrop/),
     ).toBeTruthy();

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Platform, type ViewProps } from "react-native";
 import { useWikidataAwards } from "@/hooks/useWikidataAwards";
 import { Badge } from "./Badge";
+import { PlainRating } from "./PlainRating";
 
 /**
  * A single badge summarising a title's awards.
@@ -13,8 +14,12 @@ import { Badge } from "./Badge";
  * glance; otherwise it falls back to the overall wins/nominations tally.
  */
 export const AwardsBadge: React.FC<
-  ViewProps & { item?: BaseItemDto | null }
-> = ({ item, ...props }) => {
+  ViewProps & {
+    item?: BaseItemDto | null;
+    /** As text with its trophy, not a badge: an item page's ratings line. */
+    plain?: boolean;
+  }
+> = ({ item, plain, ...props }) => {
   const { t } = useTranslation();
   const awards = useWikidataAwards(item);
 
@@ -57,6 +62,14 @@ export const AwardsBadge: React.FC<
       return null;
     }
   }
+
+  if (plain)
+    return (
+      <PlainRating
+        icon={<Ionicons name='trophy' size={13} color='#e0b34a' />}
+        text={text}
+      />
+    );
 
   return (
     <Badge

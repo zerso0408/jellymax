@@ -1,4 +1,8 @@
-import { moreSidebarPlace } from "./moreSidebar";
+import {
+  isMoreSubpage,
+  moreSidebarPlace,
+  ownsMoreHeaderTitle,
+} from "./moreSidebar";
 
 test.each([
   ["index", "favorites"],
@@ -28,4 +32,35 @@ test.each([
   "watchlists/[watchlistId]",
 ])("%s has no sidebar", (route) => {
   expect(moreSidebarPlace(route)).toBeNull();
+});
+
+// A page under a section's own one had its back button taken away with the
+// section's: "Show all" under Favorites left no way back.
+describe("isMoreSubpage", () => {
+  test.each([
+    ["favorites/see-all", true],
+    ["server/users/[userId]", true],
+    ["server/logs/[name]", true],
+    ["remote/[sessionId]", true],
+    ["server/users/new", true],
+    ["favorites/index", false],
+    ["index", false],
+    ["server/users/index", true],
+    ["server/devices", true],
+    ["server/logs/index", true],
+    ["server/index", false],
+    ["remote/index", false],
+    ["settings/appearance/page", false],
+    ["sessions/index", false],
+  ])("%s → %s", (route, expected) => {
+    expect(isMoreSubpage(route)).toBe(expected);
+  });
+});
+
+// The sidebar blanked the header's title on its pages, and with it the
+// watchlist's switch of kinds that an iPad puts there.
+test("only the watchlist keeps its header's middle from the sidebar", () => {
+  expect(ownsMoreHeaderTitle("watchlists/index")).toBe(true);
+  expect(ownsMoreHeaderTitle("favorites/index")).toBe(false);
+  expect(ownsMoreHeaderTitle("index")).toBe(false);
 });

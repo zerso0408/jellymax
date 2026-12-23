@@ -36,7 +36,10 @@ jest.mock("@/components/settings/QuickConnect", () => ({
 
 const setOptions = jest.fn();
 
-const Page = () => <Text testID='page'>{useSafeAreaInsets().right}</Text>;
+const Page = () => {
+  const { left, right } = useSafeAreaInsets();
+  return <Text testID='page'>{`${left},${right}`}</Text>;
+};
 
 /** The page and its sidebar; answers the names of the stack a press leaves. */
 const renderAt = async (routeName: string, stack: string[], width = 1280) => {
@@ -132,12 +135,13 @@ test("the search in the sidebar opens the screen a setting is on", async () => {
 
 test("rows of settings keep a readable width, posters take it all", async () => {
   await renderAt("settings", ["index", "settings"]);
-  // 1280 less the sidebar (232), the scroll bar (10) and the width kept (792).
-  expect(screen.getByTestId("page")).toHaveTextContent("246");
+  // 1280 less the sidebar (232), the scroll bar (10) and the width kept (792),
+  // half each side: all on the right left the rows off to one side.
+  expect(screen.getByTestId("page")).toHaveTextContent("123,123");
   await screen.unmount();
 
   await renderAt("favorites/see-all", ["index", "favorites/see-all"]);
-  expect(screen.getByTestId("page")).toHaveTextContent("0");
+  expect(screen.getByTestId("page")).toHaveTextContent("0,0");
 });
 
 test("no categories in a narrow window or on a phone", async () => {

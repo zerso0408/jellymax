@@ -442,7 +442,10 @@ export const QuickConnect: React.FC<Props> = ({
                 {/* Spaced with styles: a release build drops the space-y classes. */}
                 <View style={{ gap: 16 }}>
                   {userPicker}
-                  <View className='p-4 border border-neutral-800 rounded-xl bg-neutral-900 w-full space-y-4'>
+                  <View
+                    className='p-4 border border-neutral-800 rounded-xl bg-neutral-900 w-full'
+                    style={{ gap: 16 }}
+                  >
                     {hint}
                     {codeEntry}
                   </View>

@@ -6,6 +6,7 @@ import {
   stackScreenOptions,
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
+import { isLargeApple } from "@/utils/largeApple";
 
 export default function SearchLayout() {
   const { t } = useTranslation();
@@ -14,7 +15,9 @@ export default function SearchLayout() {
       <Stack.Screen
         name='index'
         options={{
-          headerShown: !Platform.isTV,
+          // iPad and Mac draw their search field where the bar would be,
+          // the page's buttons beside it: the bar had only the title.
+          headerShown: !Platform.isTV && !isLargeApple,
           headerTitle: t("tabs.search"),
           headerBlurEffect: "none",
           headerTransparent: Platform.OS === "ios",

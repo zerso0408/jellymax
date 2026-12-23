@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { ScrollView, TouchableOpacity } from "react-native";
+import { ScrollView, TouchableOpacity, View } from "react-native";
+import { GlassChip } from "@/components/common/GlassChip";
 import { Text } from "@/components/common/Text";
 import type { SearchResultFilter } from "@/utils/searchResults";
 
@@ -35,17 +36,19 @@ export const SearchResultFilters: React.FC<{
             onPress={() => onChange(filter)}
             accessibilityRole='tab'
             accessibilityState={{ selected }}
-            className={`rounded-full px-4 py-2 ${
-              selected ? "bg-accent-600" : "bg-neutral-900"
-            }`}
           >
-            <Text
-              className={
-                selected ? "font-semibold text-black" : "text-neutral-300"
-              }
-            >
-              {labels[filter]}
-            </Text>
+            {/* The chosen type white, the others glass. */}
+            {selected ? (
+              <View className='rounded-full px-4 py-2 bg-accent-600'>
+                <Text className='font-semibold text-black'>
+                  {labels[filter]}
+                </Text>
+              </View>
+            ) : (
+              <GlassChip style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
+                <Text className='text-neutral-200'>{labels[filter]}</Text>
+              </GlassChip>
+            )}
           </TouchableOpacity>
         );
       })}

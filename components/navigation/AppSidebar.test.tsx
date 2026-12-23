@@ -107,6 +107,18 @@ test("lists the tabs and every library, the tab on screen picked", async () => {
   ).not.toBeSelected();
 });
 
+// Downloads is a page of Home's tab, and the sidebar picked Home for it.
+test("on the downloads page Downloads is picked, not Home", async () => {
+  mockSegments = ["(auth)", "(tabs)", "(home)", "downloads"];
+  await renderSidebar();
+  expect(
+    await screen.findByRole("button", {
+      name: "home.downloads.downloads_title",
+    }),
+  ).toBeSelected();
+  expect(screen.getByRole("button", { name: "tabs.home" })).not.toBeSelected();
+});
+
 test("a library the tab shows is picked in place, one with a screen opens it", async () => {
   const store = await renderSidebar();
   await fireEvent.press(await screen.findByRole("button", { name: "Movies" }));

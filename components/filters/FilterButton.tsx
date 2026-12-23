@@ -1,6 +1,8 @@
 import { FontAwesome, Ionicons } from "@expo/vector-icons";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { TouchableOpacity, View, type ViewProps } from "react-native";
+import { GlassChip } from "@/components/common/GlassChip";
+import { hasLiquidGlass } from "@/components/common/GlassSurface";
 import { Text } from "@/components/common/Text";
 import { Colors } from "@/constants/Colors";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
@@ -96,43 +98,69 @@ export const FilterButton = <T,>({
     );
   }
 
+  const selected = values.length > 0;
+  const label = (
+    <>
+      <Text
+        className={`
+          ${selected ? "text-black" : "text-neutral-100"}
+          text-xs font-semibold`}
+      >
+        {title}
+      </Text>
+      {icon === "filter" ? (
+        <Ionicons
+          name='filter'
+          size={14}
+          color={selected ? Colors.onPrimary : "white"}
+          style={{ opacity: 0.5 }}
+        />
+      ) : (
+        <FontAwesome
+          name='sort'
+          size={14}
+          color={selected ? Colors.onPrimary : "white"}
+          style={{ opacity: 0.5 }}
+        />
+      )}
+    </>
+  );
+
   return (
     <TouchableOpacity onPress={openSheet}>
-      <View
-        className={`
-          px-3 py-1.5 rounded-full flex flex-row items-center space-x-1
-          ${
-            values.length > 0
-              ? "bg-accent-600  border border-accent-700"
-              : "bg-neutral-900 border border-neutral-900"
-          }
-          ${filters?.length === 0 ? "opacity-50" : ""}
-        `}
-        {...props}
-      >
-        <Text
+      {!selected && hasLiquidGlass ? (
+        // On iOS 26 a chip not in use is glass, as the library's Filter
+        // chip; one in use keeps the accent fill.
+        <GlassChip style={{ paddingHorizontal: 12, paddingVertical: 6 }}>
+          {/* An empty filter dims its label: a glass view with any opacity
+              draws light grey. */}
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 4,
+              opacity: filters?.length === 0 ? 0.5 : 1,
+            }}
+          >
+            {label}
+          </View>
+        </GlassChip>
+      ) : (
+        <View
           className={`
-            ${values.length > 0 ? "text-black" : "text-neutral-100"}
-            text-xs font-semibold`}
+            px-3 py-1.5 rounded-full flex flex-row items-center space-x-1
+            ${
+              selected
+                ? "bg-accent-600  border border-accent-700"
+                : "bg-neutral-900 border border-neutral-900"
+            }
+            ${filters?.length === 0 ? "opacity-50" : ""}
+          `}
+          {...props}
         >
-          {title}
-        </Text>
-        {icon === "filter" ? (
-          <Ionicons
-            name='filter'
-            size={14}
-            color={values.length > 0 ? Colors.onPrimary : "white"}
-            style={{ opacity: 0.5 }}
-          />
-        ) : (
-          <FontAwesome
-            name='sort'
-            size={14}
-            color={values.length > 0 ? Colors.onPrimary : "white"}
-            style={{ opacity: 0.5 }}
-          />
-        )}
-      </View>
+          {label}
+        </View>
+      )}
     </TouchableOpacity>
   );
 };

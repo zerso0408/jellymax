@@ -38,6 +38,9 @@ import {
 import { parseTVSetupLink, type TVSetupTarget } from "@/utils/tvSetupPairing";
 import { sendTVSetup } from "@/utils/tvSetupSocket";
 
+/** The pairing form's width on a tablet: a phone's column. */
+const PAIRING_FORM_MAX_WIDTH = 420;
+
 type ScreenState =
   | "scanning"
   | "no-permission"
@@ -421,56 +424,66 @@ export const CompanionLoginScreen: React.FC = () => {
           }}
           keyboardShouldPersistTaps='handled'
         >
-          <Text className='mb-2 text-center text-2xl font-bold text-white'>
-            {t("companion_login.login_as", { username: user?.Name ?? "" })}
-          </Text>
-
-          <Text className='mb-6 text-center text-base text-gray-400'>
-            {t("companion_login.on_server", { server })}
-          </Text>
-
-          <View className='mb-6 items-center'>
-            <Text className='mb-2 text-sm text-gray-400'>
-              {t("companion_login.pairing_code_label")}
+          {/* One column as wide as a phone's: across a tablet the six cells
+              stood far apart and Authorize ran from edge to edge. */}
+          <View
+            style={{
+              width: "100%",
+              maxWidth: PAIRING_FORM_MAX_WIDTH,
+              alignSelf: "center",
+            }}
+          >
+            <Text className='mb-2 text-center text-2xl font-bold text-white'>
+              {t("companion_login.login_as", { username: user?.Name ?? "" })}
             </Text>
 
-            {typed ? (
-              <PinInput
-                testID='pairing-code'
-                value={code}
-                onChangeText={setCode}
-                inBottomSheet={false}
-                // Authorize stays in reach above the keyboard, so the number
-                // pad needs no toolbar of its own.
-                inputAccessoryViewID={toolbarId}
-                onSubmitEditing={handleAuthorize}
-                autoFocus
-              />
-            ) : (
-              <Text className='text-center text-4xl font-bold tracking-[6px] text-white'>
-                {code}
+            <Text className='mb-6 text-center text-base text-gray-400'>
+              {t("companion_login.on_server", { server })}
+            </Text>
+
+            <View className='mb-6 items-center'>
+              <Text className='mb-2 text-sm text-gray-400'>
+                {t("companion_login.pairing_code_label")}
               </Text>
+
+              {typed ? (
+                <PinInput
+                  testID='pairing-code'
+                  value={code}
+                  onChangeText={setCode}
+                  inBottomSheet={false}
+                  // Authorize stays in reach above the keyboard, so the number
+                  // pad needs no toolbar of its own.
+                  inputAccessoryViewID={toolbarId}
+                  onSubmitEditing={handleAuthorize}
+                  autoFocus
+                />
+              ) : (
+                <Text className='text-center text-4xl font-bold tracking-[6px] text-white'>
+                  {code}
+                </Text>
+              )}
+            </View>
+
+            <Button
+              onPress={handleAuthorize}
+              disabled={!code.trim()}
+              color='accent'
+              textClassName='flex-1 text-center'
+            >
+              {t("companion_login.authorize_button")}
+            </Button>
+
+            {ExpoCamera && (
+              <View className='mt-3 items-center'>
+                <TouchableOpacity onPress={handleScanAgain} className='py-2'>
+                  <Text className='text-sm text-gray-500 underline'>
+                    {t("companion_login.scan_again")}
+                  </Text>
+                </TouchableOpacity>
+              </View>
             )}
           </View>
-
-          <Button
-            onPress={handleAuthorize}
-            disabled={!code.trim()}
-            color='accent'
-            textClassName='flex-1 text-center'
-          >
-            {t("companion_login.authorize_button")}
-          </Button>
-
-          {ExpoCamera && (
-            <View className='mt-3 items-center'>
-              <TouchableOpacity onPress={handleScanAgain} className='py-2'>
-                <Text className='text-sm text-gray-500 underline'>
-                  {t("companion_login.scan_again")}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          )}
         </ScrollView>
       </KeyboardAvoidingView>
     );

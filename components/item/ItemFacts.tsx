@@ -11,6 +11,8 @@ const LABEL_MIN_WIDTH = 96;
 
 interface Props extends ViewProps {
   item: BaseItemDto;
+  /** The file's resolution, dynamic range and sound. */
+  formats?: string[];
 }
 
 /** A label and its value, as the credits lines draw theirs. */
@@ -31,10 +33,10 @@ const FactLine: React.FC<{ label: string; value: string }> = ({
 
 /**
  * The item's facts under its overview in a large window: the credits, then
- * studio, release date, original title and country. The phone shows only
+ * studio, release date, original title, country and the file's quality. The phone shows only
  * the credits there.
  */
-export const ItemFacts: React.FC<Props> = ({ item, ...props }) => {
+export const ItemFacts: React.FC<Props> = ({ item, formats, ...props }) => {
   const { t, i18n } = useTranslation();
 
   const studios = (item.Studios ?? [])
@@ -71,6 +73,12 @@ export const ItemFacts: React.FC<Props> = ({ item, ...props }) => {
       ) : null}
       {countries ? (
         <FactLine label={t("item_card.facts.country")} value={countries} />
+      ) : null}
+      {formats?.length ? (
+        <FactLine
+          label={t("item_card.facts.quality")}
+          value={formats.join(" · ")}
+        />
       ) : null}
     </View>
   );

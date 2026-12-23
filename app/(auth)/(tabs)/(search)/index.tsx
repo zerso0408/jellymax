@@ -33,7 +33,10 @@ import {
   getItemNavigation,
   TouchableItemRouter,
 } from "@/components/common/TouchableItemRouter";
-import { useSidebarToggleSpot } from "@/components/navigation/SidebarToggle";
+import {
+  useAppSidebarHidden,
+  useSidebarToggleSpot,
+} from "@/components/navigation/SidebarToggle";
 import { LoadingSkeleton } from "@/components/search/LoadingSkeleton";
 import { RecentSearches } from "@/components/search/RecentSearches";
 import {
@@ -102,6 +105,14 @@ import { createStreamystatsApi } from "@/utils/streamystats";
  * hides behind a button and cannot be focused from a key.
  */
 const pageSearchField = isLargeApple || Platform.OS === "web";
+/**
+ * The field's top under the status bar on iPad and Mac, where it stands in
+ * the navigation bar's place: centred on the sidebar's floating ☰ (48 high,
+ * 3 above the inset), the field being 44 high.
+ */
+const SEARCH_BAR_IN_HEADER_TOP = -1;
+/** Room for that ☰ before the field: its 48, its 16 inset and a gap. */
+const SEARCH_BAR_TOGGLE_ROOM = 16 + 48 + 12;
 
 // The people and studio requests are covered by utils/jellyfin/search.test.ts,
 // the TV's studio section by components/search/TVSearchPage.test.tsx.
@@ -121,6 +132,12 @@ export default function SearchPage() {
   const { width: windowWidth } = useWindowDimensions();
   // Read from the context so a page with no header gets 0, as on the home.
   const headerHeight = useContext(HeaderHeightContext) ?? 0;
+  // iPad and Mac have no navigation bar here: their field stands in its
+  // place, level with the sidebar's ☰ (SEARCH_BAR_IN_HEADER_TOP).
+  const sidebarHidden = useAppSidebarHidden() && isLargeApple;
+  const barTop = isLargeApple
+    ? insets.top + SEARCH_BAR_IN_HEADER_TOP
+    : headerHeight;
   // What the page's own bar takes on iPad and Mac, under the navigation bar,
   // whose room the system adds to the scroll view by itself (the native tabs
   // set that whatever the page asks for).
@@ -133,7 +150,7 @@ export default function SearchPage() {
   // header, or the picture had a hard edge under the field.
   const heroBleedTop =
     Platform.OS === "ios"
-      ? headerHeight + (pageSearchField ? barSpace : SEARCH_TAB_ROW_HEIGHT) + 16
+      ? barTop + (pageSearchField ? barSpace : SEARCH_TAB_ROW_HEIGHT) + 16
       : Platform.OS === "web" && pageSearchField
         ? barSpace + 16
         : 0;
@@ -1247,7 +1264,10 @@ export default function SearchPage() {
       <SearchBarWide
         ref={searchFieldRef}
         // Under a see-through header on iOS; the web's header takes its own room.
-        top={Platform.OS === "ios" ? headerHeight : 0}
+        top={Platform.OS === "ios" ? barTop : 0}
+        // The sidebar's floating ☰ takes the leading corner while it is
+        // put away.
+        leadingRoom={sidebarHidden ? SEARCH_BAR_TOGGLE_ROOM : 0}
         value={search}
         onChangeText={(text) => {
           router.setParams({ q: "" });

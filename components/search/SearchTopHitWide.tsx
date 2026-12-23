@@ -5,6 +5,8 @@ import { useAtomValue } from "jotai";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
+import { GlassChip } from "@/components/common/GlassChip";
+import { hasLiquidGlass } from "@/components/common/GlassSurface";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { TouchableItemRouter } from "@/components/common/TouchableItemRouter";
@@ -140,16 +142,33 @@ export const SearchTopHitWide: React.FC<{ item: BaseItemDto }> = ({ item }) => {
                   flexDirection: "row",
                   alignItems: "center",
                   alignSelf: "flex-start",
-                  gap: 8,
                   marginTop: 4,
-                  paddingHorizontal: 20,
-                  paddingVertical: 10,
                   borderRadius: 999,
-                  backgroundColor: Colors.primary,
                 }}
               >
-                <Ionicons name='play' size={16} color={Colors.onPrimary} />
-                <Text className='font-bold text-black'>{t("common.play")}</Text>
+                {/* Play as on the item page: the system's glass on iOS 26,
+                    white elsewhere. */}
+                <GlassChip
+                  fallbackColor={Colors.primary}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 8,
+                    paddingHorizontal: 20,
+                    paddingVertical: 10,
+                  }}
+                >
+                  <Ionicons
+                    name='play'
+                    size={16}
+                    color={hasLiquidGlass ? "#FFFFFF" : Colors.onPrimary}
+                  />
+                  <Text
+                    className={`font-bold ${hasLiquidGlass ? "" : "text-black"}`}
+                  >
+                    {t("common.play")}
+                  </Text>
+                </GlassChip>
               </Pressable>
             ) : null}
           </View>

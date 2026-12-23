@@ -16,6 +16,7 @@ import {
   type ViewProps,
   type ViewStyle,
 } from "react-native";
+import { GlassSurface, hasLiquidGlass } from "@/components/common/GlassSurface";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import {
@@ -27,6 +28,16 @@ import { HERO_AUTO_ADVANCE_MS } from "@/constants/HomeLayout";
 import { WEB_TOP_SHADE_COLORS } from "@/constants/WebHeader";
 import { usePaneWidth } from "@/hooks/useSidebarPane";
 import type { HeroCarouselFilterSection, HeroCarouselItem } from "@/modules";
+
+/** The hero's label and filter button: the system's glass on iOS 26. */
+const HeroSurface: React.FC<
+  React.ComponentProps<typeof View> & { interactive?: boolean }
+> = ({ interactive, ...props }) =>
+  hasLiquidGlass ? (
+    <GlassSurface interactive={interactive} {...props} />
+  ) : (
+    <View {...props} />
+  );
 
 /** The hero's height against the window width, as the TV hero's backdrop. */
 const HEIGHT_RATIO = 0.5;
@@ -278,7 +289,7 @@ const HeroSlide: React.FC<{
       }}
     >
       {item.label ? (
-        <View
+        <HeroSurface
           style={{
             flexDirection: "row",
             alignItems: "center",
@@ -287,7 +298,9 @@ const HeroSlide: React.FC<{
             paddingHorizontal: 10,
             paddingVertical: 4,
             borderRadius: 999,
-            backgroundColor: "rgba(255,255,255,0.15)",
+            backgroundColor: hasLiquidGlass
+              ? undefined
+              : "rgba(255,255,255,0.15)",
           }}
         >
           {item.labelIcon && LABEL_ICONS[item.labelIcon] ? (
@@ -307,7 +320,7 @@ const HeroSlide: React.FC<{
           >
             {item.label}
           </Text>
-        </View>
+        </HeroSurface>
       ) : null}
       {item.logoUrl ? (
         <Image
@@ -625,19 +638,22 @@ export const HomeHeroWide: React.FC<{
             title={filterLabel}
             groups={groups}
             trigger={
-              <View
+              <HeroSurface
                 accessibilityLabel={filterLabel}
+                interactive
                 style={{
                   width: 36,
                   height: 36,
                   borderRadius: 18,
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: "rgba(0,0,0,0.45)",
+                  backgroundColor: hasLiquidGlass
+                    ? undefined
+                    : "rgba(0,0,0,0.45)",
                 }}
               >
                 <Ionicons name='filter' size={18} color='#FFFFFF' />
-              </View>
+              </HeroSurface>
             }
           />
         </View>

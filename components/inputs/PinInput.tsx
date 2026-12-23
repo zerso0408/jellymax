@@ -147,17 +147,19 @@ const styles = StyleSheet.create({
     width: 40,
     height: 48,
     borderWidth: 1,
-    borderColor: "#374151",
-    borderRadius: 8,
+    // The app's neutral greys and its white accent; the indigo of old stood
+    // apart from everything around it.
+    borderColor: "#404040",
+    borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#1F2937",
+    backgroundColor: "#262626",
   },
   activeCell: {
-    borderColor: "#6366F1",
+    borderColor: Colors.primary,
   },
   filledCell: {
-    borderColor: "#4B5563",
+    borderColor: "#525252",
   },
   digit: {
     fontSize: 24,
@@ -168,7 +170,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     width: 2,
     height: 24,
-    backgroundColor: "#6366F1",
+    backgroundColor: Colors.primary,
   },
   webCells: {
     justifyContent: "center",

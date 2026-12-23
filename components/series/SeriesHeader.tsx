@@ -9,9 +9,15 @@ interface Props {
   item: BaseItemDto;
   /** Between the badges and the overview: the page's Play and its actions. */
   actions?: React.ReactNode;
+  /**
+   * A large window's order, as on a film's page there: the logo and the
+   * name are on the poster, so Play first, then the overview and one line
+   * of years and ratings. The credits are among the page's facts.
+   */
+  wide?: boolean;
 }
 
-export const SeriesHeader = ({ item, actions }: Props) => {
+export const SeriesHeader = ({ item, actions, wide }: Props) => {
   const startYear = useMemo(() => {
     if (item?.StartDate) {
       return new Date(item.StartDate)
@@ -52,6 +58,30 @@ export const SeriesHeader = ({ item, actions }: Props) => {
     return "";
   }, [startYear, endYear]);
 
+  if (wide)
+    return (
+      <View className='px-4 pb-4'>
+        {actions}
+        <Text>{item?.Overview}</Text>
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            alignItems: "center",
+            columnGap: 12,
+            rowGap: 4,
+            marginTop: 12,
+          }}
+        >
+          {Boolean(yearString) && (
+            <Text style={{ fontSize: 14, color: "#d4d4d4" }}>{yearString}</Text>
+          )}
+          {/* The age rating stands beside the genres on the poster. */}
+          <Ratings item={item} plain hideOfficialRating />
+        </View>
+      </View>
+    );
+
   return (
     <View className='px-4 py-4'>
       <Text className='text-3xl font-bold' style={{ lineHeight: 38 }}>
@@ -68,7 +98,7 @@ export const SeriesHeader = ({ item, actions }: Props) => {
         </Text>
       )}
       {/* The trailer is one of the actions under Play. */}
-      <Ratings item={item} className='mb-2' />
+      <Ratings item={item} plain className='mb-2' />
       {actions}
       <Text>{item?.Overview}</Text>
       <ItemCredits people={item.People} className='mt-4' />

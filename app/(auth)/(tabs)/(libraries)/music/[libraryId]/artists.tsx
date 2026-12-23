@@ -1,17 +1,29 @@
 import { getArtistApi } from "@jellyfin/sdk/lib/utils/api";
 import { FlashList } from "@shopify/flash-list";
-import { useInfiniteQuery } from "@tanstack/react-query";
 import { useAtom } from "jotai";
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshControl, View } from "react-native";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import { MusicArtistCard } from "@/components/music/MusicArtistCard";
+import {
+  letterListProps,
+  MUSIC_RAIL_GUTTER,
+  MusicLetterRail,
+} from "@/components/music/MusicLetterRail";
 import { useMusicLibraryId } from "@/components/music/MusicLibraryContext";
 import { Colors } from "@/constants/Colors";
+import {
+  type LetterPage,
+  useLetterJumpPages,
+} from "@/hooks/useLetterJumpPages";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
+import type {
+  AlphabetJumpParams,
+  ListWindow,
+} from "@/utils/jellyfin/alphabetJump";
 
 // Web uses Limit=100
 const ITEMS_PER_PAGE = 100;
@@ -25,18 +37,11 @@ export default function ArtistsScreen() {
 
   const isReady = Boolean(api && user?.Id && libraryId);
 
-  const {
-    data,
-    isLoading,
-    isError,
-    error,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    refetch,
-  } = useInfiniteQuery({
-    queryKey: ["music-artists", libraryId, user?.Id],
-    queryFn: async ({ pageParam = 0 }) => {
+  const fetchPage = useCallback(
+    async (
+      window: ListWindow,
+      bounds?: AlphabetJumpParams,
+    ): Promise<LetterPage> => {
       const response = await getArtistApi(api!).getArtists({
         userId: user?.Id,
         parentId: libraryId,
@@ -45,32 +50,31 @@ export default function ArtistsScreen() {
         fields: ["PrimaryImageAspectRatio", "SortName"],
         imageTypeLimit: 1,
         enableImageTypes: ["Primary", "Backdrop", "Banner", "Thumb"],
-        limit: ITEMS_PER_PAGE,
-        startIndex: pageParam,
+        limit: window.limit,
+        startIndex: window.start,
+        ...bounds,
       });
       return {
         items: response.data.Items || [],
-        totalCount: response.data.TotalRecordCount || 0,
-        startIndex: pageParam,
+        total: response.data.TotalRecordCount || 0,
       };
     },
-    getNextPageParam: (lastPage) => {
-      const nextStart = lastPage.startIndex + ITEMS_PER_PAGE;
-      return nextStart < lastPage.totalCount ? nextStart : undefined;
-    },
-    initialPageParam: 0,
+    [api, user?.Id, libraryId],
+  );
+  const pages = useLetterJumpPages({
+    queryKey: ["music-artists", libraryId, user?.Id],
+    fetchPage,
     enabled: isReady,
+    pageSize: ITEMS_PER_PAGE,
   });
-
-  const artists = useMemo(() => {
-    return data?.pages.flatMap((page) => page.items) || [];
-  }, [data]);
-
-  const handleEndReached = useCallback(() => {
-    if (hasNextPage && !isFetchingNextPage) {
-      fetchNextPage();
-    }
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  const {
+    items: artists,
+    isLoading,
+    isError,
+    error,
+    isFetchingNextPage,
+    refetch,
+  } = pages;
 
   if (!api || !user?.Id) {
     return (
@@ -122,11 +126,14 @@ export default function ArtistsScreen() {
   return (
     <View className='flex-1 bg-black'>
       <FlashList
+        key={pages.listKey}
         data={artists}
         contentContainerStyle={{
           paddingBottom: insets.bottom + 100,
           paddingTop: 8,
-          paddingHorizontal: 16,
+          paddingLeft: 16,
+          // The letter rail stands in this gutter.
+          paddingRight: pages.canJump ? MUSIC_RAIL_GUTTER : 16,
         }}
         refreshControl={
           <RefreshControl
@@ -137,8 +144,7 @@ export default function ArtistsScreen() {
             tintColor={Colors.primary}
           />
         }
-        onEndReached={handleEndReached}
-        onEndReachedThreshold={0.5}
+        {...letterListProps(pages)}
         renderItem={({ item }) => <MusicArtistCard artist={item} />}
         keyExtractor={(item) => item.Id!}
         ListFooterComponent={
@@ -149,6 +155,9 @@ export default function ArtistsScreen() {
           ) : null
         }
       />
+      {pages.canJump && (
+        <MusicLetterRail active={pages.activeLetter} onSelect={pages.jumpTo} />
+      )}
     </View>
   );
 }

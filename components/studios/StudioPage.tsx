@@ -66,6 +66,7 @@ export const StudioPage: React.FC<{
             id={studioId}
             filters={filters}
             count={count}
+            chipInHeader
             fetchSuggestions={fetchSuggestions}
           />
         }

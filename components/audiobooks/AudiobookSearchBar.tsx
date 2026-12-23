@@ -3,6 +3,7 @@ import type React from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
+import { GlassSurface, hasLiquidGlass } from "@/components/common/GlassSurface";
 import { LibrarySearchField } from "@/components/common/LibrarySearchField";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
 import { Colors } from "@/constants/Colors";
@@ -13,6 +14,8 @@ import type {
 
 /** The bar's side margin, the same as the grid's under it. */
 export const AUDIOBOOK_SEARCH_BAR_PADDING = 16;
+/** The filter button on Liquid Glass, as high as the search field. */
+const FILTER_BUTTON_SIZE = 40;
 
 interface Props {
   search: string;
@@ -77,6 +80,14 @@ export const AudiobookSearchBar: React.FC<Props> = ({
     [sort, filter, onSort, onFilter, t],
   );
 
+  const filterIcon = (
+    <Ionicons
+      name='filter'
+      size={18}
+      color={filter === "all" ? "white" : Colors.primaryLight}
+    />
+  );
+
   return (
     <View
       className='flex-row items-center bg-black'
@@ -95,13 +106,25 @@ export const AudiobookSearchBar: React.FC<Props> = ({
         title={t("audiobooks.sort.title")}
         groups={groups}
         trigger={
-          <View className='bg-neutral-900 rounded-xl p-2.5'>
-            <Ionicons
-              name='filter'
-              size={18}
-              color={filter === "all" ? "white" : Colors.primaryLight}
-            />
-          </View>
+          hasLiquidGlass ? (
+            // A round glass button beside the glass field.
+            <GlassSurface
+              interactive
+              style={{
+                width: FILTER_BUTTON_SIZE,
+                height: FILTER_BUTTON_SIZE,
+                borderRadius: FILTER_BUTTON_SIZE / 2,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {filterIcon}
+            </GlassSurface>
+          ) : (
+            <View className='bg-neutral-900 rounded-xl p-2.5'>
+              {filterIcon}
+            </View>
+          )
         }
       />
     </View>

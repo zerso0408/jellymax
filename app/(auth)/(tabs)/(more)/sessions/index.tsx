@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, TouchableOpacity, View } from "react-native";
 import { Badge } from "@/components/Badge";
+import { GlassSurface, hasLiquidGlass } from "@/components/common/GlassSurface";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import Poster from "@/components/posters/Poster";
@@ -66,6 +67,7 @@ interface SessionCardProps {
 const SESSION_POSTER_WIDTH = 80;
 
 const SessionCard = ({ session }: SessionCardProps) => {
+  const { t } = useTranslation();
   const api = useAtomValue(apiAtom);
   const [remainingTicks, setRemainingTicks] = useState<number>(0);
 
@@ -230,7 +232,9 @@ const SessionCard = ({ session }: SessionCardProps) => {
                 )}
               </Text>
               <Text className='text-xs opacity-50 align-right text-right'>
-                {formatTimeString(remainingTicks, "tick")} left
+                {t("home.sessions.time_left", {
+                  time: formatTimeString(remainingTicks, "tick"),
+                })}
               </Text>
             </View>
             <View className='align-bottom bg-gray-800 h-1'>
@@ -243,7 +247,7 @@ const SessionCard = ({ session }: SessionCardProps) => {
             </View>
 
             {/* Session controls */}
-            <View className='flex flex-row mt-2 space-x-4 justify-center'>
+            <SessionControlsBar>
               <TouchableOpacity
                 onPress={handlePrevious}
                 disabled={isControlLoading[PlaystateCommand.PreviousTrack]}
@@ -341,7 +345,7 @@ const SessionCard = ({ session }: SessionCardProps) => {
               >
                 <Ionicons name='volume-high' size={24} color='white' />
               </TouchableOpacity>
-            </View>
+            </SessionControlsBar>
 
             {/* Shuffle and repeat, on a row of their own: the one above
                 already holds seven buttons. Keyed by session, because the
@@ -356,6 +360,36 @@ const SessionCard = ({ session }: SessionCardProps) => {
     </View>
   );
 };
+
+/** Height of the glass bar that holds a session's controls. */
+const CONTROLS_BAR_HEIGHT = 44;
+
+/**
+ * The remote controls of a session: on iOS 26 one glass bar with the buttons
+ * spread across it, as a player's transport; elsewhere the row they were.
+ */
+const SessionControlsBar: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) =>
+  hasLiquidGlass ? (
+    <GlassSurface
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-around",
+        height: CONTROLS_BAR_HEIGHT,
+        borderRadius: CONTROLS_BAR_HEIGHT / 2,
+        paddingHorizontal: 8,
+        marginTop: 12,
+      }}
+    >
+      {children}
+    </GlassSurface>
+  ) : (
+    <View className='flex flex-row mt-2 space-x-4 justify-center'>
+      {children}
+    </View>
+  );
 
 interface TranscodingBadgesProps {
   properties: StreamProps;

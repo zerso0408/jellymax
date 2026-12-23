@@ -789,6 +789,7 @@
     "sessions": {
       "title": "Sessions",
       "no_active_sessions": "No active sessions",
+      "time_left": "{{time}} left",
       "select_session": "Select session",
       "now_playing": "Now playing:",
       "repeat_off": "Repeat off",
@@ -1418,7 +1419,8 @@
       "studios": "Studio",
       "released": "Released",
       "original_title": "Original title",
-      "country": "Country"
+      "country": "Country",
+      "quality": "Quality"
     }
   },
   "live_tv": {

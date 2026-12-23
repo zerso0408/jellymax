@@ -7,6 +7,7 @@ import {
   APP_SIDEBAR_HIDDEN_KEY,
   APP_SIDEBAR_WIDTH,
 } from "@/constants/WebSidebar";
+import { lastTap } from "@/test-utils/gestureHandler";
 import {
   appSidebarHiddenAtom,
   SidebarPaneWidthContext,
@@ -165,4 +166,20 @@ test("a window dragged wide has its pages narrowed at once, without a slide", as
   expect(screen.getByTestId("pane")).toHaveTextContent(
     String(1316 - APP_SIDEBAR_WIDTH),
   );
+});
+
+// Switched off by the tap that put the sidebar away, the recognizer swallowed
+// the next tap on the page, and a card took two more to open.
+test("a tap on the page puts the sidebar away and stays ready for the next", async () => {
+  const store = await renderFrame(true);
+  await act(async () => store.set(appSidebarHiddenAtom, false));
+  expect(lastTap.enabled).toBe(true);
+
+  await act(async () => lastTap.onEnd?.({}, true));
+  expect(store.get(appSidebarHiddenAtom)).toBe(true);
+  expect(lastTap.enabled).toBe(true);
+
+  // With the sidebar away a tap is the page's alone.
+  await act(async () => lastTap.onEnd?.({}, true));
+  expect(store.get(appSidebarHiddenAtom)).toBe(true);
 });

@@ -10,9 +10,11 @@ import {
   TouchableOpacity,
   useWindowDimensions,
   View,
+  type ViewStyle,
 } from "react-native";
 import { toast } from "sonner-native";
 import { BookCover } from "@/components/books/BookCover";
+import { GlassSurface, hasLiquidGlass } from "@/components/common/GlassSurface";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
@@ -228,27 +230,40 @@ export default function BookScreen() {
         <TouchableOpacity
           onPress={actions.openReader}
           disabled={!readable}
-          className={`flex-1 flex-row items-center justify-center rounded-full py-3.5 ${
-            readable ? "bg-accent-600" : "bg-neutral-800"
-          }`}
+          className='flex-1'
           accessibilityRole='button'
         >
-          <Ionicons
-            name='book-outline'
-            size={20}
-            color={readable ? Colors.onPrimary : "white"}
-          />
-          <Text
-            className={`font-semibold ml-2 ${readable ? "text-black" : "text-white"}`}
+          <GlassOr
+            className={`flex-row items-center justify-center rounded-full py-3.5 ${
+              readable ? "bg-accent-600" : "bg-neutral-800"
+            }`}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              height: ACTION_SIZE,
+              borderRadius: ACTION_SIZE / 2,
+              // A glass view with any opacity set draws light grey.
+              ...(readable ? {} : { opacity: 0.5 }),
+            }}
           >
-            {readLabel}
-          </Text>
+            <Ionicons
+              name='book-outline'
+              size={20}
+              color={readable && !hasLiquidGlass ? Colors.onPrimary : "white"}
+            />
+            <Text
+              className={`font-semibold ml-2 ${
+                readable && !hasLiquidGlass ? "text-black" : "text-white"
+              }`}
+            >
+              {readLabel}
+            </Text>
+          </GlassOr>
         </TouchableOpacity>
         {(download.canDownload || download.state !== "none") && (
           <TouchableOpacity
             onPress={onDownload}
-            className='bg-neutral-800 rounded-full items-center justify-center'
-            style={{ width: 50, height: 50 }}
             accessibilityRole='button'
             accessibilityLabel={
               download.state === "done"
@@ -256,19 +271,24 @@ export default function BookScreen() {
                 : t("books.download")
             }
           >
-            {download.state === "downloading" ? (
-              <ActivityIndicator size='small' color='white' />
-            ) : (
-              <Ionicons
-                name={
-                  download.state === "done"
-                    ? "checkmark-circle"
-                    : "arrow-down-circle-outline"
-                }
-                size={24}
-                color={download.state === "done" ? "#22c55e" : "white"}
-              />
-            )}
+            <GlassOr
+              className='bg-neutral-800 rounded-full items-center justify-center'
+              style={roundAction}
+            >
+              {download.state === "downloading" ? (
+                <ActivityIndicator size='small' color='white' />
+              ) : (
+                <Ionicons
+                  name={
+                    download.state === "done"
+                      ? "checkmark-circle"
+                      : "arrow-down-circle-outline"
+                  }
+                  size={24}
+                  color={download.state === "done" ? "#22c55e" : "white"}
+                />
+              )}
+            </GlassOr>
           </TouchableOpacity>
         )}
         <PlatformDropdown
@@ -276,16 +296,23 @@ export default function BookScreen() {
           groups={menuGroups}
           trigger={
             <View
-              className='bg-neutral-800 rounded-full items-center justify-center'
-              style={{ width: 50, height: 50 }}
               accessibilityRole='button'
               accessibilityLabel={t("books.more")}
             >
-              {actions.busy ? (
-                <ActivityIndicator size='small' color='white' />
-              ) : (
-                <Ionicons name='ellipsis-horizontal' size={22} color='white' />
-              )}
+              <GlassOr
+                className='bg-neutral-800 rounded-full items-center justify-center'
+                style={roundAction}
+              >
+                {actions.busy ? (
+                  <ActivityIndicator size='small' color='white' />
+                ) : (
+                  <Ionicons
+                    name='ellipsis-horizontal'
+                    size={22}
+                    color='white'
+                  />
+                )}
+              </GlassOr>
             </View>
           }
         />
@@ -304,18 +331,33 @@ export default function BookScreen() {
         <TouchableOpacity
           onPress={() => void actions.kindle()}
           disabled={!!actions.busy}
-          className='flex-row items-center mt-4 bg-neutral-900 rounded-xl px-4 py-3'
+          className='mt-4'
           accessibilityRole='button'
         >
-          <Ionicons name='paper-plane-outline' size={18} color='white' />
-          <Text className='text-white ml-3 flex-1'>
-            {t("books.send_to_kindle")}
-          </Text>
-          {actions.busy === "kindle" ? (
-            <ActivityIndicator size='small' color='white' />
-          ) : (
-            <Ionicons name='chevron-forward' size={16} color='#737373' />
-          )}
+          <GlassOr
+            className='flex-row items-center bg-neutral-900 rounded-xl px-4 py-3'
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              borderRadius: 18,
+              paddingHorizontal: 16,
+              paddingVertical: 12,
+            }}
+          >
+            <Ionicons name='paper-plane-outline' size={18} color='white' />
+            <Text className='text-white ml-3 flex-1'>
+              {t("books.send_to_kindle")}
+            </Text>
+            {actions.busy === "kindle" ? (
+              <ActivityIndicator size='small' color='white' />
+            ) : (
+              <Ionicons
+                name='chevron-forward'
+                size={16}
+                color={hasLiquidGlass ? "rgba(255,255,255,0.6)" : "#737373"}
+              />
+            )}
+          </GlassOr>
         </TouchableOpacity>
       )}
 
@@ -345,3 +387,53 @@ export default function BookScreen() {
     </ScrollView>
   );
 }
+
+/**
+ * A dark tint on the glass: untinted, the wide Read pill took the light of
+ * the cover over it and drew light grey, where the film page's Play is dark.
+ */
+const GLASS_TINT = "rgba(0,0,0,0.6)";
+
+/** Height of the Read button and side of the round buttons beside it. */
+const ACTION_SIZE = 50;
+const roundAction: ViewStyle = {
+  width: ACTION_SIZE,
+  height: ACTION_SIZE,
+  borderRadius: ACTION_SIZE / 2,
+  alignItems: "center",
+  justifyContent: "center",
+};
+
+/**
+ * Liquid Glass where iOS 26 has it, as on the film and series pages;
+ * elsewhere the flat fill the class names give.
+ */
+const GlassOr: React.FC<{
+  className: string;
+  style: ViewStyle;
+  children: React.ReactNode;
+}> = ({ className, style, children }) =>
+  hasLiquidGlass ? (
+    // The glass behind the content, as the Play button has it: holding the
+    // content, the wide Read pill drew light grey.
+    <View style={style}>
+      <GlassSurface
+        interactive
+        tint={GLASS_TINT}
+        style={{
+          position: "absolute",
+          inset: 0,
+          borderRadius: 999,
+          overflow: "hidden",
+        }}
+      />
+      {children}
+    </View>
+  ) : (
+    <View
+      className={className}
+      style={{ width: style.width, height: style.height }}
+    >
+      {children}
+    </View>
+  );

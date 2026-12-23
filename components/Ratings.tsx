@@ -14,20 +14,64 @@ import type {
 import { MediaType } from "@/utils/seerr/types";
 import { AwardsBadge } from "./AwardsBadge";
 import { Badge } from "./Badge";
+import { PlainRating } from "./PlainRating";
 
 interface Props extends ViewProps {
   item?: BaseItemDto | null;
   /** The file's resolution, dynamic range and sound, after the ratings. */
   formats?: string[];
+  /** Plain text with small icons instead of badges: an item page's line. */
+  plain?: boolean;
+  /** Leaves the age rating out, where the page shows it already. */
+  hideOfficialRating?: boolean;
 }
 
 export const Ratings: React.FC<Props> = ({
   item,
   formats,
+  plain,
+  hideOfficialRating,
   className,
   ...props
 }) => {
   if (!item) return null;
+  if (plain)
+    return (
+      <View
+        {...props}
+        className={`flex flex-row flex-wrap items-center ${className ?? ""}`}
+        style={[{ columnGap: 12, rowGap: 4 }, props.style]}
+      >
+        {item.OfficialRating && !hideOfficialRating && (
+          <PlainRating text={item.OfficialRating} />
+        )}
+        {item.CommunityRating && (
+          <PlainRating
+            text={item.CommunityRating.toFixed(1)}
+            icon={<Ionicons name='star' size={13} color='gold' />}
+          />
+        )}
+        {item.CriticRating && (
+          <PlainRating
+            text={`${item.CriticRating}%`}
+            icon={
+              <Image
+                source={
+                  item.CriticRating < 60
+                    ? require("@/assets/images/rt_rotten.svg")
+                    : require("@/assets/images/rt_fresh.svg")
+                }
+                style={{ width: 13, height: 13 }}
+              />
+            }
+          />
+        )}
+        {formats?.map((format) => (
+          <PlainRating key={format} text={format} />
+        ))}
+        <AwardsBadge item={item} plain />
+      </View>
+    );
   return (
     // The caller's className is appended, not spread over the top: spreading
     // props last replaces this one outright, which cost the row its layout and

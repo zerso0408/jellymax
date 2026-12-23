@@ -199,6 +199,7 @@ export default function FavoritesSeeAllScreen() {
             <TitleFilterHeader
               id={`favorites-${itemType}`}
               filters={filters}
+              chipInHeader
               fetchSuggestions={
                 source
                   ? () => fetchSuggestions(source, { request: list, details })

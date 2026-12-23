@@ -11,11 +11,13 @@ import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   type StyleProp,
+  TextInput,
   TouchableOpacity,
   View,
   type ViewStyle,
 } from "react-native";
 import { toast } from "sonner-native";
+import { GlassSurface, hasLiquidGlass } from "@/components/common/GlassSurface";
 import { Input } from "@/components/common/Input";
 import { ItemImage } from "@/components/common/ItemImage";
 import { Text } from "@/components/common/Text";
@@ -28,6 +30,10 @@ import {
 import { useRemoteCommands } from "@/hooks/useRemoteSessions";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { remoteTitleLines } from "@/utils/jellyfin/remoteSessions";
+
+/** The search pill's height and placeholder grey on Liquid Glass. */
+const SEARCH_FIELD_HEIGHT = 40;
+const GLASS_GREY = "rgba(255,255,255,0.6)";
 
 /** The poster of a row, in points. */
 const ROW_POSTER_WIDTH = 40;
@@ -154,15 +160,41 @@ export const RemoteTitlePicker: React.FC<{ session: SessionInfoDto }> = ({
 
   return (
     <View className='flex flex-col gap-y-4'>
-      <Input
-        placeholder={t("remote.search_placeholder")}
-        accessibilityLabel={t("remote.search_placeholder")}
-        value={text}
-        onChangeText={setText}
-        autoCorrect={false}
-        clearButtonMode='while-editing'
-        returnKeyType='search'
-      />
+      {hasLiquidGlass ? (
+        // A glass pill with a magnifier, as the settings' search.
+        <GlassSurface
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            height: SEARCH_FIELD_HEIGHT,
+            borderRadius: SEARCH_FIELD_HEIGHT / 2,
+            paddingHorizontal: 14,
+          }}
+        >
+          <Ionicons name='search' size={18} color={GLASS_GREY} />
+          <TextInput
+            placeholder={t("remote.search_placeholder")}
+            placeholderTextColor={GLASS_GREY}
+            accessibilityLabel={t("remote.search_placeholder")}
+            value={text}
+            onChangeText={setText}
+            autoCorrect={false}
+            clearButtonMode='while-editing'
+            returnKeyType='search'
+            className='flex-1 ml-2 text-white text-base'
+          />
+        </GlassSurface>
+      ) : (
+        <Input
+          placeholder={t("remote.search_placeholder")}
+          accessibilityLabel={t("remote.search_placeholder")}
+          value={text}
+          onChangeText={setText}
+          autoCorrect={false}
+          clearButtonMode='while-editing'
+          returnKeyType='search'
+        />
+      )}
       {items?.length ? (
         <ListGroup title={search ? undefined : t("remote.continue_watching")}>
           {items.map((item) => (

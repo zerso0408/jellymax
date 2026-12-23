@@ -11,7 +11,7 @@ const {
 } = hasSwiftUI
   ? require("@expo/ui/swift-ui")
   : ({} as typeof import("@expo/ui/swift-ui"));
-const { pickerStyle, tag } = hasSwiftUI
+const { frame, pickerStyle, tag } = hasSwiftUI
   ? require("@expo/ui/swift-ui/modifiers")
   : ({} as typeof import("@expo/ui/swift-ui/modifiers"));
 
@@ -20,6 +20,12 @@ const { pickerStyle, tag } = hasSwiftUI
  * to its content, so it is told.
  */
 const SEGMENTED_CONTROL_HEIGHT = 36;
+
+/**
+ * In a header the control is drawn at the height of the glass buttons beside
+ * it; told less, it spilled out under its box and stood lower and thicker.
+ */
+const HEADER_SEGMENTED_CONTROL_HEIGHT = 48;
 
 export interface LibraryModeSegment<K extends string> {
   key: K;
@@ -37,6 +43,8 @@ interface Props<K extends string> {
    * cannot size itself to its segments there.
    */
   width?: number;
+  /** In a screen's header, level with the buttons beside it. */
+  inHeader?: boolean;
 }
 
 /**
@@ -49,6 +57,7 @@ export const LibraryModeSwitch = <K extends string>({
   onSelect,
   compact = false,
   width,
+  inHeader = false,
 }: Props<K>) => {
   if (Platform.OS === "ios" && !Platform.isTV) {
     return (
@@ -58,11 +67,23 @@ export const LibraryModeSwitch = <K extends string>({
       >
         {/* Scrolled under the transparent header, SwiftUI would move the
             control down by the safe area and leave it there. */}
-        <Host style={{ height: SEGMENTED_CONTROL_HEIGHT }} ignoreSafeArea='all'>
+        <Host
+          style={{
+            height: inHeader
+              ? HEADER_SEGMENTED_CONTROL_HEIGHT
+              : SEGMENTED_CONTROL_HEIGHT,
+          }}
+          ignoreSafeArea='all'
+        >
           <Picker
             selection={selected}
             onSelectionChange={onSelect}
-            modifiers={[pickerStyle("segmented")]}
+            modifiers={[
+              pickerStyle("segmented"),
+              ...(inHeader
+                ? [frame({ height: HEADER_SEGMENTED_CONTROL_HEIGHT })]
+                : []),
+            ]}
           >
             {segments.map((segment) => (
               <SwiftUIText key={segment.key} modifiers={[tag(segment.key)]}>

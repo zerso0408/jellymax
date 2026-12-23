@@ -9,9 +9,16 @@ import { hasSwiftUI } from "@/utils/swiftUI";
 const { Button, Host, HStack, Spacer, Text } = hasSwiftUI
   ? (require("@expo/ui/swift-ui") as typeof import("@expo/ui/swift-ui"))
   : ({} as typeof import("@expo/ui/swift-ui"));
-const { buttonStyle, font } = hasSwiftUI
+const { buttonStyle, font, foregroundStyle } = hasSwiftUI
   ? (require("@expo/ui/swift-ui/modifiers") as typeof import("@expo/ui/swift-ui/modifiers"))
   : ({} as typeof import("@expo/ui/swift-ui/modifiers"));
+
+// The prominent glass takes the accent, white: its label is black on it, as
+// on Apple's white buttons, or it would be white on white.
+const labelModifiers = (selected: boolean) => [
+  font({ textStyle: "body" }),
+  ...(selected ? [foregroundStyle("#000000")] : []),
+];
 
 interface SearchTabButtonsProps {
   searchType: SearchType;
@@ -44,7 +51,7 @@ export const SearchTabButtons: React.FC<SearchTabButtonsProps> = ({
           >
             {/* A custom label, as the Discover filter button beside these
                 has, so the three are built the same and match in height. */}
-            <Text modifiers={[font({ textStyle: "body" })]}>
+            <Text modifiers={labelModifiers(searchType === "Library")}>
               {t("search.library")}
             </Text>
           </Button>
@@ -56,7 +63,7 @@ export const SearchTabButtons: React.FC<SearchTabButtonsProps> = ({
             ]}
             onPress={() => setSearchType("Discover")}
           >
-            <Text modifiers={[font({ textStyle: "body" })]}>
+            <Text modifiers={labelModifiers(searchType === "Discover")}>
               {t("search.discover")}
             </Text>
           </Button>
