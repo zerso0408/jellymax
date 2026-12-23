@@ -51,6 +51,7 @@ if (process.env?.EXPO_TV === "1") {
 const WEB_STAND_INS = {
   "react-native-track-player": "packages/web/react-native-track-player.ts",
   "expo-notifications": "packages/web/expo-notifications.ts",
+  "expo-secure-store": "packages/web/expo-secure-store.ts",
   "@gorhom/bottom-sheet": "packages/web/bottom-sheet.tsx",
 };
 // The pages under the open player keep their window size, see the stand-in.

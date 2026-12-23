@@ -10,6 +10,7 @@ import { join } from "node:path";
 const STAND_INS = {
   "react-native-track-player": "./react-native-track-player",
   "expo-notifications": "./expo-notifications",
+  "expo-secure-store": "./expo-secure-store",
   "@gorhom/bottom-sheet": "./bottom-sheet",
 } as const;
 
