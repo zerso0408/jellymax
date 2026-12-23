@@ -3,7 +3,6 @@ import { createStore, Provider as JotaiProvider } from "jotai";
 import { useContext } from "react";
 import { Dimensions, Text } from "react-native";
 import {
-  APP_SIDEBAR_ANIMATION_MS,
   APP_SIDEBAR_HIDDEN_KEY,
   APP_SIDEBAR_WIDTH,
 } from "@/constants/WebSidebar";
@@ -48,7 +47,6 @@ beforeEach(() => {
     .mockReturnValue({ width: 1316, height: 915, scale: 2, fontScale: 1 });
 });
 afterEach(() => {
-  jest.useRealTimers();
   jest.restoreAllMocks();
   storage.remove(APP_SIDEBAR_HIDDEN_KEY);
 });
@@ -67,8 +65,7 @@ test("on, the pages size by what the sidebar leaves", async () => {
   );
 });
 
-test("put away, the pages take the window once the slide is over", async () => {
-  jest.useFakeTimers();
+test("put away, the pages lay out for the window at once", async () => {
   const store = await renderFrame(true);
   await act(() => store.set(appSidebarHiddenAtom, true));
   // Still mounted, to slide back in at once, but out of VoiceOver's reach.
@@ -76,9 +73,6 @@ test("put away, the pages take the window once the slide is over", async () => {
   expect(
     screen.getByTestId("app-sidebar", { includeHiddenElements: true }),
   ).toBeTruthy();
-  expect(screen.getByTestId("pane")).toHaveTextContent(
-    String(1316 - APP_SIDEBAR_WIDTH),
-  );
-  await act(() => jest.advanceTimersByTime(APP_SIDEBAR_ANIMATION_MS));
+  // The slide moves the page to where it is laid out: the width is the end's.
   expect(screen.getByTestId("pane")).toHaveTextContent("1316");
 });

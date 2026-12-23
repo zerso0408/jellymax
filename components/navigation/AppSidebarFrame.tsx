@@ -1,5 +1,5 @@
 import { useAtomValue } from "jotai";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect } from "react";
 import { useWindowDimensions, View } from "react-native";
 import Animated, {
   Easing,
@@ -29,14 +29,23 @@ const useSidebarSlide = (shown: boolean) => {
   const reduceMotion = useReducedMotion();
   const progress = useSharedValue(shown ? 1 : 0);
   useEffect(() => {
-    progress.value = reduceMotion
-      ? shown
-        ? 1
-        : 0
-      : withTiming(shown ? 1 : 0, {
+    const target = shown ? 1 : 0;
+    if (reduceMotion) {
+      progress.value = target;
+      return;
+    }
+    // The pages lay out for the new width first, and the iPad holds the
+    // screen a moment for it: a slide already running then came back nearly
+    // over, a jump. It starts on the frame after that layout is on screen.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        progress.value = withTiming(target, {
           duration: APP_SIDEBAR_ANIMATION_MS,
           easing: SIDEBAR_EASING,
         });
+      });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [shown, reduceMotion, progress]);
   const sidebarStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: (progress.value - 1) * APP_SIDEBAR_WIDTH }],
@@ -79,20 +88,9 @@ export const AppSidebarFrame: React.FC<{
   const shown = enabled && !hidden;
   const { width: windowWidth } = useWindowDimensions();
   const { sidebarStyle, paneStyle } = useSidebarSlide(shown);
-  // What the pages size themselves by (the hero, the grids) follows once the
-  // slide is over: rendering them for the new width as it started held the
-  // screen for the whole slide. The pane itself takes its place at once, a
-  // layout the iPad does in a frame.
-  const [settledShown, setSettledShown] = useState(shown);
-  useEffect(() => {
-    if (shown === settledShown) return;
-    const timer = setTimeout(
-      () => setSettledShown(shown),
-      APP_SIDEBAR_ANIMATION_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [shown, settledShown]);
-  const paneWidth = windowWidth - (settledShown ? APP_SIDEBAR_WIDTH : 0);
+  // Its width at once, not measured: the pages lay out for where the slide
+  // ends, and the slide moves them there.
+  const paneWidth = windowWidth - (shown ? APP_SIDEBAR_WIDTH : 0);
 
   if (!enabled) return <View style={{ flex: 1 }}>{children}</View>;
 

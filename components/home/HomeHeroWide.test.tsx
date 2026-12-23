@@ -3,6 +3,7 @@ import { Dimensions, Platform } from "react-native";
 import { HERO_AUTO_ADVANCE_MS } from "@/constants/HomeLayout";
 import type { HeroCarouselItem } from "@/modules";
 import { stubReactNative } from "@/test-utils/reactNative";
+import { SidebarPaneWidthContext } from "@/utils/atoms/webSidebar";
 import { HomeHeroWide, heroWideHeight } from "./HomeHeroWide";
 
 // The filter menu opens a sheet through the global modal.
@@ -68,6 +69,33 @@ describe("HomeHeroWide", () => {
       expect(onItemPress).toHaveBeenCalledWith("a");
     },
   );
+});
+
+describe("the hero beside the iPad's sidebar", () => {
+  it("fits the pane, its pictures drawn at the window's width", async () => {
+    Dimensions.set({ window: { ...testWindow, width: 1316, height: 915 } });
+    await render(
+      <SidebarPaneWidthContext value={1052}>
+        <HomeHeroWide
+          items={[item("a")]}
+          filterSections={[]}
+          filterLabel='Filter'
+          onItemPress={() => {}}
+          onFilterToggle={() => {}}
+        />
+      </SidebarPaneWidthContext>,
+    );
+
+    expect(screen.getAllByLabelText("Title a")[0]).toHaveStyle({
+      width: 1052,
+    });
+    // A picture never resized with the sidebar, cut around its middle: a
+    // new size decoded and masked every slide again and held the screen.
+    expect(screen.getByTestId("hero-canvas")).toHaveStyle({
+      width: 1316,
+      left: -132,
+    });
+  });
 });
 
 describe("the hero under a transparent header", () => {

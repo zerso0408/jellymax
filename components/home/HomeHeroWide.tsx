@@ -182,42 +182,70 @@ const LABEL_ICONS: Record<
 const HeroSlide: React.FC<{
   item: HeroCarouselItem;
   width: number;
+  /**
+   * The width the picture is drawn at, the window's, whatever the slide's:
+   * cut to the slide around its middle, as `cover` would. A picture resized
+   * with the iPad's sidebar redrew its mask and decoded again, every slide,
+   * and held the screen for the whole slide of the sidebar.
+   */
+  canvasWidth: number;
   height: number;
   layout: Layout;
   compact: boolean;
   bleedTop: number;
   onPress: (id: string) => void;
   action?: React.ReactNode;
-}> = ({ item, width, height, layout, compact, bleedTop, onPress, action }) => (
+}> = ({
+  item,
+  width,
+  canvasWidth,
+  height,
+  layout,
+  compact,
+  bleedTop,
+  onPress,
+  action,
+}) => (
   <Pressable
     accessibilityRole='button'
     accessibilityLabel={item.title}
     onPress={() => onPress(item.id)}
-    style={{ width, height }}
+    style={{ width, height, overflow: "hidden" }}
   >
     {/* The picture fades out at its foot into the ambient backdrop behind
         the hero (HeroAmbient), which carries its colours on down the page:
         no edge where the slide ends. */}
-    <FadedFoot from={compact ? 0.5 : 0.62} to={compact ? 0.92 : 1}>
-      {item.backdropUrl ? (
-        <Image
-          source={{ uri: item.backdropUrl }}
-          style={{ position: "absolute", inset: 0 }}
-          contentFit='cover'
-          cachePolicy='memory-disk'
-        />
-      ) : null}
-      {compact ? null : (
-        // Dark to the left, where the text sits, as on TV; faded with the
-        // picture, so it leaves no band at the foot either.
-        <LinearGradient
-          colors={["rgba(0,0,0,0.85)", "rgba(0,0,0,0.35)", "transparent"]}
-          start={{ x: 0, y: 0.5 }}
-          end={{ x: 0.75, y: 0.5 }}
-          style={{ position: "absolute", inset: 0 }}
-        />
-      )}
-    </FadedFoot>
+    <View
+      testID='hero-canvas'
+      style={{
+        position: "absolute",
+        top: 0,
+        bottom: 0,
+        left: (width - canvasWidth) / 2,
+        width: canvasWidth,
+      }}
+    >
+      <FadedFoot from={compact ? 0.5 : 0.62} to={compact ? 0.92 : 1}>
+        {item.backdropUrl ? (
+          <Image
+            source={{ uri: item.backdropUrl }}
+            style={{ position: "absolute", inset: 0 }}
+            contentFit='cover'
+            cachePolicy='memory-disk'
+          />
+        ) : null}
+        {compact ? null : (
+          // Dark to the left, where the text sits, as on TV; faded with the
+          // picture, so it leaves no band at the foot either.
+          <LinearGradient
+            colors={["rgba(0,0,0,0.85)", "rgba(0,0,0,0.35)", "transparent"]}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 0.75, y: 0.5 }}
+            style={{ position: "absolute", inset: 0 }}
+          />
+        )}
+      </FadedFoot>
+    </View>
     {/* Dark behind the header's buttons over the top. The web's header is
         solid black, and the picture comes out of it with no edge. */}
     {bleedTop > 0 || Platform.OS === "web" ? (
@@ -535,9 +563,11 @@ export const HomeHeroWide: React.FC<{
 
   return (
     <View style={{ width, height: height + 28, marginTop: 8 - bleedTop }}>
+      {/* Drawn at the window's width, cut by the page: blurred again at a
+          new width, it held the screen while the iPad's sidebar moved. */}
       <HeroAmbient
         uri={items[index]?.backdropUrl}
-        width={width}
+        width={Math.max(width, windowWidth)}
         slideHeight={height}
       />
       {items.length === 0 ? (
@@ -569,6 +599,7 @@ export const HomeHeroWide: React.FC<{
             <HeroSlide
               item={item}
               width={width}
+              canvasWidth={Math.max(width, windowWidth)}
               height={height}
               layout={layout}
               compact={compact}
