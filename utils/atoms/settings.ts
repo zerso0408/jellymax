@@ -683,7 +683,8 @@ export type Settings = {
   hideWatchlistsTab: boolean;
   /**
    * Sections the phone bar shows as tabs of their own beside Home, Library
-   * and More, which keeps them in its menu too. See utils/phoneTabs.ts.
+   * and More, which keeps them in its menu too; the web header as well. See
+   * utils/phoneTabs.ts.
    */
   phoneTabs: PhoneTab[];
   // Audio look-ahead caching

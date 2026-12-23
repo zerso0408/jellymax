@@ -12,13 +12,15 @@ const routerCss = readFileSync(
   "utf8",
 );
 
-test.each(["nativeTabsContainer", "tabContent", "navigationMenuRoot"])(
-  "the router's tabs still have %s",
-  (name) => {
-    expect(WEB_DOCUMENT_CSS).toContain(`[class*="${name}"]`);
-    expect(routerCss).toContain(`.${name}`);
-  },
-);
+test.each([
+  "nativeTabsContainer",
+  "tabContent",
+  "navigationMenuRoot",
+  "navigationMenuTrigger",
+])("the router's tabs still have %s", (name) => {
+  expect(WEB_DOCUMENT_CSS).toContain(`[class*="${name}"]`);
+  expect(routerCss).toContain(`.${name}`);
+});
 
 test("the router still marks a tab that is not open as inactive", () => {
   expect(routerCss).toContain('.tabContent[data-state="inactive"]');

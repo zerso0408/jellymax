@@ -1,6 +1,12 @@
 import { Platform } from "react-native";
 import { Colors } from "@/constants/Colors";
-import { WEB_HEADER_HEIGHT, WEB_TAB_BAR_HEIGHT } from "@/constants/WebHeader";
+import {
+  WEB_HEADER_HEIGHT,
+  WEB_TAB_BAR_HEIGHT,
+  WEB_TAB_BAR_TIGHT_BELOW,
+  WEB_TAB_TIGHT_PADDING,
+  WEB_TITLE_CLEARANCE,
+} from "@/constants/WebHeader";
 
 /**
  * What the browser draws on its own and React Native never styles: the focus
@@ -8,7 +14,9 @@ import { WEB_HEADER_HEIGHT, WEB_TAB_BAR_HEIGHT } from "@/constants/WebHeader";
  * caret), and the scroll bars,
  * thin and dark as the Mac's rather than a light gutter beside each row. The
  * router's tabs come with a fixed place of their own; here they are centred in
- * the header. Their class names carry a hash, hence the match on a part.
+ * the header, and closer together in a small window, which the extra tabs would
+ * otherwise fill up to the page's title; with both of them that is cut short.
+ * Their class names carry a hash, hence the match on a part.
  *
  * The router hides a tab, and the page under an open one (`inert`), with
  * `display: none`, which takes every size in it to zero and back: each list
@@ -24,6 +32,17 @@ input:focus-visible, textarea:focus-visible { outline: none; }
   top: ${(WEB_HEADER_HEIGHT - WEB_TAB_BAR_HEIGHT) / 2}px;
   height: ${WEB_TAB_BAR_HEIGHT}px;
   padding: 3px;
+  max-width: 100vw;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+@media (max-width: ${WEB_TAB_BAR_TIGHT_BELOW}px) {
+  [role="tablist"] [class*="navigationMenuTrigger"] {
+    padding: 0 ${WEB_TAB_TIGHT_PADDING}px;
+  }
+  [class*="nativeTabsContainer"]:has([role="tab"]:nth-child(6)) h1 {
+    max-width: max(80px, calc(50vw - ${WEB_TITLE_CLEARANCE}px));
+  }
 }
 [class*="nativeTabsContainer"] { position: relative; }
 [role="tabpanel"][class*="tabContent"][data-state="inactive"] {

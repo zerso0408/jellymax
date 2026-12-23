@@ -1,4 +1,5 @@
-import { shownPhoneTab, showsPhoneTab } from "./phoneTabs";
+import { Platform } from "react-native";
+import { shownPhoneTabs, showsPhoneTab } from "./phoneTabs";
 
 const SEERR = { seerrServerUrl: "https://seerr.example" };
 
@@ -29,23 +30,36 @@ describe("showsPhoneTab", () => {
   });
 });
 
-describe("shownPhoneTab", () => {
+describe("shownPhoneTabs", () => {
   it("is none by default", () => {
-    expect(shownPhoneTab({ phoneTabs: [] })).toBeNull();
+    expect(shownPhoneTabs({ phoneTabs: [] })).toEqual([]);
   });
 
   // Two extras made five tabs with search, and iOS folded More into its own
   // overflow tab.
   it("shows one tab even when the setting holds two", () => {
     expect(
-      shownPhoneTab({ ...SEERR, phoneTabs: ["favorites", "watchlists"] }),
-    ).toBe("favorites");
+      shownPhoneTabs({ ...SEERR, phoneTabs: ["favorites", "watchlists"] }),
+    ).toEqual(["favorites"]);
   });
 
   it("falls back to a tab it can show", () => {
-    expect(shownPhoneTab({ phoneTabs: ["watchlists", "favorites"] })).toBe(
+    expect(shownPhoneTabs({ phoneTabs: ["watchlists", "favorites"] })).toEqual([
       "favorites",
+    ]);
+    expect(shownPhoneTabs({ phoneTabs: ["watchlists"] })).toEqual([]);
+  });
+
+  it("shows all of them in the web header, less what it cannot", () => {
+    const os = Platform.OS;
+    Platform.OS = "web";
+    const phoneTabs = ["favorites", "watchlists"] as const;
+    expect(shownPhoneTabs({ ...SEERR, phoneTabs: [...phoneTabs] })).toEqual(
+      phoneTabs,
     );
-    expect(shownPhoneTab({ phoneTabs: ["watchlists"] })).toBeNull();
+    expect(shownPhoneTabs({ phoneTabs: [...phoneTabs] })).toEqual([
+      "favorites",
+    ]);
+    Platform.OS = os;
   });
 });
