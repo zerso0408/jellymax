@@ -110,6 +110,7 @@
     "keep_and_switch": "Save and switch",
     "switch_without_saving": "Switch without saving",
     "add_description": "Sign in with another user of this server. It is saved on this device, so you can switch to it any time.",
+    "quick_connect_same_user": "The code was approved by {{name}}, who is already signed in here. Approve it where the user you want to add is signed in.",
     "kids_hint": "For a kids profile, create a user in the Jellyfin dashboard with parental controls (maximum rating, allowed libraries), then add it here.",
     "kids_mode": "Kids mode",
     "kids_mode_description": "Settings, sign out and requests are off. To switch to another profile, enter its PIN or password.",

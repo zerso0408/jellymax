@@ -32,6 +32,23 @@ jest.mock("@/utils/atoms/api", () => {
     userAtom: atom({ Id: "f137a2dd21bbc1b99aa5c0f6bf02a805", Name: "Max" }),
   };
 });
+// Quick Connect has its own spec: here only that it is offered.
+const mockStart = jest.fn();
+jest.mock("@/hooks/useAddProfileByQuickConnect", () => ({
+  useAddProfileByQuickConnect: ({ onAdded }: { onAdded: () => void }) => ({
+    code: null,
+    status: "idle",
+    starting: false,
+    serverName: "Home",
+    start: async (...picked: unknown[]) => {
+      mockStart(...picked);
+      onAdded();
+    },
+  }),
+}));
+jest.mock("@/components/login/QuickConnectCodeModal", () => ({
+  QuickConnectCodeModal: () => null,
+}));
 jest.mock("@/providers/JellyfinProvider", () => ({
   useJellyfin: () => ({
     login: mockLogin,
@@ -119,6 +136,18 @@ describe("AddProfileForm", () => {
         serverName: "Home",
       }),
     );
+  });
+
+  it("adds one with Quick Connect, with no name or password typed", async () => {
+    await render(<AddProfileForm />);
+    await fireEvent.press(screen.getByTestId("add-profile-quick-connect"));
+    await fireEvent.press(await screen.findByText("pick PIN"));
+
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith("/(auth)/(tabs)/(home)"),
+    );
+    expect(mockStart).toHaveBeenCalledWith("pin", "1234");
+    expect(mockLogin).not.toHaveBeenCalled();
   });
 
   it("says why a sign in failed and stays", async () => {

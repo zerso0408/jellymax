@@ -10,17 +10,34 @@ import {
 } from "@/utils/secureCredentials";
 
 /**
+ * Saves the profile signed in until now, unprotected, when it was not: without
+ * that, switching back from the one being added would need its password.
+ */
+export const useKeepCurrentProfile = () => {
+  const api = useAtomValue(apiAtom);
+  const user = useAtomValue(userAtom);
+  const { saveCurrentAccount } = useJellyfin();
+  return async () => {
+    const server = findSavedServer(getPreviousServers(), api?.basePath);
+    const current = toProfiles(server?.accounts ?? [], user).find(
+      (profile) => profile.current,
+    );
+    if (current && !current.saved) {
+      await saveCurrentAccount({ serverName: server?.name });
+    }
+  };
+};
+
+/**
  * Adds a profile, on the phone and the TV: signs in another Jellyfin user of
- * this server and saves it on the device with the protection picked. The
- * profile signed in until now is saved too, unprotected, when it was not:
- * without that, switching back would need its password. Throws what the sign
- * in failed with, for the form to show.
+ * this server and saves it on the device with the protection picked. Throws
+ * what the sign in failed with, for the form to show.
  */
 export const useAddProfile = () => {
   const queryClient = useQueryClient();
   const api = useAtomValue(apiAtom);
-  const user = useAtomValue(userAtom);
-  const { login, saveCurrentAccount } = useJellyfin();
+  const { login } = useJellyfin();
+  const keepCurrentProfile = useKeepCurrentProfile();
   const server = findSavedServer(getPreviousServers(), api?.basePath);
 
   const addProfile = async (
@@ -29,12 +46,7 @@ export const useAddProfile = () => {
     securityType: AccountSecurityType,
     pinCode?: string,
   ) => {
-    const current = toProfiles(server?.accounts ?? [], user).find(
-      (profile) => profile.current,
-    );
-    if (current && !current.saved) {
-      await saveCurrentAccount({ serverName: server?.name });
-    }
+    await keepCurrentProfile();
     // As a switch between saved profiles does: nothing of the previous
     // profile's may show in the new one's screens.
     queryClient.clear();
