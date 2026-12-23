@@ -62,6 +62,7 @@ import {
   type TVLibraryEmbedding,
   TVLibraryNotFound,
 } from "@/components/library/TVLibraryContent";
+import { Colors } from "@/constants/Colors";
 import { TAB_HEIGHT } from "@/constants/Values";
 import useRouter from "@/hooks/useAppRouter";
 import {
@@ -1677,13 +1678,19 @@ const FilterMenuChip = ({
           : "bg-neutral-900 border-neutral-900"
       }`}
     >
-      <Ionicons name='options-outline' size={14} color='white' />
-      <Text className='ml-1.5 text-xs font-semibold'>
+      <Ionicons
+        name='options-outline'
+        size={14}
+        color={count > 0 ? Colors.onPrimary : "white"}
+      />
+      <Text
+        className={`ml-1.5 text-xs font-semibold ${count > 0 ? "text-black" : ""}`}
+      >
         {t("library.filters.title")}
       </Text>
       {count > 0 && (
-        <View className='ml-1.5 bg-white rounded-full px-1.5'>
-          <Text className='text-[10px] font-bold text-accent-700'>{count}</Text>
+        <View className='ml-1.5 bg-black rounded-full px-1.5'>
+          <Text className='text-[10px] font-bold text-white'>{count}</Text>
         </View>
       )}
     </TouchableOpacity>

@@ -148,8 +148,8 @@ export const SearchTopHitWide: React.FC<{ item: BaseItemDto }> = ({ item }) => {
                   backgroundColor: Colors.primary,
                 }}
               >
-                <Ionicons name='play' size={16} color='#FFFFFF' />
-                <Text className='font-bold'>{t("common.play")}</Text>
+                <Ionicons name='play' size={16} color={Colors.onPrimary} />
+                <Text className='font-bold text-black'>{t("common.play")}</Text>
               </Pressable>
             ) : null}
           </View>

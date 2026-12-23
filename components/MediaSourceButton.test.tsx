@@ -2,6 +2,7 @@ import {
   accessibilityLabel,
   background,
   frame,
+  glassEffect,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
@@ -29,6 +30,13 @@ jest.mock("@expo/ui/swift-ui", () => {
     ),
   };
 });
+// Liquid Glass (iOS 26) or not, read at each render.
+let mockLiquidGlass = false;
+jest.mock("@/components/common/GlassSurface", () => ({
+  get hasLiquidGlass() {
+    return mockLiquidGlass;
+  },
+}));
 jest.mock("@/utils/atoms/settings", () => ({
   useSettings: () => ({ settings: {} }),
 }));
@@ -54,6 +62,7 @@ const renderButton = async (item?: BaseItemDto) => {
 
 beforeEach(() => {
   mockDropdownProps = {};
+  mockLiquidGlass = false;
   stubReactNative({ OS: "ios" });
 });
 
@@ -61,15 +70,32 @@ describe("MediaSourceButton", () => {
   // A React Native trigger inside the SwiftUI menu is hosted in a view whose
   // frame both layout engines set, and the button could be left below its
   // place on the page. A label drawn by SwiftUI has nothing to be hosted.
-  test("draws its label in SwiftUI on iOS: the list symbol on the poster's color", async () => {
+  test("draws its label in SwiftUI on iOS: the gear on the poster's color", async () => {
     const { getByTestId } = await renderButton(MOVIE);
 
     const image = getByTestId("swiftui-image");
-    expect(image.props.systemName).toBe("list.bullet");
+    expect(image.props.systemName).toBe("gearshape");
     expect(image.props.color).toBe(COLORS.text);
     expect(image.props.modifiers).toEqual([
       frame({ width: 48, height: 48 }),
       background("#7c3aedb3", shapes.circle()),
+      accessibilityLabel("item_card.media_options"),
+    ]);
+  });
+
+  // On iOS 26 the system draws the circle: its glass, white gear on it.
+  test("sits on the system's Liquid Glass where there is one", async () => {
+    mockLiquidGlass = true;
+    const { getByTestId } = await renderButton(MOVIE);
+
+    const image = getByTestId("swiftui-image");
+    expect(image.props.color).toBe("#FFFFFF");
+    expect(image.props.modifiers).toEqual([
+      frame({ width: 48, height: 48 }),
+      glassEffect({
+        glass: { variant: "regular", interactive: true },
+        shape: "circle",
+      }),
       accessibilityLabel("item_card.media_options"),
     ]);
   });

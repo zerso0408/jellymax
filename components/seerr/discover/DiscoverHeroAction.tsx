@@ -40,7 +40,7 @@ export const DiscoverHeroAction: React.FC<{ title: QuickRequestTitle }> = ({
         className='rounded-full px-4 py-1.5 self-start'
         style={{ backgroundColor: Colors.primary }}
       >
-        <Text className='text-sm font-semibold'>
+        <Text className='text-sm font-semibold text-black'>
           {t("seerr.request_button")}
         </Text>
       </TouchableOpacity>

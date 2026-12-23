@@ -229,8 +229,8 @@ export default function ArtistDetailScreen() {
               onPress={handlePlayAllTracks}
               className='flex flex-row items-center bg-accent-600 px-6 py-3 rounded-full mt-4'
             >
-              <Ionicons name='play' size={20} color='white' />
-              <Text className='text-white font-medium ml-2'>
+              <Ionicons name='play' size={20} color='black' />
+              <Text className='text-black font-medium ml-2'>
                 {t("music.play_top_tracks")}
               </Text>
             </TouchableOpacity>

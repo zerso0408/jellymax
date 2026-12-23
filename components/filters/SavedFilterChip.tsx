@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { TouchableOpacity } from "react-native";
 import { Text } from "@/components/common/Text";
+import { Colors } from "@/constants/Colors";
 import type { SavedFilters } from "@/hooks/useSavedFilters";
 import type { SavedFilter } from "@/utils/library/savedFilters";
 import { useSavedFilterActions } from "./useSavedFilterActions";
@@ -29,10 +30,12 @@ export const SavedFilterChip: React.FC<{
       <Ionicons
         name={isActive ? "bookmark" : "bookmark-outline"}
         size={13}
-        color='white'
+        color={isActive ? Colors.onPrimary : "white"}
         style={{ marginRight: 4 }}
       />
-      <Text className='text-xs font-semibold text-neutral-100'>
+      <Text
+        className={`text-xs font-semibold ${isActive ? "text-black" : "text-neutral-100"}`}
+      >
         {filter.name}
       </Text>
     </TouchableOpacity>

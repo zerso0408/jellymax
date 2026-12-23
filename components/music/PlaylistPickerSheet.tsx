@@ -180,7 +180,7 @@ export const PlaylistPickerSheet: React.FC<Props> = ({
           className='flex-row items-center bg-accent-900/30 rounded-xl px-4 py-3.5 mb-4'
         >
           <View className='w-12 h-12 rounded-lg bg-accent-600 items-center justify-center mr-3'>
-            <Ionicons name='add' size={28} color='white' />
+            <Ionicons name='add' size={28} color='black' />
           </View>
           <Text className='text-accent-400 font-semibold text-base'>
             {t("music.playlists.create_new")}

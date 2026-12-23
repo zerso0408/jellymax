@@ -22,6 +22,7 @@ import { QuickConnect } from "@/components/settings/QuickConnect";
 import { Colors } from "@/constants/Colors";
 import {
   APP_SIDEBAR_ICON_SIZE,
+  APP_SIDEBAR_SELECTED_FILL,
   APP_SIDEBAR_WIDTH,
   APP_SIDEBAR_MORE_PAGE_DELAY_MS as MORE_PAGE_DELAY_MS,
 } from "@/constants/WebSidebar";
@@ -80,8 +81,10 @@ const SidebarRow: React.FC<{
         height: 40,
         paddingHorizontal: 12,
         borderRadius: 10,
+        // Picked, a soft fill as in Apple's own sidebars; the accent itself is
+        // white, and a white row would hide its label.
         backgroundColor: selected
-          ? Colors.primary
+          ? APP_SIDEBAR_SELECTED_FILL
           : pressed || hovered
             ? "rgba(255,255,255,0.08)"
             : "transparent",

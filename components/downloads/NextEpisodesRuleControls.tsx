@@ -66,7 +66,9 @@ export const NextEpisodesRuleControls: React.FC<Props> = ({
                         selected ? "bg-accent-600" : "bg-neutral-800"
                       }`}
                     >
-                      <Text>{count}</Text>
+                      <Text className={selected ? "text-black" : undefined}>
+                        {count}
+                      </Text>
                     </TouchableOpacity>
                   );
                 },

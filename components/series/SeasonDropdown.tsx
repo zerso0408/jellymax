@@ -151,7 +151,7 @@ export const SeasonDropdown: React.FC<Props> = ({
             <Text
               className={
                 option.selected
-                  ? "font-semibold text-white"
+                  ? "font-semibold text-black"
                   : "text-neutral-300"
               }
             >

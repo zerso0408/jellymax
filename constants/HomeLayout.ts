@@ -63,5 +63,22 @@ export const HOME_SECTION_PAGE_SIZE = 100;
  */
 export const LARGE_WINDOW_BACKDROP_RATIO = 0.5;
 export const LARGE_WINDOW_BACKDROP_SHARE = 0.6;
+/**
+ * An item page's poster in a large window, as Apple's TV app draws it: across
+ * the page and most of its height, the logo, the genres and Play over its
+ * lower part. Its height against the page's width, at most this share of the
+ * window's height.
+ */
+export const LARGE_ITEM_HERO_RATIO = 0.8;
+export const LARGE_ITEM_HERO_SHARE = 0.72;
+/** The width of Play, the gear beside it included, under that poster. */
+export const LARGE_ITEM_PLAY_WIDTH = 380;
+/**
+ * The least the item's actions (trailer, watchlist, favorite, watched,
+ * download) take beside Play. A page with less room than Play, the gap and
+ * this, beside the iPad's sidebar, puts them under it: side by side they
+ * were pressed into one another.
+ */
+export const LARGE_WINDOW_ACTION_ROW_MIN_WIDTH = 320;
 /** About four lines of the full-width overview before "Show more". */
 export const LARGE_WINDOW_OVERVIEW_CHARACTER_LIMIT = 600;

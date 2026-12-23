@@ -10,9 +10,11 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { type Bitrate } from "@/components/BitrateSelector";
 import { OutputButton } from "@/components/cast/OutputButton";
+import { hasLiquidGlass } from "@/components/common/GlassSurface";
 import { HeaderButtonGroup } from "@/components/common/HeaderButton";
 import { ItemImage } from "@/components/common/ItemImage";
 import { Image } from "@/components/common/ServerImage";
+import { Text } from "@/components/common/Text";
 import { ItemCollections } from "@/components/ItemCollections";
 import { ItemActionRow } from "@/components/item/ItemActionRow";
 import { ItemCredits } from "@/components/item/ItemCredits";
@@ -29,12 +31,13 @@ import { SyncPlayButton } from "@/components/syncplay/SyncPlayButton";
 import { SyncPlayQueueButton } from "@/components/syncplay/SyncPlayQueueButton";
 import { Colors } from "@/constants/Colors";
 import {
+  LARGE_ITEM_HERO_RATIO,
+  LARGE_ITEM_HERO_SHARE,
+  LARGE_ITEM_PLAY_WIDTH,
   LARGE_WINDOW_ACTION_ROW_MAX_WIDTH,
-  LARGE_WINDOW_BACKDROP_RATIO,
-  LARGE_WINDOW_BACKDROP_SHARE,
+  LARGE_WINDOW_ACTION_ROW_MIN_WIDTH,
   LARGE_WINDOW_OVERVIEW_CHARACTER_LIMIT,
   LARGE_WINDOW_PLAY_ROW_GAP,
-  LARGE_WINDOW_PLAY_WIDTH,
 } from "@/constants/HomeLayout";
 import { LOGO_HEIGHT } from "@/constants/Images";
 import { WEB_HEADER_INSET } from "@/constants/WebHeader";
@@ -45,6 +48,7 @@ import { useLargeWindow } from "@/hooks/useLargeWindow";
 import { useOrientation } from "@/hooks/useOrientation";
 import { usePlayOptions } from "@/hooks/usePlayOptions";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { usePaneWidth } from "@/hooks/useSidebarPane";
 import { useVersionItemState } from "@/hooks/useVersionItem";
 import * as ScreenOrientation from "@/packages/expo-screen-orientation";
 import { useDownload } from "@/providers/DownloadProvider";
@@ -59,7 +63,10 @@ import {
 import { getPlayingRunTimeTicks } from "@/utils/jellyfin/mediaSourceVersion";
 import { mediaFormatBadges } from "@/utils/mediaFormatBadges";
 import { ItemHeader } from "./ItemHeader";
+import { ItemHeroGenres } from "./item/ItemHeroGenres";
 import { PlayInRemoteSessionButton } from "./PlayInRemoteSession";
+import { Ratings } from "./Ratings";
+import { EpisodeTitleHeader } from "./series/EpisodeTitleHeader";
 
 const ItemContentTV = Platform.isTV
   ? require("./ItemContent.tv").ItemContentTV
@@ -73,8 +80,8 @@ const LANDSCAPE_HEADER_HEIGHT = 230;
 // In the browser and the desktop app the text starts where the rows and the
 // header's back button do.
 const WIDE_CONTENT_INSET = Platform.OS === "web" ? WEB_HEADER_INSET : 32;
-/** Above the content, which the page draws 50 points up into the header. */
-const WIDE_LOGO_BOTTOM = 90;
+/** Between the genres under the logo and Play. */
+const WIDE_LOGO_GAP = 20;
 
 export type SelectedOptions = {
   bitrate: Bitrate;
@@ -110,10 +117,14 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
   const insets = useSafeAreaInsets();
   const kidsMode = useKidsMode();
 
-  // Play and its neighbours wear the app's accent, so the page's main action
-  // stands out the same on every item, whatever its artwork's colors.
+  // Play and its neighbours look the same on every item, whatever its
+  // artwork's colors: on Liquid Glass (iOS 26) white on the system's glass,
+  // elsewhere a white pill with black on it.
   const actionColors = useMemo(
-    () => ({ primary: Colors.primary, text: "#FFFFFF" }),
+    () => ({
+      primary: Colors.primary,
+      text: hasLiquidGlass ? "#FFFFFF" : Colors.onPrimary,
+    }),
     [],
   );
 
@@ -121,6 +132,14 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
   const [headerHeight, setHeaderHeight] = useState(HEADER_HEIGHT);
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const { isLarge } = useLargeWindow();
+  // The large layout goes by the whole window; beside the sidebar the page
+  // has less, and the poster and Play are sized by what it has.
+  const contentWidth = usePaneWidth() - WIDE_CONTENT_INSET * 2;
+  const actionsBesidePlay =
+    contentWidth >=
+    LARGE_ITEM_PLAY_WIDTH +
+      LARGE_WINDOW_PLAY_ROW_GAP +
+      LARGE_WINDOW_ACTION_ROW_MIN_WIDTH;
 
   // The header image is requested for the portrait header in either
   // orientation. The orientation settles a render after mount, so a request
@@ -264,13 +283,14 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
 
   if (!item || !selectedOptions) return null;
 
-  // In a large window (iPad, Mac) the page is laid out as on TV: a backdrop
-  // across the width with the logo on its left, then the title, Play with
-  // the actions beside it, the overview, and the credits and facts.
+  // In a large window (iPad, Mac) the page is laid out as Apple's TV app
+  // lays it: the poster over most of the page, the logo and the genres
+  // centred on its lower part, Play and the actions under them, then the
+  // overview, the ratings and the credits.
   const wideHeaderHeight = Math.round(
     Math.min(
-      windowWidth * LARGE_WINDOW_BACKDROP_RATIO,
-      windowHeight * LARGE_WINDOW_BACKDROP_SHARE,
+      (contentWidth + WIDE_CONTENT_INSET * 2) * LARGE_ITEM_HERO_RATIO,
+      windowHeight * LARGE_ITEM_HERO_SHARE,
     ),
   );
 
@@ -355,7 +375,7 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
         width: "100%",
       }}
       contentFit='contain'
-      contentPosition={isLarge ? "left" : "center"}
+      contentPosition='center'
       onLoad={onLogoLoad}
       onError={onLogoLoad}
     />
@@ -392,27 +412,13 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
             />
             {isLarge && (
               <>
-                {/* Dark to the left, under the logo, as on TV. */}
+                {/* Dark from the middle down: the logo, the genres and Play
+                    read over any poster, and it runs into the page. */}
                 <LinearGradient
-                  colors={[
-                    "rgba(0,0,0,0.75)",
-                    "rgba(0,0,0,0.25)",
-                    "transparent",
-                  ]}
-                  start={{ x: 0, y: 0.5 }}
-                  end={{ x: 0.7, y: 0.5 }}
+                  colors={["transparent", "rgba(0,0,0,0.45)", "#000000"]}
+                  locations={[0.35, 0.72, 1]}
                   style={{ position: "absolute", inset: 0 }}
                 />
-                <View
-                  style={{
-                    position: "absolute",
-                    left: WIDE_CONTENT_INSET,
-                    bottom: WIDE_LOGO_BOTTOM,
-                    width: "45%",
-                  }}
-                >
-                  {logo}
-                </View>
               </>
             )}
           </View>
@@ -427,33 +433,110 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
                 marginBottom: 16,
               }}
             >
-              {header}
-              {/* Play and the item's actions on one line: the window has
-                  the width the phone stacks them for. */}
+              {/* The logo and the genres stand on the poster's lower part,
+                  over the page's own fade into black: drawn in the header,
+                  that fade dimmed them. A row of no height holds them just
+                  above Play. */}
+              <View style={{ height: 0 }}>
+                <View
+                  style={{
+                    position: "absolute",
+                    left: 0,
+                    right: 0,
+                    bottom: WIDE_LOGO_GAP,
+                    alignItems: "center",
+                    gap: 14,
+                  }}
+                >
+                  {logoUrl ? (
+                    <View style={{ width: "60%", maxWidth: 560 }}>{logo}</View>
+                  ) : (
+                    <Text
+                      numberOfLines={2}
+                      style={{
+                        fontSize: 40,
+                        fontWeight: "800",
+                        textAlign: "center",
+                      }}
+                    >
+                      {item.Type === "Episode"
+                        ? (item.SeriesName ?? item.Name)
+                        : item.Name}
+                    </Text>
+                  )}
+                  <ItemHeroGenres item={item} />
+                </View>
+              </View>
+              {/* Play with the gear beside it and what one does with the
+                  item on one line, where the page has the width; beside the
+                  sidebar they were pressed into one another, so there the
+                  actions go under Play. */}
               <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: LARGE_WINDOW_PLAY_ROW_GAP,
-                }}
+                style={
+                  actionsBesidePlay
+                    ? {
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: LARGE_WINDOW_PLAY_ROW_GAP,
+                      }
+                    : { gap: 14 }
+                }
               >
-                <View style={{ width: LARGE_WINDOW_PLAY_WIDTH }}>
+                <View
+                  style={{
+                    width: Math.min(LARGE_ITEM_PLAY_WIDTH, contentWidth),
+                  }}
+                >
                   {playRow}
                 </View>
                 <View
-                  style={{
-                    flex: 1,
-                    maxWidth: LARGE_WINDOW_ACTION_ROW_MAX_WIDTH,
-                  }}
+                  style={
+                    actionsBesidePlay
+                      ? { flex: 1, maxWidth: LARGE_WINDOW_ACTION_ROW_MAX_WIDTH }
+                      : {
+                          width: Math.min(
+                            LARGE_WINDOW_ACTION_ROW_MAX_WIDTH,
+                            contentWidth,
+                          ),
+                        }
+                  }
                 >
                   {actionRow}
                 </View>
               </View>
+              {item.Type === "Episode" && (
+                <EpisodeTitleHeader
+                  item={item}
+                  endsAt={endsAt}
+                  className='mt-4'
+                />
+              )}
               <OverviewText
                 text={item.Overview}
                 characterLimit={LARGE_WINDOW_OVERVIEW_CHARACTER_LIMIT}
-                className='mt-2 mb-4'
+                className='mt-4 mb-2'
               />
+              {/* The year, the end and the ratings in one line under the
+                  overview, as Apple's TV app has them. */}
+              <View
+                style={{
+                  flexDirection: "row",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  columnGap: 10,
+                }}
+              >
+                {item.Type !== "Episode" && (
+                  <Text className='text-neutral-300'>
+                    {[item.ProductionYear, endsAt].filter(Boolean).join(" · ")}
+                  </Text>
+                )}
+                <Ratings
+                  item={item}
+                  formats={isOffline ? undefined : mediaFormats}
+                  className='mb-2'
+                />
+              </View>
             </View>
             {/* The season's other episodes before the credits: what one
                 watches next matters more than who directed this one. The

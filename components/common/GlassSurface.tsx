@@ -8,7 +8,9 @@ import type { ViewProps } from "react-native";
 
 // Both checks are build/system constants, so resolve once at module load.
 // isGlassEffectAPIAvailable guards iOS 26 betas that ship without the API.
-const useLiquidGlass = isLiquidGlassAvailable() && isGlassEffectAPIAvailable();
+export const hasLiquidGlass =
+  isLiquidGlassAvailable() && isGlassEffectAPIAvailable();
+const useLiquidGlass = hasLiquidGlass;
 
 /**
  * Glass surface with graceful degradation: native Liquid Glass on iOS 26+,
@@ -18,14 +20,22 @@ const useLiquidGlass = isLiquidGlassAvailable() && isGlassEffectAPIAvailable();
  *
  * Callers keep their platform gates (all current usages are iOS-phone only).
  */
-export const GlassSurface: React.FC<ViewProps> = ({
-  children,
-  style,
-  ...props
-}) => {
+export const GlassSurface: React.FC<
+  ViewProps & {
+    /** Tints the glass: a light one makes the system's prominent button. */
+    tint?: string;
+    /** Answers a touch as the system's glass buttons do. */
+    interactive?: boolean;
+  }
+> = ({ children, style, tint, interactive, ...props }) => {
   if (useLiquidGlass) {
     return (
-      <GlassView style={style} {...props}>
+      <GlassView
+        style={style}
+        tintColor={tint}
+        isInteractive={interactive}
+        {...props}
+      >
         {children}
       </GlassView>
     );

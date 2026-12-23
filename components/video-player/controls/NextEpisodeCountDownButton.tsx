@@ -14,7 +14,6 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { Text } from "@/components/common/Text";
-import { Colors } from "@/constants/Colors";
 import { NEXT_EPISODE_COUNTDOWN_MS } from "@/constants/Playback";
 
 interface NextEpisodeCountDownButtonProps extends TouchableOpacityProps {
@@ -141,7 +140,8 @@ const NextEpisodeCountDownButton: React.FC<NextEpisodeCountDownButtonProps> = ({
       top: 0,
       bottom: 0,
       width: `${progress.value * 100}%`,
-      backgroundColor: Colors.primary,
+      // See-through: the white accent would hide the label over it.
+      backgroundColor: "rgba(255,255,255,0.3)",
     };
   });
 

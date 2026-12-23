@@ -140,10 +140,10 @@ export const CreatePlaylistModal: React.FC<Props> = ({
           className={`py-4 rounded-xl ${isValid ? "bg-accent-600" : "bg-neutral-700"}`}
         >
           {createPlaylist.isPending ? (
-            <ActivityIndicator color='white' />
+            <ActivityIndicator color='black' />
           ) : (
             <Text
-              className={`text-center font-semibold ${isValid ? "text-white" : "text-neutral-500"}`}
+              className={`text-center font-semibold ${isValid ? "text-black" : "text-neutral-500"}`}
             >
               {t("music.playlists.create")}
             </Text>

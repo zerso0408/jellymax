@@ -12,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { hasLiquidGlass } from "@/components/common/GlassSurface";
 import { Colors } from "@/constants/Colors";
 import {
   MEDIA_OPTIONS_BUTTON_FILL_OPACITY,
@@ -33,9 +34,10 @@ import { type OptionGroup, PlatformDropdown } from "./PlatformDropdown";
 const { Image, ProgressView } = hasSwiftUI
   ? require("@expo/ui/swift-ui")
   : ({} as typeof import("@expo/ui/swift-ui"));
-const { accessibilityLabel, background, frame, shapes } = hasSwiftUI
-  ? require("@expo/ui/swift-ui/modifiers")
-  : ({} as typeof import("@expo/ui/swift-ui/modifiers"));
+const { accessibilityLabel, background, frame, glassEffect, shapes } =
+  hasSwiftUI
+    ? require("@expo/ui/swift-ui/modifiers")
+    : ({} as typeof import("@expo/ui/swift-ui/modifiers"));
 
 interface Props extends React.ComponentProps<typeof TouchableOpacity> {
   item?: BaseItemDto | null;
@@ -232,7 +234,11 @@ export const MediaSourceButton: React.FC<Props> = ({
         {!item ? (
           <ActivityIndicator size='small' color={effectiveColors.text} />
         ) : (
-          <Ionicons name='list' size={24} color={effectiveColors.text} />
+          <Ionicons
+            name='settings-outline'
+            size={24}
+            color={effectiveColors.text}
+          />
         )}
       </View>
     </TouchableOpacity>
@@ -248,17 +254,28 @@ export const MediaSourceButton: React.FC<Props> = ({
   const label = swiftUILabel
     ? [
         frame({ width: size, height: size }),
-        background(
-          withAlpha(effectiveColors.primary, MEDIA_OPTIONS_BUTTON_FILL_OPACITY),
-          shapes.circle(),
-        ),
+        // The system's own Liquid Glass where there is one (iOS 26), as
+        // Apple's apps draw a round button over a picture.
+        hasLiquidGlass
+          ? glassEffect({
+              glass: { variant: "regular", interactive: true },
+              shape: "circle",
+            })
+          : background(
+              withAlpha(
+                effectiveColors.primary,
+                MEDIA_OPTIONS_BUTTON_FILL_OPACITY,
+              ),
+              shapes.circle(),
+            ),
         accessibilityLabel(t("item_card.media_options")),
       ]
     : [];
   const nativeLabel = !swiftUILabel ? undefined : item ? (
     <Image
-      systemName='list.bullet'
-      color={effectiveColors.text}
+      systemName='gearshape'
+      // On glass the symbol is white, as the system draws it there.
+      color={hasLiquidGlass ? "#FFFFFF" : effectiveColors.text}
       modifiers={label}
     />
   ) : (

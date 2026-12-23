@@ -229,7 +229,7 @@ export const SaveAccountModal: React.FC<SaveAccountModalProps> = ({
                       }`}
                     >
                       {selectedType === option.type && (
-                        <Ionicons name='checkmark' size={14} color='white' />
+                        <Ionicons name='checkmark' size={14} color='black' />
                       )}
                     </View>
                   </TouchableOpacity>

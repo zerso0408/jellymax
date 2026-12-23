@@ -201,7 +201,7 @@ export default function EditWatchlistScreen() {
                 <Text
                   className={
                     allowedItemType === type.value
-                      ? "text-white font-medium"
+                      ? "text-black font-medium"
                       : "text-neutral-300"
                   }
                 >
@@ -227,7 +227,7 @@ export default function EditWatchlistScreen() {
                 <Text
                   className={
                     defaultSortOrder === sort.value
-                      ? "text-white font-medium"
+                      ? "text-black font-medium"
                       : "text-neutral-300"
                   }
                 >

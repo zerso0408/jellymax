@@ -63,5 +63,5 @@ struct CastGlyph: Shape {
 
 /// The app's accent (Colors.primary, constants/accentPalette.json "600"; constants/accentPalette.test.ts keeps them
 /// in step): a connected receiver tints the glyph, and the output sheet draws with it.
-let castConnectedTint = Color(red: 234 / 255, green: 88 / 255, blue: 12 / 255)
+let castConnectedTint = Color(red: 255 / 255, green: 255 / 255, blue: 255 / 255)
 #endif

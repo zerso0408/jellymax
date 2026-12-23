@@ -16,6 +16,7 @@ import { BookCover } from "@/components/books/BookCover";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
+import { Colors } from "@/constants/Colors";
 import { useBookActions } from "@/hooks/useBookActions";
 import {
   bookCardShare,
@@ -232,8 +233,16 @@ export default function BookScreen() {
           }`}
           accessibilityRole='button'
         >
-          <Ionicons name='book-outline' size={20} color='white' />
-          <Text className='text-white font-semibold ml-2'>{readLabel}</Text>
+          <Ionicons
+            name='book-outline'
+            size={20}
+            color={readable ? Colors.onPrimary : "white"}
+          />
+          <Text
+            className={`font-semibold ml-2 ${readable ? "text-black" : "text-white"}`}
+          >
+            {readLabel}
+          </Text>
         </TouchableOpacity>
         {(download.canDownload || download.state !== "none") && (
           <TouchableOpacity

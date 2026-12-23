@@ -595,7 +595,7 @@ const PlayerView: React.FC<PlayerViewProps> = ({
         />
         {repeatMode === "one" && (
           <View className='absolute right-0 top-1 bg-accent-600 rounded-full w-4 h-4 items-center justify-center'>
-            <Text className='text-white text-[10px] font-bold'>1</Text>
+            <Text className='text-black text-[10px] font-bold'>1</Text>
           </View>
         )}
       </TouchableOpacity>

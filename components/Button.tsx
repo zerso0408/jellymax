@@ -115,8 +115,11 @@ export const Button: React.FC<PropsWithChildren<ButtonProps>> = ({
 
   const lightHapticFeedback = useHaptic("light");
 
+  // A solid button in the accent is a white pill, as in Apple's apps.
   const textColorClass =
-    color === "white" && variant === "solid" ? "text-black" : "text-white";
+    (color === "white" || color === "accent") && variant === "solid"
+      ? "text-black"
+      : "text-white";
 
   return Platform.isTV ? (
     <Pressable

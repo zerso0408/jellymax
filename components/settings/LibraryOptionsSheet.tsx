@@ -101,7 +101,7 @@ const ToggleItem: React.FC<{
     >
       <Text className='flex-1 text-white'>{label}</Text>
       <View
-        className={`w-12 h-7 rounded-full ${value ? "bg-accent-600" : "bg-neutral-600"} flex-row items-center`}
+        className={`w-12 h-7 rounded-full ${value ? "bg-[#30D158]" : "bg-neutral-600"} flex-row items-center`}
       >
         <View
           className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform ${

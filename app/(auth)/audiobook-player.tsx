@@ -68,9 +68,15 @@ import {
 import { audiobookCoverUrl } from "@/utils/audiobooks/images";
 
 const ACCENT = Colors.primaryLight;
+/** The accent, see-through: Colors holds it as hex. */
+const accentAlpha = (alpha: number) => {
+  const [r, g, b] = [1, 3, 5].map((i) =>
+    Number.parseInt(Colors.primary.slice(i, i + 2), 16),
+  );
+  return `rgba(${r},${g},${b},${alpha})`;
+};
 /** The chapter playing: the accent on a wide player's panel, as its queue. */
-const currentRow = (wide: boolean) =>
-  wide ? "rgba(234,88,12,0.16)" : "rgba(147,52,233,0.12)";
+const currentRow = (wide: boolean) => accentAlpha(wide ? 0.16 : 0.12);
 
 /**
  * The audiobook player, opened from the mini player. Laid out for a book

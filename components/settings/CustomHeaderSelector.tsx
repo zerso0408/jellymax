@@ -182,7 +182,7 @@ function SourceButton({
       <Ionicons
         name={icon}
         size={16}
-        color={selected ? "white" : disabled ? "#666" : "#999"}
+        color={selected ? Colors.onPrimary : disabled ? "#666" : "#999"}
       />
       <Text
         // As a style: a release build drops text-[10px], which made the
@@ -190,7 +190,7 @@ function SourceButton({
         style={{ fontSize: 10 }}
         className={`mt-0.5 ${
           selected
-            ? "text-white"
+            ? "text-black"
             : disabled
               ? "text-neutral-500"
               : "text-neutral-400"

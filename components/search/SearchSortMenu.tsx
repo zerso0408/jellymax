@@ -258,7 +258,7 @@ const SortButtonFace = () => (
   <View className='bg-accent-600 rounded-full px-2 py-1'>
     <RNText className='p-1'>
       {" "}
-      <Ionicons name='filter' size={14} color='white' />{" "}
+      <Ionicons name='filter' size={14} color='black' />{" "}
     </RNText>
   </View>
 );

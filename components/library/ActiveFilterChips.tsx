@@ -62,13 +62,13 @@ export const ActiveFilterChips: React.FC<{
           onPress={filter.remove}
           className='flex flex-row items-center rounded-full bg-accent-600 px-3 py-1.5'
         >
-          <Text className='text-xs font-semibold text-white'>
+          <Text className='text-xs font-semibold text-black'>
             {filter.label}
           </Text>
           <Ionicons
             name='close'
             size={14}
-            color='white'
+            color='black'
             style={{ marginLeft: 4 }}
           />
         </TouchableOpacity>

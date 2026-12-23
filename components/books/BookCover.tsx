@@ -89,7 +89,7 @@ export const BookCover: React.FC<Props> = ({
       )}
       {finished ? (
         <View style={styles.finishedBadge}>
-          <Ionicons name='checkmark' size={12} color='white' />
+          <Ionicons name='checkmark' size={12} color={Colors.onPrimary} />
         </View>
       ) : progress != null && progress > 0 ? (
         <View style={styles.progressTrack}>

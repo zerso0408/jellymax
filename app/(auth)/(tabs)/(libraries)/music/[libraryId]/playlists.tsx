@@ -140,8 +140,8 @@ export default function PlaylistsScreen() {
           onPress={() => setCreateModalOpen(true)}
           className='flex-row items-center bg-accent-600 px-6 py-3 rounded-full'
         >
-          <Ionicons name='add' size={20} color='white' />
-          <Text className='text-white font-semibold ml-2'>
+          <Ionicons name='add' size={20} color='black' />
+          <Text className='text-black font-semibold ml-2'>
             {t("music.playlists.create_playlist")}
           </Text>
         </TouchableOpacity>

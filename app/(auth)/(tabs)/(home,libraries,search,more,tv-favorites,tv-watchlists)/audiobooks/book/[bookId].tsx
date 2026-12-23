@@ -279,15 +279,15 @@ export default function AudiobookScreen() {
           accessibilityRole='button'
         >
           {isCurrent && player.isLoading ? (
-            <ActivityIndicator color='white' />
+            <ActivityIndicator color={Colors.onPrimary} />
           ) : (
             <>
               <Ionicons
                 name={isPlayingThis ? "pause" : "play"}
                 size={20}
-                color='white'
+                color={Colors.onPrimary}
               />
-              <Text className='text-white font-semibold ml-2'>{playLabel}</Text>
+              <Text className='text-black font-semibold ml-2'>{playLabel}</Text>
             </>
           )}
         </TouchableOpacity>

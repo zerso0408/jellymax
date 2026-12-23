@@ -233,7 +233,7 @@ export function SyncPlayPanel({ seed, onClose, onQueueDragChange }: Props) {
             style={{ gap: 12, opacity: !available || busy ? 0.5 : 1 }}
           >
             <View className='w-12 h-12 rounded bg-accent-600 items-center justify-center'>
-              <Ionicons name='add' size={26} color='white' />
+              <Ionicons name='add' size={26} color='black' />
             </View>
             <View className='flex-1'>
               <Text className='text-white font-semibold text-base'>

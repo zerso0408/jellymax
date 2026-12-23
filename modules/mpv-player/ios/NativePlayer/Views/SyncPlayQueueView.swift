@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The app's accent (Colors.primary, constants/accentPalette.json "600"; constants/accentPalette.test.ts keeps them
 /// in step): the item playing now.
-private let syncPlayAccent = Color(red: 234 / 255, green: 88 / 255, blue: 12 / 255)
+private let syncPlayAccent = Color(red: 255 / 255, green: 255 / 255, blue: 255 / 255)
 
 /// Native controls render server-owned queue/modes. Taps are requests to the
 /// shared Jellyfin coordinator; this sheet never changes the decoder locally.

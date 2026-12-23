@@ -281,7 +281,7 @@ export default function ReaderScreen() {
               className='bg-accent-600 rounded-full px-5 py-3'
               accessibilityRole='button'
             >
-              <Text className='text-white'>{t("books.open_in")}</Text>
+              <Text className='text-black'>{t("books.open_in")}</Text>
             </TouchableOpacity>
           )}
         </View>

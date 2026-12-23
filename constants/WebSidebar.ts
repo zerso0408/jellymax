@@ -21,6 +21,9 @@ export const WEB_SIDEBAR_PAGE_TOP = 12;
  */
 export const APP_SIDEBAR_WIDTH = 264;
 export const APP_SIDEBAR_ICON_SIZE = 20;
+
+/** Behind the picked row of the app's sidebar: Apple's sidebars' soft gray. */
+export const APP_SIDEBAR_SELECTED_FILL = "rgba(255,255,255,0.16)";
 /**
  * How long the app's sidebar waits between selecting the More tab and opening
  * a page in it: a tab shown for the first time builds its navigator first.

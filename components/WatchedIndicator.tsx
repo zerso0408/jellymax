@@ -124,7 +124,7 @@ export const WatchedIndicator: React.FC<{ item: BaseItemDto }> = ({ item }) => {
       {/* Fully watched Series/BoxSet → small accent checkmark */}
       {isAggregate && isPlayed && (
         <View style={[mobileBadgeBase, { width: 20 }]}>
-          <Ionicons name='checkmark' size={13} color='white' />
+          <Ionicons name='checkmark' size={13} color={Colors.onPrimary} />
         </View>
       )}
 

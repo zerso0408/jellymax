@@ -41,7 +41,7 @@ export const SearchResultFilters: React.FC<{
           >
             <Text
               className={
-                selected ? "font-semibold text-white" : "text-neutral-300"
+                selected ? "font-semibold text-black" : "text-neutral-300"
               }
             >
               {labels[filter]}

@@ -19,6 +19,12 @@ export const Colors = {
   primaryLight: Accent[400],
   primaryRGB: rgb(Accent[600]),
   primaryLightRGB: rgb(Accent[400]),
+  /**
+   * Text and icons on a surface filled with the accent. The accent is white,
+   * as in Apple's own apps on a dark screen: a filled button is a white pill
+   * with black on it.
+   */
+  onPrimary: "#000000",
   text: "#ECEDEE",
   background: "#151718",
   tint: "#fff",

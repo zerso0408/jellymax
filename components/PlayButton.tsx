@@ -14,6 +14,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { GlassSurface, hasLiquidGlass } from "@/components/common/GlassSurface";
 import { HoverTouchable } from "@/components/common/HoverTouchable";
 import { SheetScrollView } from "@/components/common/SheetContent";
 import { HOVER_SCALE_BUTTON } from "@/constants/Hover";
@@ -557,6 +558,8 @@ export const PlayButton: React.FC<Props> = ({
   /**
    * ANIMATED STYLES
    */
+  // A solid button on Apple's Liquid Glass (iOS 26): the system draws it.
+  const glassPill = solid && hasLiquidGlass;
   const animatedAverageStyle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(
       colorChangeProgress.value,
@@ -620,7 +623,11 @@ export const PlayButton: React.FC<Props> = ({
         <View className='absolute w-full h-full top-0 left-0 rounded-full z-10 overflow-hidden'>
           <Animated.View
             style={[
-              solid ? styles.solidProgress : animatedPrimaryStyle,
+              solid
+                ? glassPill
+                  ? styles.glassProgress
+                  : styles.solidProgress
+                : animatedPrimaryStyle,
               animatedWidthStyle,
               {
                 height: "100%",
@@ -629,13 +636,27 @@ export const PlayButton: React.FC<Props> = ({
           />
         </View>
 
-        <Animated.View
-          style={[animatedAverageStyle, { opacity: solid ? 1 : 0.5 }]}
-          className='absolute w-full h-full top-0 left-0 rounded-full'
-        />
+        {glassPill ? (
+          // The system's glass, clear over the poster, as Apple's TV app
+          // draws its Play.
+          <GlassSurface
+            interactive
+            style={{
+              position: "absolute",
+              inset: 0,
+              borderRadius: 999,
+              overflow: "hidden",
+            }}
+          />
+        ) : (
+          <Animated.View
+            style={[animatedAverageStyle, { opacity: solid ? 1 : 0.5 }]}
+            className='absolute w-full h-full top-0 left-0 rounded-full'
+          />
+        )}
         <View
           style={{
-            borderWidth: 1,
+            borderWidth: glassPill ? 0 : 1,
             borderColor: effectiveColors.primary,
             borderStyle: "solid",
           }}
@@ -720,4 +741,6 @@ export const PlayButton: React.FC<Props> = ({
 const styles = StyleSheet.create({
   // A lighter band over the filled pill, so the progress reads on any color.
   solidProgress: { backgroundColor: "rgba(255, 255, 255, 0.22)" },
+  // On the glass the part already watched is a shade lighter.
+  glassProgress: { backgroundColor: "rgba(255, 255, 255, 0.16)" },
 });

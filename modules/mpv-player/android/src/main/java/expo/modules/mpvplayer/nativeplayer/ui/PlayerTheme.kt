@@ -10,7 +10,7 @@ val PlayerDarkScrim = Color(0x99000000)
 val PlayerPillBackground = Color(0x8C000000)
 // The app's accent: constants/Colors.ts `primary`, constants/accentPalette.json "600".
 // constants/accentPalette.test.ts keeps them in step.
-val PlayerAccentColor = Color(0xFFEA580C)
+val PlayerAccentColor = Color(0xFFFFFFFF)
 val PlayerTrackBackground = Color(0x40FFFFFF)
 
 /** What is active or chosen takes this color where a screen provides one (the remote screen does): the chosen

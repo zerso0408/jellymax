@@ -58,7 +58,7 @@ export const AwaitTitleButton: React.FC<{
   );
   return (
     <Button
-      className={`bg-accent-600/50 border-accent-400 ring-accent-400 text-accent-100 ${className}`}
+      className={`bg-accent-600/20 border-accent-400 ring-accent-400 text-accent-100 ${className}`}
       style={[{ borderWidth: 1, borderStyle: "solid" }, style]}
       accessibilityLabel={label}
       accessibilityHint={waiting ? t("seerr.awaited.stop_hint") : undefined}

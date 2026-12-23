@@ -3,7 +3,7 @@ import SwiftUI
 import WidgetKit
 
 // The app's accent, constants/accentPalette.json "600"; constants/accentPalette.test.ts keeps them in step.
-private let brandTint = Color(red: 0.918, green: 0.345, blue: 0.047)
+private let brandTint = Color(red: 1.000, green: 1.000, blue: 1.000)
 
 /// Live Activity for the active download.
 ///

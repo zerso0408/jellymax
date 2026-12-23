@@ -5,6 +5,9 @@ import { Text } from "@/components/common/Text";
 import { Colors } from "@/constants/Colors";
 import { getUserImageUrl } from "@/utils/jellyfin/image/getUserImageUrl";
 
+/** Behind the initial of a profile with no picture: Apple's system gray. */
+const PROFILE_AVATAR_FALLBACK = "#636366";
+
 /**
  * A profile's round picture: the Jellyfin user image, or the first letter of
  * the name on the accent when the user has none. Ringed in the accent for the
@@ -59,7 +62,9 @@ export const ProfileAvatar = ({
             style={{
               flex: 1,
               borderRadius: size / 2,
-              backgroundColor: Colors.primary,
+              // A gray disc with a white initial, as Apple draws a contact
+              // without a picture: the accent is white.
+              backgroundColor: PROFILE_AVATAR_FALLBACK,
               alignItems: "center",
               justifyContent: "center",
             }}

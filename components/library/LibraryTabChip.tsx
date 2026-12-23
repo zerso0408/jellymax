@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { TouchableOpacity, View } from "react-native";
 import { Text } from "@/components/common/Text";
+import { Colors } from "@/constants/Colors";
 import {
   LIBRARY_TAB_LABEL_KEYS,
   type LibraryTab,
@@ -35,7 +36,7 @@ export const LibraryTabChip: React.FC<{
       >
         <Text
           className={`text-xs font-semibold ${
-            selected ? "text-white" : "text-neutral-100"
+            selected ? "text-black" : "text-neutral-100"
           }`}
         >
           {t(LIBRARY_TAB_LABEL_KEYS[tab])}
@@ -44,7 +45,7 @@ export const LibraryTabChip: React.FC<{
           <Ionicons
             name='close'
             size={14}
-            color='white'
+            color={Colors.onPrimary}
             style={{ marginLeft: 4 }}
           />
         ) : null}
