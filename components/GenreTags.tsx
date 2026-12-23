@@ -111,6 +111,24 @@ export const Tags: React.FC<
 };
 
 export const GenreTags: React.FC<{ genres?: string[] }> = ({ genres }) => {
+  const typography = useScaledTVTypography();
+  // On TV the genres are one quiet line, "Animation • Familie", as on the
+  // phone and the iPad: a chip each crowded the header.
+  if (Platform.isTV) {
+    if (!genres?.length) return null;
+    return (
+      <Text
+        testID='tv-genre-line'
+        numberOfLines={1}
+        style={{
+          fontSize: typography.body,
+          color: "rgba(255,255,255,0.7)",
+        }}
+      >
+        {genres.join(" • ")}
+      </Text>
+    );
+  }
   return (
     <View className='mt-2'>
       <Tags tags={genres} />

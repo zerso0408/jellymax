@@ -1,12 +1,14 @@
 import { BlurView } from "expo-blur";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, View } from "react-native";
+import { GlassSurface } from "@/components/common/GlassSurface";
 import { Text } from "@/components/common/Text";
 import { TV_ALPHABET_RAIL_DELAY_MS } from "@/constants/LibraryOverview";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { ALPHABET } from "@/utils/jellyfin/alphabetJump";
 import { scaleSize } from "@/utils/scaleSize";
 import { useTVFocusAnimation } from "./hooks/useTVFocusAnimation";
+import { tvUsesGlass } from "./TVGlass";
 
 /** The rail's width beside the grid. */
 export const TV_ALPHABET_RAIL_WIDTH = scaleSize(64);
@@ -164,6 +166,19 @@ const RailPreview: React.FC<{
   }, [visible, letter, top, translateY, pop]);
 
   if (!shown) return null;
+  const shownLetter = (
+    <Animated.Text
+      style={{
+        fontSize,
+        fontWeight: "600",
+        color: "#E5E5E5",
+        transform: [{ scale: pop }],
+      }}
+    >
+      {shown}
+    </Animated.Text>
+  );
+
   return (
     <Animated.View
       testID='alphabet-rail-preview'
@@ -184,31 +199,38 @@ const RailPreview: React.FC<{
         shadowRadius: scaleSize(28),
       }}
     >
-      <BlurView
-        intensity={60}
-        tint='dark'
-        style={{
-          flex: 1,
-          borderRadius: PREVIEW_RADIUS,
-          overflow: "hidden",
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: "rgba(255,255,255,0.10)",
-          borderWidth: 1,
-          borderColor: "rgba(255,255,255,0.16)",
-        }}
-      >
-        <Animated.Text
+      {/* The bubble is glass on Apple TV, as on the phone. */}
+      {tvUsesGlass ? (
+        <GlassSurface
+          testID='tv-alphabet-bubble-glass'
           style={{
-            fontSize,
-            fontWeight: "600",
-            color: "#E5E5E5",
-            transform: [{ scale: pop }],
+            flex: 1,
+            borderRadius: PREVIEW_RADIUS,
+            overflow: "hidden",
+            alignItems: "center",
+            justifyContent: "center",
           }}
         >
-          {shown}
-        </Animated.Text>
-      </BlurView>
+          {shownLetter}
+        </GlassSurface>
+      ) : (
+        <BlurView
+          intensity={60}
+          tint='dark'
+          style={{
+            flex: 1,
+            borderRadius: PREVIEW_RADIUS,
+            overflow: "hidden",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: "rgba(255,255,255,0.10)",
+            borderWidth: 1,
+            borderColor: "rgba(255,255,255,0.16)",
+          }}
+        >
+          {shownLetter}
+        </BlurView>
+      )}
     </Animated.View>
   );
 };

@@ -111,7 +111,7 @@ describe("TVSeasonPage", () => {
       "Staffel 4",
     );
     expect(screen.getByText("2021")).toBeTruthy();
-    expect(screen.getByTestId("tv-season-rating")).toBeTruthy();
+    expect(screen.getByTestId("tv-community-rating")).toBeTruthy();
     expect(screen.getByText("7.9")).toBeTruthy();
     expect(screen.getByTestId("tv-season-overview")).toHaveTextContent(
       "Nolan beginnt sein drittes Jahr.",
@@ -126,7 +126,7 @@ describe("TVSeasonPage", () => {
       CommunityRating: null,
     } as never);
 
-    expect(screen.queryByTestId("tv-season-rating")).toBeNull();
+    expect(screen.queryByTestId("tv-community-rating")).toBeNull();
     expect(screen.queryByTestId("tv-season-overview")).toBeNull();
   });
 

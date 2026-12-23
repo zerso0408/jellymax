@@ -2,14 +2,12 @@ import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { getShowApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
-import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSegments } from "expo-router";
 import { useAtomValue } from "jotai";
 import React, { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, useWindowDimensions, View } from "react-native";
-import { Badge } from "@/components/Badge";
 import { ItemImage } from "@/components/common/ItemImage";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
@@ -17,6 +15,7 @@ import { getItemNavigation } from "@/components/common/TouchableItemRouter";
 import { TVSeasonEpisodeRow } from "@/components/series/TVSeasonEpisodeRow";
 import { TVButton } from "@/components/tv/TVButton";
 import { TVFavoriteButton } from "@/components/tv/TVFavoriteButton";
+import { TVMetadataBadges } from "@/components/tv/TVMetadataBadges";
 import { TVPlayedButton } from "@/components/tv/TVPlayedButton";
 import { LOGO_HEIGHT } from "@/constants/Images";
 import {
@@ -213,69 +212,38 @@ export const TVSeasonPage: React.FC<TVSeasonPageProps> = ({ season }) => {
               {name}
             </Text>
 
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: scaleSize(12),
-                marginBottom: scaleSize(20),
-              }}
-            >
-              {!!year && (
-                <Text style={{ color: "white", fontSize: typography.body }}>
-                  {year}
-                </Text>
-              )}
-              {!!episodeCount && (
-                <Badge
-                  text={t("player.episode_count", { count: episodeCount })}
-                  variant='gray'
-                />
-              )}
-              {season.OfficialRating && (
-                <Badge text={season.OfficialRating} variant='gray' />
-              )}
-              {season.CommunityRating != null && (
-                <Badge
-                  testID='tv-season-rating'
-                  text={season.CommunityRating.toFixed(1)}
-                  variant='gray'
-                  iconLeft={<Ionicons name='star' size={16} color='gold' />}
-                />
-              )}
-            </View>
+            <TVMetadataBadges
+              year={year || null}
+              count={
+                episodeCount
+                  ? t("player.episode_count", { count: episodeCount })
+                  : null
+              }
+              officialRating={season.OfficialRating}
+              communityRating={season.CommunityRating}
+            />
 
             {!!season.Overview && (
-              <BlurView
-                intensity={10}
-                tint='light'
+              <View
                 style={{
-                  borderRadius: scaleSize(8),
-                  overflow: "hidden",
                   maxWidth: windowWidth * TV_DETAIL_OVERVIEW_MAX_WIDTH_RATIO,
                   alignSelf: "flex-start",
                 }}
               >
-                <View
-                  style={{
-                    padding: scaleSize(16),
-                    backgroundColor: "rgba(0,0,0,0.3)",
-                  }}
-                >
+                <View>
                   <Text
                     testID='tv-season-overview'
                     numberOfLines={4}
                     style={{
                       fontSize: typography.body,
-                      color: "#E5E7EB",
+                      color: "rgba(255,255,255,0.85)",
                       lineHeight: scaleSize(32),
                     }}
                   >
                     {season.Overview}
                   </Text>
                 </View>
-              </BlurView>
+              </View>
             )}
 
             <View
@@ -314,12 +282,12 @@ export const TVSeasonPage: React.FC<TVSeasonPageProps> = ({ season }) => {
               {episodes.length > 1 && (
                 <TVButton
                   onPress={() => startShuffle(episodes, { isOffline: false })}
-                  variant='primary'
+                  variant='glass'
                 >
                   <Ionicons
                     name='shuffle'
                     size={scaleSize(28)}
-                    color='#000000'
+                    color='#FFFFFF'
                     style={{ marginRight: scaleSize(10) }}
                   />
                   <Text
@@ -327,7 +295,7 @@ export const TVSeasonPage: React.FC<TVSeasonPageProps> = ({ season }) => {
                     style={{
                       fontSize: typography.callout,
                       fontWeight: "bold",
-                      color: "#000000",
+                      color: "#FFFFFF",
                       maxWidth: ACTION_LABEL_MAX_WIDTH,
                     }}
                   >

@@ -19,6 +19,7 @@ import {
 import { Text } from "@/components/common/Text";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
 import { TVFocusablePoster } from "@/components/tv/TVFocusablePoster";
+import { TVGlassFill, tvUsesGlass } from "@/components/tv/TVGlass";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
 import { TVRowEndFocusGuide } from "@/components/tv/TVRowEndFocusGuide";
 import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
@@ -100,13 +101,16 @@ const TVSeeAllCard: React.FC<{
             width,
             aspectRatio,
             borderRadius: scaleSize(24),
-            backgroundColor: "rgba(255, 255, 255, 0.08)",
             justifyContent: "center",
             alignItems: "center",
-            borderWidth: 1,
+            borderWidth: tvUsesGlass ? 0 : 1,
             borderColor: "rgba(255, 255, 255, 0.15)",
           }}
         >
+          <TVGlassFill
+            borderRadius={scaleSize(24)}
+            fallback='rgba(255, 255, 255, 0.08)'
+          />
           <Ionicons
             name='arrow-forward'
             size={scaleSize(32)}

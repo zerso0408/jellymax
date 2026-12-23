@@ -49,6 +49,11 @@ const renderTabs = async () => {
   return mockTriggers["(search)"];
 };
 
+const renderAllTabs = async () => {
+  await renderTabs();
+  return mockTriggers;
+};
+
 beforeEach(() => {
   for (const name of Object.keys(mockTriggers)) delete mockTriggers[name];
   stubReactNative();
@@ -75,5 +80,23 @@ describe("the Search tab", () => {
     const search = await renderTabs();
     expect(search.role).toBeUndefined();
     expect(search.prominent).toBe(false);
+  });
+});
+
+describe("the TV tab bar", () => {
+  // tvOS reports the focus coming back to the selected tab as selecting it
+  // again, and a tab selected again pops to its root: an Up press from a
+  // series or a film page opened from Home went back to Home.
+  test.each([
+    "(home)",
+    "(search)",
+    "(tv-favorites)",
+    "(tv-watchlists)",
+    "(libraries)",
+    "(tv-settings)",
+  ])("keeps the page open when the focus moves onto %s", async (name) => {
+    stubReactNative({ OS: "ios", isTV: true });
+    const triggers = await renderAllTabs();
+    expect(triggers[name].disablePopToTop).toBe(true);
   });
 });

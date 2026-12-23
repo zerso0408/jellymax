@@ -11,6 +11,7 @@ import { SeerrIssueColors } from "@/constants/Colors";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { scaleSize } from "@/utils/scaleSize";
 import { useTVFocusAnimation } from "./hooks/useTVFocusAnimation";
+import { TVGlassFill, tvUsesGlass } from "./TVGlass";
 
 export interface TVButtonProps {
   onPress: () => void;
@@ -36,6 +37,7 @@ export interface TVButtonProps {
 
 // Wider than any square button, so a label of two words stays on one line.
 const LABEL_WIDTH = scaleSize(320);
+const BUTTON_RADIUS = scaleSize(12);
 
 const getButtonStyles = (
   variant: "primary" | "secondary" | "glass" | "warning",
@@ -110,6 +112,10 @@ export const TVButton: React.FC<TVButtonProps> = ({
   const labelSize = typography.callout * 0.8;
 
   const buttonStyles = getButtonStyles(variant, focused);
+  // The translucent buttons stand on glass on Apple TV: at rest the glass
+  // alone, focused the lighter fill and the white ring over it.
+  const onGlass =
+    tvUsesGlass && (variant === "secondary" || variant === "glass");
 
   return (
     <Pressable
@@ -128,10 +134,13 @@ export const TVButton: React.FC<TVButtonProps> = ({
       <Animated.View style={[animatedStyle, style]}>
         <View
           style={{
-            backgroundColor: buttonStyles.backgroundColor,
+            backgroundColor:
+              onGlass && !focused
+                ? "transparent"
+                : buttonStyles.backgroundColor,
             borderWidth: buttonStyles.borderWidth,
             borderColor: buttonStyles.borderColor,
-            borderRadius: scaleSize(12),
+            borderRadius: BUTTON_RADIUS,
             paddingVertical: scaleSize(18),
             paddingHorizontal: square ? scaleSize(18) : scaleSize(32),
             flexDirection: "row",
@@ -149,6 +158,9 @@ export const TVButton: React.FC<TVButtonProps> = ({
             shadowRadius: focused ? scaleSize(15) : 0,
           }}
         >
+          {onGlass && (
+            <TVGlassFill borderRadius={BUTTON_RADIUS} fallback='transparent' />
+          )}
           {children}
         </View>
       </Animated.View>

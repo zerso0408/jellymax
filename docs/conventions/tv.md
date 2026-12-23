@@ -49,7 +49,11 @@ and friends) which carry the focus handling.
 
 - The focused card (poster, hero, season, person, library, profile) is ringed in
   `TV_FOCUS_RING` from `@/constants/Colors`, the accent. Buttons keep their white
-  focused fill. Backgrounds and overlays use `expo-blur` (`BlurView`).
+  focused fill. Surfaces behind text or controls are Liquid Glass on Apple TV and a blur
+  or tint on Android TV, through `components/tv/TVGlass.tsx`: `TVGlassPanel` behind text
+  (an option), `TVGlassFill` under a control (the translucent
+  `TVButton`s, `TVSegmentedControl`). The text of a detail header (the facts, the genres, the
+  overview) stands on the backdrop with no box: a box around each read as clutter.
 - Buttons sitting next to each other must have the same size. Uneven neighbours read as
   a rendering bug on a 10 foot screen.
 

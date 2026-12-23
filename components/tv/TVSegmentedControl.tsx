@@ -3,6 +3,7 @@ import { Text } from "@/components/common/Text";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { scaleSize } from "@/utils/scaleSize";
 import { useTVFocusAnimation } from "./hooks/useTVFocusAnimation";
+import { TVGlassFill } from "./TVGlass";
 
 const PILL_RADIUS = scaleSize(999);
 // Neighbouring buttons share one width on TV: uneven ones read as a bug.
@@ -93,8 +94,8 @@ interface Props<K extends string> {
 }
 
 /**
- * A segmented control in the tvOS style: the segments sit in one translucent
- * pill, the selected one filled, the focused one white and lifted. The parent
+ * A segmented control in the tvOS style: the segments sit in one pill of
+ * glass, the selected one filled, the focused one white and lifted. The parent
  * places it; it is as wide as its segments.
  */
 export const TVSegmentedControl = <K extends string>({
@@ -110,10 +111,11 @@ export const TVSegmentedControl = <K extends string>({
       gap: scaleSize(4),
       padding: scaleSize(6),
       borderRadius: PILL_RADIUS,
-      backgroundColor: "rgba(255,255,255,0.08)",
       overflow: "visible",
     }}
   >
+    {/* The pill the segments sit in is glass on Apple TV. */}
+    <TVGlassFill borderRadius={PILL_RADIUS} fallback='rgba(255,255,255,0.08)' />
     {segments.map((segment) => (
       <Segment
         key={segment.key}

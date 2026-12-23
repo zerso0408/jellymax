@@ -1,14 +1,12 @@
-import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { BlurView } from "expo-blur";
 import { useAtomValue } from "jotai";
 import React, { useMemo } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { AwardsBadge } from "@/components/AwardsBadge";
-import { Badge } from "@/components/Badge";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { GenreTags } from "@/components/GenreTags";
+import { TVMetadataBadges } from "@/components/tv/TVMetadataBadges";
 import { LOGO_HEIGHT } from "@/constants/Images";
 import { TV_DETAIL_OVERVIEW_MAX_WIDTH_RATIO } from "@/constants/TVDetailLayout";
 import { useScaledTVTypography } from "@/constants/TVTypography";
@@ -48,7 +46,9 @@ export const TVSeriesHeader: React.FC<TVSeriesHeaderProps> = ({ item }) => {
   }, [item.StartDate, item.EndDate, item.ProductionYear]);
 
   return (
-    <View style={{ flex: 1, justifyContent: "center" }}>
+    // As tall as its content: stretched, it pushed the buttons under it
+    // far from the overview.
+    <View>
       {/* Logo or Title */}
       {logoUrl ? (
         <Image
@@ -75,33 +75,13 @@ export const TVSeriesHeader: React.FC<TVSeriesHeaderProps> = ({ item }) => {
         </Text>
       )}
 
-      {/* Metadata badges row */}
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: scaleSize(12),
-          marginBottom: scaleSize(20),
-        }}
-      >
-        {yearString && (
-          <Text style={{ color: "white", fontSize: typography.body }}>
-            {yearString}
-          </Text>
-        )}
-        {item.OfficialRating && (
-          <Badge text={item.OfficialRating} variant='gray' />
-        )}
-        {item.CommunityRating != null && (
-          <Badge
-            text={item.CommunityRating.toFixed(1)}
-            variant='gray'
-            iconLeft={<Ionicons name='star' size={16} color='gold' />}
-          />
-        )}
-        <AwardsBadge item={item} />
-      </View>
+      {/* The same facts line as a film's page */}
+      <TVMetadataBadges
+        year={yearString}
+        officialRating={item.OfficialRating}
+        communityRating={item.CommunityRating}
+        trailing={<AwardsBadge item={item} />}
+      />
 
       {/* Genres */}
       {item.Genres && item.Genres.length > 0 && (
@@ -112,26 +92,17 @@ export const TVSeriesHeader: React.FC<TVSeriesHeaderProps> = ({ item }) => {
 
       {/* Overview */}
       {item.Overview && (
-        <BlurView
-          intensity={10}
-          tint='light'
+        <View
           style={{
-            borderRadius: scaleSize(8),
-            overflow: "hidden",
             maxWidth: windowWidth * TV_DETAIL_OVERVIEW_MAX_WIDTH_RATIO,
             alignSelf: "flex-start",
           }}
         >
-          <View
-            style={{
-              padding: scaleSize(16),
-              backgroundColor: "rgba(0,0,0,0.3)",
-            }}
-          >
+          <View>
             <Text
               style={{
                 fontSize: typography.body,
-                color: "#E5E7EB",
+                color: "rgba(255,255,255,0.85)",
                 lineHeight: scaleSize(32),
               }}
               numberOfLines={4}
@@ -139,7 +110,7 @@ export const TVSeriesHeader: React.FC<TVSeriesHeaderProps> = ({ item }) => {
               {item.Overview}
             </Text>
           </View>
-        </BlurView>
+        </View>
       )}
     </View>
   );

@@ -161,3 +161,18 @@ export const SeerrMediaBadgeColors = {
  * Buttons keep the system's white focused fill.
  */
 export const TV_FOCUS_RING = Accent[500];
+
+/**
+ * The German age ratings in the colours of their FSK labels, the fill and
+ * the text on it: 0 white, 6 yellow, 12 green, 16 blue, 18 red.
+ */
+export const FSKColors: Record<
+  "0" | "6" | "12" | "16" | "18",
+  { background: string; text: string }
+> = {
+  "0": { background: "#FFFFFF", text: "#000000" },
+  "6": { background: "#FFED00", text: "#000000" },
+  "12": { background: "#00A651", text: "#FFFFFF" },
+  "16": { background: "#009FE3", text: "#FFFFFF" },
+  "18": { background: "#E30613", text: "#FFFFFF" },
+};

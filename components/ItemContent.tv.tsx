@@ -6,7 +6,6 @@ import type {
 } from "@jellyfin/sdk/lib/generated-client/models";
 import { getLibraryApi, getShowApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BlurView } from "expo-blur";
 import { useAtom } from "jotai";
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -787,26 +786,17 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
 
               {/* Overview */}
               {item.Overview && (
-                <BlurView
-                  intensity={10}
-                  tint='light'
+                <View
                   style={{
-                    borderRadius: scaleSize(8),
-                    overflow: "hidden",
                     maxWidth: windowWidth * TV_DETAIL_OVERVIEW_MAX_WIDTH_RATIO,
                     marginBottom: scaleSize(24),
                   }}
                 >
-                  <View
-                    style={{
-                      padding: scaleSize(16),
-                      backgroundColor: "rgba(0,0,0,0.3)",
-                    }}
-                  >
+                  <View>
                     <Text
                       style={{
                         fontSize: typography.body,
-                        color: "#E5E7EB",
+                        color: "rgba(255,255,255,0.85)",
                         lineHeight: scaleSize(32),
                       }}
                       numberOfLines={4}
@@ -814,7 +804,7 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
                       {item.Overview}
                     </Text>
                   </View>
-                </BlurView>
+                </View>
               )}
 
               {/* A Season, a Book or a folder can land on this page but has

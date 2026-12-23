@@ -1,10 +1,10 @@
-import { BlurView } from "expo-blur";
 import React from "react";
 import { Animated, Pressable, View, type ViewInstance } from "react-native";
 import { Text } from "@/components/common/Text";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { scaleSize } from "@/utils/scaleSize";
 import { useTVFocusAnimation } from "./hooks/useTVFocusAnimation";
+import { TV_PANEL_TINT, TVGlassPanel } from "./TVGlass";
 
 export interface TVOptionButtonProps {
   label: string;
@@ -74,9 +74,7 @@ export const TVOptionButton = React.forwardRef<
             </Text>
           </View>
         ) : (
-          <BlurView
-            intensity={10}
-            tint='light'
+          <TVGlassPanel
             style={{
               borderRadius: scaleSize(8),
               overflow: "hidden",
@@ -85,7 +83,7 @@ export const TVOptionButton = React.forwardRef<
           >
             <View
               style={{
-                backgroundColor: "rgba(0,0,0,0.3)",
+                backgroundColor: TV_PANEL_TINT,
                 paddingVertical: scaleSize(10),
                 paddingHorizontal: scaleSize(16),
                 flexDirection: "row",
@@ -114,7 +112,7 @@ export const TVOptionButton = React.forwardRef<
                 {value}
               </Text>
             </View>
-          </BlurView>
+          </TVGlassPanel>
         )}
       </Animated.View>
     </Pressable>

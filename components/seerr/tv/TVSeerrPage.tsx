@@ -1,6 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
-import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { useIsFocused, useLocalSearchParams, useSegments } from "expo-router";
 import { useAtomValue } from "jotai";
@@ -637,26 +636,17 @@ export const TVSeerrPage: React.FC = () => {
 
             {/* Overview */}
             {(details?.overview || result.overview) && (
-              <BlurView
-                intensity={10}
-                tint='light'
+              <View
                 style={{
-                  borderRadius: 8,
-                  overflow: "hidden",
                   maxWidth: windowWidth * TV_DETAIL_OVERVIEW_MAX_WIDTH_RATIO,
                   marginBottom: 32,
                 }}
               >
-                <View
-                  style={{
-                    padding: 16,
-                    backgroundColor: "rgba(0,0,0,0.3)",
-                  }}
-                >
+                <View>
                   <Text
                     style={{
                       fontSize: typography.body,
-                      color: "#E5E7EB",
+                      color: "rgba(255,255,255,0.85)",
                       lineHeight: 32,
                     }}
                     numberOfLines={4}
@@ -664,7 +654,7 @@ export const TVSeerrPage: React.FC = () => {
                     {details?.overview || result.overview}
                   </Text>
                 </View>
-              </BlurView>
+              </View>
             )}
 
             {/* Action buttons. Keyed by focusEpoch so a closed modal can

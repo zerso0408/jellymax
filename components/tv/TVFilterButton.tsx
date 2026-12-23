@@ -4,6 +4,9 @@ import { Text } from "@/components/common/Text";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { scaleSize } from "@/utils/scaleSize";
 import { useTVFocusAnimation } from "./hooks/useTVFocusAnimation";
+import { TVGlassFill, tvUsesGlass } from "./TVGlass";
+
+const RADIUS = scaleSize(10);
 
 export interface TVFilterButtonProps {
   label: string;
@@ -38,12 +41,16 @@ export const TVFilterButton: React.FC<TVFilterButtonProps> = ({
       <Animated.View style={animatedStyle}>
         <View
           style={{
+            // At rest the glass alone on Apple TV, an active filter lit
+            // a little over it; focused, the white fill as before.
             backgroundColor: focused
               ? "#fff"
               : hasActiveFilter
                 ? "rgba(255, 255, 255, 0.25)"
-                : "rgba(255,255,255,0.1)",
-            borderRadius: scaleSize(10),
+                : tvUsesGlass
+                  ? "transparent"
+                  : "rgba(255,255,255,0.1)",
+            borderRadius: RADIUS,
             paddingVertical: scaleSize(10),
             paddingHorizontal: scaleSize(16),
             flexDirection: "row",
@@ -53,6 +60,9 @@ export const TVFilterButton: React.FC<TVFilterButtonProps> = ({
             borderColor: "rgba(255, 255, 255, 0.4)",
           }}
         >
+          {!focused && (
+            <TVGlassFill borderRadius={RADIUS} fallback='transparent' />
+          )}
           {label ? (
             <Text
               style={{

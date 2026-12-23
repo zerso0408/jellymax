@@ -211,8 +211,12 @@ function NativeTabsLayout() {
           tintColor={Platform.isTV ? undefined : Colors.primary}
           indicatorColor='#392c3b'
         >
+          {/* tvOS reports focus coming back to the selected tab as selecting
+            it again, which popped a film or series page opened from Home on
+            an Up press (as with the extra tabs above). Menu goes back there. */}
           <NativeTabs.Trigger
             name='(home)'
+            disablePopToTop={Platform.isTV}
             listeners={{ tabPress: () => eventBus.emit("scrollToTop") }}
           >
             <NativeTabs.Trigger.Label>
@@ -235,6 +239,7 @@ function NativeTabsLayout() {
             // the field closes: iOS goes back to the previous tab. Without the
             // activation iOS 27 folds the tab into the bar, hence prominent.
             disableAutomaticSearchActivation
+            disablePopToTop={Platform.isTV}
             prominent={!Platform.isTV && !isLargeApple}
             listeners={{ tabPress: () => eventBus.emit("searchTabPressed") }}
           >

@@ -21,6 +21,7 @@ import { ProgressBar } from "@/components/common/ProgressBar";
 import { Image, prefetchServerImage } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
+import { TVAgeRating } from "@/components/tv/TVAgeRating";
 import { TV_FOCUS_RING } from "@/constants/Colors";
 import {
   type ScaledTVSizes,
@@ -677,24 +678,7 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
             </Text>
           )}
           {activeItem?.OfficialRating && (
-            <View
-              style={{
-                paddingHorizontal: scaleSize(8),
-                paddingVertical: scaleSize(2),
-                borderRadius: scaleSize(4),
-                borderWidth: scaleSize(1),
-                borderColor: "rgba(255,255,255,0.5)",
-              }}
-            >
-              <Text
-                style={{
-                  fontSize: typography.callout,
-                  color: "rgba(255,255,255,0.8)",
-                }}
-              >
-                {activeItem.OfficialRating}
-              </Text>
-            </View>
+            <TVAgeRating rating={activeItem.OfficialRating} />
           )}
           {hasProgress && (
             <View

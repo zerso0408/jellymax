@@ -316,7 +316,7 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
                 flexDirection: "row",
                 flexWrap: "wrap",
                 gap: scaleSize(16),
-                marginTop: scaleSize(32),
+                marginTop: scaleSize(24),
               }}
             >
               <TVButton
@@ -345,11 +345,11 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
               </TVButton>
 
               {allEpisodes.length > 1 && (
-                <TVButton onPress={handleShuffle} variant='primary'>
+                <TVButton onPress={handleShuffle} variant='glass'>
                   <Ionicons
                     name='shuffle'
                     size={scaleSize(28)}
-                    color='#000000'
+                    color='#FFFFFF'
                     style={{ marginRight: scaleSize(10) }}
                   />
                   <Text
@@ -357,7 +357,7 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
                     style={{
                       fontSize: typography.callout,
                       fontWeight: "bold",
-                      color: "#000000",
+                      color: "#FFFFFF",
                       maxWidth: ACTION_LABEL_MAX_WIDTH,
                     }}
                   >
@@ -367,14 +367,14 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
               )}
 
               {requestMore && (
-                <TVButton onPress={requestMore} variant='primary'>
-                  <SeerrRequestIcon size={scaleSize(28)} color='#000000' />
+                <TVButton onPress={requestMore} variant='glass'>
+                  <SeerrRequestIcon size={scaleSize(28)} color='#FFFFFF' />
                   <Text
                     numberOfLines={1}
                     style={{
                       fontSize: typography.callout,
                       fontWeight: "bold",
-                      color: "#000000",
+                      color: "#FFFFFF",
                       marginLeft: scaleSize(10),
                       maxWidth: ACTION_LABEL_MAX_WIDTH,
                     }}

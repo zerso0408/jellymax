@@ -1,4 +1,3 @@
-import { BlurView } from "expo-blur";
 import { Platform, StyleSheet, View, type ViewProps } from "react-native";
 import { Colors } from "@/constants/Colors";
 import { useScaledTVTypography } from "@/constants/TVTypography";
@@ -41,43 +40,32 @@ export const Badge: React.FC<Props> = ({
     );
   }
 
-  // On TV, use BlurView for consistent styling
+  // On TV a fact in the line under the title is plain text, as on the phone:
+  // a row of boxes there read as clutter.
   if (Platform.isTV) {
     return (
-      <BlurView
-        intensity={10}
-        tint='light'
-        style={{
-          borderRadius: 8,
-          overflow: "hidden",
-          alignSelf: "flex-start",
-          flexShrink: 1,
-          flexGrow: 0,
-        }}
+      <View
+        {...props}
+        style={[
+          {
+            flexDirection: "row",
+            alignItems: "center",
+            alignSelf: "flex-start",
+            flexShrink: 1,
+          },
+          props.style,
+        ]}
       >
-        <View
-          style={[
-            {
-              paddingVertical: 10,
-              paddingHorizontal: 16,
-              flexDirection: "row",
-              alignItems: "center",
-              backgroundColor: "rgba(0,0,0,0.3)",
-            },
-            props.style,
-          ]}
+        {iconLeft && <View style={{ marginRight: 8 }}>{iconLeft}</View>}
+        <Text
+          style={{
+            fontSize: typography.body,
+            color: "rgba(255,255,255,0.8)",
+          }}
         >
-          {iconLeft && <View style={{ marginRight: 8 }}>{iconLeft}</View>}
-          <Text
-            style={{
-              fontSize: typography.callout,
-              color: "#E5E7EB",
-            }}
-          >
-            {text}
-          </Text>
-        </View>
-      </BlurView>
+          {text}
+        </Text>
+      </View>
     );
   }
 
