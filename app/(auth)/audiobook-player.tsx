@@ -34,6 +34,7 @@ import { HoverRow } from "@/components/common/HoverRow";
 import { Text } from "@/components/common/Text";
 import { AudioStats } from "@/components/music/AudioStats";
 import { MacAirPlayButton } from "@/components/music/MacAirPlayButton";
+import { WebAudioTimeline } from "@/components/music/WebAudioPlayer";
 import { WebBarButton } from "@/components/video-player/controls/WebBarButton";
 import {
   DEFAULT_AUDIOBOOK_SKIP_BACK_SECONDS,
@@ -41,11 +42,11 @@ import {
 } from "@/constants/Audiobooks";
 import { Colors } from "@/constants/Colors";
 import {
-  WEB_AUDIOBOOK_MIN_WINDOW,
+  WEB_AUDIO_MIN_WINDOW,
   WEB_NARROW_COVER_MAX,
-} from "@/constants/WebAudiobooks";
+} from "@/constants/WebAudioPlayers";
 import useRouter from "@/hooks/useAppRouter";
-import { useAudiobookKeys } from "@/hooks/useAudiobookKeys";
+import { useAudioPlayerKeys } from "@/hooks/useAudioPlayerKeys";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useWindowChromeInsets } from "@/hooks/useWindowChromeInsets";
 import {
@@ -84,10 +85,9 @@ export default function AudiobookPlayerScreen() {
   const chrome = useWindowChromeInsets();
   const player = useAudiobookPlayer();
   const { width: windowWidth } = useWindowDimensions();
-  const isWide =
-    Platform.OS === "web" && windowWidth >= WEB_AUDIOBOOK_MIN_WINDOW;
+  const isWide = Platform.OS === "web" && windowWidth >= WEB_AUDIO_MIN_WINDOW;
   const [viewMode, setViewMode] = useState<AudiobookPlayerTab>("player");
-  useAudiobookKeys({
+  useAudioPlayerKeys({
     toggle: () => {
       if (!player.isLoading) void player.togglePlayPause();
     },
@@ -417,18 +417,12 @@ const PlayerView: React.FC<
         timeLeft={timeLeft}
         stats={stats}
         timeline={
-          <View className='flex-row items-center' style={{ gap: 12 }}>
-            <Text
-              className='text-neutral-400 text-xs text-right'
-              style={{ width: 52 }}
-            >
-              {formatClock(inChapter)}
-            </Text>
-            <View className='flex-1'>{slider}</View>
-            <Text className='text-neutral-400 text-xs' style={{ width: 52 }}>
-              -{formatClock(chapterLeft)}
-            </Text>
-          </View>
+          <WebAudioTimeline
+            played={formatClock(inChapter)}
+            left={`-${formatClock(chapterLeft)}`}
+          >
+            {slider}
+          </WebAudioTimeline>
         }
         transport={
           <View className='flex-row items-center' style={{ gap: 14 }}>

@@ -1,28 +1,17 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { useAtomValue } from "jotai";
-import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { Image } from "@/components/common/ServerImage";
-import { apiAtom } from "@/utils/atoms/api";
-import type { Audiobook } from "@/utils/audiobooks/books";
-import { audiobookCoverUrl } from "@/utils/audiobooks/images";
 
 const BLUR_RADIUS = 60;
-/** Only a smear of colour: a small cover does. */
-const IMAGE_SIZE = 240;
 
-/** The book's cover, blurred and dark, behind a page about it. */
-export const BookBackdrop: React.FC<{
-  book: Pick<Audiobook, "imageItemId">;
+/** A cover, blurred and dark, behind a page about it or its player. */
+export const CoverBackdrop: React.FC<{
+  /** Only a smear of colour is left of it: a small image does. */
+  uri: string | null | undefined;
   /** What it fades into at the bottom: the page's own colour. */
   fadeTo: string;
   height?: number;
-}> = ({ book, fadeTo, height }) => {
-  const api = useAtomValue(apiAtom);
-  const uri = useMemo(
-    () => audiobookCoverUrl(api, book, IMAGE_SIZE),
-    [api, book],
-  );
+}> = ({ uri, fadeTo, height }) => {
   if (!uri) return null;
   return (
     <View

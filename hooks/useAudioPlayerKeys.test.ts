@@ -1,7 +1,7 @@
-import { audiobookKey } from "./useAudiobookKeys";
+import { audioPlayerKey } from "./useAudioPlayerKeys";
 
 const press = (key: string, modifier = {}) =>
-  audiobookKey({
+  audioPlayerKey({
     key,
     ctrlKey: false,
     metaKey: false,

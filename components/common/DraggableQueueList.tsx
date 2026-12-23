@@ -2,7 +2,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import type React from "react";
 import { useCallback, useMemo, useRef } from "react";
-import { TouchableOpacity, View, type ViewInstance } from "react-native";
+import {
+  Platform,
+  TouchableOpacity,
+  View,
+  type ViewInstance,
+} from "react-native";
 import {
   DraxHandle,
   DraxProvider,
@@ -60,6 +65,10 @@ interface Props {
 }
 
 const ACCENT = Colors.primary;
+const isWeb = Platform.OS === "web";
+const CURRENT_ROW = isWeb ? "rgba(234,88,12,0.16)" : "rgba(147, 52, 233, 0.3)";
+// See-through on web, where the list lies on a panel of its own colour.
+const OTHER_ROW = isWeb ? "transparent" : "#121212";
 /**
  * A drag starts on the handle at once: the rest of a row stays free to
  * scroll and to be pressed, in a list that scrolls itself as in a sheet.
@@ -178,9 +187,7 @@ export const DraggableQueueList: React.FC<Props> = ({
             className='flex-row items-center'
             style={{
               opacity: isPast ? 0.5 : 1,
-              backgroundColor: isCurrent
-                ? "rgba(147, 52, 233, 0.3)"
-                : "#121212",
+              backgroundColor: isCurrent ? CURRENT_ROW : OTHER_ROW,
             }}
           >
             {editable && <QueueHandle />}

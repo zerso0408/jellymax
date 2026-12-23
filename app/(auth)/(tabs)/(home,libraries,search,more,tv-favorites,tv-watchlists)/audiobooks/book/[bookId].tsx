@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { FlashList } from "@shopify/flash-list";
 import { useLocalSearchParams } from "expo-router";
+import { useAtomValue } from "jotai";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -13,18 +14,19 @@ import {
 } from "react-native";
 import { toast } from "sonner-native";
 import { AudiobookCover } from "@/components/audiobooks/AudiobookCover";
-import { BookBackdrop } from "@/components/audiobooks/BookBackdrop";
 import { HoverRow } from "@/components/common/HoverRow";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
+import { CoverBackdrop } from "@/components/music/CoverBackdrop";
 import { Colors } from "@/constants/Colors";
 import {
-  WEB_AUDIOBOOK_MAX_WIDTH,
-  WEB_AUDIOBOOK_MIN_WINDOW,
+  WEB_AUDIO_MAX_WIDTH,
+  WEB_AUDIO_MIN_WINDOW,
+  WEB_BACKDROP_IMAGE_SIZE,
   WEB_BOOK_COVER_SIZE,
   WEB_BOOK_TEXT_MAX_WIDTH,
   WEB_NARROW_COVER_MAX,
-} from "@/constants/WebAudiobooks";
+} from "@/constants/WebAudioPlayers";
 import { WEB_SCROLLBAR_WIDTH } from "@/constants/WebHeader";
 import useRouter from "@/hooks/useAppRouter";
 import { useAudiobookDownload } from "@/hooks/useAudiobookDownload";
@@ -39,6 +41,7 @@ import {
   useAudiobookProgress,
 } from "@/providers/AudiobookPlayerProvider";
 import { squareArtworkSide } from "@/utils/artworkSize";
+import { apiAtom } from "@/utils/atoms/api";
 import {
   type AudiobookChapter,
   buildChapters,
@@ -51,6 +54,7 @@ import {
   formatClock,
   formatTimeLeft,
 } from "@/utils/audiobooks/format";
+import { audiobookCoverUrl } from "@/utils/audiobooks/images";
 
 const OVERVIEW_LINES = 4;
 // Beside the cover: a text this short fits, and needs no button to open it.
@@ -69,11 +73,12 @@ export default function AudiobookScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const api = useAtomValue(apiAtom);
   const windowSize = useWindowDimensions();
   // The square follows the window's short side, see utils/artworkSize.ts.
   const side = squareArtworkSide(windowSize, { ratio: 0.58 });
   const isWeb = Platform.OS === "web";
-  const isWide = isWeb && windowSize.width >= WEB_AUDIOBOOK_MIN_WINDOW;
+  const isWide = isWeb && windowSize.width >= WEB_AUDIO_MIN_WINDOW;
   const coverSize = isWide
     ? WEB_BOOK_COVER_SIZE
     : isWeb
@@ -83,7 +88,7 @@ export default function AudiobookScreen() {
   const sideInset = isWide
     ? Math.max(
         0,
-        (windowSize.width - WEB_SCROLLBAR_WIDTH - WEB_AUDIOBOOK_MAX_WIDTH) / 2,
+        (windowSize.width - WEB_SCROLLBAR_WIDTH - WEB_AUDIO_MAX_WIDTH) / 2,
       )
     : 0;
 
@@ -371,8 +376,8 @@ export default function AudiobookScreen() {
     >
       {isWide ? (
         <>
-          <BookBackdrop
-            book={book}
+          <CoverBackdrop
+            uri={audiobookCoverUrl(api, book, WEB_BACKDROP_IMAGE_SIZE)}
             fadeTo='#000000'
             height={insets.top + 56 + WEB_BOOK_COVER_SIZE + 120}
           />

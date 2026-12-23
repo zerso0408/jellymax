@@ -32,7 +32,7 @@ import {
   WEB_MINI_PLAYER_MARGIN,
   WEB_MINI_PLAYER_MAX_WIDTH,
   WEB_MINI_PLAYER_VOLUME_MIN_WINDOW,
-} from "@/constants/WebAudiobooks";
+} from "@/constants/WebAudioPlayers";
 import useRouter from "@/hooks/useAppRouter";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import {

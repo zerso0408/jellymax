@@ -409,9 +409,9 @@ import { apiAtom } from "@/utils/atoms/api";
   header keeps only the way out: a control added to the player goes in both. The volume
   there is the player's own (`utils/atoms/webPlayerVolume.ts`), a page cannot set the
   system's.
-- On web, a window at least 800 wide shows the audiobook player in two columns
-  (`components/audiobooks/WebAudiobookPlayer.tsx`), its controls in one bar at the bottom;
-  a control added to the player goes in both layouts. Music and books take the same
+- On web, a window at least 800 wide shows the music and audiobook players in two columns
+  (`components/music/WebAudioPlayer.tsx`), their controls in one bar at the bottom;
+  a control added to a player goes in both layouts. Music and books take the same
   volume as the video player there (`packages/web/react-native-track-player.ts`).
 - On web, the pages under the open player keep the size they had when it opened
   (`holdPagesBehind.ts`, `utils/desktop/heldWindow.ts`): rendering them again held up
