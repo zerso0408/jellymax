@@ -411,8 +411,9 @@ import { apiAtom } from "@/utils/atoms/api";
   place in `utils/moreSidebar.ts`. Put away (☰), the page takes the whole
   window and a ☰ comes back in the header's leading corner where a screen offers it
   (`useSidebarToggleSpot`, none where a back button stands); Home has it in its group.
-  On web the ☰ is always there, the header moving aside for it. On a touch screen
-  a swipe from the left edge brings it out on those same pages, and one to the left
+  On web the ☰ is always there, and a search beside it
+  (`components/navigation/WebSearchButton.tsx`), the header moving aside for both. On a
+  touch screen a swipe from the left edge brings it out on those same pages, and one to the left
   takes it away (`AppSidebarFrame`, `useSidebarSwipeSpot` for a page with its own ☰).
   The music and audiobook players there take the browser's wide layout
   (`useWideAudioPlayer`, `components/music/WebAudioPlayer.tsx`) and fill the screen,

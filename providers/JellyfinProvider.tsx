@@ -147,6 +147,12 @@ interface JellyfinContextValue {
   stopQuickConnectPolling: () => void;
   isQuickConnectApproved: () => Promise<boolean | undefined>;
   quickConnectStatus: QuickConnectStatus;
+  /**
+   * What a Quick Connect sign-in of another user on this server goes out
+   * through while one is signed in. An api of its own: a 401 on the session's
+   * signs that session out.
+   */
+  otherUserClient: { api: Api | null; headers: Record<string, string> };
   loginWithSavedCredential: (
     serverUrl: string,
     userId: string,
@@ -400,6 +406,18 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
       await refreshStreamyfinPluginSettings();
     },
   });
+
+  const serverUrl = api?.basePath;
+  const otherUserClient = useMemo(
+    () => ({
+      api:
+        jellyfin && serverUrl
+          ? createApiWithCustomHeaders(jellyfin, serverUrl)
+          : null,
+      headers,
+    }),
+    [jellyfin, serverUrl, headers],
+  );
 
   useEffect(() => {
     (async () => {
@@ -1296,6 +1314,7 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
     stopQuickConnectPolling,
     isQuickConnectApproved,
     quickConnectStatus,
+    otherUserClient,
     loginWithSavedCredential: (serverUrl, userId) =>
       loginWithSavedCredentialMutation.mutateAsync({ serverUrl, userId }),
     loginWithPassword: (serverUrl, username, password) =>

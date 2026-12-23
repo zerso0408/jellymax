@@ -38,7 +38,8 @@ const PersonPoster: React.FC<Props & ViewProps> = ({
           url={seerrApi?.imageProxy(posterPath, "w600_and_h900_bestv2")}
         />
         <Text className='mt-2'>{name}</Text>
-        {subName && <Text className='text-xs opacity-50'>{subName}</Text>}
+        {/* TMDB sends an empty role too, and a View takes no bare text. */}
+        {!!subName && <Text className='text-xs opacity-50'>{subName}</Text>}
       </View>
     </HoverTouchable>
   );

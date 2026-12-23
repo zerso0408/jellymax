@@ -32,6 +32,14 @@ describe("PersonPoster", () => {
     );
   });
 
+  // An empty string landed in the View, which the browser reported as an error.
+  test("leaves out a role TMDB has no name for", async () => {
+    await render(
+      <PersonPoster id='42' name='Ada Actor' subName='' testID='person' />,
+    );
+    expect(screen.getByTestId("person").children).not.toContain("");
+  });
+
   // The TV settings tab never mounts the Seerr routes: a link there opened
   // nothing, so the poster does not render at all.
   test("renders nothing in (tv-settings)", async () => {

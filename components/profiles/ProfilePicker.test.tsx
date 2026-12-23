@@ -110,9 +110,25 @@ jest.mock("@/components/SaveAccountModal", () => {
       ) : null,
   };
 });
-jest.mock("@/components/PasswordEntryModal", () => ({
-  PasswordEntryModal: () => null,
-}));
+jest.mock("@/components/PasswordEntryModal", () => {
+  const { Pressable, Text } = jest.requireActual("react-native");
+  return {
+    PasswordEntryModal: ({
+      visible,
+      username,
+      onSubmit,
+    }: {
+      visible: boolean;
+      username: string;
+      onSubmit: (password: string) => void;
+    }) =>
+      visible ? (
+        <Pressable onPress={() => onSubmit("secret")}>
+          <Text>{`password for ${username}`}</Text>
+        </Pressable>
+      ) : null,
+  };
+});
 
 const account = (
   userId: string,
@@ -250,17 +266,22 @@ describe("ProfilePicker", () => {
       );
     });
 
-    it("opens no unprotected profile and says why", async () => {
-      const alert = jest.spyOn(Alert, "alert");
+    it("asks for the password of an unprotected profile, so there is a way back", async () => {
+      mockLoginWithPassword.mockResolvedValue(undefined);
       await render(<ProfilePicker />);
 
       await fireEvent.press(screen.getByLabelText("Kinder"));
 
-      expect(alert).toHaveBeenCalledWith(
-        "profiles.kids_mode_locked_title",
-        "profiles.kids_mode_needs_pin: Kinder",
-      );
       expect(mockLoginWithSavedCredential).not.toHaveBeenCalled();
+      await fireEvent.press(await screen.findByText("password for Kinder"));
+
+      await waitFor(() =>
+        expect(mockLoginWithPassword).toHaveBeenCalledWith(
+          SERVER,
+          "Kinder",
+          "secret",
+        ),
+      );
     });
 
     it("offers no adding, removing or protecting", async () => {

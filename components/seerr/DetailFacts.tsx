@@ -10,7 +10,7 @@ import { ANIME_KEYWORD_ID } from "@/utils/seerr/data";
 import { formatSeerrDate, seerrLocaleTag } from "@/utils/seerr/dates";
 import type { MovieDetails, TvDetails } from "@/utils/seerr/types";
 
-interface Release {
+export interface Release {
   certification: string;
   iso_639_1?: string;
   note?: string;
@@ -48,6 +48,42 @@ const Fact: React.FC<{ title: string; fact?: string | null } & ViewProps> = ({
   ...props
 }) => fact && <Facts title={title} facts={[fact]} {...props} />;
 
+/**
+ * A film's releases in the region, one of each kind. Their types:
+ * 1. Premiere
+ * 2. Theatrical (limited)
+ * 3. Theatrical
+ * 4. Digital
+ * 5. Physical
+ * 6. TV
+ */
+export const releasesIn = (
+  details: MovieDetails | TvDetails | undefined,
+  region: string,
+): Release[] =>
+  uniqBy(
+    (details as MovieDetails)?.releases?.results
+      ?.find((r) => r.iso_3166_1 === region)
+      ?.release_dates?.filter((r: Release) => r.type > 2 && r.type < 6),
+    "type",
+  );
+
+export const ReleaseIcon: React.FC<{ type: number }> = ({ type }) =>
+  type === 3 ? (
+    // Theatrical
+    <Ionicons name='ticket' size={16} color='white' />
+  ) : type === 4 ? (
+    // Digital
+    <Ionicons name='cloud' size={16} color='white' />
+  ) : (
+    // Physical
+    <MaterialCommunityIcons
+      name='record-circle-outline'
+      size={16}
+      color='white'
+    />
+  );
+
 const DetailFacts: React.FC<
   { details?: MovieDetails | TvDetails } & ViewProps
 > = ({ details, className, ...props }) => {
@@ -55,28 +91,9 @@ const DetailFacts: React.FC<
   const { t } = useTranslation();
   const tag = seerrLocaleTag(locale, region);
 
-  const releases = useMemo(
-    () =>
-      (details as MovieDetails)?.releases?.results?.find(
-        (r) => r.iso_3166_1 === region,
-      )?.release_dates,
-    [details],
-  );
-
-  // Release date types:
-  // 1. Premiere
-  // 2. Theatrical (limited)
-  // 3. Theatrical
-  // 4. Digital
-  // 5. Physical
-  // 6. TV
   const filteredReleases = useMemo(
-    () =>
-      uniqBy(
-        releases?.filter((r: Release) => r.type > 2 && r.type < 6),
-        "type",
-      ),
-    [releases],
+    () => releasesIn(details, region),
+    [details, region],
   );
 
   const firstAirDate = useMemo(
@@ -152,20 +169,7 @@ const DetailFacts: React.FC<
                 className='flex flex-row items-center'
                 style={{ gap: 8 }}
               >
-                {r.type === 3 ? (
-                  // Theatrical
-                  <Ionicons name='ticket' size={16} color='white' />
-                ) : r.type === 4 ? (
-                  // Digital
-                  <Ionicons name='cloud' size={16} color='white' />
-                ) : (
-                  // Physical
-                  <MaterialCommunityIcons
-                    name='record-circle-outline'
-                    size={16}
-                    color='white'
-                  />
-                )}
+                <ReleaseIcon type={r.type} />
                 <Text>{formatSeerrDate(r.release_date, tag)}</Text>
               </View>
             ))}

@@ -21,11 +21,28 @@ export const WEB_TITLE_CLEARANCE = 330;
 /** Kept between the header's buttons and the window's edges, as the rows below. */
 export const WEB_HEADER_INSET = 16;
 
-/** What the header leaves at its start for the menu button that brings the put-away sidebar back. */
-export const WEB_SIDEBAR_TOGGLE_ROOM = 40;
+/**
+ * The buttons that lie over the headers' start beside the app's sidebar: the
+ * menu button while it is put away, and the search. Their size, and what the
+ * header leaves for each.
+ */
+export const WEB_OVERLAY_BUTTON_SIZE = 36;
+export const WEB_OVERLAY_BUTTON_ROOM = 40;
 
 /**
  * What the thin scroll bar (utils/webStyles.ts) takes of a list in Chromium on
  * Windows, measured. A grid sized by the window leaves it this much.
  */
 export const WEB_SCROLLBAR_WIDTH = 10;
+
+/**
+ * The shade over the top of a picture under the web's header, which is solid
+ * black: the picture comes out of it with no edge. And its height on a page's
+ * backdrop.
+ */
+export const WEB_TOP_SHADE_COLORS = [
+  "#000000",
+  "rgba(0,0,0,0.5)",
+  "transparent",
+] as const;
+export const WEB_BACKDROP_SHADE_HEIGHT = 140;

@@ -17,11 +17,17 @@ import {
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, TouchableOpacity, View } from "react-native";
+import {
+  Platform,
+  TouchableOpacity,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { toast } from "sonner-native";
 import { Button } from "@/components/Button";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
+import { WebTopShade } from "@/components/common/WebTopShade";
 import { GenreTags } from "@/components/GenreTags";
 import { OverviewText } from "@/components/OverviewText";
 import { ParallaxScrollView } from "@/components/ParallaxPage";
@@ -33,17 +39,31 @@ import DetailFacts from "@/components/seerr/DetailFacts";
 import RequestModal from "@/components/seerr/RequestModal";
 import { SeerrRequestIcon } from "@/components/seerr/SeerrRequestIcon";
 import { TVSeerrPage } from "@/components/seerr/tv";
+import { WideDetailFacts } from "@/components/seerr/WideDetailFacts";
 import SeerrSeasons from "@/components/series/SeerrSeasons";
 import { ItemActions } from "@/components/series/SeriesActions";
 import { SeerrWatchlistButton } from "@/components/watchlists/SeerrWatchlistButton";
 import { SeerrIssueColors, SheetColors } from "@/constants/Colors";
-import { SEERR_BACKDROP_SIZE } from "@/constants/Seerr";
+import {
+  LARGE_WINDOW_BACKDROP_RATIO,
+  LARGE_WINDOW_BACKDROP_SHARE,
+  LARGE_WINDOW_OVERVIEW_CHARACTER_LIMIT,
+  LARGE_WINDOW_PLAY_WIDTH,
+} from "@/constants/HomeLayout";
+import {
+  SEERR_BACKDROP_SIZE,
+  SEERR_HERO_BACKDROP_SIZE,
+  SEERR_WIDE_POSTER_RISE,
+  SEERR_WIDE_POSTER_WIDTH,
+} from "@/constants/Seerr";
 import {
   BACKGROUND_IMAGE_TRANSITION,
   POSTER_ASPECT_RATIO,
 } from "@/constants/Values";
+import { WEB_HEADER_INSET } from "@/constants/WebHeader";
 import useRouter from "@/hooks/useAppRouter";
 import { useDismissKeyboardOnLeave } from "@/hooks/useDismissKeyboardOnLeave";
+import { useLargeWindow } from "@/hooks/useLargeWindow";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useSeerr } from "@/hooks/useSeerr";
 import { useSeerrAutoRequest } from "@/hooks/useSeerrAutoRequest";
@@ -70,10 +90,17 @@ import {
 import { watchlistEntryOfTitle } from "@/utils/seerr/watchlist";
 import { createSubmission } from "@/utils/submission";
 
+const HEADER_HEIGHT = 300;
+/** The buttons beside the poster in a wide window, round as a film's Play. */
+const WIDE_BUTTON = { borderRadius: 999, paddingHorizontal: 20 };
+const WIDE_ICON_BUTTON_WIDTH = 48;
+
 // Mobile page component
 const MobilePage: React.FC = () => {
   useDismissKeyboardOnLeave();
   const insets = useSafeAreaInsets();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const { isLarge } = useLargeWindow();
   const params = useLocalSearchParams();
   const { t } = useTranslation();
   const router = useRouter();
@@ -317,6 +344,272 @@ const MobilePage: React.FC = () => {
   const jellyfinMediaId = details?.mediaInfo?.jellyfinMediaId;
   const backdropPath = result.backdropPath || details?.backdropPath;
 
+  const isWide = Platform.OS === "web" && isLarge;
+  const backdropHeight = isWide
+    ? Math.round(
+        Math.min(
+          windowWidth * LARGE_WINDOW_BACKDROP_RATIO,
+          windowHeight * LARGE_WINDOW_BACKDROP_SHARE,
+        ),
+      )
+    : HEADER_HEIGHT;
+
+  const ratings = (
+    <SeerrRatings
+      result={
+        details ??
+        ({ ...result, mediaType } as
+          | MovieResult
+          | TvResult
+          | MovieDetails
+          | TvDetails)
+      }
+    />
+  );
+
+  const actions =
+    isLoading || isFetching ? (
+      <Button
+        loading={true}
+        disabled={true}
+        color='accent'
+        className={isWide ? undefined : "mt-4"}
+        style={isWide ? WIDE_BUTTON : undefined}
+      />
+    ) : (
+      (jellyfinMediaId || offersRequest) && (
+        // As on Seerr's page: play, then request, then the issue
+        // report as a button of its own icon.
+        <View
+          className={`flex flex-row ${isWide ? "" : "mt-4"}`}
+          style={{ gap: 8 }}
+        >
+          {jellyfinMediaId && (
+            <Button
+              className='flex-1 bg-accent-600/50 border-accent-400 ring-accent-400 text-accent-100'
+              onPress={() => {
+                router.push({
+                  pathname:
+                    mediaType === MediaType.MOVIE
+                      ? `/(auth)/(tabs)/${from}/items/page`
+                      : `/(auth)/(tabs)/${from}/series/[id]`,
+                  params: { id: jellyfinMediaId },
+                });
+              }}
+              iconLeft={
+                <Ionicons name='play-outline' size={20} color='white' />
+              }
+              style={{
+                borderWidth: 1,
+                borderStyle: "solid",
+                ...(isWide && WIDE_BUTTON),
+              }}
+            >
+              <Text className='text-sm'>{t("common.play")}</Text>
+            </Button>
+          )}
+          {offersRequest && (
+            <Button
+              color='accent'
+              className='flex-1'
+              style={isWide ? WIDE_BUTTON : undefined}
+              onPress={request}
+              iconLeft={<SeerrRequestIcon />}
+            >
+              {/* Play's size, beside it. */}
+              <Text className='text-sm'>
+                {requestMore
+                  ? t("seerr.request_more")
+                  : t("seerr.request_button")}
+              </Text>
+            </Button>
+          )}
+          {jellyfinMediaId && !Platform.isTV && (
+            <TouchableOpacity
+              accessibilityRole='button'
+              accessibilityLabel={t("seerr.report_issue_button")}
+              onPress={() => bottomSheetModalRef?.current?.present()}
+              style={{
+                // A browser takes no width from the stretched height.
+                ...(isWide
+                  ? { width: WIDE_ICON_BUTTON_WIDTH }
+                  : { aspectRatio: 1 }),
+                alignSelf: "stretch",
+                alignItems: "center",
+                justifyContent: "center",
+                borderRadius: isWide ? 999 : 12,
+                borderWidth: 1,
+                borderColor: SeerrIssueColors.border,
+                backgroundColor: SeerrIssueColors.background,
+              }}
+            >
+              <Ionicons name='warning-outline' size={20} color='white' />
+            </TouchableOpacity>
+          )}
+        </View>
+      )
+    );
+
+  // Kept mounted while the details refetch, as after a request: remounted, it
+  // would read the person's choices and titles again.
+  const awaitButton = !isLoading && (
+    <AwaitTitleButton
+      details={details}
+      mediaType={mediaType}
+      seerrUserId={seerrUser?.id}
+      className={
+        isWide ? undefined : jellyfinMediaId || offersRequest ? "mt-2" : "mt-4"
+      }
+      style={isWide ? WIDE_BUTTON : undefined}
+    />
+  );
+
+  const watchlistButton = !isLoading && (
+    <SeerrWatchlistButton
+      entry={watchlistEntryOfTitle(result.id, mediaType, mediaTitle)}
+      className={isWide ? undefined : "mt-2"}
+      style={isWide ? WIDE_BUTTON : undefined}
+    />
+  );
+
+  const pendingActions = canManageRequests && pendingRequest && (
+    <View className='flex flex-col mt-4' style={{ gap: 8 }}>
+      <View className='flex flex-row items-center' style={{ gap: 8 }}>
+        <Ionicons name='person-outline' size={16} color='#9CA3AF' />
+        <Text className='text-sm text-neutral-400'>
+          {t("seerr.requested_by", {
+            user:
+              pendingRequest.requestedBy?.displayName ||
+              pendingRequest.requestedBy?.username ||
+              pendingRequest.requestedBy?.jellyfinUsername ||
+              t("seerr.unknown_user"),
+          })}
+        </Text>
+      </View>
+      <View className='flex flex-row' style={{ gap: 8 }}>
+        <Button
+          className='flex-1 bg-green-600/50 border-green-400 ring-green-400 text-green-100'
+          color='transparent'
+          onPress={handleApproveRequest}
+          iconLeft={
+            <Ionicons name='checkmark-outline' size={20} color='white' />
+          }
+          style={{
+            borderWidth: 1,
+            borderStyle: "solid",
+          }}
+        >
+          <Text className='text-sm'>{t("seerr.approve")}</Text>
+        </Button>
+        <Button
+          className='flex-1 bg-red-600/50 border-red-400 ring-red-400 text-red-100'
+          color='transparent'
+          onPress={handleDeclineRequest}
+          iconLeft={<Ionicons name='close-outline' size={20} color='white' />}
+          style={{
+            borderWidth: 1,
+            borderStyle: "solid",
+          }}
+        >
+          <Text className='text-sm'>{t("seerr.decline")}</Text>
+        </Button>
+      </View>
+    </View>
+  );
+
+  const seasons = mediaType === MediaType.TV && (
+    <SeerrSeasons
+      // Only before the first answer: a refetch keeps the list, and
+      // with it the open seasons and the scroll position.
+      isLoading={isLoading}
+      details={details as TvDetails}
+      refetch={refetch}
+      hasAdvancedRequest={hasAdvancedRequestPermission}
+      offersRequest={offersRequest}
+      onAdvancedRequest={(data) => setRequestBody(data)}
+    />
+  );
+
+  const overview = details?.overview || result.overview;
+  const posterUri =
+    posterSrc || seerrApi?.imageProxy(details?.posterPath, "w342");
+  const genres = details?.genres?.flatMap((g) => g.name ?? []) ?? [];
+
+  // In a wide browser or desktop window the page is laid out as a film's:
+  // the poster and the name over the backdrop's foot, the buttons on one
+  // line, and the facts as lines.
+  const wideContent = (
+    <View style={{ gap: 24 }}>
+      <View style={{ paddingHorizontal: WEB_HEADER_INSET, gap: 24 }}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "flex-end",
+            gap: 24,
+            marginTop: -SEERR_WIDE_POSTER_RISE,
+          }}
+        >
+          <Image
+            testID='seerr-wide-poster'
+            style={{
+              width: SEERR_WIDE_POSTER_WIDTH,
+              aspectRatio: POSTER_ASPECT_RATIO,
+              borderRadius: 12,
+            }}
+            cachePolicy='memory-disk'
+            transition={BACKGROUND_IMAGE_TRANSITION}
+            source={{ uri: posterUri }}
+          />
+          <View style={{ flex: 1 }}>
+            {ratings}
+            <Text
+              selectable
+              numberOfLines={2}
+              style={{ fontSize: 36, lineHeight: 42, fontWeight: "800" }}
+            >
+              {mediaTitle}
+            </Text>
+            <Text className='opacity-50'>{releaseYear}</Text>
+            <GenreTags genres={genres} />
+            <View
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                alignItems: "center",
+                gap: 12,
+                marginTop: 16,
+              }}
+            >
+              {actions ? (
+                <View
+                  style={{ width: LARGE_WINDOW_PLAY_WIDTH, maxWidth: "100%" }}
+                >
+                  {actions}
+                </View>
+              ) : null}
+              {awaitButton}
+              {watchlistButton}
+            </View>
+          </View>
+        </View>
+        {pendingActions ? (
+          <View style={{ width: LARGE_WINDOW_PLAY_WIDTH, maxWidth: "100%" }}>
+            {pendingActions}
+          </View>
+        ) : null}
+        <OverviewText
+          text={overview}
+          characterLimit={LARGE_WINDOW_OVERVIEW_CHARACTER_LIMIT}
+        />
+      </View>
+      {seasons}
+      <View style={{ paddingHorizontal: WEB_HEADER_INSET }}>
+        <WideDetailFacts details={details} />
+      </View>
+      <Cast details={details} />
+    </View>
+  );
+
   return (
     <View
       className='flex-1 relative'
@@ -327,9 +620,10 @@ const MobilePage: React.FC = () => {
     >
       <ParallaxScrollView
         className='flex-1 opacity-100'
-        headerHeight={300}
+        headerHeight={backdropHeight}
         headerImage={
-          <View>
+          // Without it the picture had no height in a browser.
+          <View testID='seerr-backdrop' style={{ flex: 1 }}>
             {backdropPath ? (
               <Image
                 cachePolicy={"memory-disk"}
@@ -339,7 +633,10 @@ const MobilePage: React.FC = () => {
                   height: "100%",
                 }}
                 source={{
-                  uri: seerrApi?.imageProxy(backdropPath, SEERR_BACKDROP_SIZE),
+                  uri: seerrApi?.imageProxy(
+                    backdropPath,
+                    isWide ? SEERR_HERO_BACKDROP_SIZE : SEERR_BACKDROP_SIZE,
+                  ),
                 }}
               />
             ) : (
@@ -358,233 +655,58 @@ const MobilePage: React.FC = () => {
                 />
               </View>
             )}
+            {isWide && <WebTopShade />}
           </View>
         }
       >
-        <View className='flex flex-col'>
-          {/* Gaps as styles here: a release build drops the space-x and
+        {isWide ? (
+          wideContent
+        ) : (
+          <View className='flex flex-col'>
+            {/* Gaps as styles here: a release build drops the space-x and
               space-y classes. */}
-          <View style={{ gap: 16 }}>
-            <View className='px-4'>
-              <View className='flex flex-row justify-between w-full'>
-                <View className='flex flex-col w-56'>
-                  <SeerrRatings
-                    result={
-                      details ??
-                      ({ ...result, mediaType } as
-                        | MovieResult
-                        | TvResult
-                        | MovieDetails
-                        | TvDetails)
-                    }
-                  />
-                  <Text selectable className='font-bold text-2xl mb-1'>
-                    {mediaTitle}
-                  </Text>
-                  <Text className='opacity-50'>{releaseYear}</Text>
-                </View>
-                <Image
-                  className='absolute bottom-1 right-1 rounded-lg w-28 border-2 border-neutral-800/50 drop-shadow-2xl'
-                  // As a style: a release build drops the aspect-[10/15] class
-                  // from an image, and the poster came out as a thin bar.
-                  style={{ aspectRatio: POSTER_ASPECT_RATIO }}
-                  cachePolicy={"memory-disk"}
-                  transition={BACKGROUND_IMAGE_TRANSITION}
-                  source={{
-                    uri:
-                      posterSrc ||
-                      seerrApi?.imageProxy(details?.posterPath, "w342"),
-                  }}
-                />
-              </View>
-              <View>
-                <GenreTags
-                  genres={details?.genres?.flatMap((g) => g.name ?? []) ?? []}
-                />
-              </View>
-              {isLoading || isFetching ? (
-                <Button
-                  loading={true}
-                  disabled={true}
-                  color='accent'
-                  className='mt-4'
-                />
-              ) : (
-                (jellyfinMediaId || offersRequest) && (
-                  // As on Seerr's page: play, then request, then the issue
-                  // report as a button of its own icon.
-                  <View className='flex flex-row mt-4' style={{ gap: 8 }}>
-                    {jellyfinMediaId && (
-                      <Button
-                        className='flex-1 bg-accent-600/50 border-accent-400 ring-accent-400 text-accent-100'
-                        onPress={() => {
-                          router.push({
-                            pathname:
-                              mediaType === MediaType.MOVIE
-                                ? `/(auth)/(tabs)/${from}/items/page`
-                                : `/(auth)/(tabs)/${from}/series/[id]`,
-                            params: { id: jellyfinMediaId },
-                          });
-                        }}
-                        iconLeft={
-                          <Ionicons
-                            name='play-outline'
-                            size={20}
-                            color='white'
-                          />
-                        }
-                        style={{
-                          borderWidth: 1,
-                          borderStyle: "solid",
-                        }}
-                      >
-                        <Text className='text-sm'>{t("common.play")}</Text>
-                      </Button>
-                    )}
-                    {offersRequest && (
-                      <Button
-                        color='accent'
-                        className='flex-1'
-                        onPress={request}
-                        iconLeft={<SeerrRequestIcon />}
-                      >
-                        {/* Play's size, beside it. */}
-                        <Text className='text-sm'>
-                          {requestMore
-                            ? t("seerr.request_more")
-                            : t("seerr.request_button")}
-                        </Text>
-                      </Button>
-                    )}
-                    {jellyfinMediaId && !Platform.isTV && (
-                      <TouchableOpacity
-                        accessibilityRole='button'
-                        accessibilityLabel={t("seerr.report_issue_button")}
-                        onPress={() => bottomSheetModalRef?.current?.present()}
-                        style={{
-                          aspectRatio: 1,
-                          alignSelf: "stretch",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          borderRadius: 12,
-                          borderWidth: 1,
-                          borderColor: SeerrIssueColors.border,
-                          backgroundColor: SeerrIssueColors.background,
-                        }}
-                      >
-                        <Ionicons
-                          name='warning-outline'
-                          size={20}
-                          color='white'
-                        />
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                )
-              )}
-              {/* Kept mounted while the details refetch, as after a request: remounted, it
-                  would read the person's choices and titles again. */}
-              {!isLoading && (
-                <AwaitTitleButton
-                  details={details}
-                  mediaType={mediaType}
-                  seerrUserId={seerrUser?.id}
-                  className={jellyfinMediaId || offersRequest ? "mt-2" : "mt-4"}
-                />
-              )}
-              {!isLoading && (
-                <SeerrWatchlistButton
-                  entry={watchlistEntryOfTitle(
-                    result.id,
-                    mediaType,
-                    mediaTitle,
-                  )}
-                  className='mt-2'
-                />
-              )}
-              {canManageRequests && pendingRequest && (
-                <View className='flex flex-col mt-4' style={{ gap: 8 }}>
-                  <View
-                    className='flex flex-row items-center'
-                    style={{ gap: 8 }}
-                  >
-                    <Ionicons name='person-outline' size={16} color='#9CA3AF' />
-                    <Text className='text-sm text-neutral-400'>
-                      {t("seerr.requested_by", {
-                        user:
-                          pendingRequest.requestedBy?.displayName ||
-                          pendingRequest.requestedBy?.username ||
-                          pendingRequest.requestedBy?.jellyfinUsername ||
-                          t("seerr.unknown_user"),
-                      })}
+            <View style={{ gap: 16 }}>
+              <View className='px-4'>
+                <View className='flex flex-row justify-between w-full'>
+                  <View className='flex flex-col w-56'>
+                    {ratings}
+                    <Text selectable className='font-bold text-2xl mb-1'>
+                      {mediaTitle}
                     </Text>
+                    <Text className='opacity-50'>{releaseYear}</Text>
                   </View>
-                  <View className='flex flex-row' style={{ gap: 8 }}>
-                    <Button
-                      className='flex-1 bg-green-600/50 border-green-400 ring-green-400 text-green-100'
-                      color='transparent'
-                      onPress={handleApproveRequest}
-                      iconLeft={
-                        <Ionicons
-                          name='checkmark-outline'
-                          size={20}
-                          color='white'
-                        />
-                      }
-                      style={{
-                        borderWidth: 1,
-                        borderStyle: "solid",
-                      }}
-                    >
-                      <Text className='text-sm'>{t("seerr.approve")}</Text>
-                    </Button>
-                    <Button
-                      className='flex-1 bg-red-600/50 border-red-400 ring-red-400 text-red-100'
-                      color='transparent'
-                      onPress={handleDeclineRequest}
-                      iconLeft={
-                        <Ionicons
-                          name='close-outline'
-                          size={20}
-                          color='white'
-                        />
-                      }
-                      style={{
-                        borderWidth: 1,
-                        borderStyle: "solid",
-                      }}
-                    >
-                      <Text className='text-sm'>{t("seerr.decline")}</Text>
-                    </Button>
-                  </View>
+                  <Image
+                    className='absolute bottom-1 right-1 rounded-lg w-28 border-2 border-neutral-800/50 drop-shadow-2xl'
+                    // As a style: a release build drops the aspect-[10/15] class
+                    // from an image, and the poster came out as a thin bar.
+                    style={{ aspectRatio: POSTER_ASPECT_RATIO }}
+                    cachePolicy={"memory-disk"}
+                    transition={BACKGROUND_IMAGE_TRANSITION}
+                    source={{
+                      uri: posterUri,
+                    }}
+                  />
                 </View>
-              )}
-              <OverviewText
-                text={details?.overview || result.overview}
-                className='mt-4'
-              />
-            </View>
+                <View>
+                  <GenreTags genres={genres} />
+                </View>
+                {actions}
+                {awaitButton}
+                {watchlistButton}
+                {pendingActions}
+                <OverviewText text={overview} className='mt-4' />
+              </View>
 
-            {mediaType === MediaType.TV && (
-              <SeerrSeasons
-                // Only before the first answer: a refetch keeps the list, and
-                // with it the open seasons and the scroll position.
-                isLoading={isLoading}
-                details={details as TvDetails}
-                refetch={refetch}
-                hasAdvancedRequest={hasAdvancedRequestPermission}
-                offersRequest={offersRequest}
-                onAdvancedRequest={(data) => setRequestBody(data)}
+              {seasons}
+              <DetailFacts
+                // The rows give the vertical rhythm, the box only the sides.
+                className='px-3 border border-neutral-800 bg-neutral-900 rounded-xl'
+                details={details}
               />
-            )}
-            <DetailFacts
-              // The rows give the vertical rhythm, the box only the sides.
-              className='px-3 border border-neutral-800 bg-neutral-900 rounded-xl'
-              details={details}
-            />
-            <Cast details={details} />
+              <Cast details={details} />
+            </View>
           </View>
-        </View>
+        )}
       </ParallaxScrollView>
       <RequestModal
         ref={advancedReqModalRef}

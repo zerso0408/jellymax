@@ -56,3 +56,12 @@ export const HERO_AUTO_ADVANCE_MS = 8000;
 export const HOME_SECTION_PAGE_MAX_ITEMS = 600;
 /** A Recently added row's page loads its library this many titles at a time. */
 export const HOME_SECTION_PAGE_SIZE = 100;
+
+/**
+ * A detail page's backdrop in a large window: its height against the width, as
+ * on TV, but never more of the window's height than the share, in landscape.
+ */
+export const LARGE_WINDOW_BACKDROP_RATIO = 0.5;
+export const LARGE_WINDOW_BACKDROP_SHARE = 0.6;
+/** About four lines of the full-width overview before "Show more". */
+export const LARGE_WINDOW_OVERVIEW_CHARACTER_LIMIT = 600;

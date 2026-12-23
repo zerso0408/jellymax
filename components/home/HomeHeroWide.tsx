@@ -24,6 +24,7 @@ import {
 } from "@/components/PlatformDropdown";
 import { Colors } from "@/constants/Colors";
 import { HERO_AUTO_ADVANCE_MS } from "@/constants/HomeLayout";
+import { WEB_TOP_SHADE_COLORS } from "@/constants/WebHeader";
 import { usePaneWidth } from "@/hooks/useSidebarPane";
 import type { HeroCarouselFilterSection, HeroCarouselItem } from "@/modules";
 
@@ -208,7 +209,8 @@ const HeroSlide: React.FC<{
   action,
 }) => (
   <Pressable
-    accessibilityRole='button'
+    // On web the role makes it a <button>, which cannot hold the action's.
+    accessibilityRole={Platform.OS === "web" && action ? undefined : "button"}
     accessibilityLabel={item.title}
     onPress={() => onPress(item.id)}
     style={{ width, height, overflow: "hidden" }}
@@ -254,7 +256,7 @@ const HeroSlide: React.FC<{
         testID='hero-top-shade'
         colors={
           Platform.OS === "web"
-            ? ["#000000", "rgba(0,0,0,0.5)", "transparent"]
+            ? WEB_TOP_SHADE_COLORS
             : ["rgba(0,0,0,0.6)", "transparent"]
         }
         style={{

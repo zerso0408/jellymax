@@ -75,6 +75,7 @@ import { homeSectionPageAtom } from "@/utils/atoms/homeSection";
 import { useSettings } from "@/utils/atoms/settings";
 import { currentTab } from "@/utils/currentTab";
 import { fetchCustomHomeSection } from "@/utils/customHomeSection";
+import { downloadsSupported } from "@/utils/downloadsSupported";
 import { eventBus } from "@/utils/eventBus";
 import {
   customSectionPriorities,
@@ -248,7 +249,9 @@ const HomeMobile = () => {
   }, [downloadedItems]);
 
   useEffect(() => {
-    if (Platform.isTV) {
+    // The browser has no downloads, and its search stands over every header
+    // (WebSearchButton).
+    if (Platform.isTV || !downloadsSupported) {
       navigation.setOptions({
         headerLeft: () => null,
       });

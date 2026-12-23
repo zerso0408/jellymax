@@ -37,6 +37,10 @@ back (masked) so a header can be corrected without retyping all of them.
   (`utils/customHeaders/integrations.ts`).
 - Removing a server, or a header row, deletes the SecureStore values behind it.
 
+The browser build and the desktop app have no secure store. Their stand-in
+(`packages/web/expo-secure-store.ts`) keeps the saved profiles in the page's own
+storage and refuses header values.
+
 Values are stored with `AFTER_FIRST_UNLOCK`. iOS can launch the app in the
 background while the phone is locked, and the default accessibility, readable
 only while unlocked, makes every read throw there. The accessibility is fixed

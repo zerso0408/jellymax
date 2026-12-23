@@ -1,3 +1,4 @@
+import type { SecureStoreOptions } from "expo-secure-store";
 import * as SecureStore from "expo-secure-store";
 import { atom } from "jotai";
 import { Platform } from "react-native";
@@ -14,7 +15,7 @@ import type { CustomHeader } from "./types";
  * It only takes on an item being created: saving over an existing one updates
  * its data and keeps the accessibility it was created with.
  */
-const WRITE_OPTIONS: SecureStore.SecureStoreOptions = {
+const WRITE_OPTIONS: SecureStoreOptions = {
   keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK,
 };
 

@@ -2,7 +2,7 @@ import { Platform } from "react-native";
 import { Colors } from "@/constants/Colors";
 import {
   WEB_HEADER_HEIGHT,
-  WEB_SIDEBAR_TOGGLE_ROOM,
+  WEB_OVERLAY_BUTTON_ROOM,
   WEB_TAB_BAR_HEIGHT,
   WEB_TAB_BAR_TIGHT_BELOW,
   WEB_TAB_TIGHT_PADDING,
@@ -48,7 +48,8 @@ input:focus-visible, textarea:focus-visible { outline: none; }
   }
 }
 [data-app-sidebar] [role="tablist"][class*="navigationMenuRoot"] { display: none; }
-[data-app-sidebar="hidden"] { --sidebar-toggle: ${WEB_SIDEBAR_TOGGLE_ROOM}px; }
+[data-app-sidebar] { --header-start: ${WEB_OVERLAY_BUTTON_ROOM}px; }
+[data-app-sidebar="hidden"] { --header-start: ${2 * WEB_OVERLAY_BUTTON_ROOM}px; }
 [class*="nativeTabsContainer"] { position: relative; }
 [role="tabpanel"][class*="tabContent"][data-state="inactive"] {
   position: absolute;

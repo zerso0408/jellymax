@@ -22,9 +22,9 @@ export const webHeaderOptions = isWeb
   ? {
       headerStyle: { ...webHeaderSize, backgroundColor: "black" },
       headerShadowVisible: false,
-      // Beside the menu button of the put-away sidebar (utils/webStyles.ts).
+      // Clear of the menu button and the search over it (utils/webStyles.ts).
       headerLeftContainerStyle: {
-        paddingStart: `calc(${WEB_HEADER_INSET}px + var(--sidebar-toggle, 0px))`,
+        paddingStart: `calc(${WEB_HEADER_INSET}px + var(--header-start, 0px))`,
       },
       headerRightContainerStyle: {
         paddingEnd: WEB_HEADER_INSET + windowChromeInsets().right,

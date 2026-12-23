@@ -109,6 +109,8 @@ export const ProfilePicker = ({
       <Text className='text-3xl font-bold text-center mt-6 mb-10'>
         {t("profiles.who_is_watching")}
       </Text>
+      {/* Not a style function: beside a className it is dropped on web, and
+          the profiles stood against each other. */}
       <View className='flex flex-row flex-wrap justify-center'>
         {profiles.map((profile) => (
           <Pressable
@@ -126,11 +128,8 @@ export const ProfilePicker = ({
             }
             onPress={() => pick(profile)}
             onLongPress={() => remove(profile)}
-            className='items-center mb-8'
-            style={({ pressed }) => ({
-              width: AVATAR_SIZE + 48,
-              opacity: pressed || switching ? 0.6 : 1,
-            })}
+            className='items-center mb-8 active:opacity-60'
+            style={[{ width: AVATAR_SIZE + 48 }, switching && { opacity: 0.6 }]}
           >
             <ProfileAvatar
               serverUrl={serverUrl}
@@ -156,11 +155,8 @@ export const ProfilePicker = ({
             accessibilityRole='button'
             accessibilityLabel={t("profiles.add")}
             onPress={add}
-            className='items-center mb-8'
-            style={({ pressed }) => ({
-              width: AVATAR_SIZE + 48,
-              opacity: pressed ? 0.6 : 1,
-            })}
+            className='items-center mb-8 active:opacity-60'
+            style={{ width: AVATAR_SIZE + 48 }}
           >
             <View
               className='items-center justify-center bg-neutral-900 border border-neutral-700'

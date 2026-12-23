@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Platform, View } from "react-native";
 import { SystemBars } from "react-native-edge-to-edge";
 import { FloatingSidebarToggle } from "@/components/navigation/SidebarToggle";
+import { WebSearchButton } from "@/components/navigation/WebSearchButton";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import { TabsIndexGate } from "@/components/TabsIndexGate";
 import type { TVNavBarTab } from "@/components/tv/TVNavBar";
@@ -290,6 +291,7 @@ function NativeTabsLayout() {
           </NativeTabs.Trigger>
         </NativeTabs>
         {appSidebar && <FloatingSidebarToggle />}
+        {appSidebar && Platform.OS === "web" && <WebSearchButton />}
         <MiniPlayerBar />
       </SidebarFrameSlot>
       <MusicPlaybackEngine />
