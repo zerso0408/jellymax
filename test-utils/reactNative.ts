@@ -3,6 +3,8 @@ import { AppState, Platform } from "react-native";
 type PlatformOverrides = {
   OS?: "ios" | "android" | "web";
   isTV?: boolean;
+  /** An iPad rather than an iPhone, where OS is "ios". */
+  isPad?: boolean;
 };
 
 type AppStateListener = (state: string) => void;
@@ -34,6 +36,10 @@ export const stubReactNative = (overrides: PlatformOverrides = {}) => {
   Object.defineProperty(Platform, "OS", { value: OS, configurable: true });
   Object.defineProperty(Platform, "isTV", {
     value: overrides.isTV ?? false,
+    configurable: true,
+  });
+  Object.defineProperty(Platform, "isPad", {
+    value: overrides.isPad ?? false,
     configurable: true,
   });
   Object.defineProperty(AppState, "addEventListener", {

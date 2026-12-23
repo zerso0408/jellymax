@@ -37,3 +37,10 @@ export const appSidebarHiddenAtom = atomWithStorage<boolean>(
  * the new screen before it blurs the old one.
  */
 export const sidebarToggleSpotsAtom = atom(0);
+
+/**
+ * How many focused screens leave the left edge free for a swipe that brings
+ * the app's sidebar out: every screen offering the floating ☰, and Home, whose
+ * ☰ is in its own header group. Counted as `sidebarToggleSpotsAtom` is.
+ */
+export const sidebarSwipeSpotsAtom = atom(0);

@@ -1,7 +1,9 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
 import {
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   type StyleProp,
   View,
@@ -26,8 +28,8 @@ interface Props {
 }
 
 /**
- * A small window in the middle of the page, for the browser and the desktop
- * app. A sheet from the bottom edge, which a phone shows, spans the whole
+ * A small window in the middle of the page, for the browser, the desktop app
+ * and the iPad's sheets (packages/ipad/bottom-sheet.tsx). A sheet from the bottom edge, which a phone shows, spans the whole
  * width of a large window.
  */
 export const WebDialog: React.FC<Props> = ({
@@ -52,8 +54,11 @@ export const WebDialog: React.FC<Props> = ({
           backgroundColor: "rgba(0, 0, 0, 0.55)",
         }}
       />
-      <View
+      {/* On the iPad the keyboard comes up over the window's lower half: the
+          dialog moves up out of its way. */}
+      <KeyboardAvoidingView
         pointerEvents='box-none'
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={{
           flex: 1,
           alignItems: "center",
@@ -83,7 +88,7 @@ export const WebDialog: React.FC<Props> = ({
             {children}
           </SafeAreaInsetsContext.Provider>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };

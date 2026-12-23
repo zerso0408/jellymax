@@ -12,6 +12,7 @@ import {
 } from "react";
 import {
   FlatList,
+  Platform,
   ScrollView,
   type StyleProp,
   StyleSheet,
@@ -23,10 +24,13 @@ import { WebDialog } from "@/components/common/WebDialog";
 import { SHEET_PADDING } from "@/constants/Values";
 import { WEB_DIALOG_SHEET_MAX_WIDTH } from "@/constants/WebDialog";
 
+const isWeb = Platform.OS === "web";
+
 /**
- * @gorhom/bottom-sheet for the web build (metro.config.js, WEB_STAND_INS). A
- * sheet from the bottom edge spans a whole desktop window, so every one opens
- * as a dialog in the middle instead, as high as its content.
+ * @gorhom/bottom-sheet for the web build (metro.config.js, WEB_STAND_INS), and
+ * the iPad's through packages/ipad/bottom-sheet.tsx. A sheet from the bottom
+ * edge spans a whole desktop window, so every one opens as a dialog in the
+ * middle instead, as high as its content.
  */
 export const BottomSheetModal = forwardRef<
   Partial<SheetHandle>,
@@ -97,15 +101,25 @@ const dialogPadding = (style: StyleProp<ViewStyle>): ViewStyle => {
 export const BottomSheetView = ({
   style,
   ...props
-}: ComponentProps<typeof View>) => (
-  <View
-    style={[
-      dialogPadding(style),
-      { flexShrink: 1, overflow: "auto" } as unknown as ViewStyle,
-    ]}
-    {...props}
-  />
-);
+}: ComponentProps<typeof View>) =>
+  isWeb ? (
+    <View
+      style={[
+        dialogPadding(style),
+        { flexShrink: 1, overflow: "auto" } as unknown as ViewStyle,
+      ]}
+      {...props}
+    />
+  ) : (
+    // A native view does not scroll by its style: a scroll view as high as
+    // its content, which shrinks with the dialog.
+    <ScrollView
+      style={{ flexGrow: 0, flexShrink: 1 }}
+      keyboardShouldPersistTaps='handled'
+    >
+      <View style={dialogPadding(style)} {...props} />
+    </ScrollView>
+  );
 
 export const BottomSheetModalProvider = ({
   children,

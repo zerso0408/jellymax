@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useGlobalSearchParams, useSegments } from "expo-router";
 import { useAtom, useAtomValue } from "jotai";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Platform,
@@ -12,7 +12,10 @@ import {
   type ViewInstance,
 } from "react-native";
 import { Text } from "@/components/common/Text";
-import { itemRouter } from "@/components/common/TouchableItemRouter";
+import {
+  isBookLibrary,
+  itemRouter,
+} from "@/components/common/TouchableItemRouter";
 import { SidebarHideButton } from "@/components/navigation/SidebarToggle";
 import { ProfileAvatar } from "@/components/profiles/ProfileAvatar";
 import { QuickConnect } from "@/components/settings/QuickConnect";
@@ -23,6 +26,10 @@ import {
   APP_SIDEBAR_MORE_PAGE_DELAY_MS as MORE_PAGE_DELAY_MS,
 } from "@/constants/WebSidebar";
 import useRouter from "@/hooks/useAppRouter";
+import {
+  useBookLibraryHref,
+  usePrefetchBookLibraryKinds,
+} from "@/hooks/useBooks";
 import { useKidsMode } from "@/hooks/useKidsMode";
 import { useMenuLinks } from "@/hooks/useMenuLinks";
 import { useOpenCustomLink } from "@/hooks/useOpenCustomLink";
@@ -162,6 +169,15 @@ export const AppSidebar: React.FC = () => {
   const { settings } = useSettings();
   const kidsMode = useKidsMode();
   const { libraries } = useUserLibraries();
+  const bookLibraryIds = useMemo(
+    () =>
+      libraries
+        .filter(isBookLibrary)
+        .flatMap((library) => (library.Id ? [library.Id] : [])),
+    [libraries],
+  );
+  usePrefetchBookLibraryKinds(bookLibraryIds);
+  const bookLibraryHref = useBookLibraryHref();
   const [selectedLibraryId, setSelectedLibraryId] = useAtom(
     selectedLibraryIdAtom,
   );
@@ -224,11 +240,32 @@ export const AppSidebar: React.FC = () => {
     if (opensInLibraryTab(library)) {
       setSelectedLibraryId(library.Id);
       openTab("(libraries)");
-    } else if (library.Id !== openLibraryId) {
-      // Peers as well: one takes the other's place over the tab's page.
-      if (tab === "(libraries)" && !atTabRoot) openTab("(libraries)");
-      go(itemRouter(library, "(libraries)") as string);
+      return;
     }
+    // A `books` library of audiobooks straight to their page: through the
+    // e-book page, which then gave way to it, the press built both.
+    const path =
+      isBookLibrary(library) && library.Id
+        ? bookLibraryHref(library.Id)
+        : (itemRouter(library, "(libraries)") as string);
+    if (tab === "(libraries)") {
+      if (library.Id === openLibraryId) return;
+      // Peers as well: one takes the other's place over the tab's page.
+      if (!atTabRoot) openTab("(libraries)");
+      go(path);
+      return;
+    }
+    // From another tab, back to the library still open in its own: `navigate`
+    // built it again on top of the one there, each kept alive, and the page
+    // came up seconds late with a back button to itself.
+    if (library.Id === lastLibraryId.current) {
+      router.dismissTo(path as never);
+      return;
+    }
+    // Another library takes that one's place, over the tab's page. A tab not
+    // shown yet holds no page to clear.
+    if (lastLibraryId.current) openTab("(libraries)");
+    go(path);
   };
 
   return (

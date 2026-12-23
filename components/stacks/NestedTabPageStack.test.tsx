@@ -12,6 +12,7 @@ type ScreenProps = {
     presentation?: string;
     headerShown?: boolean;
     headerTransparent?: boolean;
+    animation?: string;
   };
 };
 
@@ -41,6 +42,10 @@ jest.mock("@/components/PlatformDropdown", () => ({
 jest.mock("@/hooks/useAppRouter", () => ({
   __esModule: true,
   default: () => ({ push: jest.fn() }),
+}));
+let mockAppSidebar = false;
+jest.mock("@/hooks/useAppSidebar", () => ({
+  useAppSidebar: () => mockAppSidebar,
 }));
 jest.mock("@/hooks/useWatchlists", () => ({
   useStreamystatsEnabled: () => true,
@@ -81,6 +86,36 @@ describe("watchlist sheets", () => {
       expect(presentation("watchlists/edit/[watchlistId]")).toBe("modal");
     },
   );
+});
+
+// Beside the app's sidebar the libraries are its peers: a library's page comes
+// in as a tab does. The push's slide ran after the sidebar had marked it.
+describe("library pages beside the app's sidebar", () => {
+  const PAGES = [
+    "[libraryId]",
+    "books/[libraryId]",
+    "audiobooks/[libraryId]",
+    "music/[libraryId]",
+  ];
+  const animations = async (sidebar: boolean) => {
+    mockScreens.length = 0;
+    mockAppSidebar = sidebar;
+    const Layout = LAYOUTS["(libraries)"]();
+    await render(<Layout />);
+    mockAppSidebar = false;
+    return PAGES.map(
+      (name) =>
+        mockScreens.find((screen) => screen.name === name)?.options?.animation,
+    );
+  };
+
+  test("come in without a slide", async () => {
+    expect(await animations(true)).toEqual(PAGES.map(() => "none"));
+  });
+
+  test("slide in as pushed pages without it", async () => {
+    expect(await animations(false)).toEqual(PAGES.map(() => undefined));
+  });
 });
 
 const TV_LAYOUTS: Record<string, () => ComponentType> = {

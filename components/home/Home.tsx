@@ -53,6 +53,7 @@ import { MediaListSection } from "@/components/medialists/MediaListSection";
 import {
   SidebarShowHeaderButton,
   useAppSidebarHidden,
+  useSidebarSwipeSpot,
 } from "@/components/navigation/SidebarToggle";
 import { NotificationCenterButton } from "@/components/notifications/NotificationCenterButton";
 import { Colors } from "@/constants/Colors";
@@ -249,6 +250,7 @@ const HomeMobile = () => {
   const { available: hasNotificationCenter } = useNotificationHistory();
   // The iPad's sidebar put away: its menu button leads Home's group.
   const sidebarHidden = useAppSidebarHidden();
+  useSidebarSwipeSpot();
 
   const hasDownloads = useMemo(() => {
     if (Platform.isTV) return false;

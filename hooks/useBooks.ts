@@ -145,6 +145,25 @@ export const useOpenBookLibrary = () => {
   );
 };
 
+/**
+ * Where a `books` library opens, from what is known of it already
+ * (usePrefetchBookLibraryKinds): at once, for a press that must not wait. Not
+ * known yet, the e-book page, which goes on to the audiobooks itself.
+ */
+export const useBookLibraryHref = () => {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (libraryId: string) =>
+      bookLibraryHref(
+        libraryId,
+        queryClient.getQueryData<BookLibraryKinds>(
+          bookQueryKeys.kinds(libraryId),
+        ),
+      ),
+    [queryClient],
+  );
+};
+
 /** The server's order for each of the library's sorts. */
 const SORTS: Record<
   BookSort,

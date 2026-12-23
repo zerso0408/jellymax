@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { bookFromParts } from "@/utils/audiobooks/books";
 import { MiniPlayerBar } from "./MiniPlayerBar";
 
@@ -23,12 +23,13 @@ const mockPlayers = {
   music: { currentTrack: null as unknown, isPlaying: false, isLoading: false },
   book: null as unknown,
 };
+const mockStopMusic = jest.fn();
 
 jest.mock("@/providers/MusicPlayerProvider", () => ({
   useMusicPlayer: () => ({
     ...mockPlayers.music,
     next: jest.fn(),
-    stop: jest.fn(),
+    stop: mockStopMusic,
     togglePlayPause: jest.fn(),
   }),
 }));
@@ -105,4 +106,16 @@ test.each([
   await render(<MiniPlayerBar />);
 
   expect(screen.getByRole("button", { name })).toBeTruthy();
+});
+
+// The app had no button to end the music: only a swipe down on the bar, which
+// few find.
+test("the bar's close button ends the music", async () => {
+  mockPlayers.book = null;
+  mockPlayers.music.currentTrack = { Id: "t1", Name: "Song" };
+  mockStopMusic.mockClear();
+  await render(<MiniPlayerBar />);
+
+  await fireEvent.press(screen.getByRole("button", { name: "common.stop" }));
+  expect(mockStopMusic).toHaveBeenCalledTimes(1);
 });

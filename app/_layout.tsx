@@ -429,7 +429,15 @@ function Layout() {
                                             name='(auth)/now-playing'
                                             options={{
                                               headerShown: false,
-                                              presentation: "modal",
+                                              // The iPad's player is the
+                                              // wide one and fills the screen
+                                              // (useWideAudioPlayer): a sheet
+                                              // left the sides empty.
+                                              presentation:
+                                                Platform.OS === "ios" &&
+                                                Platform.isPad
+                                                  ? "fullScreenModal"
+                                                  : "modal",
                                               gestureEnabled: true,
                                             }}
                                           />
@@ -449,10 +457,41 @@ function Layout() {
                                             }}
                                           />
                                           <Stack.Screen
+                                            name='(auth)/profile-add'
+                                            options={{
+                                              // A sheet over the picker, which
+                                              // fills the screen; on the iPad a
+                                              // window in the middle, as the
+                                              // desktop app's dialog.
+                                              presentation:
+                                                Platform.OS === "ios" &&
+                                                Platform.isPad
+                                                  ? "formSheet"
+                                                  : "modal",
+                                              headerShown: true,
+                                              headerStyle: {
+                                                backgroundColor: "#171717",
+                                              },
+                                              contentStyle: {
+                                                backgroundColor: "#171717",
+                                              },
+                                              headerTintColor: "white",
+                                              headerShadowVisible: false,
+                                            }}
+                                          />
+                                          <Stack.Screen
                                             name='(auth)/audiobook-player'
                                             options={{
                                               headerShown: false,
-                                              presentation: "modal",
+                                              // The iPad's player is the
+                                              // wide one and fills the screen
+                                              // (useWideAudioPlayer): a sheet
+                                              // left the sides empty.
+                                              presentation:
+                                                Platform.OS === "ios" &&
+                                                Platform.isPad
+                                                  ? "fullScreenModal"
+                                                  : "modal",
                                               gestureEnabled: true,
                                             }}
                                           />

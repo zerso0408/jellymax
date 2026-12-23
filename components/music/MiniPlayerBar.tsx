@@ -304,30 +304,30 @@ export const MiniPlayerBar: React.FC = () => {
         )}
       </View>
 
+      {isWeb && windowWidth >= WEB_MINI_PLAYER_VOLUME_MIN_WINDOW && (
+        <WebVolumeControl />
+      )}
+      {/* Ends playback: a mouse has no swipe down to end it with, and on a
+          touch screen the swipe is found by few. */}
+      <TouchableOpacity
+        testID='mini-player-close'
+        onPress={handleDismiss}
+        style={styles.controlButton}
+        accessibilityRole='button'
+        accessibilityLabel={t("common.stop")}
+      >
+        <Ionicons name='close' size={22} color='#a3a3a3' />
+      </TouchableOpacity>
       {isWeb && (
-        <>
-          {windowWidth >= WEB_MINI_PLAYER_VOLUME_MIN_WINDOW && (
-            <WebVolumeControl />
-          )}
-          {/* A mouse has no swipe down to end it with. */}
-          <TouchableOpacity
-            onPress={handleDismiss}
-            style={styles.controlButton}
-            accessibilityRole='button'
-            accessibilityLabel={t("common.close")}
-          >
-            <Ionicons name='close' size={22} color='#a3a3a3' />
-          </TouchableOpacity>
-          <View pointerEvents='none' style={styles.webProgress}>
-            <View
-              style={{
-                width: `${heardShare * 100}%`,
-                height: "100%",
-                backgroundColor: Colors.primary,
-              }}
-            />
-          </View>
-        </>
+        <View pointerEvents='none' style={styles.webProgress}>
+          <View
+            style={{
+              width: `${heardShare * 100}%`,
+              height: "100%",
+              backgroundColor: Colors.primary,
+            }}
+          />
+        </View>
       )}
     </>
   );

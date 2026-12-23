@@ -1,6 +1,7 @@
 import { Slot, Stack } from "expo-router";
 import TopTabs from "expo-router/js-top-tabs";
 import { Platform } from "react-native";
+import { deferredTopTabLayout } from "@/components/navigation/DeferredTopTab";
 import { Colors } from "@/constants/Colors";
 
 // Opens on Programs. Expo Router 58 dropped initialRouteName; without an
@@ -23,6 +24,7 @@ const Layout = () => {
     <>
       <Stack.Screen options={{ title: "Live TV" }} />
       <TopTabs
+        screenLayout={deferredTopTabLayout}
         keyboardDismissMode='none'
         screenOptions={{
           tabBarBounces: true,

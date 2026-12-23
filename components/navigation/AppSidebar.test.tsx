@@ -57,12 +57,19 @@ const library = (Id: string, Name: string, CollectionType: string) => ({
   Type: "CollectionFolder",
 });
 
-const renderSidebar = async () => {
+const renderSidebar = async ({
+  more = [],
+  seed,
+}: {
+  more?: ReturnType<typeof library>[];
+  seed?: (client: QueryClient) => void;
+} = {}) => {
   const api = makeApi();
   api.mock.onGet(/\/UserViews\?/).reply(200, {
     Items: [
       library("movies-1", "Movies", "movies"),
       library("music-1", "Music", "music"),
+      ...more,
     ],
   });
   const store = createStore();
@@ -71,6 +78,7 @@ const renderSidebar = async () => {
   const client = new QueryClient({
     defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
   });
+  seed?.(client);
   const tree = () => (
     <QueryClientProvider client={client}>
       <JotaiProvider store={store}>
@@ -163,6 +171,42 @@ test("an entry clears what lies over the tab's page", async () => {
   expect(mockNavigate).toHaveBeenLastCalledWith(
     "/(auth)/(tabs)/(more)/settings",
   );
+});
+
+// Through the e-book page, which then gave way to the audiobooks, one press
+// built both pages.
+test("a books library of audiobooks opens on them at once", async () => {
+  await renderSidebar({
+    more: [library("books-1", "Audiobooks", "books")],
+    seed: (client) =>
+      client.setQueryData(["books", "kinds", "books-1"], {
+        books: 0,
+        audiobooks: 12,
+      }),
+  });
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "Audiobooks" }),
+  );
+  expect(mockNavigate).toHaveBeenLastCalledWith(
+    "/(auth)/(tabs)/(libraries)/audiobooks/books-1",
+  );
+});
+
+// `navigate` from Home built the library again over the one still open in its
+// tab: the page came up late, with a back button to itself.
+test("back from another tab, the library open in its own tab is shown again", async () => {
+  mockSegments = ["(auth)", "(tabs)", "(libraries)", "music", "[libraryId]"];
+  mockParams = { libraryId: "music-1" };
+  const { rerender } = await renderSidebar();
+  await screen.findByRole("button", { name: "Music" });
+  mockSegments = ["(auth)", "(tabs)", "(home)"];
+  await rerender();
+
+  await fireEvent.press(screen.getByRole("button", { name: "Music" }));
+  expect(mockDismissTo).toHaveBeenLastCalledWith(
+    "/(auth)/(tabs)/(libraries)/music/music-1",
+  );
+  expect(mockNavigate).not.toHaveBeenCalled();
 });
 
 test("a settings page picks Settings", async () => {

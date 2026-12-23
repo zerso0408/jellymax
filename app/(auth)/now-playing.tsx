@@ -39,7 +39,6 @@ import { WebBarButton } from "@/components/video-player/controls/WebBarButton";
 import { Colors } from "@/constants/Colors";
 import { PREVIOUS_RESTARTS_TRACK_AFTER_SECONDS } from "@/constants/Music";
 import {
-  WEB_AUDIO_MIN_WINDOW,
   WEB_BACKDROP_IMAGE_SIZE,
   WEB_MUSIC_KEY_SEEK_SECONDS,
   WEB_NARROW_COVER_MAX,
@@ -50,6 +49,7 @@ import { useAudioPlayerKeys } from "@/hooks/useAudioPlayerKeys";
 import { useFavorite } from "@/hooks/useFavorite";
 import { useNowPlayingVolume } from "@/hooks/useNowPlayingVolume";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { useWideAudioPlayer } from "@/hooks/useWideAudioPlayer";
 import { useWindowChromeInsets } from "@/hooks/useWindowChromeInsets";
 import { useRemoteTarget } from "@/modules/mpv-player/src/cast";
 import { isSystemVolumeAvailable } from "@/modules/system-volume";
@@ -117,8 +117,7 @@ export default function NowPlayingScreen() {
   }, [duration, sliderMax]);
 
   const windowSize = useWindowDimensions();
-  const isWide =
-    Platform.OS === "web" && windowSize.width >= WEB_AUDIO_MIN_WINDOW;
+  const isWide = useWideAudioPlayer();
   const imageUrl = useMemo(() => {
     // The same square PlayerView draws.
     const side = Math.min(
@@ -293,18 +292,15 @@ export default function NowPlayingScreen() {
                 </Text>
               </TouchableOpacity>
             </View>
-            {Platform.OS === "web" ? (
-              <View style={{ marginRight: chrome.right }}>
-                <WebBarButton
-                  icon='stop'
-                  label={t("common.stop")}
-                  onPress={handleStop}
-                />
-              </View>
-            ) : (
-              // Balances the close button.
-              <View className='p-2' style={{ width: 44 }} />
-            )}
+            {/* Ends the music, where closing leaves the mini player. */}
+            <View style={{ marginRight: chrome.right }}>
+              <WebBarButton
+                testID='now-playing-stop'
+                icon='stop'
+                label={t("common.stop")}
+                onPress={handleStop}
+              />
+            </View>
           </View>
         )}
 
@@ -779,6 +775,7 @@ const QueueView: React.FC<QueueViewProps> = ({
   onReorderQueue,
 }) => {
   const { t } = useTranslation();
+  const onPanel = useWideAudioPlayer();
   const rows = useMemo<QueueRow[]>(
     () =>
       queue.map((item, index) => ({
@@ -813,6 +810,7 @@ const QueueView: React.FC<QueueViewProps> = ({
       }
       emptyText={t("music.queue_empty")}
       editable={editable}
+      onPanel={onPanel}
       onPressRow={onJumpToIndex}
       onRemoveRow={onRemoveFromQueue}
       onMoveRow={handleMove}

@@ -49,6 +49,7 @@ jobs:
               - 'components/JellyfinCastStopReporter.tsx'
               - 'components/JellyfinCastSwitchCarry.tsx'
               - 'components/PlayButton.tsx'
+              - 'components/music/DeviceVolumeControl.tsx'
               - 'components/music/MusicPlaybackEngine.tsx'
               - 'hooks/useAutoVersion.ts'
               - 'hooks/useMusicCast.ts'

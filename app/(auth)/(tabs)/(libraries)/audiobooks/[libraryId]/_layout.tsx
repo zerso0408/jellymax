@@ -3,6 +3,7 @@ import TopTabs from "expo-router/js-top-tabs";
 import { useTranslation } from "react-i18next";
 import { AudiobookLibraryIdContext } from "@/components/audiobooks/AudiobookLibraryContext";
 import { LibrarySidebarFrame } from "@/components/library/LibrarySidebar";
+import { deferredTopTabLayout } from "@/components/navigation/DeferredTopTab";
 import { Colors } from "@/constants/Colors";
 import { webHeaderSize } from "@/utils/webHeader";
 
@@ -29,6 +30,7 @@ const Layout = () => {
       <LibrarySidebarFrame>
         <AudiobookLibraryIdContext value={libraryId}>
           <TopTabs
+            screenLayout={deferredTopTabLayout}
             keyboardDismissMode='on-drag'
             screenOptions={{
               tabBarBounces: true,

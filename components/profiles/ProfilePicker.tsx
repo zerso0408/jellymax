@@ -6,6 +6,7 @@ import { Text } from "@/components/common/Text";
 import { PasswordEntryModal } from "@/components/PasswordEntryModal";
 import { PINEntryModal } from "@/components/PINEntryModal";
 import { SaveAccountModal } from "@/components/SaveAccountModal";
+import { PROFILE_ADD_ROUTE } from "@/constants/Profiles";
 import useRouter from "@/hooks/useAppRouter";
 import { useProfileSwitcher } from "@/hooks/useProfileSwitcher";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
@@ -57,12 +58,16 @@ export const ProfilePicker = ({
       modal ? router.back() : router.replace("/(auth)/(tabs)/(home)"),
   });
 
-  // The page for it is under the picker when that lies over the home. A dialog
-  // goes on top of it, where there are dialogs.
-  const canAdd = !kidsMode && (!modal || Platform.OS === "web");
+  // Over the home the picker covers the tabs' page for it: a dialog goes on
+  // top in a browser, a sheet of its own on a device.
+  const canAdd = !kidsMode;
   const add = () => {
     if (!modal) {
       router.push("/(auth)/(tabs)/(more)/add-profile");
+      return;
+    }
+    if (Platform.OS !== "web") {
+      router.push(PROFILE_ADD_ROUTE);
       return;
     }
     showModal(

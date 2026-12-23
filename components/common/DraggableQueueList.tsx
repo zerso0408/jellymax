@@ -54,6 +54,12 @@ interface Props {
    */
   editable?: boolean;
   testID?: string;
+  /**
+   * The list lies on a panel of its own colour, as in the wide players: the
+   * rows are see-through and the playing one takes the accent. On web by
+   * default.
+   */
+  onPanel?: boolean;
   onPressRow: (index: number) => void;
   onRemoveRow: (index: number) => void;
   onMoveRow: (from: number, to: number) => void;
@@ -66,9 +72,9 @@ interface Props {
 
 const ACCENT = Colors.primary;
 const isWeb = Platform.OS === "web";
-const CURRENT_ROW = isWeb ? "rgba(234,88,12,0.16)" : "rgba(147, 52, 233, 0.3)";
-// See-through on web, where the list lies on a panel of its own colour.
-const OTHER_ROW = isWeb ? "transparent" : "#121212";
+/** The rows of a list on a panel of its own colour: a wide player's. */
+const PANEL_ROWS = { current: "rgba(234,88,12,0.16)", other: "transparent" };
+const PAGE_ROWS = { current: "rgba(147, 52, 233, 0.3)", other: "#121212" };
 /**
  * A drag starts on the handle at once: the rest of a row stays free to
  * scroll and to be pressed, in a list that scrolls itself as in a sheet.
@@ -124,11 +130,13 @@ export const DraggableQueueList: React.FC<Props> = ({
   canRemoveCurrent = false,
   editable = true,
   testID,
+  onPanel = isWeb,
   onPressRow,
   onRemoveRow,
   onMoveRow,
   onDragActiveChange,
 }) => {
+  const rowColors = onPanel ? PANEL_ROWS : PAGE_ROWS;
   const listRef = useRef<FlashListRef<QueueRow>>(null);
   const columnRef = useRef<ViewInstance>(null);
   const draggingRef = useRef(false);
@@ -187,7 +195,7 @@ export const DraggableQueueList: React.FC<Props> = ({
             className='flex-row items-center'
             style={{
               opacity: isPast ? 0.5 : 1,
-              backgroundColor: isCurrent ? CURRENT_ROW : OTHER_ROW,
+              backgroundColor: isCurrent ? rowColors.current : rowColors.other,
             }}
           >
             {editable && <QueueHandle />}

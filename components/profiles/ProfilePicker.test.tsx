@@ -5,6 +5,7 @@ import {
   waitFor,
 } from "@testing-library/react-native";
 import { Alert, Platform } from "react-native";
+import { PROFILE_ADD_ROUTE } from "@/constants/Profiles";
 import type { SavedServerAccount } from "@/utils/secureCredentials";
 import { ProfilePicker } from "./ProfilePicker";
 
@@ -316,12 +317,20 @@ describe("ProfilePicker", () => {
       expect(mockLoginWithSavedCredential).not.toHaveBeenCalled();
     });
 
-    it("is only the picking: no adding, protecting or start choice", async () => {
+    it("is the picking and adding: no protecting or start choice", async () => {
       await render(<ProfilePicker modal />);
 
-      expect(screen.queryByLabelText("profiles.add")).toBeNull();
       expect(screen.queryByText(/profiles\.protect/)).toBeNull();
       expect(screen.queryByText("profiles.start_title")).toBeNull();
+    });
+
+    it("adds a profile in a sheet over it", async () => {
+      await render(<ProfilePicker modal />);
+
+      await fireEvent.press(screen.getByLabelText("profiles.add"));
+
+      expect(mockPush).toHaveBeenCalledWith(PROFILE_ADD_ROUTE);
+      expect(mockShowModal).not.toHaveBeenCalled();
     });
   });
 
