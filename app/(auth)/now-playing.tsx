@@ -30,12 +30,14 @@ import { CreatePlaylistModal } from "@/components/music/CreatePlaylistModal";
 import { MacAirPlayButton } from "@/components/music/MacAirPlayButton";
 import { PlaylistPickerSheet } from "@/components/music/PlaylistPickerSheet";
 import { TrackOptionsSheet } from "@/components/music/TrackOptionsSheet";
+import { WebBarButton } from "@/components/video-player/controls/WebBarButton";
 import { Colors } from "@/constants/Colors";
 import { PREVIOUS_RESTARTS_TRACK_AFTER_SECONDS } from "@/constants/Music";
 import useRouter from "@/hooks/useAppRouter";
 import { useFavorite } from "@/hooks/useFavorite";
 import { useNowPlayingVolume } from "@/hooks/useNowPlayingVolume";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { useWindowChromeInsets } from "@/hooks/useWindowChromeInsets";
 import { useRemoteTarget } from "@/modules/mpv-player/src/cast";
 import { isSystemVolumeAvailable } from "@/modules/system-volume";
 import { apiAtom } from "@/providers/JellyfinProvider";
@@ -133,13 +135,14 @@ export default function NowPlayingScreen() {
     [seek],
   );
 
+  const chrome = useWindowChromeInsets();
   const handleClose = useCallback(() => {
     router.back();
   }, [router]);
 
-  const _handleStop = useCallback(() => {
-    stop();
+  const handleStop = useCallback(() => {
     router.back();
+    stop();
   }, [stop, router]);
 
   const cycleRepeatMode = useCallback(() => {
@@ -245,8 +248,18 @@ export default function NowPlayingScreen() {
               </Text>
             </TouchableOpacity>
           </View>
-          {/* Empty placeholder to balance header layout */}
-          <View className='p-2' style={{ width: 44 }} />
+          {Platform.OS === "web" ? (
+            <View style={{ marginRight: chrome.right }}>
+              <WebBarButton
+                icon='stop'
+                label={t("common.stop")}
+                onPress={handleStop}
+              />
+            </View>
+          ) : (
+            // Balances the close button.
+            <View className='p-2' style={{ width: 44 }} />
+          )}
         </View>
 
         {viewMode === "player" ? (

@@ -42,6 +42,7 @@ const mockPlayer = {
   ],
   seekTo: jest.fn(),
   jumpToChapter: jest.fn(),
+  stop: jest.fn(),
 };
 
 jest.mock("@/providers/AudiobookPlayerProvider", () => ({
@@ -159,4 +160,18 @@ describe("in a browser window", () => {
 
     expect(screen.getAllByRole("tab")).toHaveLength(4);
   });
+
+  test.each([1400, 500])(
+    "has a button that ends the book at %i",
+    async (width) => {
+      browser(width);
+      mockPlayer.stop.mockClear();
+      await render(<AudiobookPlayerScreen />);
+
+      await fireEvent.press(
+        screen.getByRole("button", { name: "common.stop" }),
+      );
+      expect(mockPlayer.stop).toHaveBeenCalledTimes(1);
+    },
+  );
 });

@@ -34,6 +34,7 @@ import { HoverRow } from "@/components/common/HoverRow";
 import { Text } from "@/components/common/Text";
 import { AudioStats } from "@/components/music/AudioStats";
 import { MacAirPlayButton } from "@/components/music/MacAirPlayButton";
+import { WebBarButton } from "@/components/video-player/controls/WebBarButton";
 import {
   DEFAULT_AUDIOBOOK_SKIP_BACK_SECONDS,
   DEFAULT_AUDIOBOOK_SKIP_FORWARD_SECONDS,
@@ -129,12 +130,18 @@ export default function AudiobookPlayerScreen() {
     { tab: "queue", label: t("audiobooks.up_next") },
   ];
 
+  const stopAndClose = () => {
+    router.back();
+    void player.stop();
+  };
+
   if (isWide) {
     return (
       <PlayerView
         chapterName={chapterName}
         wide={{
           onClose: () => router.back(),
+          onStop: stopAndClose,
           chromeRight: chrome.right,
           tabs: tabs.filter(
             ({ tab }) =>
@@ -177,7 +184,17 @@ export default function AudiobookPlayerScreen() {
           />
         </View>
         {/* Balances the close button; the desktop's window buttons need more. */}
-        <View style={{ width: Math.max(44, chrome.right) }} />
+        {Platform.OS === "web" ? (
+          <View style={{ marginRight: chrome.right }}>
+            <WebBarButton
+              icon='stop'
+              label={t("common.stop")}
+              onPress={stopAndClose}
+            />
+          </View>
+        ) : (
+          <View style={{ width: Math.max(44, chrome.right) }} />
+        )}
       </View>
 
       {viewMode === "player" && (
@@ -203,7 +220,7 @@ const PlayerView: React.FC<
     /** The layout of a browser or desktop window, and what it adds. */
     wide?: Pick<
       React.ComponentProps<typeof WebAudiobookPlayer>,
-      "onClose" | "chromeRight" | "tabs" | "panels"
+      "onClose" | "onStop" | "chromeRight" | "tabs" | "panels"
     >;
   }
 > = ({ chapterName, onOpenChapters, wide }) => {

@@ -9,6 +9,7 @@ import {
 } from "@/components/audiobooks/AudiobookPlayerTabs";
 import { BookBackdrop } from "@/components/audiobooks/BookBackdrop";
 import { Text } from "@/components/common/Text";
+import { WebBarButton } from "@/components/video-player/controls/WebBarButton";
 import { WebVolumeControl } from "@/components/video-player/controls/WebVolumeControl";
 import {
   WEB_AUDIOBOOK_MAX_WIDTH,
@@ -27,6 +28,8 @@ type PanelTab = "chapters" | "bookmarks" | "queue";
 interface Props {
   book: Audiobook;
   onClose: () => void;
+  /** Ends the book and closes; closing alone leaves it in the mini player. */
+  onStop: () => void;
   /** Kept clear at the top right for the desktop app's window buttons. */
   chromeRight: number;
   tabs: AudiobookPlayerTabItem[];
@@ -49,6 +52,7 @@ interface Props {
 export const WebAudiobookPlayer: React.FC<Props> = ({
   book,
   onClose,
+  onStop,
   chromeRight,
   tabs,
   panels,
@@ -195,6 +199,12 @@ export const WebAudiobookPlayer: React.FC<Props> = ({
             {transport}
             <View className='flex-1 flex-row items-center justify-end'>
               <WebVolumeControl />
+              <WebBarButton
+                testID='web-audiobook-stop'
+                icon='stop'
+                label={t("common.stop")}
+                onPress={onStop}
+              />
             </View>
           </View>
         </View>
