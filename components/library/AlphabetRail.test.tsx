@@ -3,6 +3,12 @@ import { StyleSheet } from "react-native";
 import { ALPHABET } from "@/utils/jellyfin/alphabetJump";
 import { AlphabetRail } from "./AlphabetRail";
 
+jest.mock("@/components/common/GlassSurface", () => ({
+  GlassSurface: (props: object) => {
+    const { View } = jest.requireActual("react-native");
+    return <View {...props} accessibilityHint='glass' />;
+  },
+}));
 jest.mock(
   "react-native-reanimated",
   () => jest.requireActual("@/test-utils/reanimated").reanimatedModule,
@@ -112,5 +118,16 @@ describe("AlphabetRail", () => {
     });
 
     expect(onSelect).toHaveBeenCalledWith("#");
+  });
+
+  // The bubble was a flat grey disc; on iOS it is glass, as the app's other
+  // floating controls.
+  test("the bubble over the letter is glass", async () => {
+    await renderRail();
+    const ground = screen.getByTestId("alphabet-rail-bubble-glass");
+    expect(ground.props.accessibilityHint).toBe("glass");
+    expect(
+      screen.getByTestId("alphabet-rail-bubble").props.children,
+    ).toBeTruthy();
   });
 });

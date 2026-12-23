@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   type GestureResponderEvent,
+  Platform,
   type StyleProp,
   View,
   type ViewStyle,
@@ -13,6 +14,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { CARD_LAYOUTS } from "@/components/cards/CardData";
+import { GlassSurface } from "@/components/common/GlassSurface";
 import { Text } from "@/components/common/Text";
 import { useHaptic } from "@/hooks/useHaptic";
 import {
@@ -31,6 +33,9 @@ const MAX_LETTER_HEIGHT = 18;
 const MAX_RAIL_HEIGHT = ALPHABET.length * MAX_LETTER_HEIGHT;
 const MAX_FONT_SIZE = 11;
 const BUBBLE_SIZE = 64;
+/** The bubble is glass on iOS, as the app's other floating controls. */
+const usesGlass = Platform.OS === "ios";
+const FALLBACK_FILL = "rgba(38,38,38,0.85)";
 /** The bubble stands clear of the swollen letter beside it. */
 const BUBBLE_GAP = RAIL_MAGNIFY_SHIFT + 14;
 /** Soft and quick, as the iOS index swells and settles. */
@@ -198,9 +203,6 @@ export const AlphabetRail: React.FC<Props> = ({
               width: BUBBLE_SIZE,
               height: BUBBLE_SIZE,
               borderRadius: BUBBLE_SIZE / 2,
-              backgroundColor: "rgba(38,38,38,0.96)",
-              borderWidth: 1,
-              borderColor: "rgba(255,255,255,0.12)",
               alignItems: "center",
               justifyContent: "center",
               shadowColor: "#000",
@@ -212,6 +214,13 @@ export const AlphabetRail: React.FC<Props> = ({
           ]}
           testID='alphabet-rail-bubble'
         >
+          <BubbleGlass
+            style={{
+              position: "absolute",
+              inset: 0,
+              borderRadius: BUBBLE_SIZE / 2,
+            }}
+          />
           <Text style={{ fontSize: 30, fontWeight: "700", color: "#fff" }}>
             {shownLetter.current}
           </Text>
@@ -220,6 +229,29 @@ export const AlphabetRail: React.FC<Props> = ({
     </View>
   );
 };
+
+/** The bubble's ground: glass on iOS, a dark tint elsewhere. */
+const BubbleGlass: React.FC<{ style: StyleProp<ViewStyle> }> = ({ style }) =>
+  usesGlass ? (
+    <GlassSurface
+      testID='alphabet-rail-bubble-glass'
+      pointerEvents='none'
+      style={[{ overflow: "hidden" }, style]}
+    />
+  ) : (
+    <View
+      testID='alphabet-rail-bubble-glass'
+      pointerEvents='none'
+      style={[
+        {
+          backgroundColor: FALLBACK_FILL,
+          borderWidth: 1,
+          borderColor: "rgba(255,255,255,0.12)",
+        },
+        style,
+      ]}
+    />
+  );
 
 /** One letter of the rail, swelling as the finger nears it. */
 const RailLetter = ({
