@@ -404,9 +404,10 @@ const page: React.FC = () => {
               <NextUp seriesId={seriesId} />
             </View>
           )}
-          {/* A large window shows the seasons as covers, each opening its
-              own page, as on TV; offline there is no season page to open. */}
-          {isLarge && !isOffline ? (
+          {/* The seasons as covers, each opening its own page, as on TV;
+              offline there is no season page to open, so the phone's picker
+              lists the downloaded episodes here. */}
+          {!isOffline ? (
             <>
               <SeasonCovers series={item} className='mb-4' />
               <ItemFacts item={item} className='px-4 mb-4' />

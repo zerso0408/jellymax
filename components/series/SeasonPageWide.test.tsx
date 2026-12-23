@@ -28,6 +28,15 @@ jest.mock(
   () => jest.requireActual("@/test-utils/serverImage").serverImageModule,
 );
 
+// The row's download and played buttons reach native modules; it has its
+// own spec.
+jest.mock("./SeasonActionRow", () => ({
+  SeasonActionRow: ({ episodes }: { episodes?: unknown[] }) => {
+    const { Text } = jest.requireActual("react-native");
+    return <Text testID='season-action-row'>{episodes?.length ?? 0}</Text>;
+  },
+}));
+
 const api = createStore().get(apiAtom) as ReturnType<typeof makeApi>;
 
 const SEASON = {
@@ -88,6 +97,8 @@ describe("SeasonPageWide", () => {
     expect(screen.getByText("Staffel 4")).toBeTruthy();
     expect(screen.getByText("Nolan beginnt sein drittes Jahr.")).toBeTruthy();
     expect(screen.getByText("Worum es in Folge 2 geht.")).toBeTruthy();
+    // The whole season's download, played and request, over its episodes.
+    expect(screen.getByTestId("season-action-row")).toHaveTextContent("3");
   });
 
   test("opens the episode pressed", async () => {
@@ -95,5 +106,15 @@ describe("SeasonPageWide", () => {
 
     fireEvent.press(screen.getByText("Folge 2"));
     expect(appRouter.push).toHaveBeenCalledTimes(1);
+  });
+
+  // The phone opens a season's page too now, laid out closer together.
+  test("on a phone the season's name is smaller, its episodes all there", async () => {
+    await renderAt(390);
+
+    expect(screen.getByTestId("season-page-name")).toHaveStyle({
+      fontSize: 24,
+    });
+    expect(screen.getByText("Worum es in Folge 3 geht.")).toBeTruthy();
   });
 });

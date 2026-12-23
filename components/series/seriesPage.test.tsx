@@ -8,8 +8,9 @@ import { JotaiQueryWrapper } from "@/test-utils/queryWrapper";
 
 const mockItem: { current: BaseItemDto | null } = { current: null };
 
+let mockParams: Record<string, string> = { id: "series-1" };
 jest.mock("expo-router", () => ({
-  useLocalSearchParams: () => ({ id: "series-1" }),
+  useLocalSearchParams: () => mockParams,
   useNavigation: () => ({ setOptions: () => {} }),
 }));
 jest.mock(
@@ -56,13 +57,19 @@ jest.mock("@/components/series/SeriesHeader", () => {
 });
 jest.mock("@/components/series/NextUp", () => ({ NextUp: () => null }));
 jest.mock("@/components/series/SeasonPicker", () => ({
-  SeasonPicker: () => null,
+  SeasonPicker: () => {
+    const { Text } = jest.requireActual("react-native");
+    return <Text testID='season-picker'>picker</Text>;
+  },
   seasonIndexAtom: jest.requireActual("jotai").atom({}),
 }));
 jest.mock("@/components/SimilarItems", () => ({ SimilarItems: () => null }));
 // The large-window parts (the test window counts as large).
 jest.mock("@/components/series/SeasonCovers", () => ({
-  SeasonCovers: () => null,
+  SeasonCovers: () => {
+    const { Text } = jest.requireActual("react-native");
+    return <Text testID='season-covers'>covers</Text>;
+  },
 }));
 jest.mock("@/components/item/ItemPeopleSections", () => ({
   ItemPeopleSections: () => null,
@@ -94,6 +101,10 @@ const renderPage = async (item: BaseItemDto) => {
   await render(<Page />, { wrapper: JotaiQueryWrapper });
 };
 
+afterEach(() => {
+  mockParams = { id: "series-1" };
+});
+
 describe("series page", () => {
   // getItemImageUrl answers null for a series without artwork, where the old
   // helper built an untagged URL; the page hid itself, episodes included.
@@ -118,5 +129,31 @@ describe("series page", () => {
     expect(
       screen.getByTestId(/\/Items\/series-1\/Images\/Backdrop\?.*tag=backdrop/),
     ).toBeTruthy();
+  });
+
+  // A phone picked a season from chips and listed its episodes here; it
+  // shows the covers as the iPad does, each opening the season's page.
+  test.each([
+    [390, 844],
+    [1180, 820],
+  ])("in a %i × %i window the seasons are covers", async (width, height) => {
+    const { Dimensions } = jest.requireActual("react-native");
+    const testWindow = Dimensions.get("window");
+    Dimensions.set({ window: { ...testWindow, width, height } });
+    try {
+      await renderPage({ Id: "series-1", Name: "A Show", Type: "Series" });
+      expect(await screen.findByTestId("season-covers")).toBeTruthy();
+      expect(screen.queryByTestId("season-picker")).toBeNull();
+    } finally {
+      Dimensions.set({ window: testWindow });
+    }
+  });
+
+  // Offline there is no season page to open: the picker lists what is kept.
+  test("offline the episodes are picked by season on the page", async () => {
+    mockParams = { id: "series-1", offline: "true" };
+    await renderPage({ Id: "series-1", Name: "A Show", Type: "Series" });
+    await screen.findAllByText("A Show");
+    expect(screen.queryByTestId("season-covers")).toBeNull();
   });
 });
