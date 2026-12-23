@@ -3,6 +3,7 @@ import type React from "react";
 import "@/augmentations";
 import Page from "@/app/(auth)/(tabs)/(home,libraries,search,more,tv-favorites,tv-watchlists)/seerr/page";
 import { QueryWrapper } from "@/test-utils/queryWrapper";
+import { stubReactNative } from "@/test-utils/reactNative";
 import { appRouter } from "@/test-utils/stubModules";
 import { MediaType, type TvDetails } from "@/utils/seerr/types";
 
@@ -62,7 +63,13 @@ jest.mock("@/hooks/useSeerrRequestOffer", () => ({
 // Everything around what is under test: the page chrome, the season table,
 // the modals. The overview and the ratings stay real — they are the test.
 jest.mock("@/components/ParallaxPage", () => ({
-  ParallaxScrollView: ({ children }: { children: React.ReactNode }) => children,
+  ParallaxScrollView: ({
+    children,
+    headerImage,
+  }: {
+    children: React.ReactNode;
+    headerImage: React.ReactNode;
+  }) => [headerImage, children],
 }));
 const mockPresentRequestModal = jest.fn();
 jest.mock("@/components/seerr/RequestModal", () => {
@@ -84,6 +91,9 @@ jest.mock("@/components/series/SeerrSeasons", () => ({
 jest.mock("@/components/seerr/DetailFacts", () => ({
   __esModule: true,
   default: () => null,
+}));
+jest.mock("@/components/seerr/WideDetailFacts", () => ({
+  WideDetailFacts: () => null,
 }));
 jest.mock("@/components/seerr/Cast", () => ({
   __esModule: true,
@@ -136,6 +146,32 @@ beforeEach(() => {
   mockPresentRequestModal.mockReset();
   mockSeerrApi.tvDetails.mockResolvedValue(DETAILS);
   mockSeerrApi.tvRatings.mockResolvedValue({});
+});
+
+describe("Seerr page's look", () => {
+  // Without a height of its own the backdrop was missing in the browser.
+  test("the backdrop's frame fills the header", async () => {
+    await renderPage();
+    expect(await screen.findByTestId("seerr-backdrop")).toHaveStyle({
+      flex: 1,
+    });
+  });
+
+  test.each([
+    ["web", true],
+    ["ios", false],
+  ] as const)(
+    "on %s a large window sets the poster beside the name: %s",
+    async (OS, wide) => {
+      stubReactNative({ OS });
+      await renderPage();
+      expect(await screen.findByText("common.play")).toBeTruthy();
+      expect(screen.getByText("South Park")).toBeTruthy();
+      expect(!!screen.queryByTestId("seerr-wide-poster")).toBe(wide);
+      expect(!!screen.queryByTestId("web-top-shade")).toBe(wide);
+      jest.restoreAllMocks();
+    },
+  );
 });
 
 describe("Seerr page on a lightweight Request-more arrival", () => {

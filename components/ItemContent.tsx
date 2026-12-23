@@ -30,6 +30,9 @@ import { SyncPlayQueueButton } from "@/components/syncplay/SyncPlayQueueButton";
 import { Colors } from "@/constants/Colors";
 import {
   LARGE_WINDOW_ACTION_ROW_MAX_WIDTH,
+  LARGE_WINDOW_BACKDROP_RATIO,
+  LARGE_WINDOW_BACKDROP_SHARE,
+  LARGE_WINDOW_OVERVIEW_CHARACTER_LIMIT,
   LARGE_WINDOW_PLAY_ROW_GAP,
   LARGE_WINDOW_PLAY_WIDTH,
 } from "@/constants/HomeLayout";
@@ -67,17 +70,11 @@ const HEADER_HEIGHT = 350;
 const MOVIE_HEADER_HEIGHT = 500;
 const LANDSCAPE_HEADER_HEIGHT = 230;
 
-/** Large window: the backdrop's height against the width, as on TV... */
-const WIDE_HEADER_RATIO = 0.5;
-/** ...but never more of the window's height than this, in landscape. */
-const WIDE_HEADER_SHARE = 0.6;
 // In the browser and the desktop app the text starts where the rows and the
 // header's back button do.
 const WIDE_CONTENT_INSET = Platform.OS === "web" ? WEB_HEADER_INSET : 32;
 /** Above the content, which the page draws 50 points up into the header. */
 const WIDE_LOGO_BOTTOM = 90;
-/** About four lines of the full-width overview before "Show more". */
-const WIDE_OVERVIEW_CHARACTER_LIMIT = 600;
 
 export type SelectedOptions = {
   bitrate: Bitrate;
@@ -271,7 +268,10 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
   // across the width with the logo on its left, then the title, Play with
   // the actions beside it, the overview, and the credits and facts.
   const wideHeaderHeight = Math.round(
-    Math.min(windowWidth * WIDE_HEADER_RATIO, windowHeight * WIDE_HEADER_SHARE),
+    Math.min(
+      windowWidth * LARGE_WINDOW_BACKDROP_RATIO,
+      windowHeight * LARGE_WINDOW_BACKDROP_SHARE,
+    ),
   );
 
   const header = (
@@ -451,7 +451,7 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
               </View>
               <OverviewText
                 text={item.Overview}
-                characterLimit={WIDE_OVERVIEW_CHARACTER_LIMIT}
+                characterLimit={LARGE_WINDOW_OVERVIEW_CHARACTER_LIMIT}
                 className='mt-2 mb-4'
               />
             </View>
