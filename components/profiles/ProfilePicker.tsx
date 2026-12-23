@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View } from "react-native";
+import { Platform, Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/components/common/Text";
 import { PasswordEntryModal } from "@/components/PasswordEntryModal";
 import { PINEntryModal } from "@/components/PINEntryModal";
@@ -10,6 +10,8 @@ import useRouter from "@/hooks/useAppRouter";
 import { useProfileSwitcher } from "@/hooks/useProfileSwitcher";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useWindowChromeInsets } from "@/hooks/useWindowChromeInsets";
+import { useGlobalModal } from "@/providers/GlobalModalProvider";
+import { AddProfileDialog } from "./AddProfileDialog";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { StartProfileSettings } from "./StartProfileSettings";
 
@@ -35,6 +37,7 @@ export const ProfilePicker = ({
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const chrome = useWindowChromeInsets();
+  const { showModal, hideModal } = useGlobalModal();
   const [protecting, setProtecting] = useState(false);
   const {
     serverUrl,
@@ -53,6 +56,25 @@ export const ProfilePicker = ({
     onDone: () =>
       modal ? router.back() : router.replace("/(auth)/(tabs)/(home)"),
   });
+
+  // The page for it is under the picker when that lies over the home. A dialog
+  // goes on top of it, where there are dialogs.
+  const canAdd = !kidsMode && (!modal || Platform.OS === "web");
+  const add = () => {
+    if (!modal) {
+      router.push("/(auth)/(tabs)/(more)/add-profile");
+      return;
+    }
+    showModal(
+      <AddProfileDialog
+        onClose={hideModal}
+        onDone={() => {
+          hideModal();
+          router.back();
+        }}
+      />,
+    );
+  };
 
   return (
     <ScrollView
@@ -124,11 +146,11 @@ export const ProfilePicker = ({
             )}
           </Pressable>
         ))}
-        {!kidsMode && !modal && (
+        {canAdd && (
           <Pressable
             accessibilityRole='button'
             accessibilityLabel={t("profiles.add")}
-            onPress={() => router.push("/(auth)/(tabs)/(more)/add-profile")}
+            onPress={add}
             className='items-center mb-8'
             style={({ pressed }) => ({
               width: AVATAR_SIZE + 48,

@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { TouchableOpacity, View } from "react-native";
-import { Text } from "@/components/common/Text";
+import { WebDialogHeader } from "@/components/common/WebDialogHeader";
 import { HOME_NOTIFICATIONS_SETTINGS_ROUTE } from "@/constants/Notifications";
 import { WEB_DIALOG_LIST_MAX_HEIGHT } from "@/constants/WebDialog";
 import useRouter from "@/hooks/useAppRouter";
@@ -28,10 +28,7 @@ export const NotificationDialog: React.FC<Props> = ({ onClose }) => {
       testID='notification-dialog'
       style={{ flexShrink: 1, maxHeight: WEB_DIALOG_LIST_MAX_HEIGHT }}
     >
-      <View className='flex flex-row items-center px-4 pb-2'>
-        <Text className='flex-1 text-xl font-bold'>
-          {t("notification_center.title")}
-        </Text>
+      <WebDialogHeader title={t("notification_center.title")} onClose={onClose}>
         <TouchableOpacity
           testID='notification-center-settings'
           accessibilityRole='button'
@@ -41,16 +38,7 @@ export const NotificationDialog: React.FC<Props> = ({ onClose }) => {
         >
           <Ionicons name='settings-outline' size={20} color='white' />
         </TouchableOpacity>
-        <TouchableOpacity
-          testID='notification-center-close'
-          accessibilityRole='button'
-          accessibilityLabel={t("common.close")}
-          onPress={onClose}
-          className='p-2 -mr-2'
-        >
-          <Ionicons name='close' size={22} color='white' />
-        </TouchableOpacity>
-      </View>
+      </WebDialogHeader>
       <NotificationList inDialog onOpen={open} />
     </View>
   );
