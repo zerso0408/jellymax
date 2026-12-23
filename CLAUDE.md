@@ -244,7 +244,7 @@ bun run ios:install-metal-toolchain   # Fixes "missing Metal Toolchain" build er
 | `constants/` | Shared and tunable values, see the constants convention |
 | `modules/` | Local native modules |
 | `services/` | Long lived services (playback) |
-| `packages/` | Local shims resolved by Metro; `packages/web/` holds the browser stand-ins `metro.config.js` swaps in (`WEB_STAND_INS`) |
+| `packages/` | Local shims resolved by Metro; `packages/web/` holds the browser stand-ins `metro.config.js` swaps in (`WEB_STAND_INS`), `packages/ipad/` the iOS switch that gives the iPad the same sheets (`IOS_STAND_INS`) |
 | `targets/` | Extra native targets (top shelf, download activity) |
 | `plugins/` | Expo config plugins |
 | `patches/` | Patch package overrides |
@@ -401,6 +401,8 @@ import { apiAtom } from "@/utils/atoms/api";
 - On web, every bottom sheet opens as a dialog in the middle of the window:
   `packages/web/bottom-sheet.tsx` stands in for `@gorhom/bottom-sheet` there. An export
   of the package the app starts to use needs one there too.
+  The iPad takes the same dialogs through `packages/ipad/bottom-sheet.tsx`, which
+  passes the iPhone the real sheets.
 - On web and on an iPad, a window at least 800 wide hides the tab bar and `AppSidebar`
   (`components/navigation/AppSidebar.tsx`, `hooks/useAppSidebar.ts`) stands in its
   place: the tabs, every library and the More menu in one list. The Libraries and More

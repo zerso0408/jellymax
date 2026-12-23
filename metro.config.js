@@ -53,6 +53,11 @@ const WEB_STAND_INS = {
   "expo-notifications": "packages/web/expo-notifications.ts",
   "@gorhom/bottom-sheet": "packages/web/bottom-sheet.tsx",
 };
+// iOS takes the sheets through a switch that opens them as windows on the
+// iPad, see the stand-in. The switch itself reaches the package.
+const IOS_STAND_INS = {
+  "@gorhom/bottom-sheet": "packages/ipad/bottom-sheet.tsx",
+};
 // The pages under the open player keep their window size, see the stand-in.
 const WINDOW_DIMENSIONS =
   /react-native-web[\\/]dist[\\/](cjs[\\/])?exports[\\/]useWindowDimensions[\\/]index\.js$/;
@@ -61,7 +66,14 @@ const LINEAR_GRADIENT =
   /expo-linear-gradient[\\/](build|src)[\\/]NativeLinearGradient\.web\.(js|tsx)$/;
 const defaultResolveRequest = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
-  const standIn = platform === "web" && WEB_STAND_INS[moduleName];
+  const iosStandIn = platform === "ios" && IOS_STAND_INS[moduleName];
+  const fromStandIn =
+    iosStandIn &&
+    require("node:path").resolve(context.originModulePath) ===
+      require("node:path").join(__dirname, iosStandIn);
+  const standIn =
+    (platform === "web" && WEB_STAND_INS[moduleName]) ||
+    (!fromStandIn && iosStandIn);
   if (standIn) {
     return {
       type: "sourceFile",
