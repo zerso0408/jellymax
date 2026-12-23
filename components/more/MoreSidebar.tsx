@@ -1,5 +1,11 @@
 import { CommonActions } from "expo-router/react-navigation";
-import { type ReactNode, useLayoutEffect, useMemo, useState } from "react";
+import {
+  type ReactNode,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, View } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
@@ -99,6 +105,7 @@ export const MoreSidebarFrame: React.FC<{
   // No back button: the corner is the iPad sidebar's menu button's.
   useSidebarToggleSpot(isSidebarPage && showsSidebar && !subpage);
   const { setOptions } = navigation;
+  const blankedTitle = useRef(false);
   useLayoutEffect(() => {
     if (!isSidebarPage) return;
     setOptions?.({
@@ -114,12 +121,16 @@ export const MoreSidebarFrame: React.FC<{
           headerTitle: t(showsSidebar ? "tabs.favorites" : "tabs.more"),
         }),
       // A page under a section's own keeps the title it sets ("Series").
+      // Only a title this frame blanked is given back: an undefined one wipes
+      // the layout's, and the header names the route ("index" on More).
       ...(Platform.OS === "ios" &&
         !subpage &&
-        !ownsMoreHeaderTitle(routeName) && {
+        !ownsMoreHeaderTitle(routeName) &&
+        (showsSidebar || blankedTitle.current) && {
           headerTitle: showsSidebar ? "" : undefined,
         }),
     });
+    blankedTitle.current = Platform.OS === "ios" && !subpage && showsSidebar;
   }, [isSidebarPage, showsSidebar, subpage, setOptions, routeName, t]);
 
   if (!showsSidebar || !place) return children;

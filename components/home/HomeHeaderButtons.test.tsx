@@ -41,24 +41,24 @@ jest.mock("@/components/navigation/SidebarToggle", () => ({
 
 afterEach(() => jest.clearAllMocks());
 
-test("the search stands before the downloads and opens the search tab", async () => {
+// The tab bar and the sidebar each lead to the search: a third on Home was
+// the same button twice.
+test("beside the tab bar or the sidebar Home leads with the downloads alone", async () => {
   await render(<HomeHeaderLeft hasDownloads={false} sidebarHidden={false} />);
-  const search = screen.getByTestId("home-search-button");
-  const downloads = screen.getByTestId("home-downloads-button");
+  expect(screen.queryByTestId("home-search-button")).toBeNull();
+  await fireEvent.press(screen.getByTestId("home-downloads-button"));
+  expect(mockPush).toHaveBeenCalledWith("/(auth)/downloads");
+});
+
+test("with the sidebar put away the ☰ leads, then the search and the downloads", async () => {
+  await render(<HomeHeaderLeft hasDownloads sidebarHidden />);
+  expect(screen.getByText("sidebar")).toBeTruthy();
   const order = screen
     .getAllByTestId(/^home-/)
     .map((node) => node.props.testID);
   expect(order).toEqual(["home-search-button", "home-downloads-button"]);
-
-  await fireEvent.press(search);
+  await fireEvent.press(screen.getByTestId("home-search-button"));
   expect(mockNavigate).toHaveBeenCalledWith("/(auth)/(tabs)/(search)");
-  await fireEvent.press(downloads);
-  expect(mockPush).toHaveBeenCalledWith("/(auth)/downloads");
-});
-
-test("the sidebar's ☰ leads, where the sidebar is put away", async () => {
-  await render(<HomeHeaderLeft hasDownloads sidebarHidden />);
-  expect(screen.getByText("sidebar")).toBeTruthy();
 });
 
 test("the bell stands between SyncPlay and the profile", async () => {

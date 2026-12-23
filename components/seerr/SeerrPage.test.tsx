@@ -124,6 +124,12 @@ const DETAILS = {
   externalIds: {},
   keywords: [],
   seasons: [],
+  genres: [
+    { id: 1, name: "Animation" },
+    { id: 2, name: "Comedy" },
+    { id: 3, name: "Satire" },
+    { id: 4, name: "Drama" },
+  ],
 } as unknown as TvDetails;
 
 const renderPage = async () => {
@@ -174,6 +180,18 @@ describe("Seerr page's look", () => {
       jest.restoreAllMocks();
     },
   );
+
+  // A phone had a poster beside the name, chips for the genres and buttons
+  // the screen's width; it follows a film's page now.
+  test("on a phone the genres are one line of text under the name", async () => {
+    stubReactNative({ OS: "ios" });
+    await renderPage();
+    expect(await screen.findByTestId("seerr-genre-line")).toHaveTextContent(
+      "Animation • Comedy • Satire",
+    );
+    expect(screen.getByTestId("seerr-hero-play")).toBeTruthy();
+    expect(screen.queryByTestId("seerr-wide-hero")).toBeNull();
+  });
 });
 
 describe("Seerr page on a lightweight Request-more arrival", () => {

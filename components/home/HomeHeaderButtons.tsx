@@ -10,9 +10,10 @@ import useRouter from "@/hooks/useAppRouter";
 import { downloadsSupported } from "@/utils/downloadsSupported";
 
 /**
- * Home's leading corner: the sidebar's ☰ where it is put away, the search and
- * the downloads. The search is a tab of its own as well, but beside the
- * sidebar, put away, nothing else on Home leads there.
+ * Home's leading corner: the sidebar's ☰ where it is put away, then the
+ * downloads. The search stands here only with the sidebar put away: the tab
+ * bar and the sidebar each have one, and a second beside it was the same
+ * button twice.
  */
 export const HomeHeaderLeft: React.FC<{
   hasDownloads: boolean;
@@ -23,14 +24,16 @@ export const HomeHeaderLeft: React.FC<{
   return (
     <HeaderButtonGroup>
       {sidebarHidden && <SidebarShowHeaderButton />}
-      <HeaderButton
-        testID='home-search-button'
-        accessibilityRole='button'
-        accessibilityLabel={t("tabs.search")}
-        onPress={() => router.navigate("/(auth)/(tabs)/(search)")}
-      >
-        <HeaderIcon name='search' />
-      </HeaderButton>
+      {sidebarHidden && (
+        <HeaderButton
+          testID='home-search-button'
+          accessibilityRole='button'
+          accessibilityLabel={t("tabs.search")}
+          onPress={() => router.navigate("/(auth)/(tabs)/(search)")}
+        >
+          <HeaderIcon name='search' />
+        </HeaderButton>
+      )}
       {downloadsSupported && (
         <HeaderButton
           testID='home-downloads-button'

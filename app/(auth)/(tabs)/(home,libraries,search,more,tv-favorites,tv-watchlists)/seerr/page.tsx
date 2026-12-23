@@ -18,18 +18,12 @@ import {
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Platform,
-  TouchableOpacity,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Platform, useWindowDimensions, View } from "react-native";
 import { toast } from "sonner-native";
 import { Button } from "@/components/Button";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { WebTopShade } from "@/components/common/WebTopShade";
-import { GenreTags } from "@/components/GenreTags";
 import { OverviewText } from "@/components/OverviewText";
 import { ParallaxScrollView } from "@/components/ParallaxPage";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
@@ -42,13 +36,12 @@ import {
   SeerrActionCell,
   SeerrHeroPill,
 } from "@/components/seerr/SeerrHeroActions";
-import { SeerrRequestIcon } from "@/components/seerr/SeerrRequestIcon";
 import { TVSeerrPage } from "@/components/seerr/tv";
 import { WideDetailFacts } from "@/components/seerr/WideDetailFacts";
 import SeerrSeasons from "@/components/series/SeerrSeasons";
 import { ItemActions } from "@/components/series/SeriesActions";
 import { SeerrWatchlistButton } from "@/components/watchlists/SeerrWatchlistButton";
-import { SeerrIssueColors, SheetColors } from "@/constants/Colors";
+import { SheetColors } from "@/constants/Colors";
 import {
   LARGE_ITEM_HERO_RATIO,
   LARGE_ITEM_HERO_SHARE,
@@ -62,10 +55,7 @@ import {
   SEERR_BACKDROP_SIZE,
   SEERR_HERO_BACKDROP_SIZE,
 } from "@/constants/Seerr";
-import {
-  BACKGROUND_IMAGE_TRANSITION,
-  POSTER_ASPECT_RATIO,
-} from "@/constants/Values";
+import { BACKGROUND_IMAGE_TRANSITION } from "@/constants/Values";
 import { WEB_HEADER_INSET } from "@/constants/WebHeader";
 import useRouter from "@/hooks/useAppRouter";
 import { useDismissKeyboardOnLeave } from "@/hooks/useDismissKeyboardOnLeave";
@@ -98,13 +88,6 @@ import { watchlistEntryOfTitle } from "@/utils/seerr/watchlist";
 import { createSubmission } from "@/utils/submission";
 
 const HEADER_HEIGHT = 300;
-/** The buttons beside the poster in a wide window, round as a film's Play. */
-const WIDE_BUTTON = { borderRadius: 999, paddingHorizontal: 20 };
-// The same pill as classes: on iOS the button's own rounded-xl class wins over
-// a radius in its style, and the buttons stayed rounded boxes. rounded-full
-// comes later in Tailwind's order and wins over it.
-const WIDE_BUTTON_CLASS = "rounded-full px-5";
-const WIDE_ICON_BUTTON_WIDTH = 48;
 /** The large window's inset, the seasons' and the facts' below it. */
 const WIDE_CONTENT_INSET = WEB_HEADER_INSET;
 /** How far above the pill the name and the genres stand. */
@@ -376,19 +359,6 @@ const MobilePage: React.FC = () => {
       )
     : HEADER_HEIGHT;
 
-  const ratings = (
-    <SeerrRatings
-      result={
-        details ??
-        ({ ...result, mediaType } as
-          | MovieResult
-          | TvResult
-          | MovieDetails
-          | TvDetails)
-      }
-    />
-  );
-
   // The title's page in the library, within the tab group this one is in.
   const openInLibrary = (id: string) =>
     router.push({
@@ -398,108 +368,6 @@ const MobilePage: React.FC = () => {
           : `/(auth)/(tabs)/${from}/series/[id]`,
       params: { id },
     });
-
-  const actions =
-    isLoading || isFetching ? (
-      <Button
-        loading={true}
-        disabled={true}
-        color='accent'
-        className={isWide ? WIDE_BUTTON_CLASS : "mt-4"}
-        style={isWide ? WIDE_BUTTON : undefined}
-      />
-    ) : (
-      (jellyfinMediaId || offersRequest) && (
-        // As on Seerr's page: play, then request, then the issue
-        // report as a button of its own icon.
-        <View
-          className={`flex flex-row ${isWide ? "" : "mt-4"}`}
-          style={{ gap: 8 }}
-        >
-          {jellyfinMediaId && (
-            <Button
-              className={`flex-1 bg-accent-600/50 border-accent-400 ring-accent-400 text-accent-100 ${isWide ? WIDE_BUTTON_CLASS : ""}`}
-              onPress={() => openInLibrary(jellyfinMediaId)}
-              iconLeft={
-                <Ionicons name='play-outline' size={20} color='white' />
-              }
-              style={{
-                borderWidth: 1,
-                borderStyle: "solid",
-                ...(isWide && WIDE_BUTTON),
-              }}
-            >
-              <Text className='text-sm'>{t("common.play")}</Text>
-            </Button>
-          )}
-          {offersRequest && (
-            <Button
-              color='accent'
-              className={`flex-1 ${isWide ? WIDE_BUTTON_CLASS : ""}`}
-              style={isWide ? WIDE_BUTTON : undefined}
-              onPress={request}
-              // The accent button is a white pill: its icon and label black.
-              iconLeft={<SeerrRequestIcon color='black' />}
-            >
-              {/* Play's size, beside it. */}
-              <Text className='text-sm' style={{ color: "black" }}>
-                {requestMore
-                  ? t("seerr.request_more")
-                  : t("seerr.request_button")}
-              </Text>
-            </Button>
-          )}
-          {jellyfinMediaId && !Platform.isTV && (
-            <TouchableOpacity
-              accessibilityRole='button'
-              accessibilityLabel={t("seerr.report_issue_button")}
-              onPress={() => bottomSheetModalRef?.current?.present()}
-              style={{
-                // A browser takes no width from the stretched height.
-                ...(isWide
-                  ? { width: WIDE_ICON_BUTTON_WIDTH }
-                  : { aspectRatio: 1 }),
-                alignSelf: "stretch",
-                alignItems: "center",
-                justifyContent: "center",
-                borderRadius: isWide ? 999 : 12,
-                borderWidth: 1,
-                borderColor: SeerrIssueColors.border,
-                backgroundColor: SeerrIssueColors.background,
-              }}
-            >
-              <Ionicons name='warning-outline' size={20} color='white' />
-            </TouchableOpacity>
-          )}
-        </View>
-      )
-    );
-
-  // Kept mounted while the details refetch, as after a request: remounted, it
-  // would read the person's choices and titles again.
-  const awaitButton = !isLoading && (
-    <AwaitTitleButton
-      details={details}
-      mediaType={mediaType}
-      seerrUserId={seerrUser?.id}
-      className={
-        isWide
-          ? WIDE_BUTTON_CLASS
-          : jellyfinMediaId || offersRequest
-            ? "mt-2"
-            : "mt-4"
-      }
-      style={isWide ? WIDE_BUTTON : undefined}
-    />
-  );
-
-  const watchlistButton = !isLoading && (
-    <SeerrWatchlistButton
-      entry={watchlistEntryOfTitle(result.id, mediaType, mediaTitle)}
-      className={isWide ? WIDE_BUTTON_CLASS : "mt-2"}
-      style={isWide ? WIDE_BUTTON : undefined}
-    />
-  );
 
   const pendingActions = canManageRequests && pendingRequest && (
     <View className='flex flex-col mt-4' style={{ gap: 8 }}>
@@ -560,8 +428,6 @@ const MobilePage: React.FC = () => {
   );
 
   const overview = details?.overview || result.overview;
-  const posterUri =
-    posterSrc || seerrApi?.imageProxy(details?.posterPath, "w342");
   const genres = details?.genres?.flatMap((g) => g.name ?? []) ?? [];
 
   const requestLabel = t(
@@ -804,37 +670,46 @@ const MobilePage: React.FC = () => {
         {isWide ? (
           wideContent
         ) : (
+          // As an item's page on a phone: the ratings, the name, the year and
+          // the genres as text, the main action as a pill with the others
+          // labelled under it.
           <View className='flex flex-col'>
             {/* Gaps as styles here: a release build drops the space-x and
               space-y classes. */}
             <View style={{ gap: 16 }}>
-              <View className='px-4'>
-                <View className='flex flex-row justify-between w-full'>
-                  <View className='flex flex-col w-56'>
-                    {ratings}
-                    <Text selectable className='font-bold text-2xl mb-1'>
-                      {mediaTitle}
-                    </Text>
-                    <Text className='opacity-50'>{releaseYear}</Text>
-                  </View>
-                  <Image
-                    className='absolute bottom-1 right-1 rounded-lg w-28 border-2 border-neutral-800/50 drop-shadow-2xl'
-                    // As a style: a release build drops the aspect-[10/15] class
-                    // from an image, and the poster came out as a thin bar.
-                    style={{ aspectRatio: POSTER_ASPECT_RATIO }}
-                    cachePolicy={"memory-disk"}
-                    transition={BACKGROUND_IMAGE_TRANSITION}
-                    source={{
-                      uri: posterUri,
-                    }}
+              <View className='px-4 pt-2'>
+                <View className='mb-2'>
+                  <SeerrRatings
+                    plain
+                    result={
+                      details ??
+                      ({ ...result, mediaType } as
+                        | MovieResult
+                        | TvResult
+                        | MovieDetails
+                        | TvDetails)
+                    }
                   />
                 </View>
-                <View>
-                  <GenreTags genres={genres} />
-                </View>
-                {actions}
-                {awaitButton}
-                {watchlistButton}
+                <Text selectable className='font-bold text-2xl mb-1'>
+                  {mediaTitle}
+                </Text>
+                {releaseYear ? (
+                  <Text className='opacity-50'>{releaseYear}</Text>
+                ) : null}
+                {heroGenres.length > 0 && (
+                  <Text
+                    testID='seerr-genre-line'
+                    className='mt-2 text-neutral-300'
+                    numberOfLines={1}
+                  >
+                    {heroGenres.join(" • ")}
+                  </Text>
+                )}
+                {heroPill ? (
+                  <View className='mt-4 mb-2'>{heroPill}</View>
+                ) : null}
+                <View className='mt-2'>{heroCells}</View>
                 {pendingActions}
                 <OverviewText text={overview} className='mt-4' />
               </View>

@@ -174,17 +174,24 @@ test("on a wide iPad a settings page drops its header title and back button", as
   });
   await screen.unmount();
 
-  // Narrowed by Split View: no sidebar, so the title comes back.
+  // Opened in a narrow Split View: no sidebar, and the title the page's
+  // layout gave it stays.
   await renderAt(
     "settings/appearance/page",
     ["index", "settings/appearance/page"],
     700,
   );
   expect(screen.queryByTestId("settings-sidebar")).toBeNull();
-  expect(setOptions).toHaveBeenLastCalledWith({
-    headerBackVisible: true,
-    headerTitle: undefined,
-  });
+  expect(setOptions).toHaveBeenLastCalledWith({ headerBackVisible: true });
+});
+
+// An undefined title wiped the layout's "More", and the header named the
+// route: "index".
+test("on an iPhone the More menu keeps the title its layout gave it", async () => {
+  jest.replaceProperty(Platform, "OS", "ios");
+  await renderAt("index", ["index"], 390);
+  for (const [options] of setOptions.mock.calls)
+    expect(options).not.toHaveProperty("headerTitle");
 });
 
 test("a page of the More menu drops it too, an item's page keeps it", async () => {
