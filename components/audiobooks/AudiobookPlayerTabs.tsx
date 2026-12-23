@@ -1,6 +1,7 @@
 import type { ImageProps } from "@expo/ui/swift-ui";
 import { Ionicons } from "@expo/vector-icons";
 import { Platform, TouchableOpacity, View } from "react-native";
+import { Text } from "@/components/common/Text";
 import { hasSwiftUI } from "@/utils/swiftUI";
 
 // @expo/ui's SwiftUI views exist only where hasSwiftUI holds; a static import
@@ -46,6 +47,8 @@ interface Props {
   tabs: AudiobookPlayerTabItem[];
   activeTab: AudiobookPlayerTab;
   onSelect: (tab: AudiobookPlayerTab) => void;
+  /** Words in place of the symbols, where a wide window has the room. */
+  showLabels?: boolean;
 }
 
 /**
@@ -57,6 +60,7 @@ export const AudiobookPlayerTabs: React.FC<Props> = ({
   tabs,
   activeTab,
   onSelect,
+  showLabels = false,
 }) => {
   if (Platform.OS === "ios" && !Platform.isTV) {
     return (
@@ -96,11 +100,21 @@ export const AudiobookPlayerTabs: React.FC<Props> = ({
               selected ? "bg-neutral-700" : ""
             }`}
           >
-            <Ionicons
-              name={ICONS[tab]}
-              size={18}
-              color={selected ? "white" : "#a3a3a3"}
-            />
+            {showLabels ? (
+              <Text
+                numberOfLines={1}
+                className='text-sm font-medium'
+                style={{ color: selected ? "white" : "#a3a3a3" }}
+              >
+                {label}
+              </Text>
+            ) : (
+              <Ionicons
+                name={ICONS[tab]}
+                size={18}
+                color={selected ? "white" : "#a3a3a3"}
+              />
+            )}
           </TouchableOpacity>
         );
       })}

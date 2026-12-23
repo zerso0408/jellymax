@@ -127,3 +127,36 @@ describe("while the book loads", () => {
     expect(screen.getByTestId("slider").props.disable).toBe(true);
   });
 });
+
+// In a desktop window the phone's layout blew the cover up and pushed every
+// control out of the window.
+describe("in a browser window", () => {
+  const browser = (width: number) => {
+    stubReactNative({ OS: "web" });
+    jest
+      .spyOn(require("react-native"), "useWindowDimensions")
+      .mockReturnValue({ width, height: 900, scale: 1, fontScale: 1 });
+  };
+  afterEach(() => jest.restoreAllMocks());
+
+  test("shows the chapters beside the controls when it is wide", async () => {
+    browser(1400);
+    await render(<AudiobookPlayerScreen />);
+
+    expect(
+      screen.getAllByRole("tab").map((tab) => tab.props.accessibilityLabel),
+    ).toEqual(["chapters.title", "audiobooks.bookmarks", "audiobooks.up_next"]);
+    expect(screen.getByRole("button", { name: /Arrival/ })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "audiobooks.play" }),
+    ).toBeTruthy();
+    expect(screen.getByLabelText("cast.output.volume")).toBeTruthy();
+  });
+
+  test("keeps the phone's tabs when it is narrow", async () => {
+    browser(500);
+    await render(<AudiobookPlayerScreen />);
+
+    expect(screen.getAllByRole("tab")).toHaveLength(4);
+  });
+});
