@@ -20,9 +20,12 @@ jest.mock("expo-haptics", () => ({
     Error: "error",
   },
 }));
-jest.mock("@/utils/atoms/settings", () => ({
-  useSettings: () => ({ settings: mockSettings }),
-}));
+// The atom reads the test's settings as it is mounted; useSettings, which
+// follows every setting, is not there to be used.
+jest.mock("@/utils/atoms/settings", () => {
+  const { atom } = jest.requireActual("jotai");
+  return { effectiveSettingsAtom: atom(() => mockSettings) };
+});
 
 // `useHaptic` reads `Platform.isTV` when it loads, so it is required per case.
 // The isolated registry keeps the renderer's copy of React.

@@ -7,6 +7,7 @@ import {
   Platform,
   StyleSheet,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -22,7 +23,16 @@ import Animated, {
 import { GlassSurface } from "@/components/common/GlassSurface";
 import { Text } from "@/components/common/Text";
 import { ArtworkImage } from "@/components/music/ArtworkImage";
+import { WebVolumeControl } from "@/components/video-player/controls/WebVolumeControl";
 import { DEFAULT_AUDIOBOOK_SKIP_BACK_SECONDS } from "@/constants/Audiobooks";
+import { Colors } from "@/constants/Colors";
+import {
+  WEB_MINI_PLAYER_ARTWORK,
+  WEB_MINI_PLAYER_HEIGHT,
+  WEB_MINI_PLAYER_MARGIN,
+  WEB_MINI_PLAYER_MAX_WIDTH,
+  WEB_MINI_PLAYER_VOLUME_MIN_WINDOW,
+} from "@/constants/WebAudioPlayers";
 import useRouter from "@/hooks/useAppRouter";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import {
@@ -38,10 +48,15 @@ import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 
 const HORIZONTAL_MARGIN = Platform.OS === "android" ? 12 : 20;
 const BOTTOM_TAB_HEIGHT = Platform.OS === "android" ? 56 : 52;
-const BAR_HEIGHT = Platform.OS === "android" ? 58 : 50;
+const isWeb = Platform.OS === "web";
+const BAR_HEIGHT = isWeb
+  ? WEB_MINI_PLAYER_HEIGHT
+  : Platform.OS === "android"
+    ? 58
+    : 50;
 
 // Layout points, shared by the box and the image request sized from it.
-const ARTWORK_SIZE = 32;
+const ARTWORK_SIZE = isWeb ? WEB_MINI_PLAYER_ARTWORK : 32;
 
 // Gesture thresholds
 const VELOCITY_THRESHOLD = 1000;
@@ -61,7 +76,8 @@ export const MiniPlayerBar: React.FC = () => {
   const router = useRouter();
   const music = useMusicPlayer();
   const audiobook = useAudiobookPlayer();
-  const { chapterIndex } = useAudiobookProgress();
+  const { chapterIndex, ...bookProgress } = useAudiobookProgress();
+  const { width: windowWidth } = useWindowDimensions();
   const { settings } = useSettings();
   const { t } = useTranslation();
 
@@ -95,10 +111,12 @@ export const MiniPlayerBar: React.FC = () => {
     [api, currentTrack, book],
   );
 
-  const _progressPercentage = useMemo(() => {
-    if (!duration || duration === 0) return 0;
-    return (progress / duration) * 100;
-  }, [progress, duration]);
+  const heard = book
+    ? bookProgress.position / bookProgress.duration
+    : progress / duration;
+  const heardShare = Number.isFinite(heard)
+    ? Math.min(Math.max(heard, 0), 1)
+    : 0;
 
   const handlePress = useCallback(() => {
     router.push(book ? "/(auth)/audiobook-player" : "/(auth)/now-playing");
@@ -286,51 +304,88 @@ export const MiniPlayerBar: React.FC = () => {
         )}
       </View>
 
-      {/* Progress bar at bottom */}
-      {/* <View style={styles.progressContainer}>
-        <View
-          style={[styles.progressFill, { width: `${progressPercentage}%` }]}
-        />
-      </View> */}
+      {isWeb && (
+        <>
+          {windowWidth >= WEB_MINI_PLAYER_VOLUME_MIN_WINDOW && (
+            <WebVolumeControl />
+          )}
+          {/* A mouse has no swipe down to end it with. */}
+          <TouchableOpacity
+            onPress={handleDismiss}
+            style={styles.controlButton}
+            accessibilityRole='button'
+            accessibilityLabel={t("common.close")}
+          >
+            <Ionicons name='close' size={22} color='#a3a3a3' />
+          </TouchableOpacity>
+          <View pointerEvents='none' style={styles.webProgress}>
+            <View
+              style={{
+                width: `${heardShare * 100}%`,
+                height: "100%",
+                backgroundColor: Colors.primary,
+              }}
+            />
+          </View>
+        </>
+      )}
     </>
   );
 
-  return (
-    <GestureDetector gesture={panGesture}>
+  const webWidth = Math.min(
+    WEB_MINI_PLAYER_MAX_WIDTH,
+    windowWidth - WEB_MINI_PLAYER_MARGIN * 2,
+  );
+  const bar = (
+    <Animated.View
+      style={[
+        styles.container,
+        {
+          bottom:
+            BOTTOM_TAB_HEIGHT +
+            insets.bottom +
+            (Platform.OS === "android" ? 32 : 4),
+        },
+        isWeb && {
+          left: (windowWidth - webWidth) / 2,
+          right: undefined,
+          width: webWidth,
+          bottom: WEB_MINI_PLAYER_MARGIN,
+        },
+        animatedContainerStyle,
+      ]}
+    >
       <Animated.View
         style={[
-          styles.container,
-          {
-            bottom:
-              BOTTOM_TAB_HEIGHT +
-              insets.bottom +
-              (Platform.OS === "android" ? 32 : 4),
-          },
-          animatedContainerStyle,
+          styles.touchable,
+          isWeb && { borderRadius: 14 },
+          animatedBarStyle,
         ]}
       >
-        <Animated.View style={[styles.touchable, animatedBarStyle]}>
-          {Platform.OS === "ios" && !Platform.isTV ? (
-            <GlassSurface style={styles.blurContainer}>
-              <View
-                style={{
-                  flex: 1,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  paddingRight: 10,
-                  paddingLeft: 20,
-                }}
-              >
-                {content}
-              </View>
-            </GlassSurface>
-          ) : (
-            <View style={styles.androidContainer}>{content}</View>
-          )}
-        </Animated.View>
+        {Platform.OS === "ios" && !Platform.isTV ? (
+          <GlassSurface style={styles.blurContainer}>
+            <View
+              style={{
+                flex: 1,
+                flexDirection: "row",
+                alignItems: "center",
+                paddingRight: 10,
+                paddingLeft: 20,
+              }}
+            >
+              {content}
+            </View>
+          </GlassSurface>
+        ) : (
+          <View style={styles.androidContainer}>{content}</View>
+        )}
       </Animated.View>
-    </GestureDetector>
+    </Animated.View>
   );
+
+  // The swipes are a finger's: a mouse has the close button.
+  if (isWeb) return bar;
+  return <GestureDetector gesture={panGesture}>{bar}</GestureDetector>;
 };
 
 const styles = StyleSheet.create({
@@ -347,6 +402,14 @@ const styles = StyleSheet.create({
   touchable: {
     borderRadius: 50,
     overflow: "hidden",
+  },
+  webProgress: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 3,
+    backgroundColor: "rgba(255, 255, 255, 0.12)",
   },
   blurContainer: {
     flex: 1,

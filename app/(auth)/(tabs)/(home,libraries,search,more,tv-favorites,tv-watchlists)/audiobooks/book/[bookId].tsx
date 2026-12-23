@@ -1,20 +1,33 @@
 import { Ionicons } from "@expo/vector-icons";
 import { FlashList } from "@shopify/flash-list";
 import { useLocalSearchParams } from "expo-router";
+import { useAtomValue } from "jotai";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   TouchableOpacity,
   useWindowDimensions,
   View,
 } from "react-native";
 import { toast } from "sonner-native";
 import { AudiobookCover } from "@/components/audiobooks/AudiobookCover";
+import { HoverRow } from "@/components/common/HoverRow";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
+import { CoverBackdrop } from "@/components/music/CoverBackdrop";
 import { Colors } from "@/constants/Colors";
+import {
+  WEB_AUDIO_MAX_WIDTH,
+  WEB_AUDIO_MIN_WINDOW,
+  WEB_BACKDROP_IMAGE_SIZE,
+  WEB_BOOK_COVER_SIZE,
+  WEB_BOOK_TEXT_MAX_WIDTH,
+  WEB_NARROW_COVER_MAX,
+} from "@/constants/WebAudioPlayers";
+import { WEB_SCROLLBAR_WIDTH } from "@/constants/WebHeader";
 import useRouter from "@/hooks/useAppRouter";
 import { useAudiobookDownload } from "@/hooks/useAudiobookDownload";
 import {
@@ -28,6 +41,7 @@ import {
   useAudiobookProgress,
 } from "@/providers/AudiobookPlayerProvider";
 import { squareArtworkSide } from "@/utils/artworkSize";
+import { apiAtom } from "@/utils/atoms/api";
 import {
   type AudiobookChapter,
   buildChapters,
@@ -40,8 +54,12 @@ import {
   formatClock,
   formatTimeLeft,
 } from "@/utils/audiobooks/format";
+import { audiobookCoverUrl } from "@/utils/audiobooks/images";
 
 const OVERVIEW_LINES = 4;
+// Beside the cover: a text this short fits, and needs no button to open it.
+const WIDE_OVERVIEW_LINES = 6;
+const WIDE_OVERVIEW_SHORT = 500;
 
 /**
  * A book: cover, who wrote and reads it, how far in, its description, the
@@ -55,9 +73,24 @@ export default function AudiobookScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const api = useAtomValue(apiAtom);
   const windowSize = useWindowDimensions();
   // The square follows the window's short side, see utils/artworkSize.ts.
-  const coverSize = squareArtworkSide(windowSize, { ratio: 0.58 });
+  const side = squareArtworkSide(windowSize, { ratio: 0.58 });
+  const isWeb = Platform.OS === "web";
+  const isWide = isWeb && windowSize.width >= WEB_AUDIO_MIN_WINDOW;
+  const coverSize = isWide
+    ? WEB_BOOK_COVER_SIZE
+    : isWeb
+      ? Math.min(side, WEB_NARROW_COVER_MAX)
+      : side;
+  // Centres the page in a window wider than it.
+  const sideInset = isWide
+    ? Math.max(
+        0,
+        (windowSize.width - WEB_SCROLLBAR_WIDTH - WEB_AUDIO_MAX_WIDTH) / 2,
+      )
+    : 0;
 
   const {
     book,
@@ -157,48 +190,61 @@ export default function AudiobookScreen() {
     .filter(Boolean)
     .join(" · ");
 
-  const header = (
-    <View style={{ paddingTop: insets.top + 56 }} className='px-5 pb-2'>
-      <View className='items-center'>
-        <View
-          style={{
-            shadowColor: "#000",
-            shadowOffset: { width: 0, height: 10 },
-            shadowOpacity: 0.5,
-            shadowRadius: 18,
-            elevation: 12,
-          }}
+  const overviewFits =
+    isWide && (book.overview?.length ?? 0) <= WIDE_OVERVIEW_SHORT;
+  const align = isWide ? "" : "text-center";
+  const cover = (
+    <View
+      style={{
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 0.5,
+        shadowRadius: 18,
+        elevation: 12,
+      }}
+    >
+      <AudiobookCover book={book} size={coverSize} />
+    </View>
+  );
+  const titles = (
+    <>
+      <Text
+        className={
+          isWide
+            ? "text-white text-3xl font-bold"
+            : "text-white text-2xl font-bold mt-5 text-center"
+        }
+      >
+        {book.title}
+      </Text>
+      {book.authors.length > 0 && (
+        <TouchableOpacity
+          style={isWide ? { alignSelf: "flex-start" } : undefined}
+          onPress={() =>
+            router.push({
+              pathname: "/audiobooks/author/[author]",
+              params: {
+                author: book.authors[0],
+                ...(libraryId ? { libraryId } : {}),
+              },
+            })
+          }
         >
-          <AudiobookCover book={book} size={coverSize} />
-        </View>
-        <Text className='text-white text-2xl font-bold mt-5 text-center'>
-          {book.title}
-        </Text>
-        {book.authors.length > 0 && (
-          <TouchableOpacity
-            onPress={() =>
-              router.push({
-                pathname: "/audiobooks/author/[author]",
-                params: {
-                  author: book.authors[0],
-                  ...(libraryId ? { libraryId } : {}),
-                },
-              })
-            }
-          >
-            <Text className='text-accent-400 text-base mt-1 text-center'>
-              {book.authors.join(", ")}
-            </Text>
-          </TouchableOpacity>
-        )}
-        {book.narrators.length > 0 && (
-          <Text className='text-neutral-400 text-sm mt-1 text-center'>
-            {t("audiobooks.read_by", { names: book.narrators.join(", ") })}
+          <Text className={`text-accent-400 text-base mt-1 ${align}`}>
+            {book.authors.join(", ")}
           </Text>
-        )}
-        <Text className='text-neutral-500 text-xs mt-1.5'>{meta}</Text>
-      </View>
-
+        </TouchableOpacity>
+      )}
+      {book.narrators.length > 0 && (
+        <Text className={`text-neutral-400 text-sm mt-1 ${align}`}>
+          {t("audiobooks.read_by", { names: book.narrators.join(", ") })}
+        </Text>
+      )}
+      <Text className='text-neutral-500 text-xs mt-1.5'>{meta}</Text>
+    </>
+  );
+  const facts = (
+    <>
       {(started || finished) && (
         <View className='mt-5'>
           <View className='h-1.5 rounded-full bg-neutral-800 overflow-hidden'>
@@ -225,7 +271,11 @@ export default function AudiobookScreen() {
         <TouchableOpacity
           onPress={onPlay}
           disabled={isCurrent && player.isLoading}
-          className='flex-1 flex-row items-center justify-center bg-accent-600 rounded-full py-3.5'
+          className={`flex-row items-center justify-center bg-accent-600 rounded-full py-3.5 ${
+            isWide ? "px-10" : "flex-1"
+          }`}
+          // As wide with the spinner as with its words.
+          style={isWide ? { minWidth: 190, minHeight: 50 } : undefined}
           accessibilityRole='button'
         >
           {isCurrent && player.isLoading ? (
@@ -294,18 +344,59 @@ export default function AudiobookScreen() {
         <TouchableOpacity
           className='mt-5'
           activeOpacity={0.8}
+          disabled={overviewFits}
           onPress={() => setOverviewOpen((open) => !open)}
         >
           <Text
             className='text-neutral-300 text-sm leading-5'
-            numberOfLines={overviewOpen ? undefined : OVERVIEW_LINES}
+            numberOfLines={
+              overviewOpen || overviewFits
+                ? undefined
+                : isWide
+                  ? WIDE_OVERVIEW_LINES
+                  : OVERVIEW_LINES
+            }
           >
             {book.overview}
           </Text>
-          <Text className='text-accent-400 text-xs mt-1'>
-            {overviewOpen ? t("audiobooks.less") : t("audiobooks.more")}
-          </Text>
+          {!overviewFits && (
+            <Text className='text-accent-400 text-xs mt-1'>
+              {overviewOpen ? t("audiobooks.less") : t("audiobooks.more")}
+            </Text>
+          )}
         </TouchableOpacity>
+      )}
+    </>
+  );
+
+  const header = (
+    <View
+      style={{ paddingTop: insets.top + 56, paddingHorizontal: sideInset + 20 }}
+      className='pb-2'
+    >
+      {isWide ? (
+        <>
+          <CoverBackdrop
+            uri={audiobookCoverUrl(api, book, WEB_BACKDROP_IMAGE_SIZE)}
+            fadeTo='#000000'
+            height={insets.top + 56 + WEB_BOOK_COVER_SIZE + 120}
+          />
+          <View className='flex-row mt-4' style={{ gap: 36 }}>
+            {cover}
+            <View style={{ flex: 1, maxWidth: WEB_BOOK_TEXT_MAX_WIDTH }}>
+              {titles}
+              {facts}
+            </View>
+          </View>
+        </>
+      ) : (
+        <>
+          <View className='items-center'>
+            {cover}
+            {titles}
+          </View>
+          {facts}
+        </>
       )}
 
       {bookmarks.length > 0 && (
@@ -356,8 +447,9 @@ export default function AudiobookScreen() {
       renderItem={({ item: chapter, index }) => {
         const isCurrentChapter = index === currentChapter;
         return (
-          <TouchableOpacity
+          <HoverRow
             className='flex-row items-center px-5 py-3'
+            style={isWide ? { marginHorizontal: sideInset } : undefined}
             onPress={() => player.playBook(book, { position: chapter.start })}
           >
             <View style={{ width: 30 }}>
@@ -389,7 +481,7 @@ export default function AudiobookScreen() {
             <Text className='text-neutral-500 text-xs ml-2'>
               {formatBookLength(chapter.end - chapter.start, t)}
             </Text>
-          </TouchableOpacity>
+          </HoverRow>
         );
       }}
     />

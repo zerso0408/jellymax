@@ -9,6 +9,15 @@ export const WEB_HEADER_HEIGHT = 52;
 /** The tab pill's height, centred in the header. */
 export const WEB_TAB_BAR_HEIGHT = 36;
 
+/** In a window narrower than this the tabs move together. */
+export const WEB_TAB_BAR_TIGHT_BELOW = 1100;
+
+/** What a tab keeps on each side of its name there; the router's is 20. */
+export const WEB_TAB_TIGHT_PADDING = 12;
+
+/** Half of the six tabs then, the back button before a title, and some air. */
+export const WEB_TITLE_CLEARANCE = 330;
+
 /** Kept between the header's buttons and the window's edges, as the rows below. */
 export const WEB_HEADER_INSET = 16;
 

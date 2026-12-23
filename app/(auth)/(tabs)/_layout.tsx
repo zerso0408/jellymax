@@ -24,7 +24,7 @@ import { useSettings } from "@/utils/atoms/settings";
 import { PageBehindPlayerContext } from "@/utils/desktop/heldWindow";
 import { eventBus } from "@/utils/eventBus";
 import { isLargeApple } from "@/utils/largeApple";
-import { shownPhoneTab } from "@/utils/phoneTabs";
+import { shownPhoneTabs } from "@/utils/phoneTabs";
 import {
   isTVTabGone,
   showsWatchlists,
@@ -152,9 +152,9 @@ function NativeTabsLayout() {
   const appSidebar = useAppSidebar();
   const { settings } = useSettings();
   const watchlists = showsWatchlists(settings);
-  const phoneTab = shownPhoneTab(settings);
-  const favoritesTab = phoneTab === "favorites";
-  const watchlistsTab = phoneTab === "watchlists";
+  const phoneTabs = shownPhoneTabs(settings);
+  const favoritesTab = phoneTabs.includes("favorites");
+  const watchlistsTab = phoneTabs.includes("watchlists");
 
   // Favorites and watchlists: tabs on TV, and on a phone when the user put
   // them in the bar. One set of triggers, placed per platform below. An

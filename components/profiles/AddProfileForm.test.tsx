@@ -100,6 +100,15 @@ describe("AddProfileForm", () => {
     expect(mockSaveCurrentAccount).not.toHaveBeenCalled();
   });
 
+  it("leaves the way out to the dialog it is in", async () => {
+    const onDone = jest.fn();
+    await render(<AddProfileForm onDone={onDone} />);
+    await fillIn();
+
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
   it("saves the profile signed in until now when it was not", async () => {
     mockAccounts = [];
     await render(<AddProfileForm />);

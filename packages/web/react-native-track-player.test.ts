@@ -1,3 +1,7 @@
+import {
+  setWebPlayerMuted,
+  setWebPlayerVolume,
+} from "@/utils/atoms/webPlayerVolume";
 import TrackPlayer, {
   Event,
   RepeatMode,
@@ -210,5 +214,37 @@ describe("web track player", () => {
     expect(await TrackPlayer.getActiveTrackIndex()).toBeUndefined();
     expect(audio().src).toBe("");
     expect((await TrackPlayer.getPlaybackState()).state).toBe(State.None);
+  });
+});
+
+describe("the user's volume", () => {
+  afterEach(() => {
+    setWebPlayerVolume(1);
+    setWebPlayerMuted(false);
+  });
+
+  it("starts a player at it", async () => {
+    setWebPlayerVolume(0.5);
+    await TrackPlayer.setVolume(1);
+    expect(audio().volume).toBe(0.5);
+  });
+
+  it("follows the slider and the mute button while playing", async () => {
+    await TrackPlayer.setVolume(1);
+    setWebPlayerVolume(0.4);
+    expect(audio().volume).toBe(0.4);
+    setWebPlayerMuted(true);
+    expect(audio().volume).toBe(0);
+    setWebPlayerMuted(false);
+    expect(audio().volume).toBe(0.4);
+  });
+
+  // A sleep timer fades out, then asks for full volume again.
+  it("keeps it through a fade", async () => {
+    setWebPlayerVolume(0.5);
+    await TrackPlayer.setVolume(0.5);
+    expect(audio().volume).toBe(0.25);
+    await TrackPlayer.setVolume(1);
+    expect(audio().volume).toBe(0.5);
   });
 });

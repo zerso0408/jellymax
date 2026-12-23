@@ -1307,10 +1307,9 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
     switchServerUrl,
   };
 
-  useProtectedRoute(user, loaded);
-
   return (
     <JellyfinContext.Provider value={contextValue}>
+      <ProtectedRoute user={user} loaded={loaded} />
       {children}
     </JellyfinContext.Provider>
   );
@@ -1324,8 +1323,8 @@ export const useJellyfin = (): JellyfinContextValue => {
 };
 
 /**
- * Decides whether the current route matches the sign-in state. Returned by
- * `useProtectedRoute` so the splash screen stays up until any launch redirect
+ * Decides whether the current route matches the sign-in state. Used by
+ * `ProtectedRoute` so the splash screen stays up until any launch redirect
  * has landed on the right screen.
  */
 export function redirectForAuth(
@@ -1344,7 +1343,18 @@ export function redirectForAuth(
   return null;
 }
 
-function useProtectedRoute(user: UserDto | null, loaded = false) {
+/**
+ * Keeps the route in step with the sign-in. A component of its own: it renders on
+ * every navigation, and in the provider that handed the whole app a new context
+ * value each time, so the home drew its rows again on every tab switch.
+ */
+function ProtectedRoute({
+  user,
+  loaded,
+}: {
+  user: UserDto | null;
+  loaded: boolean;
+}) {
   const segments = useSegments() as readonly string[];
   const router = useRouter();
   const splashHiddenRef = useRef(false);
@@ -1366,6 +1376,8 @@ function useProtectedRoute(user: UserDto | null, loaded = false) {
       releaseLaunchScreen();
     }
   }, [user, segments, loaded, router]);
+
+  return null;
 }
 
 export function getTokenFromStorage(): string | null {

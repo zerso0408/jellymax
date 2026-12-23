@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import type { Settings } from "@/utils/atoms/settings";
 import { showsWatchlists } from "@/utils/tvTabs";
 
@@ -27,13 +28,16 @@ export const showsPhoneTab = (
 };
 
 /**
- * The extra tab the phone bar shows, if any. The bar holds five tabs with
- * search among them, and Home, Library and More take three: a second extra
- * sent it and More into the system's own overflow tab. A setting with more
- * (an older one) shows the first it can.
+ * The extra tabs the bar shows. A phone's holds five with search among them,
+ * and Home, Library and More take three: a second extra sent it and More into
+ * the system's own overflow tab, so a setting with more shows the first it
+ * can. The web header has room for all of them.
  */
-export const shownPhoneTab = (
+export const shownPhoneTabs = (
   settings?: PhoneTabSettings | null,
-): PhoneTab | null =>
-  (settings?.phoneTabs ?? []).find((tab) => showsPhoneTab(tab, settings)) ??
-  null;
+): PhoneTab[] => {
+  const shown = (settings?.phoneTabs ?? []).filter((tab) =>
+    showsPhoneTab(tab, settings),
+  );
+  return Platform.OS === "web" ? shown : shown.slice(0, 1);
+};

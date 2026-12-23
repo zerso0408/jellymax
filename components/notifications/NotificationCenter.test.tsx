@@ -1,9 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import type React from "react";
+import { Platform } from "react-native";
 import { HOME_NOTIFICATIONS_SETTINGS_ROUTE } from "@/constants/Notifications";
 import type { PushNotificationEntry } from "@/utils/notificationHistory";
 import { NotificationCenter } from "./NotificationCenter";
 import { NotificationCenterButton } from "./NotificationCenterButton";
+import { NotificationDialog } from "./NotificationDialog";
 
 const mockPush = jest.fn();
 const mockMarkSeen = jest.fn();
@@ -18,6 +20,10 @@ let mockHistory: {
 jest.mock("@/hooks/useAppRouter", () => ({
   __esModule: true,
   default: () => ({ push: mockPush }),
+}));
+const mockShowModal = jest.fn();
+jest.mock("@/providers/GlobalModalProvider", () => ({
+  useGlobalModal: () => ({ showModal: mockShowModal, hideModal: jest.fn() }),
 }));
 let mockHeaderRight: (() => React.ReactElement) | undefined;
 jest.mock("expo-router", () => ({
@@ -55,6 +61,7 @@ const entry = (
 
 beforeEach(() => {
   mockPush.mockReset();
+  mockShowModal.mockReset();
   mockMarkSeen.mockReset();
   mockHistory = { entries: [], available: true, isLoading: false, unread: 0 };
 });
@@ -122,5 +129,36 @@ describe("the bell on Home", () => {
     expect(mockPush).toHaveBeenCalledWith(
       "/(auth)/(tabs)/(home)/notifications",
     );
+  });
+});
+
+describe("in the browser and the desktop app", () => {
+  const os = Platform.OS;
+  afterEach(() => {
+    Platform.OS = os;
+  });
+
+  test("the bell opens the list over the page", async () => {
+    Platform.OS = "web";
+    await render(<NotificationCenterButton />);
+    await fireEvent.press(screen.getByTestId("notification-center-button"));
+    expect(mockPush).not.toHaveBeenCalled();
+    await render(mockShowModal.mock.calls[0][0]);
+    expect(screen.getByTestId("notification-dialog")).toBeTruthy();
+  });
+
+  test.each([
+    ["notification-movie", expect.stringContaining("m1")],
+    ["notification-center-settings", HOME_NOTIFICATIONS_SETTINGS_ROUTE],
+  ])("the dialog makes way for what %s opens", async (id, route) => {
+    mockHistory = {
+      ...mockHistory,
+      entries: [entry("movie", NOW, { type: "Movie", id: "m1" })],
+    };
+    const onClose = jest.fn();
+    await render(<NotificationDialog onClose={onClose} />);
+    await fireEvent.press(screen.getByTestId(id));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith(route);
   });
 });

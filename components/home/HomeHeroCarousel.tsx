@@ -5,7 +5,6 @@ import type {
 } from "@jellyfin/sdk/lib/generated-client/models";
 import { getLibraryApi, getShowApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
-import { useSegments } from "expo-router";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,6 +22,7 @@ import {
   type HomeHeroSection,
   useSettings,
 } from "@/utils/atoms/settings";
+import { currentTab } from "@/utils/currentTab";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { toImagePixels } from "@/utils/jellyfin/image/imagePixels";
 import { runtimeTicksToMinutes } from "@/utils/time";
@@ -277,8 +277,6 @@ export const HomeHeroCarousel: React.FC<{
   const { t } = useTranslation();
   const { settings, updateSettings, pluginSettings } = useSettings();
   const lightHapticFeedback = useHaptic("light");
-  const segments = useSegments();
-  const from = (segments as string[])[2] || "(home)";
 
   const hiddenSections = settings?.hiddenHomeHeroSections;
   const hiddenMediaTypes = settings?.hiddenHomeHeroMediaTypes;
@@ -606,9 +604,9 @@ export const HomeHeroCarousel: React.FC<{
       const entry = entries?.find(({ item }) => item.Id === id);
       if (!entry) return;
       lightHapticFeedback();
-      router.push(getItemNavigation(entry.item, from) as any);
+      router.push(getItemNavigation(entry.item, currentTab()) as any);
     },
-    [entries, from, router, lightHapticFeedback],
+    [entries, router, lightHapticFeedback],
   );
 
   // Keep the view mounted when filters emptied it, so the filter button (and

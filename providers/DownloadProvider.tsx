@@ -1,6 +1,7 @@
 import * as Application from "expo-application";
 import { Directory, Paths } from "expo-file-system";
-import { atom, useAtom } from "jotai";
+import { atom, useAtom, useAtomValue } from "jotai";
+import { selectAtom } from "jotai/utils";
 import {
   createContext,
   useCallback,
@@ -10,7 +11,7 @@ import {
 } from "react";
 import { Platform } from "react-native";
 import { useHaptic } from "@/hooks/useHaptic";
-import { useSettings } from "@/utils/atoms/settings";
+import { effectiveSettingsAtom } from "@/utils/atoms/settings";
 import { excludeDownloadsFromBackup } from "./Downloads/backupExclusion";
 import {
   getAllDownloadedItems,
@@ -35,16 +36,22 @@ const DownloadContext = createContext<ReturnType<
   typeof useDownloadProvider
 > | null>(null);
 
+// One setting rather than all: the context's value is new on every render, and
+// every page follows it.
+const liveActivityEnabledAtom = selectAtom(
+  effectiveSettingsAtom,
+  (settings) => settings.showDownloadLiveActivity ?? true,
+);
+
 function useDownloadProvider() {
   const [api] = useAtom(apiAtom);
   const [processes, setProcesses] = useAtom<JobStatus[]>(processesAtom);
   const [refreshKey, setRefreshKey] = useAtom(downloadsRefreshAtom);
   const successHapticFeedback = useHaptic("success");
-  const { settings } = useSettings();
 
   // Native owns the Live Activity, so the preference has to be pushed across rather than read at
   // the point of use — the URLSession delegate runs when JS does not.
-  const liveActivityEnabled = settings?.showDownloadLiveActivity ?? true;
+  const liveActivityEnabled = useAtomValue(liveActivityEnabledAtom);
   useEffect(() => {
     setDownloadLiveActivityEnabled(liveActivityEnabled);
   }, [liveActivityEnabled]);

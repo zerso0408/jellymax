@@ -18,7 +18,7 @@ import {
  * Keeps the user's settings in step with their account on the server, see
  * `constants/SettingsSync.ts` for which ones. Syncs at sign-in, at a profile
  * switch, on every return to the foreground, and shortly after a change.
- * Mounted once, at the root.
+ * Mounted once, at the root (components/SettingsSync.tsx).
  */
 export const useSettingsSync = () => {
   const store = useStore();

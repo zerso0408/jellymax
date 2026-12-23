@@ -1,6 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
 import { File, Paths } from "expo-file-system";
-import { requireOptionalNativeModule } from "expo-modules-core";
 import { useNavigation } from "expo-router";
 import type * as SharingType from "expo-sharing";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
@@ -12,6 +11,7 @@ import { Text } from "@/components/common/Text";
 import { FilterButton } from "@/components/filters/FilterButton";
 import { Loader } from "@/components/Loader";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { copyText } from "@/utils/copyText";
 import { LogLevel, useLog, writeErrorLog } from "@/utils/log";
 
 // Conditionally import expo-sharing only on non-TV platforms
@@ -79,10 +79,6 @@ export default function Page() {
 
   const copyLog = useCallback(
     async (log: NonNullable<typeof logs>[number]) => {
-      // Skip on builds that don't ship the expo-clipboard native module
-      // (probe returns null instead of throwing); same guard as Quick Connect.
-      if (!requireOptionalNativeModule("ExpoClipboard")) return;
-      const Clipboard = await import("expo-clipboard");
       const text = [
         `[${log.level}] ${new Date(log.timestamp).toLocaleString()}`,
         log.message,
@@ -90,8 +86,7 @@ export default function Page() {
       ]
         .filter(Boolean)
         .join("\n");
-      await Clipboard.setStringAsync(text);
-      toast.success(t("home.settings.logs.copied"));
+      if (await copyText(text)) toast.success(t("home.settings.logs.copied"));
     },
     [logs, t],
   );

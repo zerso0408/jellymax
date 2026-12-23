@@ -30,12 +30,27 @@ import { CreatePlaylistModal } from "@/components/music/CreatePlaylistModal";
 import { MacAirPlayButton } from "@/components/music/MacAirPlayButton";
 import { PlaylistPickerSheet } from "@/components/music/PlaylistPickerSheet";
 import { TrackOptionsSheet } from "@/components/music/TrackOptionsSheet";
+import {
+  WebAudioPlayer,
+  type WebAudioPlayerProps,
+  WebAudioTimeline,
+} from "@/components/music/WebAudioPlayer";
+import { WebBarButton } from "@/components/video-player/controls/WebBarButton";
 import { Colors } from "@/constants/Colors";
 import { PREVIOUS_RESTARTS_TRACK_AFTER_SECONDS } from "@/constants/Music";
+import {
+  WEB_AUDIO_MIN_WINDOW,
+  WEB_BACKDROP_IMAGE_SIZE,
+  WEB_MUSIC_KEY_SEEK_SECONDS,
+  WEB_NARROW_COVER_MAX,
+  WEB_PLAYER_COVER_MAX,
+} from "@/constants/WebAudioPlayers";
 import useRouter from "@/hooks/useAppRouter";
+import { useAudioPlayerKeys } from "@/hooks/useAudioPlayerKeys";
 import { useFavorite } from "@/hooks/useFavorite";
 import { useNowPlayingVolume } from "@/hooks/useNowPlayingVolume";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { useWindowChromeInsets } from "@/hooks/useWindowChromeInsets";
 import { useRemoteTarget } from "@/modules/mpv-player/src/cast";
 import { isSystemVolumeAvailable } from "@/modules/system-volume";
 import { apiAtom } from "@/providers/JellyfinProvider";
@@ -44,6 +59,7 @@ import {
   useMusicPlayer,
 } from "@/providers/MusicPlayerProvider";
 import { squareArtworkSide } from "@/utils/artworkSize";
+import { toggleWebPlayerMute } from "@/utils/atoms/webPlayerVolume";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { formatDuration } from "@/utils/time";
 
@@ -101,9 +117,14 @@ export default function NowPlayingScreen() {
   }, [duration, sliderMax]);
 
   const windowSize = useWindowDimensions();
+  const isWide =
+    Platform.OS === "web" && windowSize.width >= WEB_AUDIO_MIN_WINDOW;
   const imageUrl = useMemo(() => {
     // The same square PlayerView draws.
-    const side = squareArtworkSide(windowSize, { inset: 80 });
+    const side = Math.min(
+      squareArtworkSide(windowSize, { inset: 80 }),
+      Platform.OS === "web" ? WEB_PLAYER_COVER_MAX : Number.POSITIVE_INFINITY,
+    );
     return getItemImageUrl(api, currentTrack, "album", {
       width: side,
       height: side,
@@ -133,14 +154,29 @@ export default function NowPlayingScreen() {
     [seek],
   );
 
+  const chrome = useWindowChromeInsets();
   const handleClose = useCallback(() => {
     router.back();
   }, [router]);
 
-  const _handleStop = useCallback(() => {
-    stop();
+  const handleStop = useCallback(() => {
     router.back();
+    stop();
   }, [stop, router]);
+
+  useAudioPlayerKeys({
+    toggle: () => {
+      if (!isLoading) togglePlayPause();
+    },
+    back: () => seek(Math.max(0, progress - WEB_MUSIC_KEY_SEEK_SECONDS)),
+    forward: () => {
+      // Past the end the browser would go on to the next song.
+      if (duration > 0) {
+        seek(Math.min(duration - 1, progress + WEB_MUSIC_KEY_SEEK_SECONDS));
+      }
+    },
+    mute: toggleWebPlayerMute,
+  });
 
   const cycleRepeatMode = useCallback(() => {
     const modes: RepeatMode[] = ["off", "all", "one"];
@@ -196,6 +232,18 @@ export default function NowPlayingScreen() {
     );
   }
 
+  const queueView = (
+    <QueueView
+      api={api}
+      queue={queue}
+      queueIndex={queueIndex}
+      onJumpToIndex={jumpToIndex}
+      editable={canEditQueue}
+      onRemoveFromQueue={removeFromQueue}
+      onReorderQueue={reorderQueue}
+    />
+  );
+
   return (
     <BottomSheetModalProvider>
       <View
@@ -205,51 +253,62 @@ export default function NowPlayingScreen() {
           paddingBottom: Platform.OS === "android" ? insets.bottom : 0,
         }}
       >
-        {/* Header */}
-        <View className='flex-row items-center justify-between px-4 pt-3 pb-2'>
-          <TouchableOpacity
-            onPress={handleClose}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            className='p-2'
-          >
-            <Ionicons name='chevron-down' size={28} color='white' />
-          </TouchableOpacity>
+        {!isWide && (
+          <View className='flex-row items-center justify-between px-4 pt-3 pb-2'>
+            <TouchableOpacity
+              onPress={handleClose}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              className='p-2'
+            >
+              <Ionicons name='chevron-down' size={28} color='white' />
+            </TouchableOpacity>
 
-          <View className='flex-row'>
-            <TouchableOpacity
-              onPress={() => setViewMode("player")}
-              className='px-3 py-1'
-            >
-              <Text
-                className={
-                  viewMode === "player"
-                    ? "text-white font-semibold"
-                    : "text-neutral-500"
-                }
+            <View className='flex-row'>
+              <TouchableOpacity
+                onPress={() => setViewMode("player")}
+                className='px-3 py-1'
               >
-                {t("music.now_playing")}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => setViewMode("queue")}
-              className='px-3 py-1'
-            >
-              <Text
-                className={
-                  viewMode === "queue"
-                    ? "text-white font-semibold"
-                    : "text-neutral-500"
-                }
+                <Text
+                  className={
+                    viewMode === "player"
+                      ? "text-white font-semibold"
+                      : "text-neutral-500"
+                  }
+                >
+                  {t("music.now_playing")}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => setViewMode("queue")}
+                className='px-3 py-1'
               >
-                Queue ({queue.length})
-              </Text>
-            </TouchableOpacity>
+                <Text
+                  className={
+                    viewMode === "queue"
+                      ? "text-white font-semibold"
+                      : "text-neutral-500"
+                  }
+                >
+                  Queue ({queue.length})
+                </Text>
+              </TouchableOpacity>
+            </View>
+            {Platform.OS === "web" ? (
+              <View style={{ marginRight: chrome.right }}>
+                <WebBarButton
+                  icon='stop'
+                  label={t("common.stop")}
+                  onPress={handleStop}
+                />
+              </View>
+            ) : (
+              // Balances the close button.
+              <View className='p-2' style={{ width: 44 }} />
+            )}
           </View>
-          {/* Empty placeholder to balance header layout */}
-          <View className='p-2' style={{ width: 44 }} />
-        </View>
+        )}
 
-        {viewMode === "player" ? (
+        {isWide || viewMode === "player" ? (
           <PlayerView
             api={api}
             currentTrack={currentTrack}
@@ -278,17 +337,24 @@ export default function NowPlayingScreen() {
             isFavorite={isFavorite}
             onToggleFavorite={toggleFavorite}
             onOptionsPress={handleOptionsPress}
+            wide={
+              isWide
+                ? {
+                    onClose: handleClose,
+                    onStop: handleStop,
+                    chromeRight: chrome.right,
+                    backdropUri: getItemImageUrl(api, currentTrack, "album", {
+                      width: WEB_BACKDROP_IMAGE_SIZE,
+                      height: WEB_BACKDROP_IMAGE_SIZE,
+                      pixels: true,
+                    }),
+                    panel: queueView,
+                  }
+                : undefined
+            }
           />
         ) : (
-          <QueueView
-            api={api}
-            queue={queue}
-            queueIndex={queueIndex}
-            onJumpToIndex={jumpToIndex}
-            editable={canEditQueue}
-            onRemoveFromQueue={removeFromQueue}
-            onReorderQueue={reorderQueue}
-          />
+          queueView
         )}
 
         <TrackOptionsSheet
@@ -312,6 +378,12 @@ export default function NowPlayingScreen() {
     </BottomSheetModalProvider>
   );
 }
+
+const REPEAT_LABEL: Record<RepeatMode, string> = {
+  off: "home.sessions.repeat_off",
+  all: "home.sessions.repeat_all",
+  one: "home.sessions.repeat_one",
+};
 
 interface PlayerViewProps {
   api: any;
@@ -342,6 +414,11 @@ interface PlayerViewProps {
   isFavorite: boolean | undefined;
   onToggleFavorite: () => void;
   onOptionsPress: () => void;
+  /** The layout of a browser or desktop window, and what it adds. */
+  wide?: Pick<
+    WebAudioPlayerProps,
+    "onClose" | "onStop" | "chromeRight" | "backdropUri" | "panel"
+  >;
 }
 
 const PlayerView: React.FC<PlayerViewProps> = ({
@@ -371,10 +448,14 @@ const PlayerView: React.FC<PlayerViewProps> = ({
   isFavorite,
   onToggleFavorite,
   onOptionsPress,
+  wide,
 }) => {
+  const { t } = useTranslation();
   const windowSize = useWindowDimensions();
   // The square follows the window's short side, see utils/artworkSize.ts.
-  const artworkSize = squareArtworkSide(windowSize, { inset: 80 });
+  const side = squareArtworkSide(windowSize, { inset: 80 });
+  const artworkSize =
+    Platform.OS === "web" ? Math.min(side, WEB_NARROW_COVER_MAX) : side;
   // While a receiver is connected, the volume keys go to the system, which hands them to the Cast session.
   const isCastConnected = useRemoteTarget().state === "connected";
   // Volume slider state, covered by hooks/useNowPlayingVolume.test.ts
@@ -383,6 +464,182 @@ const PlayerView: React.FC<PlayerViewProps> = ({
   const volumeMin = useSharedValue(0);
   const volumeMax = useSharedValue(1);
   const isTv = Platform.isTV;
+
+  const artwork = imageUrl ? (
+    <ArtworkImage
+      source={{ uri: imageUrl }}
+      style={{ width: "100%", height: "100%" }}
+      contentFit='cover'
+      cachePolicy='memory-disk'
+    />
+  ) : (
+    <View className='flex-1 items-center justify-center bg-neutral-800'>
+      <Ionicons name='musical-note' size={80} color='#666' />
+    </View>
+  );
+  const actions = (
+    <>
+      <TouchableOpacity
+        onPress={onToggleFavorite}
+        accessibilityRole='button'
+        accessibilityLabel={t(
+          isFavorite
+            ? "music.track_options.remove_from_favorites"
+            : "music.track_options.add_to_favorites",
+        )}
+        className='p-2'
+        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        activeOpacity={0.7}
+      >
+        <Ionicons
+          name={isFavorite ? "heart" : "heart-outline"}
+          size={24}
+          color={isFavorite ? "#ec4899" : "white"}
+        />
+      </TouchableOpacity>
+      <TouchableOpacity
+        onPress={onOptionsPress}
+        accessibilityRole='button'
+        accessibilityLabel={t("common.open_menu")}
+        className='p-2'
+      >
+        <Ionicons name='ellipsis-horizontal' size={24} color='white' />
+      </TouchableOpacity>
+    </>
+  );
+  const stats = (
+    <AudioStats mediaSource={mediaSource} isTranscoding={isTranscoding} />
+  );
+  const slider = (
+    <Slider
+      theme={{
+        maximumTrackTintColor: "rgba(255,255,255,0.2)",
+        minimumTrackTintColor: "#fff",
+        bubbleBackgroundColor: "#fff",
+        bubbleTextColor: "#666",
+      }}
+      progress={sliderProgress}
+      minimumValue={sliderMin}
+      maximumValue={sliderMax}
+      onSlidingComplete={onSliderComplete}
+      {...(wide ? { thumbWidth: 13 } : { renderThumb: () => null })}
+      sliderHeight={wide ? 6 : 8}
+      containerStyle={{ borderRadius: 100 }}
+      renderBubble={() => null}
+    />
+  );
+  const transport = (
+    <>
+      <TouchableOpacity
+        onPress={onToggleShuffle}
+        accessibilityRole='button'
+        accessibilityLabel={t("music.shuffle")}
+        disabled={!canShuffle}
+        className='p-3'
+        style={{ opacity: canShuffle ? 1 : 0.3 }}
+      >
+        <Ionicons
+          name='shuffle'
+          size={24}
+          color={shuffleEnabled ? Colors.primary : "#666"}
+        />
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        onPress={onPrevious}
+        accessibilityRole='button'
+        accessibilityLabel={t("remote.previous")}
+        disabled={!canGoPrevious || isLoading}
+        className='p-4'
+        style={{ opacity: canGoPrevious && !isLoading ? 1 : 0.3 }}
+      >
+        <Ionicons name='play-skip-back' size={32} color='white' />
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        onPress={onTogglePlayPause}
+        accessibilityRole='button'
+        accessibilityLabel={t(isPlaying ? "music.pause" : "music.play")}
+        disabled={isLoading}
+        className='mx-4 bg-white rounded-full p-4'
+      >
+        {isLoading ? (
+          <ActivityIndicator size={36} color='#121212' />
+        ) : (
+          <Ionicons
+            name={isPlaying ? "pause" : "play"}
+            size={36}
+            color='#121212'
+            style={isPlaying ? {} : { marginLeft: 4 }}
+          />
+        )}
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        onPress={onNext}
+        accessibilityRole='button'
+        accessibilityLabel={t("music.next_track")}
+        disabled={!canGoNext || isLoading}
+        className='p-4'
+        style={{ opacity: canGoNext && !isLoading ? 1 : 0.3 }}
+      >
+        <Ionicons name='play-skip-forward' size={32} color='white' />
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        onPress={onCycleRepeat}
+        accessibilityRole='button'
+        accessibilityLabel={t(REPEAT_LABEL[repeatMode])}
+        className='p-3 relative'
+      >
+        <Ionicons
+          name={getRepeatIcon() as any}
+          size={24}
+          color={repeatMode !== "off" ? Colors.primary : "#666"}
+        />
+        {repeatMode === "one" && (
+          <View className='absolute right-0 top-1 bg-accent-600 rounded-full w-4 h-4 items-center justify-center'>
+            <Text className='text-white text-[10px] font-bold'>1</Text>
+          </View>
+        )}
+      </TouchableOpacity>
+    </>
+  );
+
+  if (wide) {
+    return (
+      <WebAudioPlayer
+        {...wide}
+        renderCover={(size) => (
+          <View
+            style={{
+              width: size,
+              height: size,
+              borderRadius: 12,
+              overflow: "hidden",
+              backgroundColor: "#1a1a1a",
+            }}
+          >
+            {artwork}
+          </View>
+        )}
+        title={currentTrack.Name ?? ""}
+        subtitle={currentTrack.Artists?.join(", ") || currentTrack.AlbumArtist}
+        // A single is an album of its own name.
+        detail={
+          currentTrack.Album === currentTrack.Name ? null : currentTrack.Album
+        }
+        stats={stats}
+        timeline={
+          <WebAudioTimeline played={progressText} left={remainingText}>
+            {slider}
+          </WebAudioTimeline>
+        }
+        transport={<View className='flex-row items-center'>{transport}</View>}
+        extras={actions}
+      />
+    );
+  }
 
   return (
     <ScrollView className='flex-1 px-6' showsVerticalScrollIndicator={false}>
@@ -402,18 +659,7 @@ const PlayerView: React.FC<PlayerViewProps> = ({
           elevation: 10,
         }}
       >
-        {imageUrl ? (
-          <ArtworkImage
-            source={{ uri: imageUrl }}
-            style={{ width: "100%", height: "100%" }}
-            contentFit='cover'
-            cachePolicy='memory-disk'
-          />
-        ) : (
-          <View className='flex-1 items-center justify-center bg-neutral-800'>
-            <Ionicons name='musical-note' size={80} color='#666' />
-          </View>
-        )}
+        {artwork}
       </View>
 
       {/* Track info with actions */}
@@ -429,7 +675,7 @@ const PlayerView: React.FC<PlayerViewProps> = ({
               marqueeDelay={1500}
               scroll={false}
               animationType='scroll'
-              easing={(t) => t}
+              easing={(value) => value}
             >
               {currentTrack.Name}
             </TextTicker>
@@ -449,49 +695,20 @@ const PlayerView: React.FC<PlayerViewProps> = ({
               marqueeDelay={2000}
               scroll={false}
               animationType='scroll'
-              easing={(t) => t}
+              easing={(value) => value}
             >
               {currentTrack.Artists?.join(", ") || currentTrack.AlbumArtist}
             </TextTicker>
           </View>
-          <TouchableOpacity
-            onPress={onToggleFavorite}
-            className='p-2'
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            activeOpacity={0.7}
-          >
-            <Ionicons
-              name={isFavorite ? "heart" : "heart-outline"}
-              size={24}
-              color={isFavorite ? "#ec4899" : "white"}
-            />
-          </TouchableOpacity>
-          <TouchableOpacity onPress={onOptionsPress} className='p-2'>
-            <Ionicons name='ellipsis-horizontal' size={24} color='white' />
-          </TouchableOpacity>
+          {actions}
         </View>
 
-        <AudioStats mediaSource={mediaSource} isTranscoding={isTranscoding} />
+        {stats}
       </View>
 
       {/* Progress slider */}
       <View className='mb-4'>
-        <Slider
-          theme={{
-            maximumTrackTintColor: "rgba(255,255,255,0.2)",
-            minimumTrackTintColor: "#fff",
-            bubbleBackgroundColor: "#fff",
-            bubbleTextColor: "#666",
-          }}
-          progress={sliderProgress}
-          minimumValue={sliderMin}
-          maximumValue={sliderMax}
-          onSlidingComplete={onSliderComplete}
-          renderThumb={() => null}
-          sliderHeight={8}
-          containerStyle={{ borderRadius: 100 }}
-          renderBubble={() => null}
-        />
+        {slider}
         <View className='flex flex-row justify-between mt-2'>
           <Text className='text-neutral-500 text-xs'>{progressText}</Text>
           <Text className='text-neutral-500 text-xs'>{remainingText}</Text>
@@ -500,66 +717,7 @@ const PlayerView: React.FC<PlayerViewProps> = ({
 
       {/* Main Controls with Shuffle & Repeat */}
       <View className='flex flex-row items-center justify-center mb-6'>
-        <TouchableOpacity
-          onPress={onToggleShuffle}
-          disabled={!canShuffle}
-          className='p-3'
-          style={{ opacity: canShuffle ? 1 : 0.3 }}
-        >
-          <Ionicons
-            name='shuffle'
-            size={24}
-            color={shuffleEnabled ? Colors.primary : "#666"}
-          />
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          onPress={onPrevious}
-          disabled={!canGoPrevious || isLoading}
-          className='p-4'
-          style={{ opacity: canGoPrevious && !isLoading ? 1 : 0.3 }}
-        >
-          <Ionicons name='play-skip-back' size={32} color='white' />
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          onPress={onTogglePlayPause}
-          disabled={isLoading}
-          className='mx-4 bg-white rounded-full p-4'
-        >
-          {isLoading ? (
-            <ActivityIndicator size={36} color='#121212' />
-          ) : (
-            <Ionicons
-              name={isPlaying ? "pause" : "play"}
-              size={36}
-              color='#121212'
-              style={isPlaying ? {} : { marginLeft: 4 }}
-            />
-          )}
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          onPress={onNext}
-          disabled={!canGoNext || isLoading}
-          className='p-4'
-          style={{ opacity: canGoNext && !isLoading ? 1 : 0.3 }}
-        >
-          <Ionicons name='play-skip-forward' size={32} color='white' />
-        </TouchableOpacity>
-
-        <TouchableOpacity onPress={onCycleRepeat} className='p-3 relative'>
-          <Ionicons
-            name={getRepeatIcon() as any}
-            size={24}
-            color={repeatMode !== "off" ? Colors.primary : "#666"}
-          />
-          {repeatMode === "one" && (
-            <View className='absolute right-0 top-1 bg-accent-600 rounded-full w-4 h-4 items-center justify-center'>
-              <Text className='text-white text-[10px] font-bold'>1</Text>
-            </View>
-          )}
-        </TouchableOpacity>
+        {transport}
       </View>
 
       {/* Volume Slider */}

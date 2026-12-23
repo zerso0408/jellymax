@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { Platform } from "react-native";
 import { TabBarSettings } from "./TabBarSettings";
 
 const mockUpdateSettings = jest.fn();
@@ -42,5 +43,29 @@ describe("TabBarSettings", () => {
     ).toBeTruthy();
     await fireEvent.press(screen.getByTestId("tab-bar-watchlists"));
     expect(mockUpdateSettings).not.toHaveBeenCalled();
+  });
+
+  describe("in the web header", () => {
+    const os = Platform.OS;
+    beforeEach(() => {
+      Platform.OS = "web";
+      mockSettings = { ...SEERR, phoneTabs: ["favorites"] };
+    });
+    afterEach(() => {
+      Platform.OS = os;
+    });
+
+    it.each([
+      [
+        "adds a section beside the other",
+        "watchlists",
+        ["favorites", "watchlists"],
+      ],
+      ["takes out one that is there", "favorites", []],
+    ])("%s", async (_name, id, phoneTabs) => {
+      await render(<TabBarSettings />);
+      await fireEvent.press(screen.getByTestId(`tab-bar-${id}`));
+      expect(mockUpdateSettings).toHaveBeenCalledWith({ phoneTabs });
+    });
   });
 });

@@ -10,11 +10,18 @@ import useRouter from "@/hooks/useAppRouter";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import type { AccountSecurityType } from "@/utils/secureCredentials";
 
+interface Props {
+  /** In a dialog, which closes itself; the page goes to the home. */
+  onDone?: () => void;
+}
+
 /**
  * Adds a profile on the phone, see useAddProfile. A kids profile is a user
  * the server admin gave parental controls.
  */
-export const AddProfileForm = () => {
+export const AddProfileForm = ({ onDone }: Props) => {
+  // A dialog has the fields' own colour behind them.
+  const inputBorder = onDone ? "border border-neutral-700" : "";
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -32,7 +39,8 @@ export const AddProfileForm = () => {
     setError(null);
     try {
       await addProfile(username, password, securityType, pinCode);
-      router.replace("/(auth)/(tabs)/(home)");
+      if (onDone) onDone();
+      else router.replace("/(auth)/(tabs)/(home)");
     } catch (e) {
       setError(e instanceof Error ? e.message : t("login.connection_failed"));
     } finally {
@@ -47,7 +55,7 @@ export const AddProfileForm = () => {
       contentContainerStyle={{
         paddingLeft: insets.left + 16,
         paddingRight: insets.right + 16,
-        paddingBottom: insets.bottom + 120,
+        paddingBottom: insets.bottom + (onDone ? 20 : 120),
       }}
     >
       <View className='flex flex-col gap-y-3 mt-4'>
@@ -56,6 +64,7 @@ export const AddProfileForm = () => {
         </Text>
         <Text className='text-xs text-neutral-500'>{serverUrl}</Text>
         <Input
+          extraClassName={inputBorder}
           testID='add-profile-username'
           placeholder={t("login.username_placeholder")}
           value={username}
@@ -66,6 +75,7 @@ export const AddProfileForm = () => {
           maxLength={500}
         />
         <Input
+          extraClassName={inputBorder}
           testID='add-profile-password'
           placeholder={t("login.password_placeholder")}
           value={password}

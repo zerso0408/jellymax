@@ -4,7 +4,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react-native";
-import { Alert } from "react-native";
+import { Alert, Platform } from "react-native";
 import type { SavedServerAccount } from "@/utils/secureCredentials";
 import { ProfilePicker } from "./ProfilePicker";
 
@@ -58,6 +58,14 @@ jest.mock("@/utils/secureCredentials", () => ({
   getPreviousServers: () => [
     { address: "http://jellyfin.test", name: "Home", accounts: mockAccounts },
   ],
+}));
+const mockShowModal = jest.fn();
+const mockHideModal = jest.fn();
+jest.mock("@/providers/GlobalModalProvider", () => ({
+  useGlobalModal: () => ({
+    showModal: mockShowModal,
+    hideModal: mockHideModal,
+  }),
 }));
 jest.mock("@/components/common/ServerImage", () => ({ Image: () => null }));
 // The prompts are sheets with their own specs: here whether they open, and
@@ -293,6 +301,32 @@ describe("ProfilePicker", () => {
       expect(screen.queryByLabelText("profiles.add")).toBeNull();
       expect(screen.queryByText(/profiles\.protect/)).toBeNull();
       expect(screen.queryByText("profiles.start_title")).toBeNull();
+    });
+  });
+
+  describe("over the home in the browser and the desktop app", () => {
+    const os = Platform.OS;
+    beforeEach(() => {
+      Platform.OS = "web";
+    });
+    afterEach(() => {
+      Platform.OS = os;
+    });
+
+    it("adds a profile in a dialog, and closes with it once added", async () => {
+      await render(<ProfilePicker modal />);
+      await fireEvent.press(screen.getByLabelText("profiles.add"));
+      expect(mockPush).not.toHaveBeenCalled();
+
+      mockShowModal.mock.calls[0][0].props.onDone();
+      expect(mockHideModal).toHaveBeenCalled();
+      expect(mockBack).toHaveBeenCalled();
+    });
+
+    it("offers no adding in kids mode", async () => {
+      mockKidsMode = true;
+      await render(<ProfilePicker modal />);
+      expect(screen.queryByLabelText("profiles.add")).toBeNull();
     });
   });
 

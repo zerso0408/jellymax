@@ -1,5 +1,4 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { useSegments } from "expo-router";
 import { type PropsWithChildren, useCallback } from "react";
 import { Platform } from "react-native";
 import {
@@ -9,6 +8,7 @@ import {
 import useRouter from "@/hooks/useAppRouter";
 import { useOpenBookLibrary } from "@/hooks/useBooks";
 import { useItemActionSheet } from "@/hooks/useItemActionSheet";
+import { currentTab } from "@/utils/currentTab";
 
 interface Props extends HoverTouchableProps {
   item: BaseItemDto;
@@ -223,12 +223,9 @@ export const TouchableItemRouter: React.FC<PropsWithChildren<Props>> = ({
   children,
   ...props
 }) => {
-  const segments = useSegments();
   const router = useRouter();
   const showActionSheet = useItemActionSheet(item);
   const openBookLibrary = useOpenBookLibrary();
-
-  const from = (segments as string[])[2] || "(home)";
 
   const handlePress = useCallback(() => {
     if (isBookLibrary(item) && item.Id) {
@@ -238,31 +235,21 @@ export const TouchableItemRouter: React.FC<PropsWithChildren<Props>> = ({
     // Force music libraries to navigate via the explicit string route.
     // This avoids losing the dynamic [libraryId] param when going through a nested navigator.
     if ("CollectionType" in item && item.CollectionType === "music") {
-      router.push(itemRouter(item, from) as any);
+      router.push(itemRouter(item, currentTab()) as any);
       return;
     }
 
-    const navigation = getItemNavigation(item, from);
+    const navigation = getItemNavigation(item, currentTab());
     router.push(navigation as any);
-  }, [from, item, router, openBookLibrary]);
+  }, [item, router, openBookLibrary]);
 
-  if (
-    from === "(home)" ||
-    from === "(search)" ||
-    from === "(libraries)" ||
-    from === "(more)" ||
-    from === "(tv-favorites)" ||
-    from === "(tv-watchlists)"
-  )
-    return (
-      <HoverTouchable
-        onLongPress={showActionSheet}
-        onPress={handlePress}
-        {...props}
-      >
-        {children}
-      </HoverTouchable>
-    );
-
-  return null;
+  return (
+    <HoverTouchable
+      onLongPress={showActionSheet}
+      onPress={handlePress}
+      {...props}
+    >
+      {children}
+    </HoverTouchable>
+  );
 };

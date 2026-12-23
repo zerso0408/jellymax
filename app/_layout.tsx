@@ -15,16 +15,17 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import * as BackgroundTask from "expo-background-task";
 import { Image } from "expo-image";
 import { Platform } from "react-native";
+import { CurrentTabNote } from "@/components/CurrentTabNote";
 import { AppToaster } from "@/components/common/AppToaster";
 import { GlobalModal } from "@/components/GlobalModal";
 import { AppBadge } from "@/components/notifications/AppBadge";
 import { OfflineProgressSync } from "@/components/OfflineProgressSync";
 import { PendingAccountSaveModal } from "@/components/PendingAccountSaveModal";
+import { SettingsSync } from "@/components/SettingsSync";
 import { SeerrAutoLogin } from "@/components/seerr/SeerrAutoLogin";
 import { SyncPlayPlaybackBridge } from "@/components/syncplay/SyncPlayPlaybackBridge";
 import { TV_LAUNCH_BACKGROUND_COLOR } from "@/constants/TVLaunch";
 import { ActionSheetInsets } from "@/hooks/useActionSheet";
-import { useSettingsSync } from "@/hooks/useSettingsSync";
 import { enableTVMenuKeyInterception } from "@/hooks/useTVBackHandler";
 import i18n from "@/i18n";
 import { AudiobookPlayerProvider } from "@/providers/AudiobookPlayerProvider";
@@ -41,7 +42,6 @@ import { ServerUrlProvider } from "@/providers/ServerUrlProvider";
 import { SyncPlayProvider } from "@/providers/SyncPlayProvider";
 import { WebSocketProvider } from "@/providers/WebSocketProvider";
 import { WifiSsidProvider } from "@/providers/WifiSsidProvider";
-import { useSettings } from "@/utils/atoms/settings";
 import {
   BACKGROUND_FETCH_TASK,
   BACKGROUND_FETCH_TASK_SESSIONS,
@@ -87,10 +87,11 @@ const TVLaunchCover = isAndroidTV
   ? require("@/components/tv/TVLaunchCover").TVLaunchCover
   : null;
 
-import { DarkTheme, Stack, ThemeProvider, useSegments } from "expo-router";
+import { DarkTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import * as TaskManager from "expo-task-manager";
-import { Provider as JotaiProvider, useAtomValue } from "jotai";
+import { atom, Provider as JotaiProvider, useAtomValue } from "jotai";
+import { selectAtom } from "jotai/utils";
 import { useEffect } from "react";
 import { I18nextProvider } from "react-i18next";
 import { Appearance, LogBox } from "react-native";
@@ -326,10 +327,17 @@ const mmkvPersister = withoutPersistedMutations(
   ),
 );
 
+// The layout holds every provider, so it follows only what it uses: following
+// all of the settings drew the whole app again for each one changed.
+const preferredLanguageAtom = selectAtom(
+  effectiveSettingsAtom,
+  (settings) => settings.preferedLanguage,
+);
+const settingsLoadedAtom = atom((get) => get(settingsAtom) !== null);
+
 function Layout() {
-  const { settings } = useSettings();
-  const settingsLoaded = useAtomValue(settingsAtom) !== null;
-  const _segments = useSegments();
+  const preferredLanguage = useAtomValue(preferredLanguageAtom);
+  const settingsLoaded = useAtomValue(settingsLoadedAtom);
 
   // Enable TV menu key interception so React Native handles it instead of tvOS
   useEffect(() => {
@@ -338,7 +346,7 @@ function Layout() {
 
   // What the app is shown in, and what the plugin writes this device's
   // notifications in.
-  const language = settings?.preferedLanguage ?? deviceAppLanguage();
+  const language = preferredLanguage ?? deviceAppLanguage();
 
   useAppLanguage(language, settingsLoaded, queryClient, Notifications);
 
@@ -351,8 +359,6 @@ function Layout() {
 
   usePushRegistration(expoPushToken?.data, language);
 
-  useSettingsSync();
-
   return (
     <PersistQueryClientProvider
       client={queryClient}
@@ -363,6 +369,7 @@ function Layout() {
       }}
       onSuccess={() => markStartup("cacheRestored")}
     >
+      <SettingsSync />
       <JellyfinProvider>
         <InactivityProvider>
           <WifiSsidProvider>
@@ -386,6 +393,7 @@ function Layout() {
                                           style='light'
                                           hidden={false}
                                         />
+                                        <CurrentTabNote />
                                         {JellyfinCastStopReporter && (
                                           <JellyfinCastStopReporter />
                                         )}

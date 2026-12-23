@@ -25,19 +25,28 @@ import {
   AudiobookPlayerTabs,
 } from "@/components/audiobooks/AudiobookPlayerTabs";
 import { SkipButton } from "@/components/audiobooks/SkipButton";
+import { WebAudiobookPlayer } from "@/components/audiobooks/WebAudiobookPlayer";
 import {
   DraggableQueueList,
   type QueueRow,
 } from "@/components/common/DraggableQueueList";
+import { HoverRow } from "@/components/common/HoverRow";
 import { Text } from "@/components/common/Text";
 import { AudioStats } from "@/components/music/AudioStats";
 import { MacAirPlayButton } from "@/components/music/MacAirPlayButton";
+import { WebAudioTimeline } from "@/components/music/WebAudioPlayer";
+import { WebBarButton } from "@/components/video-player/controls/WebBarButton";
 import {
   DEFAULT_AUDIOBOOK_SKIP_BACK_SECONDS,
   DEFAULT_AUDIOBOOK_SKIP_FORWARD_SECONDS,
 } from "@/constants/Audiobooks";
 import { Colors } from "@/constants/Colors";
+import {
+  WEB_AUDIO_MIN_WINDOW,
+  WEB_NARROW_COVER_MAX,
+} from "@/constants/WebAudioPlayers";
 import useRouter from "@/hooks/useAppRouter";
+import { useAudioPlayerKeys } from "@/hooks/useAudioPlayerKeys";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useWindowChromeInsets } from "@/hooks/useWindowChromeInsets";
 import {
@@ -47,6 +56,7 @@ import {
 import { squareArtworkSide } from "@/utils/artworkSize";
 import { apiAtom } from "@/utils/atoms/api";
 import { useSettings } from "@/utils/atoms/settings";
+import { toggleWebPlayerMute } from "@/utils/atoms/webPlayerVolume";
 import {
   type AudiobookChapter,
   authorLine,
@@ -60,6 +70,8 @@ import {
 import { audiobookCoverUrl } from "@/utils/audiobooks/images";
 
 const ACCENT = Colors.primaryLight;
+const CURRENT_ROW =
+  Platform.OS === "web" ? "rgba(234,88,12,0.16)" : "rgba(147,52,233,0.12)";
 
 /**
  * The audiobook player, opened from the mini player. Laid out for a book
@@ -72,7 +84,21 @@ export default function AudiobookPlayerScreen() {
   const insets = useSafeAreaInsets();
   const chrome = useWindowChromeInsets();
   const player = useAudiobookPlayer();
+  const { width: windowWidth } = useWindowDimensions();
+  const isWide = Platform.OS === "web" && windowWidth >= WEB_AUDIO_MIN_WINDOW;
   const [viewMode, setViewMode] = useState<AudiobookPlayerTab>("player");
+  useAudioPlayerKeys({
+    toggle: () => {
+      if (!player.isLoading) void player.togglePlayPause();
+    },
+    back: () => {
+      if (!player.isLoading) void player.skipBackward();
+    },
+    forward: () => {
+      if (!player.isLoading) void player.skipForward();
+    },
+    mute: toggleWebPlayerMute,
+  });
 
   const chapterName = useCallback(
     (chapter: AudiobookChapter | undefined, index: number) =>
@@ -104,6 +130,34 @@ export default function AudiobookPlayerScreen() {
     { tab: "queue", label: t("audiobooks.up_next") },
   ];
 
+  const stopAndClose = () => {
+    router.back();
+    void player.stop();
+  };
+
+  if (isWide) {
+    return (
+      <PlayerView
+        chapterName={chapterName}
+        wide={{
+          onClose: () => router.back(),
+          onStop: stopAndClose,
+          chromeRight: chrome.right,
+          tabs: tabs.filter(
+            ({ tab }) =>
+              tab !== "player" &&
+              (tab !== "chapters" || player.chapters.length > 1),
+          ),
+          panels: {
+            chapters: <ChaptersView chapterName={chapterName} />,
+            bookmarks: <BookmarksView />,
+            queue: <QueueView />,
+          },
+        }}
+      />
+    );
+  }
+
   return (
     <View
       className='flex-1 bg-[#121212]'
@@ -130,7 +184,17 @@ export default function AudiobookPlayerScreen() {
           />
         </View>
         {/* Balances the close button; the desktop's window buttons need more. */}
-        <View style={{ width: Math.max(44, chrome.right) }} />
+        {Platform.OS === "web" ? (
+          <View style={{ marginRight: chrome.right }}>
+            <WebBarButton
+              icon='stop'
+              label={t("common.stop")}
+              onPress={stopAndClose}
+            />
+          </View>
+        ) : (
+          <View style={{ width: Math.max(44, chrome.right) }} />
+        )}
       </View>
 
       {viewMode === "player" && (
@@ -151,8 +215,15 @@ interface ChapterNameProps {
 }
 
 const PlayerView: React.FC<
-  ChapterNameProps & { onOpenChapters: () => void }
-> = ({ chapterName, onOpenChapters }) => {
+  ChapterNameProps & {
+    onOpenChapters?: () => void;
+    /** The layout of a browser or desktop window, and what it adds. */
+    wide?: Pick<
+      React.ComponentProps<typeof WebAudiobookPlayer>,
+      "onClose" | "onStop" | "chromeRight" | "tabs" | "panels"
+    >;
+  }
+> = ({ chapterName, onOpenChapters, wide }) => {
   const { t } = useTranslation();
   const windowSize = useWindowDimensions();
   const { settings } = useSettings();
@@ -160,7 +231,9 @@ const PlayerView: React.FC<
   const { position, duration, chapterIndex } = useAudiobookProgress();
   const book = player.book!;
   const chapter = player.chapters[chapterIndex];
-  const coverSize = squareArtworkSide(windowSize, { inset: 144 });
+  const side = squareArtworkSide(windowSize, { inset: 144 });
+  const coverSize =
+    Platform.OS === "web" ? Math.min(side, WEB_NARROW_COVER_MAX) : side;
 
   const skipBack =
     settings?.audiobookSkipBackSeconds ?? DEFAULT_AUDIOBOOK_SKIP_BACK_SECONDS;
@@ -201,6 +274,166 @@ const PlayerView: React.FC<
 
   const busy = player.isLoading;
 
+  const timeLeft = player.isFinished
+    ? t("audiobooks.finished")
+    : t("audiobooks.book_left_percent", {
+        left: formatTimeLeft(bookLeft, t),
+        percent,
+      });
+  const stats = (
+    <AudioStats
+      mediaSource={
+        // A file on the device: what the book page fetched about it.
+        player.partMedia?.mediaSource ??
+        book.parts[player.partIndex]?.MediaSources?.[0]
+      }
+      isTranscoding={player.partMedia?.method === "Transcode"}
+    />
+  );
+  const slider = (
+    <Slider
+      theme={{
+        maximumTrackTintColor: "rgba(255,255,255,0.2)",
+        minimumTrackTintColor: "#fff",
+        bubbleBackgroundColor: "#fff",
+        bubbleTextColor: "#666",
+      }}
+      progress={sliderProgress}
+      minimumValue={sliderMin}
+      maximumValue={sliderMax}
+      onSlidingComplete={(value) => player.seekTo(value)}
+      // A place picked while the book loads is lost: the load has its own.
+      disable={busy}
+      // A mouse gets something to take hold of.
+      {...(wide ? { thumbWidth: 13 } : { renderThumb: () => null })}
+      sliderHeight={wide ? 6 : 8}
+      containerStyle={{ borderRadius: 100 }}
+      renderBubble={() => null}
+    />
+  );
+  const playSize = wide ? 56 : 76;
+  const transport = (
+    <>
+      <TouchableOpacity
+        onPress={player.previousChapter}
+        disabled={busy}
+        hitSlop={10}
+        className='p-2'
+        accessibilityRole='button'
+        accessibilityLabel={t("audiobooks.previous_chapter")}
+      >
+        <Ionicons name='play-skip-back' size={26} color='white' />
+      </TouchableOpacity>
+      <SkipButton
+        direction='back'
+        seconds={skipBack}
+        size={36}
+        onPress={player.skipBackward}
+        disabled={busy}
+      />
+      <TouchableOpacity
+        onPress={player.togglePlayPause}
+        disabled={busy}
+        className='bg-white rounded-full items-center justify-center'
+        style={{ width: playSize, height: playSize }}
+        accessibilityRole='button'
+        accessibilityLabel={
+          player.isPlaying ? t("audiobooks.pause") : t("audiobooks.play")
+        }
+      >
+        {busy || (player.isBuffering && player.isPlaying) ? (
+          <ActivityIndicator size='large' color='#121212' />
+        ) : (
+          <Ionicons
+            name={player.isPlaying ? "pause" : "play"}
+            size={playSize / 2}
+            color='#121212'
+            style={player.isPlaying ? undefined : { marginLeft: 4 }}
+          />
+        )}
+      </TouchableOpacity>
+      <SkipButton
+        direction='forward'
+        seconds={skipForward}
+        size={36}
+        onPress={player.skipForward}
+        disabled={busy}
+      />
+      <TouchableOpacity
+        onPress={player.nextChapter}
+        disabled={busy || chapterIndex >= player.chapters.length - 1}
+        hitSlop={10}
+        className='p-2'
+        style={{
+          opacity: chapterIndex >= player.chapters.length - 1 ? 0.35 : 1,
+        }}
+        accessibilityRole='button'
+        accessibilityLabel={t("audiobooks.next_chapter")}
+      >
+        <Ionicons name='play-skip-forward' size={26} color='white' />
+      </TouchableOpacity>
+    </>
+  );
+  const extras = (
+    <>
+      <AudiobookSpeedMenu rate={rate} onSelect={player.setRate} />
+      <AudiobookSleepMenu
+        timer={player.sleepTimer}
+        onSelect={player.setSleepTimer}
+        accent={ACCENT}
+      />
+      <TouchableOpacity
+        onPress={onBookmark}
+        className='items-center px-2 py-1'
+        accessibilityRole='button'
+        // Named by its text alone: the icon's glyph would lead it.
+        accessibilityLabel={t("audiobooks.bookmark")}
+      >
+        <MaterialCommunityIcons
+          name='bookmark-plus-outline'
+          size={22}
+          color='white'
+        />
+        <Text className='text-neutral-500 text-[11px]'>
+          {t("audiobooks.bookmark")}
+        </Text>
+      </TouchableOpacity>
+    </>
+  );
+
+  if (wide) {
+    return (
+      <WebAudiobookPlayer
+        {...wide}
+        book={book}
+        chapterTitle={
+          player.chapters.length > 1
+            ? `${chapterName(chapter, chapterIndex)} · ${t(
+                "audiobooks.chapter_of",
+                { current: chapterIndex + 1, total: player.chapters.length },
+              )}`
+            : undefined
+        }
+        timeLeft={timeLeft}
+        stats={stats}
+        timeline={
+          <WebAudioTimeline
+            played={formatClock(inChapter)}
+            left={`-${formatClock(chapterLeft)}`}
+          >
+            {slider}
+          </WebAudioTimeline>
+        }
+        transport={
+          <View className='flex-row items-center' style={{ gap: 14 }}>
+            {transport}
+          </View>
+        }
+        extras={extras}
+      />
+    );
+  }
+
   return (
     <ScrollView className='flex-1 px-6' showsVerticalScrollIndicator={false}>
       <View
@@ -224,14 +457,7 @@ const PlayerView: React.FC<
           {authorLine(book)}
         </Text>
       )}
-      <AudioStats
-        mediaSource={
-          // A file on the device: what the book page fetched about it.
-          player.partMedia?.mediaSource ??
-          book.parts[player.partIndex]?.MediaSources?.[0]
-        }
-        isTranscoding={player.partMedia?.method === "Transcode"}
-      />
+      {stats}
 
       {player.chapters.length > 1 && (
         <TouchableOpacity
@@ -253,24 +479,7 @@ const PlayerView: React.FC<
       )}
 
       <View className='mt-4'>
-        <Slider
-          theme={{
-            maximumTrackTintColor: "rgba(255,255,255,0.2)",
-            minimumTrackTintColor: "#fff",
-            bubbleBackgroundColor: "#fff",
-            bubbleTextColor: "#666",
-          }}
-          progress={sliderProgress}
-          minimumValue={sliderMin}
-          maximumValue={sliderMax}
-          onSlidingComplete={(value) => player.seekTo(value)}
-          // A place picked while the book loads is lost: the load has its own.
-          disable={busy}
-          renderThumb={() => null}
-          sliderHeight={8}
-          containerStyle={{ borderRadius: 100 }}
-          renderBubble={() => null}
-        />
+        {slider}
         <View className='flex-row justify-between mt-2'>
           <Text className='text-neutral-500 text-xs'>
             {formatClock(inChapter)}
@@ -280,99 +489,16 @@ const PlayerView: React.FC<
           </Text>
         </View>
         <Text className='text-neutral-400 text-xs text-center mt-1'>
-          {player.isFinished
-            ? t("audiobooks.finished")
-            : t("audiobooks.book_left_percent", {
-                left: formatTimeLeft(bookLeft, t),
-                percent,
-              })}
+          {timeLeft}
         </Text>
       </View>
 
       <View className='flex-row items-center justify-between mt-6 mb-6'>
-        <TouchableOpacity
-          onPress={player.previousChapter}
-          disabled={busy}
-          hitSlop={10}
-          className='p-2'
-          accessibilityRole='button'
-          accessibilityLabel={t("audiobooks.previous_chapter")}
-        >
-          <Ionicons name='play-skip-back' size={26} color='white' />
-        </TouchableOpacity>
-        <SkipButton
-          direction='back'
-          seconds={skipBack}
-          size={36}
-          onPress={player.skipBackward}
-          disabled={busy}
-        />
-        <TouchableOpacity
-          onPress={player.togglePlayPause}
-          disabled={busy}
-          className='bg-white rounded-full items-center justify-center'
-          style={{ width: 76, height: 76 }}
-          accessibilityRole='button'
-          accessibilityLabel={
-            player.isPlaying ? t("audiobooks.pause") : t("audiobooks.play")
-          }
-        >
-          {busy || (player.isBuffering && player.isPlaying) ? (
-            <ActivityIndicator size='large' color='#121212' />
-          ) : (
-            <Ionicons
-              name={player.isPlaying ? "pause" : "play"}
-              size={38}
-              color='#121212'
-              style={player.isPlaying ? undefined : { marginLeft: 4 }}
-            />
-          )}
-        </TouchableOpacity>
-        <SkipButton
-          direction='forward'
-          seconds={skipForward}
-          size={36}
-          onPress={player.skipForward}
-          disabled={busy}
-        />
-        <TouchableOpacity
-          onPress={player.nextChapter}
-          disabled={busy || chapterIndex >= player.chapters.length - 1}
-          hitSlop={10}
-          className='p-2'
-          style={{
-            opacity: chapterIndex >= player.chapters.length - 1 ? 0.35 : 1,
-          }}
-          accessibilityRole='button'
-          accessibilityLabel={t("audiobooks.next_chapter")}
-        >
-          <Ionicons name='play-skip-forward' size={26} color='white' />
-        </TouchableOpacity>
+        {transport}
       </View>
 
       <View className='flex-row items-center justify-around mb-10'>
-        <AudiobookSpeedMenu rate={rate} onSelect={player.setRate} />
-        <AudiobookSleepMenu
-          timer={player.sleepTimer}
-          onSelect={player.setSleepTimer}
-          accent={ACCENT}
-        />
-        <TouchableOpacity
-          onPress={onBookmark}
-          className='items-center px-2 py-1'
-          accessibilityRole='button'
-          // Named by its text alone: the icon's glyph would lead it.
-          accessibilityLabel={t("audiobooks.bookmark")}
-        >
-          <MaterialCommunityIcons
-            name='bookmark-plus-outline'
-            size={22}
-            color='white'
-          />
-          <Text className='text-neutral-500 text-[11px]'>
-            {t("audiobooks.bookmark")}
-          </Text>
-        </TouchableOpacity>
+        {extras}
         {Platform.OS === "ios" && (
           <View className='items-center px-2 py-1'>
             {/* AirPlay alone, as on the Mac: a book does not play on a Cast receiver yet, and the output sheet's TVs would connect a session that plays nothing. */}
@@ -426,13 +552,13 @@ const ChaptersView: React.FC<ChapterNameProps> = ({ chapterName }) => {
             )
           : 0;
         return (
-          <TouchableOpacity
+          <HoverRow
             onPress={() => player.jumpToChapter(index)}
             disabled={busy}
             className='px-5 py-3'
             accessibilityRole='button'
             style={{
-              backgroundColor: current ? "rgba(147,52,233,0.12)" : undefined,
+              ...(current ? { backgroundColor: CURRENT_ROW } : null),
             }}
           >
             <View className='flex-row items-center'>
@@ -463,7 +589,7 @@ const ChaptersView: React.FC<ChapterNameProps> = ({ chapterName }) => {
                 />
               </View>
             )}
-          </TouchableOpacity>
+          </HoverRow>
         );
       }}
     />

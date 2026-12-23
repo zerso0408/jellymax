@@ -54,6 +54,9 @@ Navigation:
 - `intro-modal-trigger-location` | Trigger in Home.tsx, not tabs _layout.tsx
 - `expo-router-top-tabs-runtime-peers` | js-top-tabs requires react-native-tab-view (+ pager-view) at runtime; no import shows it, removing them crashes on launch
 - `shared-route-from-outside-tabs-lands-in-first-group` | a shared route pushed from outside the tabs opens in the alphabetically first tab group; keep `(home)` first
+- `use-segments-redraws-every-open-page` | useSegments/usePathname render their component on every navigation, and every open page stays mounted: read in a row, a poster or a provider, one tab switch drew some 40,000 components; a handler asks `currentTab()` (`utils/currentTab.ts`)
+- `web-hidden-pages-remeasure` | on web the router hides tabs and covered pages with `display: none`, so every list in them measured and drew itself again, twice per switch; `utils/webStyles.ts` keeps them laid out with `content-visibility: hidden`. An element of a hidden page has a size there: ask `checkVisibility`, not its box
+- `web-tab-view-keyed-by-visible-tabs` | expo-router keys the tab view by its visible tabs, so on web showing or hiding one remounted every page; `patches/expo-router@58.1.1.patch` gives web a fixed key. `useSettings()` in a provider draws the app again for every setting: read one through `selectAtom`
 - `foreign-link-lands-on-library-route` | the library route is /[libraryId], so an unknown one-word link opens it with that word as the id; the music notification's trackplayer://notification.click did, and app/+native-intent.ts drops it
 - `top-tabs-lazy-tab-lands-one-further` | a lazy js-top-tabs tab is a placeholder route, and the first press on it landed on the tab after it (Albums opened Artists); top tab layouts set `lazy: false`, `topTabs.test.ts` holds them to it
 
@@ -294,7 +297,7 @@ bun run ios:install-metal-toolchain   # Fixes "missing Metal Toolchain" build er
   More, a menu for what it has no room for: favorites, watchlists, custom links,
   sessions and settings. The user may put one of favorites and watchlists in the bar
   as well (`phoneTabs`, `utils/phoneTabs.ts`), through the TV groups below; one, since a
-  second sent More into iOS's own overflow tab. Downloads stay a button in Home's header. The TV bar has room
+  second sent More into iOS's own overflow tab; the web header shows both. Downloads stay a button in Home's header. The TV bar has room
   for every section, so favorites, watchlists and settings stay tabs there, in the
   `(tv-*)` groups, and More is hidden (`utils/tvTabs.ts`). Routes shared by several
   tabs live in the combined group
@@ -416,6 +419,10 @@ import { apiAtom } from "@/utils/atoms/api";
   header keeps only the way out: a control added to the player goes in both. The volume
   there is the player's own (`utils/atoms/webPlayerVolume.ts`), a page cannot set the
   system's.
+- On web, a window at least 800 wide shows the music and audiobook players in two columns
+  (`components/music/WebAudioPlayer.tsx`), their controls in one bar at the bottom;
+  a control added to a player goes in both layouts. Music and books take the same
+  volume as the video player there (`packages/web/react-native-track-player.ts`).
 - On web, the pages under the open player keep the size they had when it opened
   (`holdPagesBehind.ts`, `utils/desktop/heldWindow.ts`): rendering them again held up
   full screen for seconds. `metro.config.js` swaps react-native-web's

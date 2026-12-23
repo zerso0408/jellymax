@@ -5,7 +5,7 @@ import { useAtomValue } from "jotai";
 import type React from "react";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { AudiobookCover } from "@/components/audiobooks/AudiobookCover";
 import { HoverTouchable } from "@/components/common/HoverTouchable";
 import { Image } from "@/components/common/ServerImage";
@@ -91,7 +91,8 @@ export const AudiobookHeroCard: React.FC<Props> = ({
   return (
     <HoverTouchable
       onPress={open}
-      accessibilityRole='button'
+      // On web the role makes it a <button>, which cannot hold the play button.
+      accessibilityRole={Platform.OS === "web" ? undefined : "button"}
       accessibilityLabel={book.title}
       style={{
         borderRadius: CARD_RADIUS,

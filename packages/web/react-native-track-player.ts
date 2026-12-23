@@ -12,6 +12,11 @@
  * stream URLs carry the API key themselves. Normalization gains are ignored.
  */
 import { useEffect, useRef, useState } from "react";
+import {
+  webPlayerMutedAtom,
+  webPlayerVolumeAtom,
+} from "@/utils/atoms/webPlayerVolume";
+import { store } from "@/utils/store";
 
 export enum State {
   None = "none",
@@ -122,6 +127,8 @@ let repeatMode: RepeatMode = RepeatMode.Off;
 let options: UpdateOptions = {};
 let progressTimer: ReturnType<typeof setInterval> | null = null;
 let isSetUp = false;
+// What the app asks for (a sleep timer's fade), under the user's own volume.
+let appVolume = 1;
 
 const uriOf = (value: Track["url"] | Track["artwork"]) =>
   typeof value === "string" ? value : value?.uri;
@@ -149,9 +156,21 @@ const progress = (): Progress => {
   return { position: audio.currentTime, duration, buffered };
 };
 
+const applyVolume = () => {
+  if (!audio) return;
+  audio.volume = store.get(webPlayerMutedAtom)
+    ? 0
+    : appVolume * store.get(webPlayerVolumeAtom);
+};
+// A page cannot set the system's volume, so music and books take the player's
+// own, the one the video player's slider sets.
+store.sub(webPlayerVolumeAtom, applyVolume);
+store.sub(webPlayerMutedAtom, applyVolume);
+
 const element = () => {
   if (audio) return audio;
   audio = new Audio();
+  applyVolume();
   audio.preload = "auto";
   audio.addEventListener("playing", () => setState(State.Playing));
   audio.addEventListener("pause", () => {
@@ -480,10 +499,12 @@ const playerApi = {
     return audio?.playbackRate ?? 1;
   },
   async setVolume(volume: number) {
-    element().volume = Math.min(1, Math.max(0, volume));
+    appVolume = Math.min(1, Math.max(0, volume));
+    element();
+    applyVolume();
   },
   async getVolume() {
-    return audio?.volume ?? 1;
+    return appVolume;
   },
   async setRepeatMode(mode: RepeatMode) {
     repeatMode = mode;
@@ -543,6 +564,7 @@ export const resetWebTrackPlayerForTests = () => {
   if (progressTimer) clearInterval(progressTimer);
   progressTimer = null;
   isSetUp = false;
+  appVolume = 1;
   listeners.clear();
 };
 
