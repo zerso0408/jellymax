@@ -17,8 +17,8 @@ import {
  * for the phone and the TV picker alike:
  * - a profile behind a PIN or password asks for it first (`prompt`, which the
  *   picker shows and answers with `confirmPin` or `submitPassword`);
- * - in kids mode an unprotected profile does not open, or the child could
- *   leave, and nothing is removed;
+ * - in kids mode an unprotected profile asks for its Jellyfin password, or the
+ *   child could leave, and nothing is removed;
  * - a signed in user that is not saved is offered to keep before switching,
  *   or switching back would need its password.
  *
@@ -76,10 +76,9 @@ export const useProfileSwitcher = ({ onDone }: { onDone: () => void }) => {
 
   const open = (profile: Profile) => {
     if (kidsMode && profile.security === "none") {
-      Alert.alert(
-        t("profiles.kids_mode_locked_title"),
-        t("profiles.kids_mode_needs_pin", { name: profile.name }),
-      );
+      // Not refused: with no sign out in kids mode either, a kids profile added
+      // from an unprotected one would leave no way back.
+      setPrompt({ ...profile, security: "password" });
       return;
     }
     if (profile.security === "none") {

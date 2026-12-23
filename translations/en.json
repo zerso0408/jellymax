@@ -116,7 +116,6 @@
     "kids_mode_description": "Settings, sign out and requests are off. To switch to another profile, enter its PIN or password.",
     "kids_mode_locked_title": "Locked in kids mode",
     "kids_mode_locked_description": "This page is for grown-up profiles. Switch to one with its PIN or password.",
-    "kids_mode_needs_pin": "{{name}} has no PIN or password, so it cannot be opened from kids mode. Protect it from that profile first.",
     "protect": "Protect {{name}} with a PIN",
     "change_protection": "Change protection of {{name}}",
     "protect_hint": "A profile becomes a kids profile when its Jellyfin user has a maximum parental rating. Protect the grown-up profiles, so children cannot leave kids mode.",
