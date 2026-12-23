@@ -127,6 +127,8 @@ export const reanimatedModule = {
   default: Animated,
   ...Animated,
   FadeOut: {},
+  // The system's Reduce Motion: off in a spec, so animations are asked for.
+  useReducedMotion: () => false,
   // A worklet asking for a function to run on the JS thread: here it is
   // already there.
   runOnJS:

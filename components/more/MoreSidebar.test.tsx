@@ -39,6 +39,8 @@ jest.mock("@/components/settings/QuickConnect", () => ({
   }) => renderTrigger(() => {}),
 }));
 
+const setOptions = jest.fn();
+
 const Page = () => <Text testID='page'>{useSafeAreaInsets().right}</Text>;
 
 /** The page and its sidebar; answers the names of the stack a press leaves. */
@@ -63,6 +65,7 @@ const renderAt = async (routeName: string, stack: string[], width = 1280) => {
       expect(next.index).toBe(next.routes.length - 1);
       routes = next.routes;
     },
+    setOptions,
   };
   await render(
     <SafeAreaProvider
@@ -89,7 +92,14 @@ beforeEach(() => {
     Policy: { IsAdministrator: true },
   } as never);
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.restoreAllMocks();
+  jest.clearAllMocks();
+  Object.defineProperty(Platform, "isPad", {
+    value: undefined,
+    configurable: true,
+  });
+});
 
 test("the menu stands beside its first page", async () => {
   await renderAt("index", ["index"]);
@@ -176,4 +186,71 @@ test("a kids profile gets no settings", async () => {
 
   await renderAt("settings", ["index", "settings"]);
   expect(screen.queryByTestId("settings-sidebar")).toBeNull();
+});
+
+test("on a wide iPad a settings page drops its header title and back button", async () => {
+  jest.replaceProperty(Platform, "OS", "ios");
+  Object.defineProperty(Platform, "isPad", { value: true, configurable: true });
+  await renderAt("settings/appearance/page", [
+    "index",
+    "settings/appearance/page",
+  ]);
+  expect(screen.getByTestId("settings-sidebar")).toBeTruthy();
+  expect(setOptions).toHaveBeenLastCalledWith({
+    headerBackVisible: false,
+    headerTitle: "",
+  });
+  await screen.unmount();
+
+  // Narrowed by Split View: no sidebar, so the title comes back.
+  await renderAt(
+    "settings/appearance/page",
+    ["index", "settings/appearance/page"],
+    700,
+  );
+  expect(screen.queryByTestId("settings-sidebar")).toBeNull();
+  expect(setOptions).toHaveBeenLastCalledWith({
+    headerBackVisible: true,
+    headerTitle: undefined,
+  });
+});
+
+test("a page of the More menu drops it too, an item's page keeps it", async () => {
+  jest.replaceProperty(Platform, "OS", "ios");
+  Object.defineProperty(Platform, "isPad", { value: true, configurable: true });
+  await renderAt("sessions/index", ["index", "sessions/index"]);
+  // The app's sidebar holds the More menu on an iPad.
+  expect(screen.queryByTestId("more-sidebar")).toBeNull();
+  expect(screen.getByTestId("page")).toBeTruthy();
+  expect(setOptions).toHaveBeenLastCalledWith({
+    headerBackVisible: false,
+    headerTitle: "",
+  });
+  await screen.unmount();
+  setOptions.mockClear();
+
+  await renderAt("items/page", ["index", "items/page"]);
+  expect(setOptions).not.toHaveBeenCalled();
+});
+
+test("in a browser the header keeps its title, only the back button goes", async () => {
+  await renderAt("settings/appearance/page", [
+    "index",
+    "settings/appearance/page",
+  ]);
+  expect(setOptions).toHaveBeenLastCalledWith({ headerBackVisible: false });
+});
+
+test("on an iPad the settings' categories have no way back to More, nor a fold button", async () => {
+  jest.replaceProperty(Platform, "OS", "ios");
+  Object.defineProperty(Platform, "isPad", { value: true, configurable: true });
+  await renderAt("settings/appearance/page", [
+    "index",
+    "settings/appearance/page",
+  ]);
+  const sidebar = within(screen.getByTestId("settings-sidebar"));
+  expect(sidebar.queryByRole("button", { name: "tabs.more" })).toBeNull();
+  expect(
+    sidebar.queryByRole("button", { name: "common.collapse_sidebar" }),
+  ).toBeNull();
 });

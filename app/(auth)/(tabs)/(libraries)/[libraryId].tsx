@@ -70,6 +70,7 @@ import {
 } from "@/hooks/useDetailFilterEntries";
 import { useFilterReset } from "@/hooks/useFilterReset";
 import { useLanguageFilters } from "@/hooks/useLanguageFilters";
+import { useLargeWindow } from "@/hooks/useLargeWindow";
 import { useLibraryFilters } from "@/hooks/useLibraryFilters";
 import { useLibraryPlayQueue } from "@/hooks/useLibraryPlayQueue";
 import { useLibraryTabs } from "@/hooks/useLibraryTabs";
@@ -214,6 +215,7 @@ export const LibraryPage = ({
   const [user] = useAtom(userAtom);
   const { width: windowWidth } = useWindowDimensions();
   const { hasSidebar, listWidth, scrollbarWidth } = useSidebarPane();
+  const { cardScale } = useLargeWindow();
 
   const [selectedGenres, setSelectedGenres] = useAtom(genreFilterAtom);
   const [selectedOfficialRatings, setSelectedOfficialRatings] = useAtom(
@@ -509,7 +511,7 @@ export const LibraryPage = ({
   );
 
   const nrOfCols = hasSidebar
-    ? panePosterColumns(listWidth)
+    ? panePosterColumns(listWidth, cardScale)
     : posterGridColumns(windowWidth);
 
   const { data: library, isLoading: isLibraryLoading } = useQuery({

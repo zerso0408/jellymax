@@ -32,6 +32,11 @@ interface Props<K extends string> {
   onSelect: (key: K) => void;
   /** As wide as its words, beside a title, rather than across the page. */
   compact?: boolean;
+  /**
+   * Its width where nothing gives it one, in a header: the system's control
+   * cannot size itself to its segments there.
+   */
+  width?: number;
 }
 
 /**
@@ -43,10 +48,14 @@ export const LibraryModeSwitch = <K extends string>({
   selected,
   onSelect,
   compact = false,
+  width,
 }: Props<K>) => {
   if (Platform.OS === "ios" && !Platform.isTV) {
     return (
-      <View className='mx-4'>
+      <View
+        className={compact ? "" : "mx-4"}
+        style={width ? { width } : undefined}
+      >
         {/* Scrolled under the transparent header, SwiftUI would move the
             control down by the safe area and leave it there. */}
         <Host style={{ height: SEGMENTED_CONTROL_HEIGHT }} ignoreSafeArea='all'>

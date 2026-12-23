@@ -1,6 +1,6 @@
 /**
- * The sidebar of the Libraries and More tabs in a browser or desktop window
- * (components/common/WebSidebar.tsx): its width, open and folded to its icons,
+ * The sidebar of the Libraries and More tabs in a browser or desktop window,
+ * and on a wide iPad (components/common/WebSidebar.tsx): its width, open and folded to its icons,
  * and the narrowest window that gets it rather than the phone's layout.
  */
 export const WEB_SIDEBAR_WIDTH = 232;
@@ -18,3 +18,25 @@ export const WEB_SETTINGS_MAX_WIDTH = 792;
 
 /** Kept between the header and a page of the More tab, as above the entries. */
 export const WEB_SIDEBAR_PAGE_TOP = 12;
+
+/**
+ * The app's sidebar on a wide iPad (components/navigation/AppSidebar.tsx),
+ * which takes the tab bar's place: its width, and the size of its icons.
+ */
+export const APP_SIDEBAR_WIDTH = 264;
+export const APP_SIDEBAR_ICON_SIZE = 20;
+/**
+ * How long the app's sidebar waits between selecting the More tab and opening
+ * a page in it: a tab shown for the first time builds its navigator first.
+ */
+export const APP_SIDEBAR_MORE_PAGE_DELAY_MS = 50;
+
+/** Where the iPad keeps whether the app's sidebar is hidden. */
+export const APP_SIDEBAR_HIDDEN_KEY = "appSidebarHidden";
+
+/**
+ * How long the app's sidebar takes to slide in or out, the page beside it
+ * widening or narrowing with it, on the curve iOS moves its own panels on.
+ */
+export const APP_SIDEBAR_ANIMATION_MS = 380;
+export const APP_SIDEBAR_ANIMATION_CURVE = [0.32, 0.72, 0, 1] as const;

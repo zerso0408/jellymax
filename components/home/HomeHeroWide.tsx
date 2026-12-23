@@ -24,6 +24,7 @@ import {
 } from "@/components/PlatformDropdown";
 import { Colors } from "@/constants/Colors";
 import { HERO_AUTO_ADVANCE_MS } from "@/constants/HomeLayout";
+import { usePaneWidth } from "@/hooks/useSidebarPane";
 import type { HeroCarouselFilterSection, HeroCarouselItem } from "@/modules";
 
 /** The hero's height against the window width, as the TV hero's backdrop. */
@@ -456,10 +457,14 @@ export const HomeHeroWide: React.FC<{
   slideHeight,
   renderAction,
 }) => {
-  const { width, height: windowHeight } = useWindowDimensions();
+  // Beside the iPad's sidebar the hero has the pane's width, but its layout
+  // and height stay the window's: a narrower slide would be the phone's
+  // hero, or too low for the header over it.
+  const width = usePaneWidth();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const compact = windowWidth < HERO_COMPACT_MAX_WIDTH;
   const height =
-    (slideHeight ?? heroWideHeight(width, windowHeight)) + bleedTop;
-  const compact = width < HERO_COMPACT_MAX_WIDTH;
+    (slideHeight ?? heroWideHeight(windowWidth, windowHeight)) + bleedTop;
   const layout = compact ? LAYOUT.compact : LAYOUT.wide;
   const [index, setIndex] = useState(0);
   const listRef = useRef<FlatList<HeroCarouselItem>>(null);

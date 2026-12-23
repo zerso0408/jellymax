@@ -1,17 +1,27 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useAtom, useAtomValue } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  Platform,
   Pressable,
   ScrollView,
   type ScrollViewInstance,
   View,
   type ViewInstance,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Text } from "@/components/common/Text";
-import { useSidebarPane } from "@/hooks/useSidebarPane";
-import { webSidebarCollapsedAtom } from "@/utils/atoms/webSidebar";
+import {
+  WEB_SIDEBAR_COLLAPSED_WIDTH,
+  WEB_SIDEBAR_WIDTH,
+} from "@/constants/WebSidebar";
+import {
+  SidebarCollapsibleContext,
+  SidebarPaneWidthContext,
+  useSidebarCollapsed,
+  webSidebarCollapsedAtom,
+} from "@/utils/atoms/webSidebar";
 
 const ICON_SIZE = 20;
 
@@ -38,7 +48,7 @@ export const WebSidebarItem: React.FC<{
   testID,
   onPress,
 }) => {
-  const collapsed = useAtomValue(webSidebarCollapsedAtom);
+  const collapsed = useSidebarCollapsed();
   const [hovered, setHovered] = useState(false);
   const color = selected ? "#FFFFFF" : hovered ? "#E5E5E5" : "#A3A3A3";
   const hidesLabel = collapsed || iconOnly;
@@ -48,7 +58,7 @@ export const WebSidebarItem: React.FC<{
       // The browser's tooltip, which react-native-web has no prop for: the
       // folded sidebar shows no names, and an open one cuts a long one off.
       ref={(node: ViewInstance | null) => {
-        if (node) {
+        if (node && Platform.OS === "web") {
           (node as unknown as HTMLElement).title = label;
         }
       }}
@@ -109,7 +119,7 @@ export const WebSidebarItem: React.FC<{
 
 /** The title over a group of entries; without one, or folded, a line keeps the groups apart. */
 export const WebSidebarHeading: React.FC<{ title?: string }> = ({ title }) => {
-  const collapsed = useAtomValue(webSidebarCollapsedAtom);
+  const collapsed = useSidebarCollapsed();
   return collapsed || !title ? (
     <View
       style={{
@@ -142,12 +152,20 @@ export const WebSidebarFrame: React.FC<{
   /** Tells the sidebars apart, and names each for a test. */
   id: string;
   sidebar: ReactNode;
+  /** Folds to its icons with a menu button. Always so in a browser. */
+  collapsible?: boolean;
   children: ReactNode;
-}> = ({ id, sidebar, children }) => {
+}> = ({ id, sidebar, collapsible: asked = false, children }) => {
   const { t } = useTranslation();
-  const { sidebarWidth } = useSidebarPane();
-  const [collapsed, setCollapsed] = useAtom(webSidebarCollapsedAtom);
+  const collapsible = asked || Platform.OS === "web";
+  const folded = useAtomValue(webSidebarCollapsedAtom);
+  const collapsed = collapsible && folded;
+  const sidebarWidth = collapsed
+    ? WEB_SIDEBAR_COLLAPSED_WIDTH
+    : WEB_SIDEBAR_WIDTH;
+  const setCollapsed = useSetAtom(webSidebarCollapsedAtom);
   const scrollRef = useRef<ScrollViewInstance>(null);
+  const [paneWidth, setPaneWidth] = useState<number | null>(null);
 
   useLayoutEffect(() => {
     const y = scrollOffsets.get(id);
@@ -155,42 +173,67 @@ export const WebSidebarFrame: React.FC<{
   }, [id]);
 
   return (
-    <View style={{ flex: 1, flexDirection: "row" }}>
-      <ScrollView
-        ref={scrollRef}
-        testID={`${id}-sidebar`}
-        showsVerticalScrollIndicator={false}
-        scrollEventThrottle={64}
-        onScroll={({ nativeEvent }) =>
-          scrollOffsets.set(id, nativeEvent.contentOffset.y)
-        }
-        style={{
-          width: sidebarWidth,
-          flexGrow: 0,
-          flexShrink: 0,
-          borderRightWidth: 1,
-          borderRightColor: "rgba(255,255,255,0.08)",
-        }}
-        contentContainerStyle={{
-          paddingHorizontal: 8,
-          paddingVertical: 12,
-          gap: 4,
-        }}
-      >
-        <View style={{ alignSelf: "flex-start" }}>
-          <WebSidebarItem
-            iconOnly
-            icon='menu-outline'
-            label={t(
-              collapsed ? "common.expand_sidebar" : "common.collapse_sidebar",
+    // Around the page too: its width beside the sidebar (useSidebarPane)
+    // follows whether this one is folded.
+    <SidebarCollapsibleContext value={collapsible}>
+      <SidebarPaneWidthContext value={paneWidth}>
+        {/* Native, so it sees the tabs' own sidebar on an iPad, which stands
+            over the window's left edge as a safe-area inset. */}
+        <SafeAreaView
+          edges={["left"]}
+          style={{ flex: 1, flexDirection: "row" }}
+        >
+          <ScrollView
+            ref={scrollRef}
+            testID={`${id}-sidebar`}
+            showsVerticalScrollIndicator={false}
+            scrollEventThrottle={64}
+            onScroll={({ nativeEvent }) =>
+              scrollOffsets.set(id, nativeEvent.contentOffset.y)
+            }
+            style={{
+              width: sidebarWidth,
+              flexGrow: 0,
+              flexShrink: 0,
+              borderRightWidth: 1,
+              borderRightColor: "rgba(255,255,255,0.08)",
+            }}
+            contentContainerStyle={{
+              paddingHorizontal: 8,
+              // Without the menu button the first entry sits right under the
+              // header, as the page's first title beside it does.
+              paddingTop: collapsible ? 12 : 0,
+              paddingBottom: 12,
+              gap: 4,
+            }}
+          >
+            {collapsible && (
+              <View style={{ alignSelf: "flex-start" }}>
+                <WebSidebarItem
+                  iconOnly
+                  icon='menu-outline'
+                  label={t(
+                    collapsed
+                      ? "common.expand_sidebar"
+                      : "common.collapse_sidebar",
+                  )}
+                  onPress={() => setCollapsed(!collapsed)}
+                />
+              </View>
             )}
-            onPress={() => setCollapsed(!collapsed)}
-          />
-        </View>
-        {sidebar}
-      </ScrollView>
-      {/* minWidth: without it a row of cards widens the pane past the window. */}
-      <View style={{ flex: 1, minWidth: 0 }}>{children}</View>
-    </View>
+            {sidebar}
+          </ScrollView>
+          {/* minWidth: without it a row of cards widens the pane past the window. */}
+          <View
+            style={{ flex: 1, minWidth: 0 }}
+            onLayout={({ nativeEvent }) =>
+              setPaneWidth(nativeEvent.layout.width)
+            }
+          >
+            {children}
+          </View>
+        </SafeAreaView>
+      </SidebarPaneWidthContext>
+    </SidebarCollapsibleContext>
   );
 };

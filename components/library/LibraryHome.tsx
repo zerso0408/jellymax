@@ -18,13 +18,17 @@ import { useTranslation } from "react-i18next";
 import { FlatList, View } from "react-native";
 import { InfiniteScrollingCollectionList } from "@/components/home/InfiniteScrollingCollectionList";
 import { Loader } from "@/components/Loader";
-import { LIBRARY_OVERVIEW_PAGE_SIZE } from "@/constants/LibraryOverview";
+import {
+  LIBRARY_HEADER_SEGMENT_WIDTH,
+  LIBRARY_OVERVIEW_PAGE_SIZE,
+} from "@/constants/LibraryOverview";
 import { TAB_HEIGHT } from "@/constants/Values";
 import useRouter from "@/hooks/useAppRouter";
 import { useLibraryPlayQueue } from "@/hooks/useLibraryPlayQueue";
 import { useLibraryTabs } from "@/hooks/useLibraryTabs";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useServerVersion } from "@/hooks/useServerVersion";
+import { useSidebarPane } from "@/hooks/useSidebarPane";
 import { useSuggestion } from "@/hooks/useSuggestion";
 import { useTitleSource } from "@/hooks/useTitleSource";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
@@ -199,14 +203,6 @@ export const LibraryHome: React.FC<Props> = ({ libraryId, renderList }) => {
     [library],
   );
 
-  if (isLoading) {
-    return (
-      <View className='flex-1 items-center justify-center'>
-        <Loader />
-      </View>
-    );
-  }
-
   const segments = [
     ...(hasOverview
       ? [{ key: "overview", label: t("library.overview.title") }]
@@ -218,19 +214,54 @@ export const LibraryHome: React.FC<Props> = ({ libraryId, renderList }) => {
   ];
   const selectedTab: LibraryTab = mode.kind === "all" ? mode.tab : "items";
   const selected = showsAll ? selectedTab : "overview";
+  const pickMode = (key: string) =>
+    setMode(
+      key === "overview"
+        ? { kind: "overview" }
+        : { kind: "all", tab: key as LibraryTab },
+    );
+  // Beside the iPad's sidebar the header's middle is free: the switch goes up
+  // there, as in Apple's TV app, rather than taking a row of the page. After
+  // the frame's own header effect, which clears the title on an iPad.
+  const { appSidebar } = useSidebarPane();
+  const switchInHeader = appSidebar && segments.length > 1;
+  useEffect(() => {
+    if (!switchInHeader) return;
+    navigation.setOptions({
+      headerTitle: () => (
+        <LibraryModeSwitch
+          compact
+          width={segments.length * LIBRARY_HEADER_SEGMENT_WIDTH}
+          segments={segments}
+          selected={selected}
+          onSelect={pickMode}
+        />
+      ),
+    });
+  });
+  useEffect(
+    () =>
+      switchInHeader
+        ? () => navigation.setOptions({ headerTitle: "" })
+        : undefined,
+    [switchInHeader, navigation],
+  );
+
+  if (isLoading) {
+    return (
+      <View className='flex-1 items-center justify-center'>
+        <Loader />
+      </View>
+    );
+  }
+
   const header =
-    segments.length > 1 ? (
+    segments.length > 1 && !switchInHeader ? (
       <View className='pb-2'>
         <LibraryModeSwitch
           segments={segments}
           selected={selected}
-          onSelect={(key) =>
-            setMode(
-              key === "overview"
-                ? { kind: "overview" }
-                : { kind: "all", tab: key as LibraryTab },
-            )
-          }
+          onSelect={pickMode}
         />
       </View>
     ) : undefined;

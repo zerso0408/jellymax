@@ -218,7 +218,7 @@ const BookLibraryScreen: React.FC<{ libraryId: string }> = ({ libraryId }) => {
   const header = (
     <View
       style={{
-        paddingTop: Platform.OS === "ios" ? headerHeight + 8 : 8,
+        paddingTop: Platform.OS === "ios" ? headerHeight + 4 : 4,
         // The list pads its grid; the rows up here run edge to edge.
         marginHorizontal: -(GRID_PADDING - GRID_GAP / 2),
       }}
@@ -241,9 +241,9 @@ const BookLibraryScreen: React.FC<{ libraryId: string }> = ({ libraryId }) => {
       </View>
 
       {reading.length > 0 && !search && (
-        <View className='mt-5'>
+        <View className='mt-4'>
           <Text
-            className='text-white text-lg font-bold mb-3'
+            className='text-white text-lg font-bold mb-2'
             style={{ marginHorizontal: GRID_PADDING }}
           >
             {t("books.continue_reading")}
@@ -270,7 +270,7 @@ const BookLibraryScreen: React.FC<{ libraryId: string }> = ({ libraryId }) => {
       )}
 
       <Text
-        className='text-white text-lg font-bold mt-6 mb-3'
+        className='text-white text-lg font-bold mt-4 mb-2'
         style={{ marginHorizontal: GRID_PADDING }}
       >
         {t("books.all_titles", { count: total })}

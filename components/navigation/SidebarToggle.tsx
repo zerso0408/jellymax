@@ -1,0 +1,120 @@
+import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "expo-router";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
+import { Pressable } from "react-native";
+import {
+  HEADER_ICON_SIZE,
+  HeaderButton,
+} from "@/components/common/HeaderButton";
+import { useAppSidebar } from "@/hooks/useAppSidebar";
+import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import {
+  appSidebarHiddenAtom,
+  sidebarToggleSpotsAtom,
+} from "@/utils/atoms/webSidebar";
+
+const FLOATING_TOGGLE_TOP_OFFSET = -3;
+
+/** Whether the app's sidebar could show here but is put away. */
+export const useAppSidebarHidden = () => {
+  const appSidebar = useAppSidebar();
+  const hidden = useAtomValue(appSidebarHiddenAtom);
+  return appSidebar && hidden;
+};
+
+/**
+ * A focused screen whose header leaves its leading corner free (no back
+ * button there) offers it to the floating menu button. `free` false, or a
+ * screen out of focus, offers nothing.
+ */
+export const useSidebarToggleSpot = (free = true) => {
+  const setSpots = useSetAtom(sidebarToggleSpotsAtom);
+  useFocusEffect(
+    useCallback(() => {
+      if (!free) return;
+      setSpots((n) => n + 1);
+      return () => setSpots((n) => n - 1);
+    }, [free, setSpots]),
+  );
+};
+
+/** The sidebar's own button, at its top: puts it away. */
+export const SidebarHideButton: React.FC = () => {
+  const { t } = useTranslation();
+  const setHidden = useSetAtom(appSidebarHiddenAtom);
+  return (
+    <Pressable
+      testID='app-sidebar-hide'
+      accessibilityRole='button'
+      accessibilityLabel={t("common.collapse_sidebar")}
+      hitSlop={10}
+      onPress={() => setHidden(true)}
+      style={({ pressed }) => ({
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: pressed ? "rgba(255,255,255,0.12)" : "transparent",
+      })}
+    >
+      <Ionicons name='menu' size={HEADER_ICON_SIZE} color='white' />
+    </Pressable>
+  );
+};
+
+/** The menu button in a header's group (Home's), bringing the sidebar back. */
+export const SidebarShowHeaderButton: React.FC = () => {
+  const { t } = useTranslation();
+  const setHidden = useSetAtom(appSidebarHiddenAtom);
+  return (
+    <HeaderButton
+      accessibilityLabel={t("common.expand_sidebar")}
+      onPress={() => setHidden(false)}
+    >
+      <Ionicons name='menu' size={HEADER_ICON_SIZE} color='white' />
+    </HeaderButton>
+  );
+};
+
+/**
+ * The menu button over the page's leading corner while the sidebar is put
+ * away, where the focused screen's header leaves that corner free.
+ */
+export const FloatingSidebarToggle: React.FC = () => {
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const [hidden, setHidden] = useAtom(appSidebarHiddenAtom);
+  const spots = useAtomValue(sidebarToggleSpotsAtom);
+  if (!hidden || spots <= 0) return null;
+  return (
+    <Pressable
+      testID='app-sidebar-show'
+      accessibilityRole='button'
+      accessibilityLabel={t("common.expand_sidebar")}
+      onPress={() => setHidden(false)}
+      style={({ pressed }) => ({
+        position: "absolute",
+        // Centred on the header's glass buttons, which iOS draws a little
+        // above the middle of its bar.
+        top: insets.top + FLOATING_TOGGLE_TOP_OFFSET,
+        left: insets.left + 16,
+        width: 48,
+        height: 48,
+        borderRadius: 24,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: pressed
+          ? "rgba(70,70,74,0.95)"
+          : "rgba(44,44,46,0.85)",
+        borderWidth: 1,
+        borderColor: "rgba(255,255,255,0.08)",
+        zIndex: 10,
+      })}
+    >
+      <Ionicons name='menu' size={HEADER_ICON_SIZE} color='white' />
+    </Pressable>
+  );
+};

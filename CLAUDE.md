@@ -402,6 +402,13 @@ import { apiAtom } from "@/utils/atoms/api";
   (`components/common/WebSidebar.tsx`): the libraries, the More menu, or the settings'
   categories. A page there sizes its grid by `useSidebarPane()`, not the window. A page
   added to More gets its sidebar entry in `utils/moreSidebar.ts`.
+- On an iPad at least 800 wide the tab bar is hidden and `AppSidebar`
+  (`components/navigation/AppSidebar.tsx`, `hooks/useAppSidebar.ts`) stands in its
+  place: the tabs, every library and the More menu in one list. The Libraries and More
+  frames then draw no menu of their own; the settings keep their categories. A page
+  added to More gets an entry there too. Put away (☰), the page takes the whole
+  window and a ☰ comes back in the header's leading corner where a screen offers it
+  (`useSidebarToggleSpot`, none where a back button stands); Home has it in its group.
 - On web, SyncPlay plays in the player screen (`hooks/useWebSyncPlayPlayer.ts`), not in
   a native player; see `utils/syncplay/README.md`.
 - On web, the player's buttons stand in one bar under the timeline

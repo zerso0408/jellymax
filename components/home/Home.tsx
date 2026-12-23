@@ -50,6 +50,10 @@ import { StreamystatsRecommendations } from "@/components/home/StreamystatsRecom
 import { useHomeStartupMark } from "@/components/home/useHomeStartupMark";
 import { Loader } from "@/components/Loader";
 import { MediaListSection } from "@/components/medialists/MediaListSection";
+import {
+  SidebarShowHeaderButton,
+  useAppSidebarHidden,
+} from "@/components/navigation/SidebarToggle";
 import { NotificationCenterButton } from "@/components/notifications/NotificationCenterButton";
 import { Colors } from "@/constants/Colors";
 import {
@@ -242,6 +246,8 @@ const HomeMobile = () => {
 
   // A group of one would pad the lone downloads button, so the bell is left out, not empty.
   const { available: hasNotificationCenter } = useNotificationHistory();
+  // The iPad's sidebar put away: its menu button leads Home's group.
+  const sidebarHidden = useAppSidebarHidden();
 
   const hasDownloads = useMemo(() => {
     if (Platform.isTV) return false;
@@ -266,6 +272,7 @@ const HomeMobile = () => {
     navigation.setOptions({
       headerLeft: () => (
         <HeaderButtonGroup>
+          {sidebarHidden && <SidebarShowHeaderButton />}
           <HeaderButton
             // On Android the gap before the title follows the last button.
             placement={hasNotificationCenter ? "right" : "left"}
@@ -282,7 +289,7 @@ const HomeMobile = () => {
         </HeaderButtonGroup>
       ),
     });
-  }, [navigation, router, hasDownloads, hasNotificationCenter]);
+  }, [navigation, router, hasDownloads, hasNotificationCenter, sidebarHidden]);
 
   useEffect(() => {
     cleanCacheDirectory().catch((_e) =>

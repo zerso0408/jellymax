@@ -15,10 +15,22 @@ describe("posterGridColumns", () => {
 
 describe("panePosterColumns", () => {
   it.each([
-    [400, 3],
-    [1168, 7],
-    [2328, 14],
-  ])("a pane of %i points gets %i columns", (width, columns) => {
-    expect(panePosterColumns(width)).toBe(columns);
+    ["a narrow pane", 400, 1, 3],
+    ["an 11 inch iPad beside the sidebar", 683, 1.2, 4],
+    ["the same iPad, the sidebar folded", 854, 1.2, 5],
+    ["a desktop window", 1196, 1.18, 8],
+    ["a very wide desktop window", 2328, 1.2, 15],
+  ])(
+    "gives %s (%i points, scale %d) %i columns",
+    (_, width, scale, columns) => {
+      expect(panePosterColumns(width, scale)).toBe(columns);
+    },
+  );
+
+  it("makes the posters about as wide as the Recommended rows'", () => {
+    const scale = 1.2;
+    const columns = panePosterColumns(854, scale);
+    const poster = (854 - 32 - 10 * (columns - 1)) / columns;
+    expect(Math.abs(poster - 118 * scale) / (118 * scale)).toBeLessThan(0.15);
   });
 });

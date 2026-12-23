@@ -46,7 +46,8 @@ export const TV_LIBRARY_SEGMENT_FOCUS_DELAY_MS = 150;
 export const TV_LIBRARY_PANE_PADDING = 32;
 
 /**
- * About how wide a poster of a library's full list is beside the web's sidebar
- * (constants/WebSidebar.ts).
+ * The width each segment of a library's switch gets when it stands in the
+ * header (beside the iPad's sidebar), where the control has no page width to
+ * fill: enough for "Empfehlung" and "Sammlungen" at the default text size.
  */
-export const WEB_LIBRARY_POSTER_WIDTH = 164;
+export const LIBRARY_HEADER_SEGMENT_WIDTH = 130;

@@ -1,14 +1,15 @@
 import { CommonActions } from "expo-router/react-navigation";
 import { useAtomValue } from "jotai";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import {
   WebSidebarFrame,
   WebSidebarHeading,
   WebSidebarItem,
 } from "@/components/common/WebSidebar";
+import { useSidebarToggleSpot } from "@/components/navigation/SidebarToggle";
 import { ProfileAvatar } from "@/components/profiles/ProfileAvatar";
 import { QuickConnect } from "@/components/settings/QuickConnect";
 import {
@@ -28,7 +29,7 @@ import { useSettingsCategories } from "@/hooks/useSettingsCategories";
 import { useSidebarPane } from "@/hooks/useSidebarPane";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { useSettings } from "@/utils/atoms/settings";
-import { webSidebarCollapsedAtom } from "@/utils/atoms/webSidebar";
+import { useSidebarCollapsed } from "@/utils/atoms/webSidebar";
 import {
   type MoreSection,
   type MoreSidebarPlace,
@@ -47,6 +48,10 @@ type StackState = Readonly<{
 export interface MoreNavigation {
   getState: () => StackState;
   dispatch: (action: ReturnType<typeof CommonActions.reset>) => void;
+  setOptions?: (options: {
+    headerTitle?: string;
+    headerBackVisible?: boolean;
+  }) => void;
 }
 
 /**
@@ -78,12 +83,43 @@ export const MoreSidebarFrame: React.FC<{
   navigation: MoreNavigation;
   children: ReactNode;
 }> = ({ routeName, navigation, children }) => {
-  const { hasSidebar } = useSidebarPane();
+  const { hasSidebar, appSidebar } = useSidebarPane();
   // A kids profile gets no settings, so no list of them either.
   const kidsMode = useKidsMode();
   const place = moreSidebarPlace(routeName);
-  if (!hasSidebar || !place || (kidsMode && place.sidebar === "settings"))
-    return children;
+  const showsSidebar =
+    hasSidebar && !!place && !(kidsMode && place.sidebar === "settings");
+
+  // Beside the sidebar the header keeps neither a back button nor, on an
+  // iPad, a title. Its entries are peers and it leads back itself ("More" on
+  // a settings page), so a back button was a second one. On an iPad the tab
+  // bar fills the header's middle, so iOS gives a title a row of its own and
+  // the page and the sidebar start under it; the sidebar names the page. A
+  // window narrowed past the sidebar gets both back.
+  const isSidebarPage = !!place;
+  // No back button: the corner is the iPad sidebar's menu button's.
+  useSidebarToggleSpot(isSidebarPage && showsSidebar);
+  const { setOptions } = navigation;
+  useLayoutEffect(() => {
+    if (!isSidebarPage) return;
+    setOptions?.({
+      headerBackVisible: !showsSidebar,
+      ...(Platform.OS === "ios" && {
+        headerTitle: showsSidebar ? "" : undefined,
+      }),
+    });
+  }, [isSidebarPage, showsSidebar, setOptions]);
+
+  if (!showsSidebar || !place) return children;
+  // On a wide iPad the app's sidebar holds the More menu; the settings keep
+  // their categories beside the page, as Apple's Settings does.
+  if (appSidebar && place.sidebar !== "settings") {
+    return (
+      <View style={{ flex: 1, paddingTop: WEB_SIDEBAR_PAGE_TOP }}>
+        {isWide(place) ? children : <ReadableWidth>{children}</ReadableWidth>}
+      </View>
+    );
+  }
 
   return (
     <WebSidebarFrame
@@ -257,7 +293,8 @@ const SettingsEntries: React.FC<{
 }> = ({ selected, navigation }) => {
   const { t } = useTranslation();
   const categories = useSettingsCategories();
-  const collapsed = useAtomValue(webSidebarCollapsedAtom);
+  const { appSidebar } = useSidebarPane();
+  const collapsed = useSidebarCollapsed();
   const [query, setQuery] = useState("");
   const searches = !collapsed && query.trim().length > 0;
   const open = (route: string) =>
@@ -265,11 +302,14 @@ const SettingsEntries: React.FC<{
 
   return (
     <>
-      <WebSidebarItem
-        label={t("tabs.more")}
-        icon='arrow-back-outline'
-        onPress={() => openPage(navigation, ["index"])}
-      />
+      {/* The app's sidebar on an iPad holds the More menu itself. */}
+      {!appSidebar && (
+        <WebSidebarItem
+          label={t("tabs.more")}
+          icon='arrow-back-outline'
+          onPress={() => openPage(navigation, ["index"])}
+        />
+      )}
       {!collapsed && <SettingsSearchField value={query} onChange={setQuery} />}
       {searches ? (
         <SettingsSearchResults
@@ -280,7 +320,7 @@ const SettingsEntries: React.FC<{
       ) : (
         <>
           <WebSidebarItem
-            label={t("library.overview.title")}
+            label={t("home.settings.overview")}
             icon='options-outline'
             selected={selected === SETTINGS_OVERVIEW}
             onPress={() => openPage(navigation, ["index", "settings"])}

@@ -1,4 +1,4 @@
-import { WEB_LIBRARY_POSTER_WIDTH } from "@/constants/LibraryOverview";
+import { CARD_LAYOUTS } from "./CardData";
 
 /**
  * Columns of a poster grid on a phone or a tablet, from the window's width. The
@@ -16,8 +16,20 @@ export const posterGridColumns = (windowWidth: number): number => {
 };
 
 /**
- * Columns of the grid beside the web's library sidebar. A desktop window goes
- * far wider than a tablet, so the posters keep their size and the columns grow.
+ * Columns of the grid beside the sidebar (a wide iPad, a browser or desktop
+ * window): as many as fit posters about the size of the rows on the library's
+ * Recommended page, which grow with the window by `cardScale`
+ * (useLargeWindow). A desktop window goes far wider than a tablet, so the
+ * columns grow rather than the posters.
  */
-export const panePosterColumns = (paneWidth: number): number =>
-  Math.max(3, Math.floor(paneWidth / WEB_LIBRARY_POSTER_WIDTH));
+export const panePosterColumns = (
+  paneWidth: number,
+  cardScale: number,
+): number => {
+  const { cardWidth, spacing, contentInset } = CARD_LAYOUTS.portrait;
+  const available = paneWidth - contentInset * 2;
+  return Math.max(
+    3,
+    Math.round((available + spacing) / (cardWidth * cardScale + spacing)),
+  );
+};

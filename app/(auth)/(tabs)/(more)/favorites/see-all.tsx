@@ -15,6 +15,7 @@ import { useCardGrid } from "@/components/cards/useCardGrid";
 import { Text } from "@/components/common/Text";
 import { TitleFilterHeader } from "@/components/filters/TitleFilterHeader";
 import { Loader } from "@/components/Loader";
+import { useLargeWindow } from "@/hooks/useLargeWindow";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useSidebarPane } from "@/hooks/useSidebarPane";
 import { useTitleFilters } from "@/hooks/useTitleFilters";
@@ -55,6 +56,7 @@ function isFavoriteType(value: unknown): value is FavoriteTypes {
 export default function FavoritesSeeAllScreen() {
   const insets = useSafeAreaInsets();
   const { hasSidebar, listWidth } = useSidebarPane();
+  const { cardScale } = useLargeWindow();
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
 
@@ -139,12 +141,12 @@ export default function FavoritesSeeAllScreen() {
   const flatData = useMemo(() => data?.pages.flat() ?? [], [data]);
 
   const nrOfCols = useMemo(() => {
-    if (hasSidebar) return panePosterColumns(listWidth);
+    if (hasSidebar) return panePosterColumns(listWidth, cardScale);
     if (listWidth < 350) return 2;
     if (listWidth < 600) return 3;
     if (listWidth < 900) return 5;
     return 6;
-  }, [hasSidebar, listWidth]);
+  }, [hasSidebar, listWidth, cardScale]);
 
   const grid = useCardGrid({
     items: flatData,

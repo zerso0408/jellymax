@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import { Text, View } from "react-native";
 import { makeApi } from "@/test-utils/jellyfinApi";
@@ -30,6 +30,20 @@ jest.mock("@/hooks/useLibraryPlayQueue", () => ({
 }));
 jest.mock("@/hooks/useSuggestion", () => ({
   useSuggestion: () => ({ suggest: jest.fn(), isLoading: false }),
+}));
+// The header's options, kept so a spec can draw its title as the header would.
+const mockSetOptions = jest.fn();
+const mockNavigation = {
+  setOptions: mockSetOptions,
+  addListener: () => () => {},
+};
+jest.mock("expo-router", () => ({
+  ...jest.requireActual("@/test-utils/expoRouter").expoRouterModule,
+  useNavigation: () => mockNavigation,
+}));
+let mockAppSidebar = false;
+jest.mock("@/hooks/useSidebarPane", () => ({
+  useSidebarPane: () => ({ appSidebar: mockAppSidebar }),
 }));
 jest.mock("@/hooks/useAppRouter", () => ({
   __esModule: true,
@@ -113,7 +127,37 @@ const renderHome = async (library: { Id: string }) => {
   );
 };
 
-afterEach(() => jest.clearAllMocks());
+afterEach(() => {
+  jest.clearAllMocks();
+  mockAppSidebar = false;
+});
+
+/** The header title the page set last, drawn. */
+const headerTitle = () => {
+  const options = mockSetOptions.mock.calls
+    .map(([o]) => o)
+    .filter((o) => "headerTitle" in o);
+  const last = options.at(-1)?.headerTitle;
+  return typeof last === "function" ? last() : last;
+};
+
+test("beside the iPad's sidebar the switch stands in the header", async () => {
+  mockAppSidebar = true;
+  await renderHome(MOVIES);
+  expect(await screen.findByText("open home.recently_added")).toBeTruthy();
+
+  // Not on the page...
+  expect(screen.queryByRole("tab")).toBeNull();
+  // ...but in the header, where it switches the page.
+  const header = headerTitle();
+  expect(header.props.segments.map((s: { key: string }) => s.key)).toEqual([
+    "overview",
+    "items",
+  ]);
+  await act(() => header.props.onSelect("items"));
+  expect(screen.getByTestId("library-page")).toBeTruthy();
+  expect(headerTitle().props.selected).toBe("items");
+});
 
 test("opens a movie library on its recommended rows", async () => {
   await renderHome(MOVIES);

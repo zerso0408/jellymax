@@ -4,12 +4,14 @@ import { useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, View } from "react-native";
 import { SystemBars } from "react-native-edge-to-edge";
+import { FloatingSidebarToggle } from "@/components/navigation/SidebarToggle";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import { TabsIndexGate } from "@/components/TabsIndexGate";
 import type { TVNavBarTab } from "@/components/tv/TVNavBar";
 import { TVNavBar } from "@/components/tv/TVNavBar";
 import { Colors } from "@/constants/Colors";
 import useRouter from "@/hooks/useAppRouter";
+import { useAppSidebar } from "@/hooks/useAppSidebar";
 import { DesktopShortcuts } from "@/hooks/useDesktopShortcuts";
 import { NativeTabContentContext } from "@/hooks/useSafeAreaInsets";
 import {
@@ -129,8 +131,25 @@ function TVHomeBackHandler() {
   return null;
 }
 
+// The iPad's sidebar frame, loaded only where it shows: it brings in
+// Reanimated and, through the sidebar, the download and discovery modules,
+// which the layout otherwise reaches only through its screens.
+function SidebarFrameSlot({
+  enabled,
+  children,
+}: {
+  enabled: boolean;
+  children: React.ReactNode;
+}) {
+  if (!enabled) return <View style={{ flex: 1 }}>{children}</View>;
+  const { AppSidebarFrame } =
+    require("@/components/navigation/AppSidebarFrame") as typeof import("@/components/navigation/AppSidebarFrame");
+  return <AppSidebarFrame enabled>{children}</AppSidebarFrame>;
+}
+
 function NativeTabsLayout() {
   const { t } = useTranslation();
+  const appSidebar = useAppSidebar();
   const { settings } = useSettings();
   const watchlists = showsWatchlists(settings);
   const phoneTab = shownPhoneTab(settings);
@@ -176,87 +195,101 @@ function NativeTabsLayout() {
   ];
 
   return (
+    // A wide iPad has the app's sidebar in the tab bar's place: the tabs, the
+    // libraries and the More tab's entries in one list down the left. The
+    // system's own sidebar holds no libraries nor groups of entries.
     <View style={{ flex: 1 }}>
       <SystemBars hidden={false} style='light' />
-      <NativeTabs
-        sidebarAdaptable={false}
-        backgroundColor='#121212'
-        tintColor={Platform.isTV ? undefined : Colors.primary}
-        indicatorColor='#392c3b'
-      >
-        <NativeTabs.Trigger
-          name='(home)'
-          listeners={{ tabPress: () => eventBus.emit("scrollToTop") }}
+      <SidebarFrameSlot enabled={appSidebar}>
+        <NativeTabs
+          sidebarAdaptable={false}
+          hidden={appSidebar}
+          backgroundColor='#121212'
+          tintColor={Platform.isTV ? undefined : Colors.primary}
+          indicatorColor='#392c3b'
         >
-          <NativeTabs.Trigger.Label>{t("tabs.home")}</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon
-            sf='house.fill'
-            src={require("@/assets/icons/house.fill.png")}
-          />
-        </NativeTabs.Trigger>
-        <NativeTabs.Trigger
-          name='(search)'
-          // On tvOS the search role turns the tab into a bare magnifier; without
-          // it the tab keeps its label, as the TV bar always had.
-          // On iPad and Mac the search role turns the tab into a field in the
-          // tab bar, and once it is active iOS hides every other tab until the
-          // search is cleared; there it is a plain tab whose page has the field.
-          role={Platform.isTV || isLargeApple ? undefined : "search"}
-          // A search tab that activates its field when selected is left when
-          // the field closes: iOS goes back to the previous tab. Without the
-          // activation iOS 27 folds the tab into the bar, hence prominent.
-          disableAutomaticSearchActivation
-          prominent={!Platform.isTV && !isLargeApple}
-          listeners={{ tabPress: () => eventBus.emit("searchTabPressed") }}
-        >
-          <NativeTabs.Trigger.Label>
-            {t("tabs.search")}
-          </NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon
-            sf='magnifyingglass'
-            src={require("@/assets/icons/magnifyingglass.png")}
-          />
-        </NativeTabs.Trigger>
-        {Platform.isTV && extraTabs}
-        {/* tvOS can reselect Library while a row opens, popping its new page back to root.
+          <NativeTabs.Trigger
+            name='(home)'
+            listeners={{ tabPress: () => eventBus.emit("scrollToTop") }}
+          >
+            <NativeTabs.Trigger.Label>
+              {t("tabs.home")}
+            </NativeTabs.Trigger.Label>
+            <NativeTabs.Trigger.Icon
+              sf='house.fill'
+              src={require("@/assets/icons/house.fill.png")}
+            />
+          </NativeTabs.Trigger>
+          <NativeTabs.Trigger
+            name='(search)'
+            // On tvOS the search role turns the tab into a bare magnifier; without
+            // it the tab keeps its label, as the TV bar always had.
+            // On iPad and Mac the search role turns the tab into a field in the
+            // tab bar, and once it is active iOS hides every other tab until the
+            // search is cleared; there it is a plain tab whose page has the field.
+            role={Platform.isTV || isLargeApple ? undefined : "search"}
+            // A search tab that activates its field when selected is left when
+            // the field closes: iOS goes back to the previous tab. Without the
+            // activation iOS 27 folds the tab into the bar, hence prominent.
+            disableAutomaticSearchActivation
+            prominent={!Platform.isTV && !isLargeApple}
+            listeners={{ tabPress: () => eventBus.emit("searchTabPressed") }}
+          >
+            <NativeTabs.Trigger.Label>
+              {t("tabs.search")}
+            </NativeTabs.Trigger.Label>
+            <NativeTabs.Trigger.Icon
+              sf='magnifyingglass'
+              src={require("@/assets/icons/magnifyingglass.png")}
+            />
+          </NativeTabs.Trigger>
+          {Platform.isTV && extraTabs}
+          {/* tvOS can reselect Library while a row opens, popping its new page back to root.
             See https://docs.expo.dev/router/advanced/native-tabs/#dismiss-behavior. */}
-        <NativeTabs.Trigger name='(libraries)' disablePopToTop={Platform.isTV}>
-          <NativeTabs.Trigger.Label>
-            {t("tabs.library")}
-          </NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon
-            sf='rectangle.stack.fill'
-            src={require("@/assets/icons/rectangle.stack.fill.png")}
-          />
-        </NativeTabs.Trigger>
-        {/* On a phone the sections the user put in the bar come after
+          <NativeTabs.Trigger
+            name='(libraries)'
+            disablePopToTop={Platform.isTV}
+          >
+            <NativeTabs.Trigger.Label>
+              {t("tabs.library")}
+            </NativeTabs.Trigger.Label>
+            <NativeTabs.Trigger.Icon
+              sf='rectangle.stack.fill'
+              src={require("@/assets/icons/rectangle.stack.fill.png")}
+            />
+          </NativeTabs.Trigger>
+          {/* On a phone the sections the user put in the bar come after
             Library (utils/phoneTabs.ts); they stay in More as well. */}
-        {!Platform.isTV && extraTabs}
-        {/* Favorites, watchlists, downloads, custom links, sessions and
+          {!Platform.isTV && extraTabs}
+          {/* Favorites, watchlists, downloads, custom links, sessions and
             settings: the phone bar keeps four tabs, the rest is in this menu. */}
-        <NativeTabs.Trigger
-          name='(more)'
-          hidden={Platform.isTV}
-          testID='more-tab'
-        >
-          <NativeTabs.Trigger.Label>{t("tabs.more")}</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon
-            sf='ellipsis'
-            src={require("@/assets/icons/ellipsis.png")}
-          />
-        </NativeTabs.Trigger>
-        <NativeTabs.Trigger
-          name='(tv-settings)'
-          hidden={!Platform.isTV}
-          disablePopToTop
-        >
-          <NativeTabs.Trigger.Label>
-            {t("tabs.settings")}
-          </NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon sf='gearshape.fill' />
-        </NativeTabs.Trigger>
-      </NativeTabs>
-      <MiniPlayerBar />
+          <NativeTabs.Trigger
+            name='(more)'
+            hidden={Platform.isTV}
+            testID='more-tab'
+          >
+            <NativeTabs.Trigger.Label>
+              {t("tabs.more")}
+            </NativeTabs.Trigger.Label>
+            <NativeTabs.Trigger.Icon
+              sf='ellipsis'
+              src={require("@/assets/icons/ellipsis.png")}
+            />
+          </NativeTabs.Trigger>
+          <NativeTabs.Trigger
+            name='(tv-settings)'
+            hidden={!Platform.isTV}
+            disablePopToTop
+          >
+            <NativeTabs.Trigger.Label>
+              {t("tabs.settings")}
+            </NativeTabs.Trigger.Label>
+            <NativeTabs.Trigger.Icon sf='gearshape.fill' />
+          </NativeTabs.Trigger>
+        </NativeTabs>
+        {appSidebar && <FloatingSidebarToggle />}
+        <MiniPlayerBar />
+      </SidebarFrameSlot>
       <MusicPlaybackEngine />
     </View>
   );

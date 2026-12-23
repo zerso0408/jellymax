@@ -33,6 +33,7 @@ import {
   getItemNavigation,
   TouchableItemRouter,
 } from "@/components/common/TouchableItemRouter";
+import { useSidebarToggleSpot } from "@/components/navigation/SidebarToggle";
 import { LoadingSkeleton } from "@/components/search/LoadingSkeleton";
 import { RecentSearches } from "@/components/search/RecentSearches";
 import {
@@ -340,6 +341,8 @@ export default function SearchPage() {
   const searchBarRef = useRef<HeaderSearchBarRef>(null);
   const searchFieldRef = useRef<TextInputInstance>(null);
   const navigation = useNavigation();
+  // The tab's root has no back button: the corner is the sidebar button's.
+  useSidebarToggleSpot();
   useLayoutEffect(() => {
     // iPad, Mac and web have the page's own field (SearchBarWide).
     if (pageSearchField) return;

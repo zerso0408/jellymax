@@ -178,6 +178,7 @@
     },
     "settings": {
       "settings_title": "Settings",
+      "overview": "Overview",
       "disabled_by_admin": "Disabled by admin",
       "log_out_button": "Log out",
       "switch_user": {
