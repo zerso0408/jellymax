@@ -3,6 +3,7 @@ import type { TFunction } from "i18next";
 import type { ComponentProps } from "react";
 import { Platform } from "react-native";
 import { HeaderGradient } from "@/components/common/HeaderGradient";
+import { webHeaderOptions, webHeaderSize } from "@/utils/webHeader";
 
 type ICommonScreenOptions = ComponentProps<typeof Stack.Screen>["options"];
 
@@ -23,6 +24,7 @@ export const stackScreenOptions: ICommonScreenOptions = {
   headerTintColor: "white",
   headerBackButtonDisplayMode: "minimal",
   scrollEdgeEffects: { top: "hidden" },
+  ...webHeaderOptions,
   // On TV, UINavigationController must never lay out its opaque bar: it first
   // frames the stack at the bar's 104pt height, then relayouts full-screen,
   // which is the visible upward jump on tab mount.
@@ -80,7 +82,7 @@ export const nestedTabPageScreenOptions: Record<string, ICommonScreenOptions> =
 const watchlistSheetOptions: ICommonScreenOptions = {
   presentation: "modal",
   headerShown: !Platform.isTV,
-  headerStyle: { backgroundColor: "#171717" },
+  headerStyle: { ...webHeaderSize, backgroundColor: "#171717" },
   headerTintColor: "white",
   contentStyle: { backgroundColor: "#171717" },
 };

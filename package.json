@@ -12,6 +12,10 @@
     "ios:tv": "cross-env EXPO_TV=1 expo run:ios",
     "android": "cross-env EXPO_TV=0 expo run:android",
     "android:tv": "cross-env EXPO_TV=1 expo run:android",
+    "web": "cross-env EXPO_TV=0 expo start --web",
+    "build:web": "cross-env EXPO_TV=0 expo export --platform web --output-dir dist-web",
+    "desktop": "bun run --cwd tauri dev",
+    "desktop:build": "bun run --cwd tauri build",
     "build:android:local": "cd android && cross-env NODE_ENV=production ./gradlew assembleRelease",
     "ios:unsigned-build": "cross-env EXPO_TV=0 bun scripts/ios/build-ios.ts --production",
     "ios:unsigned-build:tv": "cross-env EXPO_TV=1 bun scripts/ios/build-ios.ts --production",
@@ -31,7 +35,7 @@
     "e2e:enrich": "python3 e2e/suites/syncplay/enrich.py",
     "e2e:down": "python3 e2e/suites/syncplay/teardown.py",
     "e2e:bench:test": "python3 -m unittest discover -s e2e -t e2e",
-    "test": "bun run typecheck && bun run test:unit && bun run e2e:bench:test && bun run lint && bun run format && bun run i18n:check && bun run doctor",
+    "test": "bun run typecheck && bun run test:unit && bun run e2e:bench:test && bun run lint && bun run format && bun run i18n:check && bun run build:web && bun run doctor",
     "seerr:types": "bun run scripts/seerr/generate-types.ts",
     "seerr:capture": "bun run scripts/seerr/capture.ts",
     "perf": "reassure -- --config jest.perf.config.js",
@@ -40,7 +44,8 @@
     "perf:stability": "reassure check-stability -- --config jest.perf.config.js"
   },
   "overrides": {
-    "uuid": "11.1.1"
+    "uuid": "11.1.1",
+    "@tauri-apps/api": "2.13.0"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.19",
@@ -57,6 +62,10 @@
     "@tanstack/query-sync-storage-persister": "5.107.1",
     "@tanstack/react-query": "5.107.1",
     "@tanstack/react-query-persist-client": "5.107.1",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-deep-link": "^2",
+    "@tauri-apps/plugin-http": "^2",
+    "@tauri-apps/plugin-opener": "^2",
     "axios": "1.21.1",
     "eventemitter3": "^5.0.4",
     "expo": "58.1.4",
@@ -94,11 +103,13 @@
     "expo-task-manager": "~58.0.16",
     "expo-web-browser": "~58.1.0",
     "fflate": "^0.8.4",
+    "hls.js": "^1.7.5",
     "i18next": "27.1.1",
     "jotai": "3.0.2",
     "lodash": "4.18.1",
     "nativewind": "^2.0.11",
     "react": "19.3.0",
+    "react-dom": "19.3.0",
     "react-i18next": "18.0.3",
     "react-native": "npm:react-native-tvos@0.88.1-0",
     "react-native-awesome-slider": "^2.9.0",
@@ -118,10 +129,12 @@
     "react-native-text-ticker": "1.16.0",
     "react-native-track-player": "github:lovegaoshi/react-native-track-player#d371784",
     "react-native-udp": "^4.1.7",
+    "react-native-web": "~0.21.4",
     "react-native-webview": "14.0.1",
     "react-native-worklets": "0.13.1",
     "sonner-native": "0.27.0",
-    "tailwindcss": "3.3.2"
+    "tailwindcss": "3.3.2",
+    "tauri-plugin-libmpv-api": "0.3.2"
   },
   "devDependencies": {
     "@babel/core": "7.29.17",

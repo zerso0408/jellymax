@@ -27,12 +27,13 @@ cadence meant knowing both existed, and nothing would have failed if only one ha
 
 | File | Holds |
 | --- | --- |
+| `constants/DevProxy.ts` | The path under which the dev server passes a browser tab's requests on to Seerr and Streamystats |
 | `constants/Values.ts` | Cross cutting app values with no better home (tab height, carousel height, sheet ratio) |
 | `constants/Keyboard.ts` | What the app passes to the keyboard: the start of the id that keeps the toolbar away from an iOS number pad |
 | `constants/Colors.ts` | Colour tokens |
 | `constants/MediaTypes.ts` | Media type unions |
 | `constants/Images.ts` | Server image requests: the detail page logo height, and the pixel caps and steps on what is asked for |
-| `constants/LibraryOverview.ts` | A library's overview rows: page size, the cap on rows that cannot page, how many recommendation rows, how long the TV sidebar waits before the preview follows |
+| `constants/LibraryOverview.ts` | A library's overview rows: page size, the cap on rows that cannot page, how many recommendation rows, how long the TV sidebar waits before the preview follows, the web's posters beside its sidebar |
 | `constants/TVSizes.ts` | TV poster sizes, gaps, padding, animation timings, how close to the end a growing grid asks for more, where Android TV's top tab bar ends |
 | `constants/TVLaunch.ts` | Android TV launch background color, logo dp size and asset path shared by `plugins/withAndroidTVLaunchBackground.ts` and `components/tv/TVLaunchCover.tsx` |
 | `constants/TVTypography.ts` | TV type scale and the `useScaledTVTypography` hook |
@@ -61,6 +62,14 @@ cadence meant knowing both existed, and nothing would have failed if only one ha
 | `constants/Jellyfin.ts` | The Jellyfin server itself: the name the app gives itself there, the product name that identifies one in its public system info, how long that info is trusted, the two ways it writes an item id, the bracketed forms it also reads one in, and how long a sign-out lets it take to end the session |
 | `constants/Upcoming.ts` | Upcoming episodes: how many are asked per request, on the screen and in the home row |
 | `constants/Hover.ts` | The pointer's hover on iPad and Mac: how much cards, wide rows and buttons grow, the spring, the right-click gesture's hold on an unpatched build, and how long a card stays the anchor of the menu opened on it |
+| `constants/PopoverMenu.ts` | The menus a mouse opens in the browser (`components/common/PopoverMenu.tsx`): their narrowest and widest, the margin kept from the window's edges, the gap to the button they open from |
+| `constants/WebDialog.ts` | How wide a dialog gets in the web build and the desktop app, a question and a phone's bottom sheet |
+| `constants/WebHeader.ts` | The top bar of the web build and the desktop app (`utils/webHeader.ts`): its height, the height of the tabs in it, the inset of its buttons, and the width of a scroll bar there |
+| `constants/WebPlayer.ts` | The player's control bar in the web build and the desktop app: its icon size, the volume's width, storage key and level after silence, how far the skip buttons stay above it, the size of the episode list over it, the color of intro and credits in the timeline |
+| `constants/WebSidebar.ts` | The sidebar of the Libraries and More tabs in the web build and the desktop app: its widths, the narrowest window that gets it, its storage key, how wide settings rows get beside it |
+| `constants/WindowChrome.ts` | The desktop app's own window buttons on Windows (`utils/desktop/windowChrome.ts`): their width, the room the three take from the header |
+| `constants/RowArrows.ts` | The arrows on a horizontal row under a mouse in the browser (`utils/webRowArrows.ts`): their size, their inset from the row's edge, how far one click moves the row |
+| `constants/Login.ts` | The login form's widest, so it stays a form on a tablet, a Mac or a browser window |
 | `constants/Hero.ts` | The home hero cards: the largest font scale they follow on a phone, and the window width from which they follow the system's |
 | `constants/TVDiscovery.ts` | TV home screen tiles: Top Shelf and Android TV recommendations (play link lookup timeout) |
 | `constants/Recommendations.ts` | Similar item rows: how many items a detail page asks the server for, and for which kinds of item |

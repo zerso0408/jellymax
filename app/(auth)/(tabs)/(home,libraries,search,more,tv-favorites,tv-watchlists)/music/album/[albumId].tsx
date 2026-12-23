@@ -32,9 +32,11 @@ import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useMusicPlayer } from "@/providers/MusicPlayerProvider";
 import { squareArtworkSide } from "@/utils/artworkSize";
 import { getJellyfinHeadersForUrl } from "@/utils/customHeaders";
+import { downloadsSupported } from "@/utils/downloadsSupported";
 import { getAudioStreamUrl } from "@/utils/jellyfin/audio/getAudioStreamUrl";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { runtimeTicksToMinutes } from "@/utils/time";
+import { webHeaderSize } from "@/utils/webHeader";
 
 export default function AlbumDetailScreen() {
   const { albumId } = useLocalSearchParams<{ albumId: string }>();
@@ -97,7 +99,7 @@ export default function AlbumDetailScreen() {
     navigation.setOptions({
       title: album?.Name ?? "",
       headerTransparent: true,
-      headerStyle: { backgroundColor: "transparent" },
+      headerStyle: { ...webHeaderSize, backgroundColor: "transparent" },
       headerShadowVisible: false,
       headerRight: Platform.isTV
         ? undefined
@@ -255,25 +257,27 @@ export default function AlbumDetailScreen() {
                 {t("music.shuffle")}
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              onPress={handleDownloadAlbum}
-              disabled={allTracksDownloaded || isDownloading}
-              className='flex items-center justify-center bg-neutral-800 p-3 rounded-full'
-            >
-              {isDownloading ? (
-                <ActivityIndicator size={20} color='white' />
-              ) : (
-                <Ionicons
-                  name={
-                    allTracksDownloaded
-                      ? "checkmark-circle"
-                      : "download-outline"
-                  }
-                  size={20}
-                  color={allTracksDownloaded ? "#22c55e" : "white"}
-                />
-              )}
-            </TouchableOpacity>
+            {downloadsSupported && (
+              <TouchableOpacity
+                onPress={handleDownloadAlbum}
+                disabled={allTracksDownloaded || isDownloading}
+                className='flex items-center justify-center bg-neutral-800 p-3 rounded-full'
+              >
+                {isDownloading ? (
+                  <ActivityIndicator size={20} color='white' />
+                ) : (
+                  <Ionicons
+                    name={
+                      allTracksDownloaded
+                        ? "checkmark-circle"
+                        : "download-outline"
+                    }
+                    size={20}
+                    color={allTracksDownloaded ? "#22c55e" : "white"}
+                  />
+                )}
+              </TouchableOpacity>
+            )}
           </View>
         </View>
       }

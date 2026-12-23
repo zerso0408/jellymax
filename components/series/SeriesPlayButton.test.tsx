@@ -1,4 +1,7 @@
-import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
+import type {
+  BaseItemDto,
+  MediaSourceInfo,
+} from "@jellyfin/sdk/lib/generated-client/models";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render as rntlRender, screen } from "@testing-library/react-native";
 import { episodeCode, SeriesPlayButton } from "./SeriesPlayButton";
@@ -18,6 +21,21 @@ jest.mock("@/utils/atoms/settings", () => ({
   useSettings: () => ({ settings: null }),
 }));
 jest.mock("@/hooks/useDefaultPlaySettings", () => () => ({}));
+let mockAutoVersion: MediaSourceInfo | undefined;
+jest.mock("@/hooks/useAutoVersion", () => ({
+  useAutoVersion: () => ({ mediaSource: mockAutoVersion, isPending: false }),
+}));
+let mockVersionItem: BaseItemDto | undefined;
+jest.mock("@/hooks/useVersionItem", () => ({
+  useVersionItemState: (
+    item: BaseItemDto | undefined,
+    _sources: unknown,
+    versionId: string | undefined,
+  ) => ({
+    versionItem: versionId ? mockVersionItem : item,
+    isPending: false,
+  }),
+}));
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, options: { episode: string }) =>
@@ -42,6 +60,11 @@ const render = (ui: React.ReactElement) =>
   rntlRender(
     <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>,
   );
+
+beforeEach(() => {
+  mockAutoVersion = undefined;
+  mockVersionItem = undefined;
+});
 
 describe("SeriesPlayButton", () => {
   test("names an episode as the rows do", () => {
@@ -78,6 +101,20 @@ describe("SeriesPlayButton", () => {
     );
     expect(screen.getByTestId("play-b")).toHaveTextContent(
       "item_card.resume_episode S2:E4",
+    );
+  });
+
+  test("resumes where the version chosen for the device was left", async () => {
+    mockAutoVersion = { Id: "a-4k" };
+    mockVersionItem = episode("a-4k", 1, 1, {
+      PlaybackPositionTicks: 600_000_000,
+    });
+    await render(
+      <SeriesPlayButton episodes={[episode("a", 1, 1)]} isOffline={false} />,
+    );
+    // Still the episode itself, with that version's resume point.
+    expect(screen.getByTestId("play-a")).toHaveTextContent(
+      "item_card.resume_episode S1:E1",
     );
   });
 

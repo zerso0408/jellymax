@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
-import { TouchableOpacity, View } from "react-native";
+import { Platform, TouchableOpacity, View } from "react-native";
 import { Button } from "@/components/Button";
 import { Image } from "@/components/common/ServerImage";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
@@ -84,6 +84,35 @@ export function SyncPlayPlayback({ items, onClose }: Props) {
     </TouchableOpacity>
   );
 
+  const buttons = (
+    <>
+      {transport(
+        "syncplay-controls-previous",
+        "play-skip-back",
+        t("live_tv.previous"),
+        !disabled && sync.hasPrevious,
+        sync.requestPrevious,
+      )}
+      {transport(
+        "syncplay-controls-play-pause",
+        paused ? "play" : "pause",
+        t(paused ? "syncplay.play" : "syncplay.pause"),
+        !disabled,
+        paused ? sync.requestUnpause : sync.requestPause,
+      )}
+      {transport(
+        "syncplay-controls-next",
+        "play-skip-forward",
+        t("live_tv.next"),
+        !disabled && sync.hasNext,
+        sync.requestNext,
+      )}
+    </>
+  );
+  // The dialog of a desktop window has room for them beside the title. In a
+  // row of their own they hung below the video with nothing next to them.
+  const beside = Platform.OS === "web";
+
   return (
     <View className='rounded-xl bg-neutral-800 p-3' style={{ gap: 12 }}>
       <View className='flex-row items-center'>
@@ -112,48 +141,35 @@ export function SyncPlayPlayback({ items, onClose }: Props) {
             </Text>
           )}
         </View>
-      </View>
-      <View className='flex-row items-center' style={{ gap: 6 }}>
-        {/* Only while the player is closed: with it open it covers this. */}
-        {!watching && (
-          <Button
-            testID='syncplay-watch'
-            color='accent'
-            className='flex-1'
-            disabled={disabled}
-            onPress={() =>
-              void sync
-                .startWatching()
-                .then(onClose)
-                .catch(() => {})
-            }
-          >
-            {t("syncplay.watch")}
-          </Button>
-        )}
-        {watching && <View className='flex-1' />}
-        {transport(
-          "syncplay-controls-previous",
-          "play-skip-back",
-          t("live_tv.previous"),
-          !disabled && sync.hasPrevious,
-          sync.requestPrevious,
-        )}
-        {transport(
-          "syncplay-controls-play-pause",
-          paused ? "play" : "pause",
-          t(paused ? "syncplay.play" : "syncplay.pause"),
-          !disabled,
-          paused ? sync.requestUnpause : sync.requestPause,
-        )}
-        {transport(
-          "syncplay-controls-next",
-          "play-skip-forward",
-          t("live_tv.next"),
-          !disabled && sync.hasNext,
-          sync.requestNext,
+        {beside && (
+          <View className='flex-row items-center ml-3' style={{ gap: 6 }}>
+            {buttons}
+          </View>
         )}
       </View>
+      {(!beside || !watching) && (
+        <View className='flex-row items-center' style={{ gap: 6 }}>
+          {/* Only while the player is closed: with it open it covers this. */}
+          {!watching && (
+            <Button
+              testID='syncplay-watch'
+              color='accent'
+              className='flex-1'
+              disabled={disabled}
+              onPress={() =>
+                void sync
+                  .startWatching()
+                  .then(onClose)
+                  .catch(() => {})
+              }
+            >
+              {t("syncplay.watch")}
+            </Button>
+          )}
+          {watching && <View className='flex-1' />}
+          {!beside && buttons}
+        </View>
+      )}
     </View>
   );
 }

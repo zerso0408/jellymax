@@ -10,6 +10,7 @@ import type { TVNavBarTab } from "@/components/tv/TVNavBar";
 import { TVNavBar } from "@/components/tv/TVNavBar";
 import { Colors } from "@/constants/Colors";
 import useRouter from "@/hooks/useAppRouter";
+import { DesktopShortcuts } from "@/hooks/useDesktopShortcuts";
 import { NativeTabContentContext } from "@/hooks/useSafeAreaInsets";
 import {
   isAtTabRoot,
@@ -18,6 +19,7 @@ import {
   useTVTabRootBackHandler,
 } from "@/hooks/useTVBackHandler";
 import { useSettings } from "@/utils/atoms/settings";
+import { PageBehindPlayerContext } from "@/utils/desktop/heldWindow";
 import { eventBus } from "@/utils/eventBus";
 import { isLargeApple } from "@/utils/largeApple";
 import { shownPhoneTab } from "@/utils/phoneTabs";
@@ -266,11 +268,14 @@ export default function TabLayout() {
   return (
     <TabsIndexGate>
       <TVHomeBackHandler />
+      <DesktopShortcuts />
       {isAndroidTV ? (
         <TVTabLayout />
       ) : (
         <NativeTabContentContext.Provider value>
-          <NativeTabsLayout />
+          <PageBehindPlayerContext.Provider value>
+            <NativeTabsLayout />
+          </PageBehindPlayerContext.Provider>
         </NativeTabContentContext.Provider>
       )}
     </TabsIndexGate>

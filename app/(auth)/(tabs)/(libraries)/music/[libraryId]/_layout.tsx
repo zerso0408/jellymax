@@ -1,8 +1,10 @@
 import { Stack, useLocalSearchParams } from "expo-router";
 import TopTabs from "expo-router/js-top-tabs";
 import { useTranslation } from "react-i18next";
+import { LibrarySidebarFrame } from "@/components/library/LibrarySidebar";
 import { MusicLibraryIdContext } from "@/components/music/MusicLibraryContext";
 import { Colors } from "@/constants/Colors";
+import { webHeaderSize } from "@/utils/webHeader";
 
 const TAB_LABEL_FONT_SIZE = 13;
 const TAB_ITEM_HORIZONTAL_PADDING = 12;
@@ -20,54 +22,56 @@ const Layout = () => {
       <Stack.Screen
         options={{
           title: t("music.title"),
-          headerStyle: { backgroundColor: "black" },
+          headerStyle: { ...webHeaderSize, backgroundColor: "black" },
           headerShadowVisible: false,
         }}
       />
-      <MusicLibraryIdContext value={libraryId}>
-        <TopTabs
-          keyboardDismissMode='none'
-          screenOptions={{
-            tabBarBounces: true,
-            tabBarActiveTintColor: "#FFFFFF",
-            tabBarInactiveTintColor: "#9CA3AF",
-            tabBarLabelStyle: {
-              fontSize: TAB_LABEL_FONT_SIZE,
-              fontWeight: "600",
-              flexWrap: "nowrap",
-            },
-            tabBarItemStyle: {
-              width: "auto",
-              paddingHorizontal: TAB_ITEM_HORIZONTAL_PADDING,
-            },
-            tabBarStyle: { backgroundColor: "black" },
-            animationEnabled: true,
-            // Every tab mounted at once: a lazy tab is a placeholder route, and the
-            // first press on one landed on the tab after it (topTabs.test.ts).
-            lazy: false,
-            swipeEnabled: true,
-            tabBarIndicatorStyle: { backgroundColor: Colors.primary },
-            tabBarScrollEnabled: true,
-          }}
-        >
-          <TopTabs.Screen
-            name='suggestions'
-            options={{ title: t("music.tabs.suggestions") }}
-          />
-          <TopTabs.Screen
-            name='albums'
-            options={{ title: t("music.tabs.albums") }}
-          />
-          <TopTabs.Screen
-            name='artists'
-            options={{ title: t("music.tabs.artists") }}
-          />
-          <TopTabs.Screen
-            name='playlists'
-            options={{ title: t("music.tabs.playlists") }}
-          />
-        </TopTabs>
-      </MusicLibraryIdContext>
+      <LibrarySidebarFrame selectedId={libraryId}>
+        <MusicLibraryIdContext value={libraryId}>
+          <TopTabs
+            keyboardDismissMode='none'
+            screenOptions={{
+              tabBarBounces: true,
+              tabBarActiveTintColor: "#FFFFFF",
+              tabBarInactiveTintColor: "#9CA3AF",
+              tabBarLabelStyle: {
+                fontSize: TAB_LABEL_FONT_SIZE,
+                fontWeight: "600",
+                flexWrap: "nowrap",
+              },
+              tabBarItemStyle: {
+                width: "auto",
+                paddingHorizontal: TAB_ITEM_HORIZONTAL_PADDING,
+              },
+              tabBarStyle: { backgroundColor: "black" },
+              animationEnabled: true,
+              // Every tab mounted at once: a lazy tab is a placeholder route, and the
+              // first press on one landed on the tab after it (topTabs.test.ts).
+              lazy: false,
+              swipeEnabled: true,
+              tabBarIndicatorStyle: { backgroundColor: Colors.primary },
+              tabBarScrollEnabled: true,
+            }}
+          >
+            <TopTabs.Screen
+              name='suggestions'
+              options={{ title: t("music.tabs.suggestions") }}
+            />
+            <TopTabs.Screen
+              name='albums'
+              options={{ title: t("music.tabs.albums") }}
+            />
+            <TopTabs.Screen
+              name='artists'
+              options={{ title: t("music.tabs.artists") }}
+            />
+            <TopTabs.Screen
+              name='playlists'
+              options={{ title: t("music.tabs.playlists") }}
+            />
+          </TopTabs>
+        </MusicLibraryIdContext>
+      </LibrarySidebarFrame>
     </>
   );
 };

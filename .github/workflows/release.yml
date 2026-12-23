@@ -1,6 +1,7 @@
 name: 🚀 Release (EAS build + submit)
 
-# On merge to main, build all targets on EAS in parallel via custom bun
+# Started by hand only ("Run workflow"): a push to main must not send anything
+# to the stores. Builds all targets on EAS in parallel via custom bun
 # build configs. Each target is gated by its OWN GitHub Environment approval,
 # so any subset can be approved independently in "Review pending deployments"
 # (reject or ignore the rest — rejected jobs fail, ignored jobs wait up to
@@ -22,8 +23,6 @@ concurrency:
   queue: max
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 jobs:

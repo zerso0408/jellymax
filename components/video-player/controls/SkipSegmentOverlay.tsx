@@ -1,13 +1,14 @@
 import type { FC } from "react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { WEB_PLAYER_BAR_CLEARANCE } from "@/constants/WebPlayer";
 import { useControlsSafeAreaInsets } from "@/hooks/useControlsSafeAreaInsets";
 import NextEpisodeCountDownButton from "./NextEpisodeCountDownButton";
 import SkipButton from "./SkipButton";
@@ -52,7 +53,8 @@ interface Props {
 //          hidden, so it does not drift away from the edge.
 const HIDDEN_BOTTOM = 24;
 const EDGE_RIGHT = 24;
-const VISIBLE_BOTTOM = 65;
+// The web's bar stands under the timeline and is higher.
+const VISIBLE_BOTTOM = Platform.OS === "web" ? WEB_PLAYER_BAR_CLEARANCE : 65;
 // Left shift used only while the controls show the chapters icon in the bottom
 // right corner, so the buttons never crowd it.
 const CHAPTERS_RIGHT = 52;

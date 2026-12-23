@@ -7,7 +7,9 @@ package-lock.json
 .expo/
 dist/
 dist-web/
-desktop/
+tauri/portable/
+tauri/.libmpv-download/
+/desktop/
 web-build/
 .tsbuildinfo
 

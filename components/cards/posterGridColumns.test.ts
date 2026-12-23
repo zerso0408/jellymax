@@ -1,4 +1,4 @@
-import { posterGridColumns } from "./posterGridColumns";
+import { panePosterColumns, posterGridColumns } from "./posterGridColumns";
 
 describe("posterGridColumns", () => {
   test.each([
@@ -10,5 +10,15 @@ describe("posterGridColumns", () => {
     ["a desktop-sized window", 1600, 6],
   ])("gives %s (%i wide) %i columns", (_, width, columns) => {
     expect(posterGridColumns(width)).toBe(columns);
+  });
+});
+
+describe("panePosterColumns", () => {
+  it.each([
+    [400, 3],
+    [1168, 7],
+    [2328, 14],
+  ])("a pane of %i points gets %i columns", (width, columns) => {
+    expect(panePosterColumns(width)).toBe(columns);
   });
 });

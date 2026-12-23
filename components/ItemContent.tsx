@@ -34,12 +34,13 @@ import {
   LARGE_WINDOW_PLAY_WIDTH,
 } from "@/constants/HomeLayout";
 import { LOGO_HEIGHT } from "@/constants/Images";
-import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
+import { WEB_HEADER_INSET } from "@/constants/WebHeader";
 import { useEndsAt } from "@/hooks/useEndsAt";
 import { useItemQueryOptions } from "@/hooks/useItemQuery";
 import { useKidsMode } from "@/hooks/useKidsMode";
 import { useLargeWindow } from "@/hooks/useLargeWindow";
 import { useOrientation } from "@/hooks/useOrientation";
+import { usePlayOptions } from "@/hooks/usePlayOptions";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useVersionItemState } from "@/hooks/useVersionItem";
 import * as ScreenOrientation from "@/packages/expo-screen-orientation";
@@ -70,7 +71,9 @@ const LANDSCAPE_HEADER_HEIGHT = 230;
 const WIDE_HEADER_RATIO = 0.5;
 /** ...but never more of the window's height than this, in landscape. */
 const WIDE_HEADER_SHARE = 0.6;
-const WIDE_CONTENT_INSET = 32;
+// In the browser and the desktop app the text starts where the rows and the
+// header's back button do.
+const WIDE_CONTENT_INSET = Platform.OS === "web" ? WEB_HEADER_INSET : 32;
 /** Above the content, which the page draws 50 points up into the header. */
 const WIDE_LOGO_BOTTOM = 90;
 /** About four lines of the full-width overview before "Show more". */
@@ -129,9 +132,18 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
   const headerImageHeight =
     item?.Type === "Movie" ? MOVIE_HEADER_HEIGHT : HEADER_HEIGHT;
 
-  const [selectedOptions, setSelectedOptions] = useState<
-    SelectedOptions | undefined
-  >(undefined);
+  const {
+    selectedOptions,
+    pickOptions,
+    isVersionPending: isChoicePending,
+    choosesVersion,
+  } = usePlayOptions({
+    item,
+    itemWithSources,
+    settings,
+    offline: isOffline,
+    downloadedTracks,
+  });
 
   // On Jellyfin 12 each version keeps its own resume point and played state.
   // A downloaded item keeps the page as it was: Play can open the download,
@@ -194,14 +206,6 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
     return full ? withVersion(full) : null;
   }, [queryClient, fullItemQuery, withVersion]);
 
-  // Use itemWithSources for play settings since it has MediaSources data
-  const {
-    defaultAudioIndex,
-    defaultBitrate,
-    defaultMediaSource,
-    defaultSubtitleIndex,
-  } = useDefaultPlaySettings(itemWithSources ?? item, settings);
-
   const logoUrl = useMemo(
     () =>
       getItemImageUrl(api, item, "logo", {
@@ -217,23 +221,6 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
   const loading = useMemo(() => {
     return Boolean(logoUrl && loadingLogo);
   }, [loadingLogo, logoUrl]);
-
-  // Needs to automatically change the selected to the default values for default indexes.
-  useEffect(() => {
-    setSelectedOptions(() => ({
-      bitrate: defaultBitrate,
-      mediaSource: defaultMediaSource ?? undefined,
-      subtitleIndex:
-        downloadedTracks?.subtitleStreamIndex ?? defaultSubtitleIndex ?? -1,
-      audioIndex: downloadedTracks?.audioStreamIndex ?? defaultAudioIndex,
-    }));
-  }, [
-    defaultAudioIndex,
-    defaultBitrate,
-    defaultSubtitleIndex,
-    defaultMediaSource,
-    downloadedTracks,
-  ]);
 
   useEffect(() => {
     if (!Platform.isTV && itemWithSources) {
@@ -309,7 +296,7 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
         colors={actionColors}
         solid
         // The resume point shown is still the primary version's.
-        disabled={isVersionPending}
+        disabled={isVersionPending || isChoicePending}
       />
       <View className='w-1' />
       <SyncPlayQueueButton
@@ -323,7 +310,8 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
       {!isOffline && (
         <MediaSourceButton
           selectedOptions={selectedOptions}
-          setSelectedOptions={setSelectedOptions}
+          setSelectedOptions={pickOptions}
+          keepsVersion={choosesVersion}
           item={itemWithSources}
           colors={actionColors}
         />

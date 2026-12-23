@@ -6,7 +6,8 @@
  * why six icons side by side never looked like a set.
  *
  * `SymbolView` resolves one name per platform to that platform's own icon
- * system: SF Symbols on iOS, Material Symbols on Android. Each is internally
+ * system: SF Symbols on iOS, Material Symbols on Android and web (the same
+ * font, so web takes the Android names). Each is internally
  * consistent by construction, and the iOS side matches the SF Symbols the tab
  * bar already uses. The Android font ships bundled with `expo-symbols`, so
  * nothing is fetched at runtime and offline mode is unaffected.
@@ -15,8 +16,9 @@
  * or earlier — a symbol added later renders as a blank box on older devices.
  */
 
-import { Feather } from "@expo/vector-icons";
+import { Feather, MaterialIcons } from "@expo/vector-icons";
 import { SymbolView } from "expo-symbols";
+import { Platform } from "react-native";
 import { HEADER_ICON_SIZE } from "./HeaderButton";
 
 /**
@@ -82,6 +84,18 @@ const FALLBACK_GLYPHS: Partial<
   castConnected: "cast",
 };
 
+/**
+ * The "on" states on web. The symbol font holds outlines only, so a toggle drew
+ * the same glyph on and off; the older Material set has them filled.
+ */
+const WEB_FILLED_GLYPHS: Partial<
+  Record<HeaderIconName, keyof typeof MaterialIcons.glyphMap>
+> = {
+  favorited: "favorite",
+  watchlisted: "bookmark",
+  played: "check-circle",
+};
+
 interface Props {
   name: HeaderIconName;
   /** Defaults to white; pass a colour to signal a toggle's "on" state. */
@@ -96,10 +110,17 @@ export const HeaderIcon: React.FC<Props> = ({
   size = HEADER_ICON_SIZE,
 }) => {
   const fallbackGlyph = FALLBACK_GLYPHS[name];
+  const symbol = HEADER_ICONS[name];
+  const filledGlyph =
+    Platform.OS === "web" ? WEB_FILLED_GLYPHS[name] : undefined;
+
+  if (filledGlyph) {
+    return <MaterialIcons name={filledGlyph} size={size} color={tintColor} />;
+  }
 
   return (
     <SymbolView
-      name={HEADER_ICONS[name]}
+      name={{ ...symbol, web: symbol.android }}
       size={size}
       tintColor={tintColor}
       resizeMode='scaleAspectFit'

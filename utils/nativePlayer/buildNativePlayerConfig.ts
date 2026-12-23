@@ -43,6 +43,7 @@ import {
 import { resolveStartTicks } from "@/utils/directPlayer/sessionPosition";
 import { withAcceptLanguageForUrl } from "@/utils/jellyfin/acceptLanguage";
 import { autoBitrateOptions } from "@/utils/jellyfin/autoBitrateOptions";
+import { autoMediaSource } from "@/utils/jellyfin/autoVersion";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { resolveMaxStreamingBitrate } from "@/utils/jellyfin/maxStreamingBitrate";
 import { getStreamUrl } from "@/utils/jellyfin/media/getStreamUrl";
@@ -483,6 +484,10 @@ export async function buildNativePlayerConfig(params: {
    * keeps the measure before rather than measure what that stream leaves.
    */
   linkInUse?: boolean;
+  /** Says whether each version keeps its own resume point. */
+  serverVersion?: string | null;
+  /** Off where the item does not start at the user's own resume point. */
+  resumesVersion?: boolean;
 }): Promise<{
   config: NativePlayerConfig;
   seed: NativePlayerSessionSeed;
@@ -512,6 +517,38 @@ export async function buildNativePlayerConfig(params: {
     item.UserData?.PlaybackPositionTicks,
     item,
   );
+  // A request that names no quality (a Play command from another client, a
+  // Top Shelf tile, a SyncPlay group) plays at the default one, but for Live
+  // TV, which plays uncapped.
+  const bitrateValue = withDefaultBitrate(
+    liveTvBitrateRequest(item, req.bitrateValue),
+    settings.defaultBitrate,
+  );
+  // Before the version is chosen, which goes by what Auto measures.
+  let maxStreamingBitrate: number | undefined;
+  if (!offline) {
+    if (!api || !userId) return null;
+    maxStreamingBitrate = params.maxStreamingBitrate
+      ? params.maxStreamingBitrate.value
+      : await resolveMaxStreamingBitrate(
+          api,
+          bitrateValue,
+          autoBitrateOptions(settings),
+          { linkInUse: params.linkInUse === true },
+        );
+  }
+  // The same callers name no version either: the one that suits this device.
+  const requestedSourceId =
+    req.mediaSourceId ??
+    (offline
+      ? undefined
+      : (autoMediaSource(item, {
+          api,
+          settings,
+          quality: bitrateValue,
+          serverVersion: params.serverVersion,
+          resumes: params.resumesVersion,
+        })?.Id ?? undefined));
   // Callers that already resolved tracks (the item pages) pass them in; the
   // ones that can't — top shelf, WebSocket Play commands, any bare
   // playMedia({ itemId }) — would otherwise fall through to the server's
@@ -525,16 +562,9 @@ export async function buildNativePlayerConfig(params: {
     requested: {
       audioIndex: req.audioIndex,
       subtitleIndex: req.subtitleIndex,
-      mediaSourceId: req.mediaSourceId,
+      mediaSourceId: requestedSourceId,
     },
   });
-  // A request that names no quality (a Play command from another client, a
-  // Top Shelf tile, a SyncPlay group) plays at the default one, but for Live
-  // TV, which plays uncapped.
-  const bitrateValue = withDefaultBitrate(
-    liveTvBitrateRequest(item, req.bitrateValue),
-    settings.defaultBitrate,
-  );
   // The decoding engine — device profile and config must agree on it (see
   // getActivePlayerType).
   const engine = getActivePlayerType(settings);
@@ -545,7 +575,6 @@ export async function buildNativePlayerConfig(params: {
   // ExoPlayer sidecars the config could not deliver from the cache, index →
   // remote URL. Empty for mpv, which fetches its own sidecars, and offline.
   let subtitleRemoteUrls: Record<number, string> = {};
-  let maxStreamingBitrate: number | undefined;
   if (offline && downloadedItem) {
     stream = {
       url: downloadedItem.videoFilePath,
@@ -554,14 +583,6 @@ export async function buildNativePlayerConfig(params: {
     };
   } else {
     if (!api || !userId) return null;
-    maxStreamingBitrate = params.maxStreamingBitrate
-      ? params.maxStreamingBitrate.value
-      : await resolveMaxStreamingBitrate(
-          api,
-          bitrateValue,
-          autoBitrateOptions(settings),
-          { linkInUse: params.linkInUse === true },
-        );
     const res = await getStreamUrl({
       api,
       item,
@@ -569,7 +590,7 @@ export async function buildNativePlayerConfig(params: {
       userId,
       audioStreamIndex: audioIndex,
       maxStreamingBitrate,
-      mediaSourceId: req.mediaSourceId,
+      mediaSourceId: requestedSourceId,
       subtitleStreamIndex: subtitleIndex,
       deviceProfile: generateDeviceProfile({
         player: engine,
@@ -824,7 +845,7 @@ export async function buildNativePlayerConfig(params: {
       offline,
       downloadedItem,
       stream,
-      mediaSourceId: req.mediaSourceId ?? mediaSource.Id ?? undefined,
+      mediaSourceId: requestedSourceId ?? mediaSource.Id ?? undefined,
       bitrateValue,
       maxStreamingBitrate,
       audioIndex,

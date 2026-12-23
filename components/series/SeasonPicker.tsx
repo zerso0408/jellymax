@@ -24,6 +24,7 @@ import {
   getDownloadedEpisodesForSeason,
   keepThroughDownloadRefresh,
 } from "@/utils/downloads/offline-series";
+import { downloadsSupported } from "@/utils/downloadsSupported";
 import {
   adjacentSeasons,
   findRememberedSeason,
@@ -284,12 +285,14 @@ export const SeasonPicker: React.FC<Props> = ({ item, initialSeasonIndex }) => {
         >
           {episodes?.length && !isOffline ? (
             <View className='flex flex-row items-center' style={{ gap: 8 }}>
-              <DownloadItems
-                title={t("item_card.download.download_season")}
-                items={episodes || []}
-                MissingDownloadIconComponent={SeasonDownloadIcon}
-                DownloadedIconComponent={SeasonDownloadedIcon}
-              />
+              {downloadsSupported && (
+                <DownloadItems
+                  title={t("item_card.download.download_season")}
+                  items={episodes || []}
+                  MissingDownloadIconComponent={SeasonDownloadIcon}
+                  DownloadedIconComponent={SeasonDownloadedIcon}
+                />
+              )}
               <PlayedStatus items={episodes || []} />
               <SyncPlayQueueButton items={episodes || []} variant='icon' />
             </View>

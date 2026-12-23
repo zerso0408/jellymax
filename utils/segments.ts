@@ -216,3 +216,19 @@ export const fetchAndParseSegments = async (
   const newSegments = await fetchMediaSegments(itemId, api);
   return newSegments ?? fetchLegacySegments(itemId, api);
 };
+
+/** The intro and the credits as shares of the playing time, for a timeline. */
+export const timelineSegments = (
+  segments: SegmentBuckets | undefined,
+  durationMs: number,
+): { left: number; width: number }[] => {
+  if (!segments || durationMs <= 0) return [];
+  const share = (seconds: number) =>
+    Math.min(1, Math.max(0, (seconds * 1000) / durationMs));
+  return [...segments.introSegments, ...segments.creditSegments]
+    .map(({ startTime, endTime }) => ({
+      left: share(startTime),
+      width: share(endTime) - share(startTime),
+    }))
+    .filter(({ width }) => width > 0);
+};

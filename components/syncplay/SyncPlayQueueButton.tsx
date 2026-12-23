@@ -1,11 +1,13 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View, type ViewInstance } from "react-native";
 import { toast } from "sonner-native";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
+import { noteMenuRect } from "@/utils/menuAnchor";
 import { syncPlayQueueIds } from "@/utils/syncplay/queueItems";
 import type { SyncPlayQueueMode } from "@/utils/syncplay/types";
 
@@ -38,6 +40,7 @@ export function SyncPlayQueueButton({
 }: Props) {
   const { t } = useTranslation();
   const { showActionSheetWithOptions } = useActionSheet();
+  const buttonRef = useRef<ViewInstance>(null);
   const isOffline = useOfflineMode();
   const { enabled, connected, busy, queueItems } = useSyncPlay();
   const ids = syncPlayQueueIds(items);
@@ -49,7 +52,19 @@ export function SyncPlayQueueButton({
       .then(() => toast.success(t("syncplay.added_to_queue")))
       .catch(() => toast.error(t("syncplay.errors.request_failed")));
 
-  const choose = () =>
+  const choose = () => {
+    // On web the menu opens under the button.
+    const box = (
+      buttonRef.current as unknown as HTMLElement | null
+    )?.getBoundingClientRect?.();
+    if (box) {
+      noteMenuRect({
+        x: box.left,
+        y: box.top,
+        width: box.width,
+        height: box.height,
+      });
+    }
     showActionSheetWithOptions(
       {
         options: [
@@ -64,6 +79,7 @@ export function SyncPlayQueueButton({
         if (index === 1) add("Queue");
       },
     );
+  };
 
   const icon = (
     <MaterialCommunityIcons
@@ -75,6 +91,7 @@ export function SyncPlayQueueButton({
 
   return (
     <TouchableOpacity
+      ref={buttonRef}
       testID='syncplay-queue-add'
       accessibilityRole='button'
       accessibilityLabel={t("syncplay.add_to_queue")}

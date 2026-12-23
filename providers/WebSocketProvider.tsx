@@ -220,16 +220,18 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
 
     // React Native's WebSocket takes request headers as a third argument (the
     // DOM typings don't know about it), so a server behind an access gateway
-    // can complete the upgrade handshake.
+    // can complete the upgrade handshake. A browser's takes none, and Chromium
+    // closed every socket (1006) that was given the argument all the same.
     const headers = withAcceptLanguage(
       getJellyfinHeaders(api.basePath),
       acceptLanguage,
     );
-    const newWebSocket = hasHeaders(headers)
-      ? new (WebSocket as unknown as RNWebSocketConstructor)(url, undefined, {
-          headers,
-        })
-      : new WebSocket(url);
+    const newWebSocket =
+      Platform.OS !== "web" && hasHeaders(headers)
+        ? new (WebSocket as unknown as RNWebSocketConstructor)(url, undefined, {
+            headers,
+          })
+        : new WebSocket(url);
     socketLifecycle.setSocket(newWebSocket);
     let keepAliveInterval: ReturnType<typeof setInterval> | null = null;
 

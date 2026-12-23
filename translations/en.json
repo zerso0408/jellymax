@@ -1,4 +1,9 @@
 {
+  "window_controls": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore"
+  },
   "server_url": {
     "resolving": "Checking…",
     "resolved": "→ {{url}}",
@@ -891,6 +896,8 @@
     }
   },
   "common": {
+    "collapse_sidebar": "Collapse sidebar",
+    "expand_sidebar": "Expand sidebar",
     "no_results": "No results",
     "no_trailer_available": "No trailer available",
     "video": "Video",
@@ -917,7 +924,9 @@
     "loading": "Loading...",
     "seeAll": "See all",
     "close": "Close",
-    "something_went_wrong": "Something went wrong"
+    "something_went_wrong": "Something went wrong",
+    "scroll_back": "Scroll back",
+    "scroll_forward": "Scroll forward"
   },
   "search": {
     "search": "Search...",
@@ -1233,6 +1242,8 @@
     "ends_at": "Ends at {{time}}",
     "zoom_to_fill": "Zoom to fill",
     "picture_in_picture": "Picture in picture",
+    "fullscreen": "Full screen",
+    "exit_fullscreen": "Exit full screen",
     "subtitle_sync": "Subtitle sync",
     "audio_sync": "Audio sync",
     "volume_boost": "Volume boost",

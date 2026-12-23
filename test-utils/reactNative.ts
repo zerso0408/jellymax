@@ -1,7 +1,7 @@
 import { AppState, Platform } from "react-native";
 
 type PlatformOverrides = {
-  OS?: "ios" | "android";
+  OS?: "ios" | "android" | "web";
   isTV?: boolean;
 };
 

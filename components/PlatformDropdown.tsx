@@ -1,27 +1,36 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, StyleSheet, TouchableOpacity, View } from "react-native";
+import {
+  Platform,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+  type ViewInstance,
+} from "react-native";
 import { FixedOrderMenu } from "@/components/common/FixedOrderMenu";
+import {
+  openPopoverMenu,
+  type PopoverMenuSection,
+} from "@/components/common/PopoverMenu";
 import { SheetScrollView } from "@/components/common/SheetContent";
 import { Text } from "@/components/common/Text";
 import { Colors } from "@/constants/Colors";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
+import { hasSwiftUI } from "@/utils/swiftUI";
 
-// @expo/ui's SwiftUI native module (ExpoUI) does not exist in tvOS builds.
-// A static top-level import evaluates requireNativeModule('ExpoUI') at module
-// load and crashes the entire route tree on tvOS (expo-router requires every
-// route file). Load it lazily and only off-TV; TV never renders these.
-const { Button, Host } = Platform.isTV
-  ? ({} as typeof import("@expo/ui/swift-ui"))
-  : require("@expo/ui/swift-ui");
+// @expo/ui's SwiftUI views exist only where hasSwiftUI holds; a static import
+// crashes the route tree on tvOS and on web at module load. Load them lazily.
+const { Button, Host } = hasSwiftUI
+  ? require("@expo/ui/swift-ui")
+  : ({} as typeof import("@expo/ui/swift-ui"));
 const {
   accessibilityLabel: menuAccessibilityLabel,
   accessibilityValue: menuAccessibilityValue,
   disabled,
-} = Platform.isTV
-  ? ({} as typeof import("@expo/ui/swift-ui/modifiers"))
-  : require("@expo/ui/swift-ui/modifiers");
+} = hasSwiftUI
+  ? require("@expo/ui/swift-ui/modifiers")
+  : ({} as typeof import("@expo/ui/swift-ui/modifiers"));
 
 // Option types
 export type RadioOption<T = any> = {
@@ -209,6 +218,117 @@ const BottomSheetContent: React.FC<{
         <OptionGroupComponent key={index} group={group} />
       ))}
     </SheetScrollView>
+  );
+};
+
+/** The groups as a popover's sections, each choice reported as the sheet reports it. */
+const popoverSections = (
+  groups: OptionGroup[],
+  onOptionSelect?: (value?: any) => void,
+): PopoverMenuSection[] =>
+  groups.map((group) => ({
+    title: group.title,
+    items: group.options.map((option) => ({
+      label: option.label,
+      disabled: option.disabled,
+      selected:
+        option.type === "radio"
+          ? option.selected
+          : option.type === "toggle"
+            ? option.value
+            : undefined,
+      toggle: option.type === "toggle",
+      onPress: () => {
+        if (option.type === "toggle") {
+          option.onToggle();
+          onOptionSelect?.(option.value);
+          return;
+        }
+        option.onPress();
+        if (option.type === "radio") onOptionSelect?.(option.value);
+      },
+    })),
+  }));
+
+/**
+ * The browser's dropdown: a menu under the trigger, as a desktop app opens
+ * one, rather than the sheet a phone slides up.
+ */
+const WebDropdown: React.FC<{
+  trigger?: React.ReactNode;
+  title?: string;
+  groups: OptionGroup[];
+  disabled?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  onOptionSelect?: (value?: any) => void;
+  accessibilityLabel?: string;
+  accessibilityValue?: string;
+}> = ({
+  trigger,
+  title,
+  groups,
+  disabled: isDisabled,
+  open,
+  onOpenChange,
+  onOptionSelect,
+  accessibilityLabel,
+  accessibilityValue,
+}) => {
+  const { t } = useTranslation();
+  const anchorRef = useRef<ViewInstance>(null);
+
+  const show = useCallback(() => {
+    const box = (
+      anchorRef.current as unknown as HTMLElement | null
+    )?.getBoundingClientRect?.();
+    openPopoverMenu({
+      anchor: box
+        ? { x: box.left, y: box.top, width: box.width, height: box.height }
+        : { x: 0, y: 0, width: 0, height: 0 },
+      title,
+      // A choice closes the menu as a click beside it does.
+      sections: popoverSections(groups, onOptionSelect).map((section) => ({
+        ...section,
+        items: section.items.map((item) => ({
+          ...item,
+          onPress: () => {
+            onOpenChange?.(false);
+            item.onPress();
+          },
+        })),
+      })),
+      onDismiss: () => onOpenChange?.(false),
+    });
+  }, [groups, title, onOptionSelect, onOpenChange]);
+
+  // A caller that opens the menu itself (a long press elsewhere) sets `open`.
+  // Only the change opens it: new groups while it is open stay for next time.
+  const showRef = useRef(show);
+  showRef.current = show;
+  useEffect(() => {
+    if (open && !isDisabled) showRef.current();
+  }, [open, isDisabled]);
+
+  return (
+    <TouchableOpacity
+      ref={anchorRef}
+      onPress={() => {
+        onOpenChange?.(true);
+        if (open === undefined) show();
+      }}
+      activeOpacity={0.7}
+      disabled={isDisabled}
+      accessibilityRole='button'
+      accessibilityLabel={accessibilityLabel}
+      accessibilityValue={
+        accessibilityLabel === undefined
+          ? undefined
+          : { text: accessibilityValue ?? "" }
+      }
+    >
+      {trigger || <Text className='text-white'>{t("common.open_menu")}</Text>}
+    </TouchableOpacity>
   );
 };
 
@@ -402,6 +522,22 @@ const PlatformDropdownComponent = ({
           </FixedOrderMenu>
         </Host>
       </View>
+    );
+  }
+
+  if (Platform.OS === "web") {
+    return (
+      <WebDropdown
+        trigger={trigger}
+        title={title}
+        groups={groups}
+        disabled={isDisabled}
+        open={controlledOpen}
+        onOpenChange={controlledOnOpenChange}
+        onOptionSelect={onOptionSelect}
+        accessibilityLabel={accessibilityLabel}
+        accessibilityValue={accessibilityValue}
+      />
     );
   }
 

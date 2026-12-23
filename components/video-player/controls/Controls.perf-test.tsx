@@ -6,6 +6,11 @@ import { resetPerfRunState } from "@/test-utils/perfRun";
 import { JotaiQueryWrapper } from "@/test-utils/queryWrapper";
 import { makeSharedValue } from "@/test-utils/reanimated";
 
+// The web's bar loads SyncPlay, and with it the native player.
+jest.mock("@/components/video-player/controls/WebControlBar", () => ({
+  WebControlBar: () => null,
+  WebBufferingIndicator: () => null,
+}));
 jest.mock(
   "expo-key-event",
   () => jest.requireActual("@/test-utils/playerControlsNative").keyEventModule,

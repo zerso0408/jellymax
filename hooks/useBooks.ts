@@ -53,6 +53,7 @@ import {
   getBookProgress,
   type LocalBookProgress,
 } from "@/utils/books/progress";
+import { downloadsSupported } from "@/utils/downloadsSupported";
 import { nextStartIndex } from "@/utils/jellyfin/search";
 
 export const bookQueryKeys = {
@@ -321,7 +322,7 @@ export const useBookDownload = (item: BaseItemDto | null | undefined) => {
     if (itemId) deleteBookDownload(itemId);
   }, [itemId]);
 
-  return { state, download, remove, canDownload: !!api };
+  return { state, download, remove, canDownload: downloadsSupported && !!api };
 };
 
 /**

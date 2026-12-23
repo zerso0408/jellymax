@@ -29,6 +29,8 @@ export const SettingsSearchField: React.FC<{
         autoCorrect={false}
         returnKeyType='search'
         className='flex-1 ml-2 text-white text-base'
+        // A browser's text field has a width of its own, past the web's sidebar.
+        style={{ minWidth: 0 }}
       />
       {value.length > 0 && (
         <TouchableOpacity
@@ -48,7 +50,9 @@ export const SettingsSearchField: React.FC<{
 export const SettingsSearchResults: React.FC<{
   query: string;
   categories: readonly SettingsCategory[];
-}> = ({ query, categories }) => {
+  /** In place of pushing the screen. */
+  onOpen?: (category: SettingsCategory) => void;
+}> = ({ query, categories, onOpen }) => {
   const { t } = useTranslation();
   const router = useRouter();
   const hits = useMemo(
@@ -77,7 +81,11 @@ export const SettingsSearchResults: React.FC<{
               : t(hit.category.titleKey)
           }
           showArrow
-          onPress={() => router.push(hit.category.route as never)}
+          onPress={() =>
+            onOpen
+              ? onOpen(hit.category)
+              : router.push(hit.category.route as never)
+          }
         />
       ))}
     </ListGroup>

@@ -44,3 +44,9 @@ export const TV_LIBRARY_SEGMENT_FOCUS_DELAY_MS = 150;
  * than a full page's inset.
  */
 export const TV_LIBRARY_PANE_PADDING = 32;
+
+/**
+ * About how wide a poster of a library's full list is beside the web's sidebar
+ * (constants/WebSidebar.ts).
+ */
+export const WEB_LIBRARY_POSTER_WIDTH = 164;

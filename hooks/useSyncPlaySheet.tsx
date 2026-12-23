@@ -1,4 +1,5 @@
-import { useCallback, useState } from "react";
+import { usePathname } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { SheetScrollView } from "@/components/common/SheetContent";
 import { SyncPlayPanel } from "@/components/syncplay/SyncPlayPanel";
@@ -19,6 +20,14 @@ function SyncPlaySheetContent({
   // The sheet stands still while a queue entry is dragged: on iOS its own
   // pan would otherwise take the drag and scroll instead.
   const [dragging, setDragging] = useState(false);
+  // On web the player is a page under this dialog, so it makes way when the
+  // group starts playing. The native player covers it by itself.
+  const inPlayer = usePathname().endsWith("/player/direct-player");
+  const wasInPlayer = useRef(inPlayer);
+  useEffect(() => {
+    if (Platform.OS === "web" && inPlayer && !wasInPlayer.current) onClose();
+    wasInPlayer.current = inPlayer;
+  }, [inPlayer, onClose]);
   return (
     <SheetScrollView
       keyboardShouldPersistTaps='handled'

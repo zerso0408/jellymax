@@ -13,13 +13,13 @@ import {
   Platform,
   RefreshControl,
   TextInput,
-  useWindowDimensions,
   View,
 } from "react-native";
 import { BookCard } from "@/components/books/BookCard";
 import { HeaderButton } from "@/components/common/HeaderButton";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
+import { LibrarySidebarFrame } from "@/components/library/LibrarySidebar";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
 import { BOOK_CONTINUE_ROW_LIMIT } from "@/constants/Books";
 import { Colors } from "@/constants/Colors";
@@ -33,6 +33,7 @@ import {
   useDownloadedBooks,
 } from "@/hooks/useBooks";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { useSidebarPane } from "@/hooks/useSidebarPane";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import {
   audiobookLibraryHref,
@@ -57,14 +58,22 @@ const audiobooksHref = (libraryId: string) =>
  * e-books could be read. The logic of
  * the lists is covered by utils/books/library.test.ts.
  */
-export default function BookLibraryScreen() {
+export default function BookLibraryPage() {
   const { libraryId } = useLocalSearchParams<{ libraryId: string }>();
+  return (
+    <LibrarySidebarFrame selectedId={libraryId}>
+      <BookLibraryScreen libraryId={libraryId} />
+    </LibrarySidebarFrame>
+  );
+}
+
+const BookLibraryScreen: React.FC<{ libraryId: string }> = ({ libraryId }) => {
   const { t } = useTranslation();
   const router = useRouter();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
-  const { width: windowWidth } = useWindowDimensions();
+  const { listWidth } = useSidebarPane();
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
 
@@ -186,11 +195,11 @@ export default function BookLibraryScreen() {
   const columns = Math.max(
     2,
     Math.floor(
-      (windowWidth - GRID_PADDING * 2 + GRID_GAP) / (MIN_CARD_WIDTH + GRID_GAP),
+      (listWidth - GRID_PADDING * 2 + GRID_GAP) / (MIN_CARD_WIDTH + GRID_GAP),
     ),
   );
   const cardWidth =
-    (windowWidth - GRID_PADDING * 2 - GRID_GAP * (columns - 1)) / columns;
+    (listWidth - GRID_PADDING * 2 - GRID_GAP * (columns - 1)) / columns;
 
   const reading = useMemo(
     () =>
@@ -328,4 +337,4 @@ export default function BookLibraryScreen() {
       />
     </View>
   );
-}
+};

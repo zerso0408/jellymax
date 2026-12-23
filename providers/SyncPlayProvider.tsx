@@ -11,7 +11,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useWebSocketContext } from "@/providers/WebSocketProvider";
 import { useSettings } from "@/utils/atoms/settings";
@@ -137,7 +137,7 @@ const SyncPlayContext = createContext<SyncPlayContextValue>(defaultContext);
 export function SyncPlayProvider({ children }: { children: ReactNode }) {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
-  const { isConnected, subscribe } = useWebSocketContext();
+  const { isConnected, subscribe, retainInBackground } = useWebSocketContext();
   const { t } = useTranslation();
   const { settings } = useSettings();
   const [snapshot, setSnapshot] = useState(initialSyncPlaySnapshot);
@@ -203,6 +203,13 @@ export function SyncPlayProvider({ children }: { children: ReactNode }) {
     },
     [controller],
   );
+
+  // A hidden tab or a minimized window plays on, unlike an app in the
+  // background, so a member keeps the socket the group's commands come over.
+  const isMember = !!snapshot.group;
+  useEffect(() => {
+    if (Platform.OS === "web" && isMember) return retainInBackground();
+  }, [isMember, retainInBackground]);
 
   // The server keeps ignore wait per session and forgets it with the
   // membership, so the user's preference is applied again at every join.

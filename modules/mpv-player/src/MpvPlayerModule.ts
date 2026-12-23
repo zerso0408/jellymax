@@ -13,6 +13,15 @@ declare class MpvPlayerModule extends NativeModule<MpvPlayerModuleEvents> {
    * older-binary cases.
    */
   supportsAv1HardwareDecode(): boolean;
+  /**
+   * The display this device plays on: its physical size and HDR on Android,
+   * HDR alone on Apple. Read it through `readDisplay` from `@/utils/display`.
+   */
+  displayCapabilities(): {
+    width?: number;
+    height?: number;
+    hdr?: boolean;
+  } | null;
 }
 
 // This call loads the native module object from the JSI.

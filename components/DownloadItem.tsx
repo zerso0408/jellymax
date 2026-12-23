@@ -35,6 +35,7 @@ import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { queueAtom } from "@/utils/atoms/queue";
 import { type Settings, useSettings } from "@/utils/atoms/settings";
 import { toDownloadBitrate } from "@/utils/bitrate";
+import { downloadsSupported } from "@/utils/downloadsSupported";
 import { getDefaultPlaySettings } from "@/utils/jellyfin/getDefaultPlaySettings";
 import { getDownloadStreamUrl } from "@/utils/jellyfin/media/getStreamUrl";
 import { logAndCaptureError, writeToLog } from "@/utils/log";
@@ -153,7 +154,7 @@ export const DownloadItems: React.FC<DownloadProps> = ({
   const [picks, setPicks] = useState<TrackPicks>({});
 
   const userCanDownload = useMemo(
-    () => user?.Policy?.EnableContentDownloading,
+    () => downloadsSupported && user?.Policy?.EnableContentDownloading,
     [user],
   );
 

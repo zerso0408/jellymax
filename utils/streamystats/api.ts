@@ -1,6 +1,7 @@
 import axios from "axios";
 import { STREAMYSTATS_REQUEST_TIMEOUT_MS } from "@/constants/Streamystats";
 import { getIntegrationHeaders } from "@/utils/customHeaders";
+import { nativeHttp } from "@/utils/desktop/nativeHttp";
 import { toRecommendationIds, toSearchIds } from "./responses";
 import type {
   AddWatchlistItemResponse,
@@ -41,6 +42,8 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     Authorization: `MediaBrowser Token="${jellyfinToken}"`,
   };
 
+  const transport = nativeHttp();
+
   const search = async (
     params: StreamystatsSearchParams,
     signal?: AbortSignal,
@@ -61,7 +64,7 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     }
 
     const url = `${baseUrl}/api/search?${queryParams.toString()}`;
-    const response = await axios.get(url, { headers, signal });
+    const response = await axios.get(url, { headers, ...transport, signal });
 
     return response.data;
   };
@@ -135,7 +138,7 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     }
 
     const url = `${baseUrl}/api/recommendations?${queryParams.toString()}`;
-    const response = await axios.get(url, { headers });
+    const response = await axios.get(url, { headers, ...transport });
 
     return response.data;
   };
@@ -185,7 +188,7 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     }
 
     const url = `${baseUrl}/api/watchlists/promoted?${queryParams.toString()}`;
-    const response = await axios.get(url, { headers });
+    const response = await axios.get(url, { headers, ...transport });
 
     return response.data;
   };
@@ -210,7 +213,7 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     }
 
     const url = `${baseUrl}/api/watchlists/${params.watchlistId}?${queryParams.toString()}`;
-    const response = await axios.get(url, { headers });
+    const response = await axios.get(url, { headers, ...transport });
 
     return response.data;
   };
@@ -227,6 +230,7 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
       headers,
       signal,
       timeout: STREAMYSTATS_REQUEST_TIMEOUT_MS,
+      ...transport,
     });
     return response.data;
   };
@@ -239,7 +243,7 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     data: CreateWatchlistRequest,
   ): Promise<CreateWatchlistResponse> => {
     const url = `${baseUrl}/api/watchlists`;
-    const response = await axios.post(url, data, { headers });
+    const response = await axios.post(url, data, { headers, ...transport });
     return response.data;
   };
 
@@ -262,7 +266,7 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     }
 
     const url = `${baseUrl}/api/watchlists/${watchlistId}?${queryParams.toString()}`;
-    const response = await axios.get(url, { headers });
+    const response = await axios.get(url, { headers, ...transport });
     return response.data;
   };
 
@@ -275,7 +279,7 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     data: UpdateWatchlistRequest,
   ): Promise<UpdateWatchlistResponse> => {
     const url = `${baseUrl}/api/watchlists/${watchlistId}`;
-    const response = await axios.patch(url, data, { headers });
+    const response = await axios.patch(url, data, { headers, ...transport });
     return response.data;
   };
 
@@ -287,7 +291,7 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     watchlistId: number,
   ): Promise<DeleteWatchlistResponse> => {
     const url = `${baseUrl}/api/watchlists/${watchlistId}`;
-    const response = await axios.delete(url, { headers });
+    const response = await axios.delete(url, { headers, ...transport });
     return response.data;
   };
 
@@ -300,7 +304,11 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     itemId: string,
   ): Promise<AddWatchlistItemResponse> => {
     const url = `${baseUrl}/api/watchlists/${watchlistId}/items`;
-    const response = await axios.post(url, { itemId }, { headers });
+    const response = await axios.post(
+      url,
+      { itemId },
+      { headers, ...transport },
+    );
     return response.data;
   };
 
@@ -313,7 +321,7 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     itemId: string,
   ): Promise<RemoveWatchlistItemResponse> => {
     const url = `${baseUrl}/api/watchlists/${watchlistId}/items/${itemId}`;
-    const response = await axios.delete(url, { headers });
+    const response = await axios.delete(url, { headers, ...transport });
     return response.data;
   };
 

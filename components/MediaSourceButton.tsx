@@ -23,18 +23,19 @@ import { withAlpha } from "@/utils/color";
 import { rememberSeriesTrackFromRow } from "@/utils/seriesTrackMemory";
 import { SUBTITLES_OFF } from "@/utils/subtitles/subtitleIndex";
 import { buildAudioMenu, buildSubtitleMenu } from "@/utils/subtitles/trackMenu";
+import { hasSwiftUI } from "@/utils/swiftUI";
 import { bitrateOptions } from "./BitrateSelector";
 import type { SelectedOptions } from "./ItemContent";
 import { type OptionGroup, PlatformDropdown } from "./PlatformDropdown";
 
-// @expo/ui's SwiftUI native module (ExpoUI) does not exist in tvOS builds:
-// load it lazily, off TV.
-const { Image, ProgressView } = Platform.isTV
-  ? ({} as typeof import("@expo/ui/swift-ui"))
-  : require("@expo/ui/swift-ui");
-const { accessibilityLabel, background, frame, shapes } = Platform.isTV
-  ? ({} as typeof import("@expo/ui/swift-ui/modifiers"))
-  : require("@expo/ui/swift-ui/modifiers");
+// @expo/ui's SwiftUI views exist only where hasSwiftUI holds; a static import
+// crashes the route tree on tvOS and on web at module load. Load them lazily.
+const { Image, ProgressView } = hasSwiftUI
+  ? require("@expo/ui/swift-ui")
+  : ({} as typeof import("@expo/ui/swift-ui"));
+const { accessibilityLabel, background, frame, shapes } = hasSwiftUI
+  ? require("@expo/ui/swift-ui/modifiers")
+  : ({} as typeof import("@expo/ui/swift-ui/modifiers"));
 
 interface Props extends React.ComponentProps<typeof TouchableOpacity> {
   item?: BaseItemDto | null;
@@ -43,6 +44,8 @@ interface Props extends React.ComponentProps<typeof TouchableOpacity> {
     React.SetStateAction<SelectedOptions | undefined>
   >;
   colors?: ThemeColors;
+  /** The page chooses the version itself: the button only shows it. */
+  keepsVersion?: boolean;
 }
 
 export const MediaSourceButton: React.FC<Props> = ({
@@ -50,6 +53,7 @@ export const MediaSourceButton: React.FC<Props> = ({
   selectedOptions,
   setSelectedOptions,
   colors,
+  keepsVersion = false,
 }: Props) => {
   const { t } = useTranslation();
   const { settings } = useSettings();
@@ -61,6 +65,7 @@ export const MediaSourceButton: React.FC<Props> = ({
   };
 
   useEffect(() => {
+    if (keepsVersion) return;
     const firstMediaSource = item?.MediaSources?.[0];
     if (!firstMediaSource) return;
     setSelectedOptions((prev) => {
@@ -70,7 +75,7 @@ export const MediaSourceButton: React.FC<Props> = ({
         mediaSource: firstMediaSource,
       };
     });
-  }, [item, setSelectedOptions]);
+  }, [item, setSelectedOptions, keepsVersion]);
 
   const getMediaSourceDisplayName = useCallback((source: MediaSourceInfo) => {
     const videoStream = source.MediaStreams?.find((x) => x.Type === "Video");
@@ -238,24 +243,27 @@ export const MediaSourceButton: React.FC<Props> = ({
   // place, and it could be left below its place on the page. The progress
   // view stands for the button while the item loads, so it carries the
   // button's name too.
-  const label = [
-    frame({ width: size, height: size }),
-    background(
-      withAlpha(effectiveColors.primary, MEDIA_OPTIONS_BUTTON_FILL_OPACITY),
-      shapes.circle(),
-    ),
-    accessibilityLabel(t("item_card.media_options")),
-  ];
-  const nativeLabel =
-    Platform.OS !== "ios" || Platform.isTV ? undefined : item ? (
-      <Image
-        systemName='list.bullet'
-        color={effectiveColors.text}
-        modifiers={label}
-      />
-    ) : (
-      <ProgressView modifiers={label} />
-    );
+  // The modifiers exist only where SwiftUI does, so they are built only there.
+  const swiftUILabel = Platform.OS === "ios" && !Platform.isTV;
+  const label = swiftUILabel
+    ? [
+        frame({ width: size, height: size }),
+        background(
+          withAlpha(effectiveColors.primary, MEDIA_OPTIONS_BUTTON_FILL_OPACITY),
+          shapes.circle(),
+        ),
+        accessibilityLabel(t("item_card.media_options")),
+      ]
+    : [];
+  const nativeLabel = !swiftUILabel ? undefined : item ? (
+    <Image
+      systemName='list.bullet'
+      color={effectiveColors.text}
+      modifiers={label}
+    />
+  ) : (
+    <ProgressView modifiers={label} />
+  );
 
   return (
     <PlatformDropdown

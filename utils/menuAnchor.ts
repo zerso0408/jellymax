@@ -1,4 +1,5 @@
 import { MENU_ANCHOR_LIFETIME_MS } from "@/constants/Hover";
+import type { Rect } from "@/utils/popoverPlacement";
 
 let anchor: { tag: number; at: number } | null = null;
 
@@ -21,6 +22,25 @@ export const takeMenuAnchor = (): number | undefined => {
   anchor = null;
   return noted && Date.now() - noted.at < MENU_ANCHOR_LIFETIME_MS
     ? noted.tag
+    : undefined;
+};
+
+let rectAnchor: { rect: Rect; at: number } | null = null;
+
+/**
+ * The web's counterpart of `noteMenuAnchor`: there is no native view to name,
+ * so the box of the element, or the point of the right click, is kept.
+ */
+export const noteMenuRect = (rect: Rect) => {
+  rectAnchor = { rect, at: Date.now() };
+};
+
+/** The box noted just now, once. */
+export const takeMenuRect = (): Rect | undefined => {
+  const noted = rectAnchor;
+  rectAnchor = null;
+  return noted && Date.now() - noted.at < MENU_ANCHOR_LIFETIME_MS
+    ? noted.rect
     : undefined;
 };
 

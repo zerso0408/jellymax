@@ -3,10 +3,16 @@ import {
   useActionSheet as useLibraryActionSheet,
 } from "@expo/react-native-action-sheet";
 import { useCallback, useEffect } from "react";
+import { Dimensions, Platform } from "react-native";
 import { type EdgeInsets } from "react-native-safe-area-context";
+import { openPopoverMenu } from "@/components/common/PopoverMenu";
 import { Colors, SheetColors } from "@/constants/Colors";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
-import { setMenuSheetOpen, takeMenuAnchor } from "@/utils/menuAnchor";
+import {
+  setMenuSheetOpen,
+  takeMenuAnchor,
+  takeMenuRect,
+} from "@/utils/menuAnchor";
 import { sideInsetPadding } from "@/utils/sideInsetPadding";
 
 // The insets a sheet is padded with, read when it opens. One component keeps
@@ -36,6 +42,10 @@ export const useActionSheet = (): ActionSheetProps => {
 
   const show = useCallback<ActionSheetProps["showActionSheetWithOptions"]>(
     (options, callback) => {
+      if (Platform.OS === "web") {
+        showAsPopover(options, callback);
+        return;
+      }
       setMenuSheetOpen(true);
       showActionSheetWithOptions(
         {
@@ -71,4 +81,48 @@ export const useActionSheet = (): ActionSheetProps => {
   );
 
   return { showActionSheetWithOptions: show };
+};
+
+type ShowArgs = Parameters<ActionSheetProps["showActionSheetWithOptions"]>;
+
+/**
+ * A pointer gets a menu at the card or the click it came from, not a sheet
+ * across the bottom of the window. The cancel row is the click beside it.
+ */
+const showAsPopover = (options: ShowArgs[0], callback: ShowArgs[1]) => {
+  const destructive = new Set(
+    options.destructiveButtonIndex === undefined
+      ? []
+      : ([] as number[]).concat(options.destructiveButtonIndex),
+  );
+  const disabled = new Set(options.disabledButtonIndices ?? []);
+  // biome-ignore lint/plugin/no-dimensions-window-in-ui: read when the menu opens, outside React
+  const window = Dimensions.get("window");
+  openPopoverMenu({
+    anchor: takeMenuRect() ?? {
+      x: window.width / 2,
+      y: window.height / 3,
+      width: 0,
+      height: 0,
+    },
+    title: options.title,
+    message: options.message,
+    sections: [
+      {
+        items: options.options.flatMap((label, index) =>
+          index === options.cancelButtonIndex
+            ? []
+            : [
+                {
+                  label,
+                  destructive: destructive.has(index),
+                  disabled: disabled.has(index),
+                  onPress: () => callback(index),
+                },
+              ],
+        ),
+      },
+    ],
+    onDismiss: () => callback(options.cancelButtonIndex),
+  });
 };

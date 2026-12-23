@@ -686,6 +686,17 @@ describe("version carry-over on sequential play", () => {
     expect(result.subtitleIndex).toBe(1);
   });
 
+  test("takes the version chosen for the device only when no name matches", () => {
+    const item = twoVersions();
+    const play = (name: string) =>
+      getDefaultPlaySettings(item, settingsWith({}), {
+        source: named("cur", name),
+        fallbackSource: item.MediaSources?.[1],
+      }).mediaSource?.Id;
+    expect(play("720p")).toBe("next-4k");
+    expect(play("1080p")).toBe("next-1080");
+  });
+
   test("falls back to the first version when no name matches", () => {
     const result = getDefaultPlaySettings(twoVersions(), settingsWith({}), {
       source: named("cur-720", "720p"),

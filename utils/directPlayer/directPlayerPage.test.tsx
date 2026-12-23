@@ -10,7 +10,7 @@ import {
   waitFor,
 } from "@testing-library/react-native";
 import i18next from "i18next";
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import DirectPlayerPage from "@/app/(auth)/player/direct-player";
 import { useVideoContext as mockUseVideoContext } from "@/components/video-player/controls/contexts/VideoContext";
 import type { Track } from "@/components/video-player/controls/types";
@@ -92,6 +92,9 @@ let mockPlayerProps: MpvPlayerViewProps | null = null;
 let mockPlayerMounts = 0;
 /** What the page handed the controls: the shared position and its handlers. */
 type ControlsProps = {
+  play?: () => void;
+  pause?: () => void;
+  togglePlay?: () => void;
   progress: { get: () => number; set: (ms: number) => void };
   seek: (ms: number) => void;
   onBitrateChange?: (bitrate: number | undefined) => void;
@@ -133,6 +136,8 @@ let mockDownloads: Record<string, unknown> = {};
 /** The subtitles saved on this device for the item, as the item page lists them. */
 let mockSavedSubtitles: { name: string; filePath: string }[] = [];
 const mockNoop = () => {};
+/** Set while the player follows a SyncPlay group. */
+let mockGroup: Record<string, jest.Mock> | undefined;
 /** The commands the page handed the session socket. */
 let mockSocketCommands: {
   volumeUp?: () => Promise<void>;
@@ -192,6 +197,19 @@ jest.mock("@/providers/OfflineModeProvider", () => ({
   useOfflineMode: () => mockParams.offline === "true",
   OfflineModeProvider: ({ children }: { children: React.ReactNode }) =>
     children,
+}));
+jest.mock("@/hooks/useWebSyncPlayPlayer", () => ({
+  exactSeconds: (ticks: number) => ticks / 10_000_000,
+  useWebSyncPlayPlayer: () => ({
+    group: mockGroup,
+    ready: false,
+    onProgress: mockNoop,
+    onPlaybackState: mockNoop,
+    onError: mockNoop,
+  }),
+}));
+jest.mock("@/components/syncplay/SyncPlayWaitingNotice", () => ({
+  SyncPlayWaitingNotice: () => null,
 }));
 jest.mock("@/hooks/useHaptic", () => ({ useHaptic: () => mockNoop }));
 jest.mock("@/hooks/useOrientation", () => ({
@@ -475,6 +493,7 @@ describe("direct player stop report", () => {
     mockPlayerMounts = 0;
     mockControlsProps = null;
     mockSeekReaction = null;
+    mockGroup = undefined;
     mockTranscodingUrl = undefined;
     mockStreamHold.liveStreamId = undefined;
     mockStreamHold.requiredHttpHeaders = undefined;
@@ -512,6 +531,28 @@ describe("direct player stop report", () => {
     screen.unmount();
     await waitFor(() => expect(stopReports()).toHaveLength(sessions));
     jest.restoreAllMocks();
+  });
+
+  test("in a SyncPlay group the controls ask the group and the player waits for it", async () => {
+    mockGroup = { togglePlay: jest.fn(), seek: jest.fn(), stop: jest.fn() };
+    mockPlayer.play.mockClear();
+    mockPlayer.seekTo.mockClear();
+    await openPlayer();
+    expect(mockPlayerProps?.source).toMatchObject({ autoplay: false });
+    await act(async () => {
+      mockControlsProps?.togglePlay?.();
+      mockControlsProps?.seek(61_500);
+      // What the controls do around a drag.
+      mockControlsProps?.pause?.();
+      mockControlsProps?.play?.();
+      mockSocketCommands.stopPlayback?.();
+    });
+    expect(mockGroup.togglePlay).toHaveBeenCalledTimes(1);
+    expect(mockGroup.seek).toHaveBeenCalledWith(61_500);
+    expect(mockGroup.stop).toHaveBeenCalledTimes(1);
+    expect(mockPlayer.play).not.toHaveBeenCalled();
+    expect(mockPlayer.seekTo).not.toHaveBeenCalled();
+    await tick(20);
   });
 
   // Jellyfin clears the resume point of an item stopped below its minimum
@@ -1606,6 +1647,59 @@ describe("direct player quality", () => {
     expect(
       new URLSearchParams(String(href).split("?")[1]).get("bitrateValue"),
     ).toBe("max");
+  });
+});
+
+describe("direct player on a route that names no version, in the browser", () => {
+  const picture = (width: number, height: number, range: "SDR" | "HDR10") => [
+    {
+      Type: "Video",
+      Codec: "hevc",
+      Width: width,
+      Height: height,
+      VideoRangeType: range,
+    },
+  ];
+
+  beforeEach(() => {
+    jest.spyOn(console, "log").mockImplementation(() => {});
+    jest.replaceProperty(Platform, "OS", "web");
+    mockParams.mediaSourceId = "";
+    mockParams.bitrateValue = "8000000";
+    api.mock.reset();
+    api.mock.onGet(/\/Items\/item-1/).reply(200, {
+      Id: "item-1",
+      Type: "Movie",
+      RunTimeTicks: RUNTIME_TICKS,
+      MediaSources: [
+        { Id: "item-1", MediaStreams: picture(3840, 2160, "HDR10") },
+        { Id: "item-1-hd", MediaStreams: picture(1920, 1080, "SDR") },
+      ],
+    });
+    api.mock.onPost(/\/Sessions\/Playing/).reply(204);
+  });
+
+  afterEach(() => {
+    mockParams.mediaSourceId = "source-1";
+    mockParams.bitrateValue = "";
+    jest.restoreAllMocks();
+  });
+
+  const reportedVersion = async () => {
+    await openPlayer();
+    screen.unmount();
+    await waitFor(() => expect(stopReports()).toHaveLength(1));
+    return stopReports()[0].MediaSourceId;
+  };
+
+  // A SyncPlay group and a Play command from another client name none.
+  test("plays the version that suits the device, and reports that one", async () => {
+    expect(await reportedVersion()).toBe("item-1-hd");
+  });
+
+  test("plays the version the route names", async () => {
+    mockParams.mediaSourceId = "item-1";
+    expect(await reportedVersion()).toBe("item-1");
   });
 });
 

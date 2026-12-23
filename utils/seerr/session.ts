@@ -21,3 +21,11 @@ export const rememberSeerrSession = (store: SessionStore, user: unknown) => {
     store.setAny(SEERR_COOKIES_STORAGE_KEY, []);
   }
 };
+
+/**
+ * The parts of the cookies an answer sets. The desktop app's requests give a
+ * single cookie as a text, not as a list of one.
+ */
+export const cookiePartsOf = (
+  setCookie: string | string[] | undefined,
+): string[] => [setCookie ?? []].flat().flatMap((c) => c.split("; "));

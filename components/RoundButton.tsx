@@ -1,6 +1,5 @@
-import { BlurView } from "expo-blur";
 import type { PropsWithChildren } from "react";
-import { Platform, type ViewProps } from "react-native";
+import type { ViewProps } from "react-native";
 // Gesture Handler 3 renamed its 2.x Pressable to LegacyPressable, whose
 // native press handling the responder claim below is written for.
 import { LegacyPressable as Pressable } from "react-native-gesture-handler";
@@ -8,7 +7,6 @@ import { useHaptic } from "@/hooks/useHaptic";
 
 interface Props extends ViewProps {
   onPress?: () => void;
-  background?: boolean;
   size?: "default" | "large";
   hapticFeedback?: boolean;
 }
@@ -28,7 +26,6 @@ const LARGE_HIT_SLOP = 10;
  * Material Symbols now and no caller was left using it.
  */
 export const RoundButton: React.FC<PropsWithChildren<Props>> = ({
-  background = true,
   onPress,
   children,
   size = "default",
@@ -54,35 +51,16 @@ export const RoundButton: React.FC<PropsWithChildren<Props>> = ({
   // responder restores the "innermost touchable wins" behavior.
   const claimResponder = () => true;
 
-  // Neither iOS nor Android draws a backdrop, so the button is just a sized box
-  // around the glyph. The blur fallback below covers any other platform.
-  if (Platform.OS === "ios" || Platform.OS === "android" || !background) {
-    return (
-      <Pressable
-        onPress={handlePress}
-        onStartShouldSetResponder={claimResponder}
-        hitSlop={isLarge ? LARGE_HIT_SLOP : undefined}
-        className={`rounded-full ${buttonSize} flex items-center justify-center`}
-        {...(viewProps as any)}
-      >
-        {children}
-      </Pressable>
-    );
-  }
-
+  // No backdrop on any platform: the button is a sized box around the glyph.
   return (
     <Pressable
       onPress={handlePress}
       onStartShouldSetResponder={claimResponder}
       hitSlop={isLarge ? LARGE_HIT_SLOP : undefined}
+      className={`rounded-full ${buttonSize} flex items-center justify-center`}
       {...(viewProps as any)}
     >
-      <BlurView
-        intensity={90}
-        className={`rounded-full overflow-hidden ${buttonSize} flex items-center justify-center`}
-      >
-        {children}
-      </BlurView>
+      {children}
     </Pressable>
   );
 };

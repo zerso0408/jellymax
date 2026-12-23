@@ -76,6 +76,7 @@ State and data:
 - `jellyfin-unknown-parent-answers-400` | GET /Items with a parentId the server no longer has is a 400 "Error processing request.", not a 404; a renamed library has a new id, and the cache restores the old one for a day. Not reported nor retried, one WARN line in the local log
 - `jellyfin-collection-ignores-most-filters` | under a collection or playlist GET /Items drops filters like is4K silently; list it, then filter by `ids`. GET /Items/Filters answers empty lists without a parentId and for a collection
 - `jellyfin-has-no-runtime-or-hdr-filter` | `GET /Items` filters neither by running time nor by HDR (12.0); `utils/library/localFilters.ts` lists slim and matches in the app, with the HDR films looked up once and kept
+- `browser-websocket-takes-no-headers` | React Native's third WebSocket argument (headers) makes Chromium close the socket at once with 1006, so nothing arrived live in the browser and the desktop app; pass it off web only
 - `unobserved-query-reports-its-first-failure` | a query whose key changed under it has no observer left, so React Query cancels its retries and its first failure goes to Sentry; one failing request and an instant event in the breadcrumbs is that
 - `polling-query-rewrites-persisted-cache` | a persisted query with `refetchInterval` re-serializes the whole persisted cache every tick, even when its data never changes (`withoutRedundantSaves` only skips the ticks of queries that are not persisted); enable it only while a consumer is focused, with `gcTime: 0`
 
@@ -99,6 +100,9 @@ Playback and native player:
 - `download-subtitle-labels-follow-the-planned-stream` | PlaybackInfo labels subtitles for the stream it plans, even with no transcode on offer; the download profile states mpv's real capabilities, and an original file played or downloaded with no transcode on offer is labelled as direct play would. Image subtitles stay in the stream or are burned in, as in Jellyfin Media Player and Swiftfin: a PGS file cut out of the source comes only after the server extracts every track, and the app's MPVKit has no `sup` demuxer
 - `aether-engine-lives-in-its-own-dylib` | AetherEngine links into the dynamic `StreamyfinAether` package (`modules/mpv-player/aether-host`), never the app: MPVKit's static FFmpeg n8 symbols would win over its n9; library evolution, app-target link and embed come from `plugins/withAetherEngine.ts`
 - `aether-paused-background-needs-restore` | AetherEngine releases a paused session's video after 15 s in the background (a Mac desktop switch counts) and leaves the rebuild to the host: `needsForegroundVideoRestore`, then `reloadAtCurrentPosition()` before `play()`; a bare play() did nothing, only a quality or track change reloaded
+- `libmpv-wrapper-node-property-crashes` | the desktop app's mpv plugin segfaulted the whole app on `getProperty("track-list", "node")`, in libmpv-wrapper's node conversion; read node properties field by field (`track-list/N/type`) with plain formats
+- `mpv-plugin-numbers-are-doubles` | the desktop app's mpv plugin sends every number as a double, which mpv refuses for `aid` and `sid`, silently: set tracks as text (`setTrack`)
+- `chromium-plays-hls-itself-and-breaks-off` | Chromium answers canPlayType for HLS by now, and its own player ends a transcode after a seek ("Parsed buffers not in DTS sequence"); the web engine takes hls.js wherever it runs
 - `track-player-queue-is-not-the-app-queue` | the native music queue only holds the tracks loaded so far, so a state queue index does not address it; on iOS `add` past the end rejects with the same message as `skip`
 
 Cast:
@@ -158,7 +162,12 @@ Build and tooling:
 
 Streamyfin is a cross platform Jellyfin client built with Expo and React Native. It runs
 on iOS, Android, Apple TV and Android TV, with offline downloads, Chromecast and
-Seerr integration. Music and audiobooks play through `react-native-track-player` on
+Seerr integration. A browser build (`bun run web`) shares the phone UI; it has no
+downloads, Cast or push (`utils/downloadsSupported.ts`), plays video in a `<video>`
+element (hls.js for transcodes) and music through an HTML5 stand-in for the track
+player. The desktop app in `tauri/` (Windows only, the Mac has the iPad app) is that
+build in a Tauri window, with video through libmpv under the page; see
+[docs/research/windows-app.md](docs/research/windows-app.md). Music and audiobooks play through `react-native-track-player` on
 phones; `services/audioOwner.ts` decides which of the two holds it.
 E-books and comics (Jellyfin `Book` items) are read on phones and tablets in
 `app/(auth)/reader.tsx`, with "Send to Kindle" by mail; see
@@ -177,6 +186,15 @@ bun run prebuild
 bun run ios
 bun run android
 
+# Web (browser build, the base of the desktop app)
+bun run web                  # dev server
+bun run build:web            # static export to dist-web/
+
+# Desktop (Tauri + libmpv, see tauri/README.md)
+bun run --cwd tauri setup-lib   # fetch libmpv and the plugin's wrapper, once
+bun run desktop                 # dev window over the web dev server
+bun run desktop:build           # installers from the web build
+
 # TV (same commands, :tv suffix)
 bun run prebuild:tv
 bun run ios:tv
@@ -193,7 +211,7 @@ bun run perf                 # Reassure performance scenarios (*.perf-test.tsx)
 bun run perf:baseline        # Reassure baseline to compare `bun run perf` against
 bun run perf:baseline:branch # Baseline from the PR's base branch (or a ref you name)
 bun run perf:stability       # Reassure self-comparison, the run-to-run noise check
-bun run test                 # The full gate: typecheck, unit, e2e bench, lint, format, i18n, doctor
+bun run test                 # The full gate: typecheck, unit, e2e bench, lint, format, i18n, web build, doctor
 
 # iOS specific
 bun run ios:install-metal-toolchain   # Fixes "missing Metal Toolchain" build errors
@@ -223,7 +241,7 @@ bun run ios:install-metal-toolchain   # Fixes "missing Metal Toolchain" build er
 | `constants/` | Shared and tunable values, see the constants convention |
 | `modules/` | Local native modules |
 | `services/` | Long lived services (playback) |
-| `packages/` | Local shims resolved by Metro |
+| `packages/` | Local shims resolved by Metro; `packages/web/` holds the browser stand-ins `metro.config.js` swaps in (`WEB_STAND_INS`) |
 | `targets/` | Extra native targets (top shelf, download activity) |
 | `plugins/` | Expo config plugins |
 | `patches/` | Patch package overrides |
@@ -234,6 +252,7 @@ bun run ios:install-metal-toolchain   # Fixes "missing Metal Toolchain" build er
 | `scripts/` | Repo tooling run through bun |
 | `biome-plugins/` | Custom Biome (Grit) lint rules, wired up in `biome.json` |
 | `docs/` | Conventions and deep dives |
+| `tauri/` | The desktop app: the web build in a Tauri window, libmpv for video, the system media controls (`src-tauri/src/media_controls.rs`), built for Windows by `.github/workflows/desktop.yml`; see `tauri/README.md` |
 | `e2e/` | End-to-end bench and suites (test server, devices, Cast sender, Maestro flows), see `e2e/README.md` |
 
 ## Key patterns
@@ -367,7 +386,39 @@ import { apiAtom } from "@/utils/atoms/api";
 
 ## Platform notes
 
-- Platform checks: `Platform.isTV`, `Platform.OS === "android" | "ios"`.
+- Platform checks: `Platform.isTV`, `Platform.OS === "android" | "ios" | "web"`.
+- `@expo/ui`'s SwiftUI views load only where `hasSwiftUI` (`utils/swiftUI.ts`) holds:
+  iPhone, iPad and the Mac, never tvOS or web, where loading them crashes the route tree.
+- In the browser, react-native-web's `Alert.alert` does nothing: `utils/webAlert.ts`
+  routes it to `WebAlertHost`. Action sheets and `PlatformDropdown` open a
+  `PopoverMenu` at the button or the right click there; `HoverTouchable` takes the
+  mouse's hover and right click; swipe actions show inline. Esc goes back and `/`
+  opens the search (`hooks/useDesktopShortcuts.ts`); a horizontal row shows arrows
+  under the mouse (`utils/webRowArrows.ts`).
+- On web, every bottom sheet opens as a dialog in the middle of the window:
+  `packages/web/bottom-sheet.tsx` stands in for `@gorhom/bottom-sheet` there. An export
+  of the package the app starts to use needs one there too.
+- On web, a window at least 800 wide shows the Libraries and More tabs with a sidebar
+  (`components/common/WebSidebar.tsx`): the libraries, the More menu, or the settings'
+  categories. A page there sizes its grid by `useSidebarPane()`, not the window. A page
+  added to More gets its sidebar entry in `utils/moreSidebar.ts`.
+- On web, SyncPlay plays in the player screen (`hooks/useWebSyncPlayPlayer.ts`), not in
+  a native player; see `utils/syncplay/README.md`.
+- On web, the player's buttons stand in one bar under the timeline
+  (`components/video-player/controls/WebControlBar.tsx`), not over the picture, and the
+  header keeps only the way out: a control added to the player goes in both. The volume
+  there is the player's own (`utils/atoms/webPlayerVolume.ts`), a page cannot set the
+  system's.
+- On web, the pages under the open player keep the size they had when it opened
+  (`holdPagesBehind.ts`, `utils/desktop/heldWindow.ts`): rendering them again held up
+  full screen for seconds. `metro.config.js` swaps react-native-web's
+  `useWindowDimensions` for it.
+- On web, `MpvPlayerView.web.tsx` plays through a `WebPlayerEngine`
+  (`modules/mpv-player/src/web/`): the browser's `<video>`, or mpv in the desktop app,
+  which `isTauri()` (`utils/desktop/tauri.ts`) tells apart. The device profile follows:
+  the browser's codecs in a tab, mpv's in the desktop app (`utils/profiles/browser.ts`).
+  mpv draws under the WebView, so the player screen punches a hole through the page
+  (`punchThrough.ts`).
 - TV builds use the `:tv` script suffix.
 - Some features are off on TV, notifications and Chromecast among them.
 - The rest of the TV rules, covering focus, modals, typography and lists, live in

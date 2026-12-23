@@ -37,7 +37,10 @@ import {
   View,
 } from "react-native";
 import type { CardData } from "@/components/cards/CardData";
-import { posterGridColumns } from "@/components/cards/posterGridColumns";
+import {
+  panePosterColumns,
+  posterGridColumns,
+} from "@/components/cards/posterGridColumns";
 import { useCardGrid } from "@/components/cards/useCardGrid";
 import { HeaderButton } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
@@ -52,6 +55,7 @@ import { AlphabetRail } from "@/components/library/AlphabetRail";
 import { LibraryHeaderActions } from "@/components/library/LibraryHeaderActions";
 import { LibraryHome } from "@/components/library/LibraryHome";
 import { LibraryResultsBar } from "@/components/library/LibraryResultsBar";
+import { LibrarySidebarFrame } from "@/components/library/LibrarySidebar";
 import { LibraryTabChip } from "@/components/library/LibraryTabChip";
 import {
   TVLibraryContent,
@@ -75,6 +79,7 @@ import { useRefreshLibraryOnFocus } from "@/hooks/useRefreshLibraryOnFocus";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useSavedFilters } from "@/hooks/useSavedFilters";
 import { useServerVersion } from "@/hooks/useServerVersion";
+import { useSidebarPane } from "@/hooks/useSidebarPane";
 import { useSuggestion } from "@/hooks/useSuggestion";
 import { useTitleSource } from "@/hooks/useTitleSource";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
@@ -208,6 +213,7 @@ export const LibraryPage = ({
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
   const { width: windowWidth } = useWindowDimensions();
+  const { hasSidebar, listWidth, scrollbarWidth } = useSidebarPane();
 
   const [selectedGenres, setSelectedGenres] = useAtom(genreFilterAtom);
   const [selectedOfficialRatings, setSelectedOfficialRatings] = useAtom(
@@ -502,7 +508,9 @@ export const LibraryPage = ({
     [libraryId, setOfficialRatingPreference, setSelectedOfficialRatings],
   );
 
-  const nrOfCols = posterGridColumns(windowWidth);
+  const nrOfCols = hasSidebar
+    ? panePosterColumns(listWidth)
+    : posterGridColumns(windowWidth);
 
   const { data: library, isLoading: isLibraryLoading } = useQuery({
     queryKey: ["library", libraryId],
@@ -848,6 +856,7 @@ export const LibraryPage = ({
   const grid = useCardGrid({
     items: Platform.isTV ? [] : flatData,
     columns: nrOfCols,
+    width: listWidth,
     enableActionSheet: true,
     onRemoveFromPlaylist:
       isPlaylistPage && !Platform.isTV ? removePlaylistEntry : undefined,
@@ -1632,7 +1641,7 @@ export const LibraryPage = ({
           style={{
             top: Platform.OS === "ios" ? headerHeight : 0,
             bottom: Platform.OS === "ios" ? TAB_HEIGHT + insets.bottom : 0,
-            right: insets.right,
+            right: insets.right + scrollbarWidth,
           }}
           clearTop={listHeaderHeight}
         />
@@ -1730,12 +1739,19 @@ const Page = () => {
       params.fromSeeAll ||
       params.genre
     );
-  if (opensList) return <LibraryPage />;
   return (
-    <LibraryHome
-      libraryId={libraryId as string}
-      renderList={({ key, ...props }) => <LibraryPage key={key} {...props} />}
-    />
+    <LibrarySidebarFrame selectedId={libraryId as string}>
+      {opensList ? (
+        <LibraryPage />
+      ) : (
+        <LibraryHome
+          libraryId={libraryId as string}
+          renderList={({ key, ...props }) => (
+            <LibraryPage key={key} {...props} />
+          )}
+        />
+      )}
+    </LibrarySidebarFrame>
   );
 };
 

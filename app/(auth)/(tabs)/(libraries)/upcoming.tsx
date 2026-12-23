@@ -1,5 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import { Platform } from "react-native";
+import { LibrarySidebarFrame } from "@/components/library/LibrarySidebar";
 import { Upcoming } from "@/components/upcoming/Upcoming";
 
 // Not `Upcoming.tv`: a TV build resolves that suffix first, and would hand
@@ -13,5 +14,9 @@ const TVUpcoming = Platform.isTV
 export default function UpcomingPage() {
   const { parentId } = useLocalSearchParams<{ parentId?: string }>();
   if (TVUpcoming) return <TVUpcoming parentId={parentId} />;
-  return <Upcoming parentId={parentId} />;
+  return (
+    <LibrarySidebarFrame selectedId={parentId}>
+      <Upcoming parentId={parentId} />
+    </LibrarySidebarFrame>
+  );
 }

@@ -43,6 +43,54 @@ if (process.env?.EXPO_TV === "1") {
   config.resolver.sourceExts = tvSourceExts;
 }
 
+// The web build swaps packages that have no usable web entry for stand-ins in
+// packages/web/: react-native-track-player ships none (its `main` points at an
+// unbuilt lib/), and expo-notifications' web build throws from most of what
+// the app calls. @gorhom/bottom-sheet does work there, but its sheets span a
+// desktop window: they open as dialogs. Native builds never see these files.
+const WEB_STAND_INS = {
+  "react-native-track-player": "packages/web/react-native-track-player.ts",
+  "expo-notifications": "packages/web/expo-notifications.ts",
+  "@gorhom/bottom-sheet": "packages/web/bottom-sheet.tsx",
+};
+// The pages under the open player keep their window size, see the stand-in.
+const WINDOW_DIMENSIONS =
+  /react-native-web[\\/]dist[\\/](cjs[\\/])?exports[\\/]useWindowDimensions[\\/]index\.js$/;
+const defaultResolveRequest = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  const standIn = platform === "web" && WEB_STAND_INS[moduleName];
+  if (standIn) {
+    return {
+      type: "sourceFile",
+      filePath: require("node:path").join(__dirname, standIn),
+    };
+  }
+  const resolved = (defaultResolveRequest ?? context.resolveRequest)(
+    context,
+    moduleName,
+    platform,
+  );
+  // By file, since the app's own import of it never names the hook's module.
+  return platform === "web" && WINDOW_DIMENSIONS.test(resolved.filePath ?? "")
+    ? {
+        type: "sourceFile",
+        filePath: require("node:path").join(
+          __dirname,
+          "packages/web/useWindowDimensions.ts",
+        ),
+      }
+    : resolved;
+};
+
+// A browser tab reaches Seerr and Streamystats through the dev server. Loaded
+// here because only a running server asks for middleware, an export never does.
+const defaultEnhanceMiddleware = config.server.enhanceMiddleware;
+config.server.enhanceMiddleware = (middleware, server) => {
+  require("tsx/cjs");
+  const { devProxy } = require("./scripts/devProxy.ts");
+  return devProxy(defaultEnhanceMiddleware?.(middleware, server) ?? middleware);
+};
+
 // config.resolver.unstable_enablePackageExports = false;
 
 module.exports = config;

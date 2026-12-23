@@ -64,6 +64,7 @@ import {
 import { SEARCH_RESULT_LIMIT } from "@/constants/Search";
 import { SEARCH_TAB_ROW_HEIGHT } from "@/constants/Values";
 import useRouter from "@/hooks/useAppRouter";
+import { takeSearchFocusRequest } from "@/hooks/useDesktopShortcuts";
 import { useRecentSearches } from "@/hooks/useRecentSearches";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useSeerr } from "@/hooks/useSeerr";
@@ -93,6 +94,13 @@ import type { MovieResult, PersonResult, TvResult } from "@/utils/seerr/types";
 import { MediaType } from "@/utils/seerr/types";
 import { createStreamystatsApi } from "@/utils/streamystats";
 
+/**
+ * Where the page has its own search field (SearchBarWide) rather than the
+ * system's in the header: iPad and Mac, and the browser, whose header field
+ * hides behind a button and cannot be focused from a key.
+ */
+const pageSearchField = isLargeApple || Platform.OS === "web";
+
 // The people and studio requests are covered by utils/jellyfin/search.test.ts,
 // the TV's studio section by components/search/TVSearchPage.test.tsx.
 /** Side of an artist's round photo in the search results, in points. */
@@ -116,15 +124,19 @@ export default function SearchPage() {
   // What the page's own bar takes on iPad and Mac, under the navigation bar,
   // whose room the system adds to the scroll view by itself (the native tabs
   // set that whatever the page asks for).
-  const barSpace = isLargeApple ? searchBarWideHeight(windowWidth) : 0;
+  const barSpace = pageSearchField ? searchBarWideHeight(windowWidth) : 0;
 
   // How far Discover's hero reaches up, to the screen's edge: past the bars, the
   // buttons over it on a phone, and the 8 points above the block and the hero
-  // each. Android's header is opaque, and its hero starts below the buttons.
+  // each. Android's header is opaque, and its hero starts below the buttons. So
+  // is the web's, but the search field stands over the page there: up to the
+  // header, or the picture had a hard edge under the field.
   const heroBleedTop =
     Platform.OS === "ios"
-      ? headerHeight + (isLargeApple ? barSpace : SEARCH_TAB_ROW_HEIGHT) + 16
-      : 0;
+      ? headerHeight + (pageSearchField ? barSpace : SEARCH_TAB_ROW_HEIGHT) + 16
+      : Platform.OS === "web" && pageSearchField
+        ? barSpace + 16
+        : 0;
 
   const [user] = useAtom(userAtom);
 
@@ -329,8 +341,8 @@ export default function SearchPage() {
   const searchFieldRef = useRef<TextInputInstance>(null);
   const navigation = useNavigation();
   useLayoutEffect(() => {
-    // iPad and Mac have the page's own field (SearchBarWide).
-    if (isLargeApple) return;
+    // iPad, Mac and web have the page's own field (SearchBarWide).
+    if (pageSearchField) return;
     navigation.setOptions({
       headerSearchBarOptions: {
         ref: searchBarRef,
@@ -351,16 +363,26 @@ export default function SearchPage() {
   }, [navigation]);
 
   useEffect(() => {
+    const focusField = () => {
+      searchBarRef.current?.focus();
+      searchFieldRef.current?.focus();
+    };
     const unsubscribe = eventBus.on("searchTabPressed", () => {
       // Only a press on the tab already open asks for the field: on the way in
       // the keyboard would cover half of what the page has to show.
       if (!navigation.isFocused()) return;
-      searchBarRef.current?.focus();
-      searchFieldRef.current?.focus();
+      takeSearchFocusRequest();
+      focusField();
+    });
+    // The `/` key on the desktop asks for the field from another page: it
+    // exists once this one is shown.
+    const unsubscribeFocus = navigation.addListener("focus", () => {
+      if (takeSearchFocusRequest()) requestAnimationFrame(focusField);
     });
 
     return () => {
       unsubscribe();
+      unsubscribeFocus();
     };
   }, [navigation]);
 
@@ -887,7 +909,7 @@ export default function SearchPage() {
         setSearchType(type);
       }}
       t={t}
-      fit={isLargeApple}
+      fit={pageSearchField}
     />
   ) : null;
   // Covered by components/search/searchFilters.test.ts.
@@ -926,7 +948,7 @@ export default function SearchPage() {
         className='flex flex-col'
         style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}
       >
-        {!isLargeApple && (tabButtons || sortButton) && (
+        {!pageSearchField && (tabButtons || sortButton) && (
           // Over Discover's hero, whose picture reaches up behind it.
           <View className='pl-4 pr-4 flex flex-row' style={{ zIndex: 1 }}>
             {tabButtons}
@@ -1216,13 +1238,14 @@ export default function SearchPage() {
     </ScrollView>
   );
 
-  if (!isLargeApple) return page;
+  if (!pageSearchField) return page;
   return (
     <View style={{ flex: 1 }}>
       {page}
       <SearchBarWide
         ref={searchFieldRef}
-        top={headerHeight}
+        // Under a see-through header on iOS; the web's header takes its own room.
+        top={Platform.OS === "ios" ? headerHeight : 0}
         value={search}
         onChangeText={(text) => {
           router.setParams({ q: "" });

@@ -77,6 +77,7 @@ import {
 import { homeSectionPageAtom } from "@/utils/atoms/homeSection";
 import { useSettings } from "@/utils/atoms/settings";
 import { fetchCustomHomeSection } from "@/utils/customHomeSection";
+import { downloadsSupported } from "@/utils/downloadsSupported";
 import { eventBus } from "@/utils/eventBus";
 import {
   customSectionPriorities,
@@ -251,6 +252,14 @@ const HomeMobile = () => {
     if (Platform.isTV) {
       navigation.setOptions({
         headerLeft: () => null,
+      });
+      return;
+    }
+    // No downloads here: the bell alone, or nothing.
+    if (!downloadsSupported) {
+      navigation.setOptions({
+        headerLeft: () =>
+          hasNotificationCenter ? <NotificationCenterButton /> : null,
       });
       return;
     }

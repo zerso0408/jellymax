@@ -1,24 +1,28 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { FixedOrderMenu } from "@/components/common/FixedOrderMenu";
 import { Text as RNText } from "@/components/common/Text";
+import {
+  type OptionGroup,
+  PlatformDropdown,
+} from "@/components/PlatformDropdown";
 import type { SortOrder } from "@/components/search/searchSort";
 import { Colors } from "@/constants/Colors";
 import {
   SEARCH_SORT_BUTTON_WIDTH,
   SEARCH_TAB_ROW_HEIGHT,
 } from "@/constants/Values";
+import { hasSwiftUI } from "@/utils/swiftUI";
 
-// @expo/ui's SwiftUI native module (ExpoUI) does not exist in tvOS builds.
-// A static top-level import crashes the route tree on tvOS at module load.
-// Load it lazily and only off-TV; TV never renders this component.
-const { Button, Host, HStack, Image, Text } = Platform.isTV
-  ? ({} as typeof import("@expo/ui/swift-ui"))
-  : (require("@expo/ui/swift-ui") as typeof import("@expo/ui/swift-ui"));
-const { accessibilityLabel, buttonStyle, font } = Platform.isTV
-  ? ({} as typeof import("@expo/ui/swift-ui/modifiers"))
-  : (require("@expo/ui/swift-ui/modifiers") as typeof import("@expo/ui/swift-ui/modifiers"));
+// @expo/ui's SwiftUI views exist only where hasSwiftUI holds; a static import
+// crashes the route tree on tvOS and on web at module load. Load them lazily.
+const { Button, Host, HStack, Image, Text } = hasSwiftUI
+  ? (require("@expo/ui/swift-ui") as typeof import("@expo/ui/swift-ui"))
+  : ({} as typeof import("@expo/ui/swift-ui"));
+const { accessibilityLabel, buttonStyle, font } = hasSwiftUI
+  ? (require("@expo/ui/swift-ui/modifiers") as typeof import("@expo/ui/swift-ui/modifiers"))
+  : ({} as typeof import("@expo/ui/swift-ui/modifiers"));
 // The Jetpack Compose views exist only in Android builds.
 const compose =
   Platform.OS === "android" && !Platform.isTV
@@ -127,6 +131,19 @@ export const SearchSortMenu = <T extends string>({
     );
   }
 
+  if (Platform.OS === "web") {
+    return (
+      <WebSearchSortMenu
+        sorts={sorts}
+        sort={sort}
+        onSort={onSort}
+        order={order}
+        onOrder={onOrder}
+        t={t}
+      />
+    );
+  }
+
   return (
     <AndroidSearchSortMenu
       sorts={sorts}
@@ -190,16 +207,7 @@ const AndroidSearchSortMenu = <T extends string>({
               accessibilityLabel={t("library.filters.sort_by")}
               onPress={() => setOpen(true)}
             >
-              {/* Built like the Library and Discover tags beside it: the
-                  icon sits in a line of their text, and the spaces around it
-                  give that line their font's height, so the three share one
-                  height. Purple, as the old Sort by and Sort order buttons. */}
-              <View className='bg-accent-600 rounded-full px-2 py-1'>
-                <RNText className='p-1'>
-                  {" "}
-                  <Ionicons name='filter' size={14} color='white' />{" "}
-                </RNText>
-              </View>
+              <SortButtonFace />
             </Pressable>
           </RNHostView>
         </DropdownMenu.Trigger>
@@ -237,5 +245,73 @@ const AndroidSearchSortMenu = <T extends string>({
         </DropdownMenu.Items>
       </DropdownMenu>
     </Host>
+  );
+};
+
+/**
+ * The sort button's face on Android and web. Built like the Library and
+ * Discover tags beside it: the icon sits in a line of their text, and the
+ * spaces around it give that line their font's height, so the three share one
+ * height. Purple, as the old Sort by and Sort order buttons.
+ */
+const SortButtonFace = () => (
+  <View className='bg-accent-600 rounded-full px-2 py-1'>
+    <RNText className='p-1'>
+      {" "}
+      <Ionicons name='filter' size={14} color='white' />{" "}
+    </RNText>
+  </View>
+);
+
+/**
+ * The web has neither SwiftUI nor Compose: the same sorts and orders, through
+ * the dropdown every other web menu uses.
+ */
+const WebSearchSortMenu = <T extends string>({
+  sorts,
+  sort,
+  onSort,
+  order,
+  onOrder,
+  t,
+}: SearchSortMenuProps<T>) => {
+  const groups = useMemo<OptionGroup[]>(
+    () => [
+      {
+        title: t("library.filters.sort_by"),
+        options: sorts.map((item) => ({
+          type: "radio" as const,
+          label: item.label,
+          value: item.value,
+          selected: item.value === sort,
+          onPress: () => onSort(item.value),
+        })),
+      },
+      ...(order
+        ? [
+            {
+              title: t("library.filters.sort_order"),
+              options: orderOptions.map((item) => ({
+                type: "radio" as const,
+                label: t(`library.filters.${item}`),
+                value: item,
+                selected: order === item,
+                onPress: () => onOrder(item),
+              })),
+            },
+          ]
+        : []),
+    ],
+    [sorts, sort, onSort, order, onOrder, t],
+  );
+
+  return (
+    <View style={{ marginLeft: "auto" }}>
+      <PlatformDropdown
+        groups={groups}
+        trigger={<SortButtonFace />}
+        accessibilityLabel={t("library.filters.sort_by")}
+      />
+    </View>
   );
 };

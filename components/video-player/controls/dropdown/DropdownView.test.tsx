@@ -126,3 +126,33 @@ test("carries a delay picked before the retained quality choice runs in the same
     new URLSearchParams(String(href).split("?")[1]).get("subtitleDelay"),
   ).toBe("-0.5");
 });
+
+// The web's bar opens each part from an icon of its own.
+test("shows only the part of the menu asked for", async () => {
+  const titles = async (
+    section: "quality" | "audio" | "subtitles" | "more",
+  ) => {
+    mockGroups = [];
+    await render(
+      <DropdownView
+        section={section}
+        setPlaybackSpeed={jest.fn()}
+        onToggleTechnicalInfo={jest.fn()}
+        onZoomToggle={jest.fn()}
+      />,
+    );
+    return mockGroups.map((group) => group.title ?? group.options[0].label);
+  };
+
+  expect(await titles("quality")).toEqual(["player.menu.quality"]);
+  expect(await titles("audio")).toEqual(["player.menu.audio"]);
+  expect(await titles("subtitles")).toEqual([
+    "player.menu.subtitles",
+    "player.menu.subtitle_scale",
+  ]);
+  expect(await titles("more")).toEqual([
+    "player.menu.speed",
+    "player.zoom_to_fill",
+    "player.menu.show_technical_info",
+  ]);
+});

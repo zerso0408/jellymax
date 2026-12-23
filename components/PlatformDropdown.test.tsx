@@ -1,6 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import type React from "react";
 import { Platform, Text } from "react-native";
+import {
+  closePopoverMenu,
+  PopoverMenuHost,
+} from "@/components/common/PopoverMenu";
 import { PlatformDropdown } from "./PlatformDropdown";
 
 const mockHost = jest.fn();
@@ -213,5 +217,64 @@ describe("PlatformDropdown on Android", () => {
     expect(screen.getByLabelText("Salon").props.accessibilityValue).toEqual({
       text: "First",
     });
+  });
+});
+
+describe("PlatformDropdown on web", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.replaceProperty(Platform, "OS", "web");
+  });
+  afterEach(async () => {
+    await act(() => closePopoverMenu());
+    jest.restoreAllMocks();
+  });
+
+  // The phones' bottom sheet spanned a desktop window; a click on the trigger
+  // opens a menu under it.
+  test("opens its options as a menu under the trigger and reports the pick", async () => {
+    const onOptionSelect = jest.fn();
+    await render(
+      <>
+        <PlatformDropdown
+          groups={groups}
+          trigger={<Text>Pick</Text>}
+          onOptionSelect={onOptionSelect}
+        />
+        <PopoverMenuHost />
+      </>,
+    );
+    expect(screen.queryByRole("menu")).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByText("Pick"));
+    expect(screen.getAllByRole("menuitem")).toHaveLength(2);
+    expect(
+      screen.getAllByRole("menuitem")[0].props.accessibilityState,
+    ).toMatchObject({
+      checked: true,
+    });
+
+    await fireEvent.press(screen.getByText("Second"));
+    expect(onPickSecond).toHaveBeenCalledTimes(1);
+    expect(onOptionSelect).toHaveBeenCalledWith(2);
+    expect(screen.queryByRole("menu")).not.toBeOnTheScreen();
+  });
+
+  test("closes a controlled menu's state after a pick", async () => {
+    const onOpenChange = jest.fn();
+    await render(
+      <>
+        <PlatformDropdown
+          groups={groups}
+          trigger={<Text>Pick</Text>}
+          open
+          onOpenChange={onOpenChange}
+        />
+        <PopoverMenuHost />
+      </>,
+    );
+
+    await fireEvent.press(screen.getByText("Second"));
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
   });
 });

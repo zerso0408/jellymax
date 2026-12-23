@@ -1,9 +1,17 @@
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Platform } from "react-native";
 import { userAtom } from "@/providers/JellyfinProvider";
 import { type SyncPlayGroup, useSyncPlay } from "@/providers/SyncPlayProvider";
 import type { SyncPlaySeed } from "@/utils/syncplay/types";
+
+/**
+ * On web each name once, as the server lists them: every return to the player
+ * joins again, and the others counted that as one more member.
+ */
+const memberNames = (names: string[]) =>
+  Platform.OS === "web" ? [...new Set(names)] : names;
 
 /** A group that is not idle opens the player on whoever joins it. */
 export const syncPlayGroupIsPlaying = (entry: SyncPlayGroup) =>
@@ -79,7 +87,8 @@ export function useSyncPlayPanel(seed?: SyncPlaySeed | null) {
   const memberLine = useCallback(
     (entry: SyncPlayGroup, state?: string | null) =>
       [
-        entry.Participants.join(", ") || t("syncplay.no_participants"),
+        memberNames(entry.Participants).join(", ") ||
+          t("syncplay.no_participants"),
         state ? t(`syncplay.states.${state}`) : null,
       ]
         .filter(Boolean)

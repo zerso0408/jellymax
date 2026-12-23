@@ -147,10 +147,9 @@ export const AccountsSheet: React.FC<AccountsSheetProps> = ({
           {/* Account List */}
           <View className='bg-neutral-800 rounded-xl overflow-hidden mb-4'>
             {server.accounts.map((account, index) => (
-              <ReanimatedSwipeable
+              <SwipeOrInline
                 key={account.userId}
-                renderRightActions={() => renderRightActions(account)}
-                overshootRight={false}
+                actions={renderRightActions(account)}
               >
                 <TouchableOpacity
                   onPress={() => {
@@ -189,14 +188,16 @@ export const AccountsSheet: React.FC<AccountsSheetProps> = ({
                     color={Colors.primary}
                   />
                 </TouchableOpacity>
-              </ReanimatedSwipeable>
+              </SwipeOrInline>
             ))}
           </View>
 
           {/* Hint */}
-          <Text className='text-xs text-neutral-500 mb-4 ml-1'>
-            {t("server.swipe_to_remove")}
-          </Text>
+          {Platform.OS !== "web" && (
+            <Text className='text-xs text-neutral-500 mb-4 ml-1'>
+              {t("server.swipe_to_remove")}
+            </Text>
+          )}
 
           {/* Add Account Button */}
           <Button
@@ -218,3 +219,22 @@ export const AccountsSheet: React.FC<AccountsSheetProps> = ({
     </BottomSheetModal>
   );
 };
+
+/** A row whose actions a swipe reveals; beside it for a mouse, which has no swipe. */
+const SwipeOrInline: React.FC<{
+  actions: React.ReactNode;
+  children: React.ReactNode;
+}> = ({ actions, children }) =>
+  Platform.OS === "web" ? (
+    <View className='flex-row'>
+      <View className='flex-1'>{children}</View>
+      {actions}
+    </View>
+  ) : (
+    <ReanimatedSwipeable
+      renderRightActions={() => actions}
+      overshootRight={false}
+    >
+      {children}
+    </ReanimatedSwipeable>
+  );

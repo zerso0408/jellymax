@@ -1,7 +1,7 @@
 import { useNavigation } from "expo-router";
 import { t } from "i18next";
 import { useAtom } from "jotai";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Platform, ScrollView, View } from "react-native";
 import { HeaderButton } from "@/components/common/HeaderButton";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
@@ -17,17 +17,16 @@ import {
   SettingsSearchResults,
 } from "@/components/settings/SettingsSearch";
 import { StorageSettings } from "@/components/settings/StorageSettings";
-import {
-  SETTINGS_CATEGORIES,
-  SETTINGS_GROUPS,
-} from "@/constants/SettingsSearch";
+import { SETTINGS_GROUPS } from "@/constants/SettingsSearch";
 import useRouter from "@/hooks/useAppRouter";
 import { useKidsMode } from "@/hooks/useKidsMode";
-import { useMyNotifications } from "@/hooks/useMyNotifications";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { useSettingsCategories } from "@/hooks/useSettingsCategories";
+import { useSidebarPane } from "@/hooks/useSidebarPane";
 import { useJellyfin, userAtom } from "@/providers/JellyfinProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
 import { useSettings } from "@/utils/atoms/settings";
+import { downloadsSupported } from "@/utils/downloadsSupported";
 
 // TV-specific settings component
 const SettingsTV = Platform.isTV ? require("./settings.tv").default : null;
@@ -38,26 +37,15 @@ function SettingsMobile() {
   const { available: syncPlayAvailable } = useSyncPlay();
   const { settings, updateSettings } = useSettings();
   const insets = useSafeAreaInsets();
-  const { supported: notificationsSupported, mine: notifications } =
-    useMyNotifications();
   const [_user] = useAtom(userAtom);
   const { logout } = useJellyfin();
 
   const [query, setQuery] = useState("");
-  // The screens this server and device offer: notifications need the plugin's answer, and
-  // audiobooks and books a phone. Home screen is always there: its rows editor needs Home Screen
-  // Sections, its display settings do not.
-  const categories = useMemo(
-    () =>
-      SETTINGS_CATEGORIES.filter((category) => {
-        if (category.id === "notifications")
-          return notificationsSupported && notifications !== undefined;
-        if (category.id === "audiobooks" || category.id === "books")
-          return !Platform.isTV;
-        return true;
-      }),
-    [notificationsSupported, notifications],
-  );
+  const categories = useSettingsCategories();
+  // The web's sidebar lists and searches the screens: what is left for the
+  // page are the rows that open none.
+  const { hasSidebar } = useSidebarPane();
+  const listed = hasSidebar ? [] : categories;
 
   const navigation = useNavigation();
   useEffect(() => {
@@ -93,14 +81,16 @@ function SettingsMobile() {
           <ProfileHeaderCard />
         </View>
 
-        <SettingsSearchField value={query} onChange={setQuery} />
+        {!hasSidebar && (
+          <SettingsSearchField value={query} onChange={setQuery} />
+        )}
 
         {query.trim().length > 0 ? (
           <SettingsSearchResults query={query} categories={categories} />
         ) : (
           <>
             {SETTINGS_GROUPS.map((group) => {
-              const rows = categories
+              const rows = listed
                 .filter((category) => category.group === group.id)
                 .map((category) => (
                   <ListItem
@@ -137,7 +127,10 @@ function SettingsMobile() {
                   </ListItem>,
                 );
               }
-              if (group.id === "system") {
+              if (
+                group.id === "system" &&
+                (!hasSidebar || downloadsSupported)
+              ) {
                 // The storage bar is no row: it stands under the heading, over
                 // the group's rows.
                 return (
@@ -149,10 +142,12 @@ function SettingsMobile() {
                     <Text className='ml-4 mb-1 uppercase text-[#8E8D91] text-xs'>
                       {t(group.titleKey)}
                     </Text>
-                    <View className='mb-3 px-1'>
-                      <StorageSettings />
-                    </View>
-                    <ListGroup>{rows}</ListGroup>
+                    {downloadsSupported && (
+                      <View className='mb-3 px-1'>
+                        <StorageSettings />
+                      </View>
+                    )}
+                    {rows.length > 0 && <ListGroup>{rows}</ListGroup>}
                   </View>
                 );
               }

@@ -28,6 +28,7 @@ import { QuickConnectCodeModal } from "@/components/login/QuickConnectCodeModal"
 import { PreviousServersList } from "@/components/PreviousServersList";
 import { CustomHeaderSheet } from "@/components/settings/CustomHeaderSheet";
 import { Colors } from "@/constants/Colors";
+import { LOGIN_FORM_MAX_WIDTH } from "@/constants/Login";
 import { QUICK_CONNECT_BROWSER_REOPEN_DELAY_MS } from "@/constants/QuickConnect";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import {
@@ -430,7 +431,10 @@ export const Login: React.FC = () => {
       >
         {api?.basePath ? (
           <View className='flex flex-col flex-1 justify-center'>
-            <View className='px-4 w-full'>
+            <View
+              className='px-4 w-full'
+              style={{ maxWidth: LOGIN_FORM_MAX_WIDTH, alignSelf: "center" }}
+            >
               <View className='flex flex-col space-y-2'>
                 <Text className='text-2xl font-bold -mb-2'>
                   {serverName ? (
@@ -491,6 +495,11 @@ export const Login: React.FC = () => {
                   textContentType='password'
                   clearButtonMode='while-editing'
                   maxLength={500}
+                  // Enter signs in, as the button does: a keyboard user on web
+                  // or the Mac expects it of a login form.
+                  onSubmitEditing={() => {
+                    if (credentials.username.trim() && !loading) handleLogin();
+                  }}
                 />
                 <TouchableOpacity
                   onPress={() => setSaveAccount(!saveAccount)}
@@ -552,7 +561,10 @@ export const Login: React.FC = () => {
           </View>
         ) : (
           <View className='flex flex-col flex-1 items-center justify-center w-full'>
-            <View className='flex flex-col gap-y-2 px-4 w-full -mt-36'>
+            <View
+              className='flex flex-col gap-y-2 px-4 w-full -mt-36'
+              style={{ maxWidth: LOGIN_FORM_MAX_WIDTH }}
+            >
               <Image
                 style={{
                   width: 120,
@@ -577,6 +589,10 @@ export const Login: React.FC = () => {
                 autoCapitalize='none'
                 textContentType='URL'
                 maxLength={500}
+                onSubmitEditing={() => {
+                  if (!loadingServerCheck)
+                    handleConnect(serverURL, connectHeaders);
+                }}
               />
               <Button
                 testID='login-connect'
@@ -619,15 +635,18 @@ export const Login: React.FC = () => {
               {/* The headers above belong to the URL that was typed with them.
                   A server picked from a list connects with its own saved ones —
                   passing these would overwrite them. */}
-              <JellyfinServerDiscovery
-                onServerSelect={async (server) => {
-                  setServerURL(server.address);
-                  if (server.serverName) {
-                    setServerName(server.serverName);
-                  }
-                  await handleConnect(server.address);
-                }}
-              />
+              {/* Discovery is a UDP broadcast, which a browser cannot send. */}
+              {Platform.OS !== "web" && (
+                <JellyfinServerDiscovery
+                  onServerSelect={async (server) => {
+                    setServerURL(server.address);
+                    if (server.serverName) {
+                      setServerName(server.serverName);
+                    }
+                    await handleConnect(server.address);
+                  }}
+                />
+              )}
               <PreviousServersList
                 onServerSelect={async (s) => {
                   await handleConnect(s.address);

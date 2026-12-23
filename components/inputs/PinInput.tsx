@@ -1,6 +1,7 @@
 import { BottomSheetTextInput } from "@gorhom/bottom-sheet";
 import React, { useCallback, useId, useImperativeHandle, useRef } from "react";
 import {
+  Platform,
   Pressable,
   type StyleProp,
   StyleSheet,
@@ -10,7 +11,11 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
+import { Colors, SheetColors } from "@/constants/Colors";
 import { NO_KEYBOARD_TOOLBAR } from "@/constants/Keyboard";
+
+// A browser window is wide: spread over it, the cells stop reading as one code.
+const isWeb = Platform.OS === "web";
 
 interface PinInputProps
   extends Omit<TextInputProps, "value" | "onChangeText" | "style"> {
@@ -91,7 +96,7 @@ const PinInputComponent = React.forwardRef<PinInputRef, PinInputProps>(
             also reach an area that closes it. */}
         <Pressable
           accessible={false}
-          style={styles.cells}
+          style={[styles.cells, isWeb && styles.webCells]}
           onPress={handlePress}
         >
           {Array(length)
@@ -103,10 +108,14 @@ const PinInputComponent = React.forwardRef<PinInputRef, PinInputProps>(
                   styles.cell,
                   i === activeIndex && styles.activeCell,
                   i === activeIndex - 1 && styles.filledCell,
+                  isWeb && styles.webCell,
+                  isWeb && i === activeIndex && styles.webActiveCell,
                 ]}
               >
                 <Text style={styles.digit}>{value[i]}</Text>
-                {i === activeIndex && <View style={styles.cursor} />}
+                {i === activeIndex && (
+                  <View style={[styles.cursor, isWeb && styles.webCursor]} />
+                )}
               </View>
             ))}
         </Pressable>
@@ -160,5 +169,19 @@ const styles = StyleSheet.create({
     width: 2,
     height: 24,
     backgroundColor: "#6366F1",
+  },
+  webCells: {
+    justifyContent: "center",
+    gap: 8,
+  },
+  webCell: {
+    borderColor: SheetColors.separator,
+    backgroundColor: Colors.background,
+  },
+  webActiveCell: {
+    borderColor: Colors.primary,
+  },
+  webCursor: {
+    backgroundColor: Colors.primary,
   },
 });

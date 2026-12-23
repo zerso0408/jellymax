@@ -31,15 +31,18 @@ import { useMediaSegments } from "@/hooks/useMediaSegments";
 import { usePlaybackManager } from "@/hooks/usePlaybackManager";
 import { useServerVersion } from "@/hooks/useServerVersion";
 import { useTrickplay } from "@/hooks/useTrickplay";
+import type { GroupControls } from "@/hooks/useWebSyncPlayPlayer";
 import type { TechnicalInfo } from "@/modules/mpv-player";
 import { useDownload } from "@/providers/DownloadProvider";
 import { DownloadedItem } from "@/providers/Downloads/types";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSettings } from "@/utils/atoms/settings";
+import { parseBitrateParam } from "@/utils/bitrate";
 import { hasChapterMarkers } from "@/utils/chapters";
 import { routeTrackSelection } from "@/utils/directPlayer/routeTrackIndexes";
 import { resolveStartTicks } from "@/utils/directPlayer/sessionPosition";
 import { recordedTracks } from "@/utils/downloads/recordedTracks";
+import { autoMediaSource } from "@/utils/jellyfin/autoVersion";
 import {
   getAdjacentStartTicks,
   getDefaultPlaySettings,
@@ -74,8 +77,10 @@ import { SegmentSkippedNotice } from "./SegmentSkippedNotice";
 import { SkipSegmentOverlay } from "./SkipSegmentOverlay";
 import { TechnicalInfoOverlay } from "./TechnicalInfoOverlay";
 import { useControlsTimeout } from "./useControlsTimeout";
+import { usePointerRevealsControls } from "./usePointerRevealsControls";
 import { PlaybackSpeedScope } from "./utils/playback-speed-settings";
 import { type AspectRatio } from "./VideoScalingModeSelector";
+import { WebBufferingIndicator, WebControlBar } from "./WebControlBar";
 
 interface Props {
   item: BaseItemDto;
@@ -111,6 +116,8 @@ interface Props {
   getTechnicalInfo?: () => Promise<TechnicalInfo>;
   playMethod?: "DirectPlay" | "DirectStream" | "Transcode";
   transcodeReasons?: string[];
+  /** Set while the player follows a SyncPlay group, which then picks what plays. */
+  group?: GroupControls;
 }
 
 const CONTROLS_ANIMATION_CONFIG = {
@@ -156,6 +163,7 @@ export const Controls: FC<Props> = ({
   getTechnicalInfo,
   playMethod,
   transcodeReasons,
+  group,
 }) => {
   const offline = useOfflineMode();
   const { downloadedItem } = usePlayerContext();
@@ -318,6 +326,9 @@ export const Controls: FC<Props> = ({
   useKeyEventListener((e) => {
     if (e?.eventType !== "press") return;
     markStillWatchingInput();
+    // On web the player's view has the keys (usePlayerKeys): a second answer
+    // to the same press asked a SyncPlay group for everything twice.
+    if (Platform.OS === "web") return;
     // Nothing may resume playback under the prompt but its own answer.
     if (episodeView || showAudioSlider || stillWatchingVisible) return;
     const key = e.key;
@@ -475,6 +486,7 @@ export const Controls: FC<Props> = ({
     play,
     isPlaying,
     isBuffering,
+    autoSkip: !group,
   });
 
   const { t } = useTranslation();
@@ -490,7 +502,10 @@ export const Controls: FC<Props> = ({
     [item.Chapters, maxMs],
   );
 
-  const autoPlayWanted = !!nextItem && settings.autoPlayNextEpisode !== false;
+  // In a group its queue decides what comes next, and nobody is asked whether
+  // they are still there.
+  const autoPlayWanted =
+    !group && !!nextItem && settings.autoPlayNextEpisode !== false;
   const inCountdownWindow = remainingTime < NEXT_EPISODE_COUNTDOWN_MS;
 
   // Autoplay would run at EOF but the session is long enough to ask "Still
@@ -647,6 +662,14 @@ export const Controls: FC<Props> = ({
         {
           indexes: previousIndexes,
           source: mediaSource ?? undefined,
+          fallbackSource: offline
+            ? undefined
+            : autoMediaSource(item, {
+                api,
+                settings,
+                quality: parseBitrateParam(bitrateValue),
+                serverVersion,
+              }),
           offline,
         },
       );
@@ -698,9 +721,13 @@ export const Controls: FC<Props> = ({
   const goToItemByUser = useCallback(
     (target: BaseItemDto) => {
       resetStillWatchingSession();
+      if (group) {
+        if (target.Id) group.playItem(target.Id);
+        return;
+      }
       goToItemCommon(target);
     },
-    [goToItemCommon],
+    [goToItemCommon, group],
   );
 
   const goToPreviousItem = useCallback(() => {
@@ -754,6 +781,13 @@ export const Controls: FC<Props> = ({
   const openSubtitleScale = useCallback(() => setShowSubtitleScale(true), []);
   const closeSubtitleScale = useCallback(() => setShowSubtitleScale(false), []);
 
+  usePointerRevealsControls({
+    showControls,
+    setShowControls,
+    isPlaying,
+    hideControls,
+  });
+
   const { handleControlsInteraction } = useControlsTimeout({
     showControls,
     isSliding: isSliding || isRemoteSliding,
@@ -765,10 +799,56 @@ export const Controls: FC<Props> = ({
 
   const switchOnEpisodeMode = useCallback(() => {
     setEpisodeView(true);
-    if (isPlaying) {
+    // The others in a group watch on while this one looks at the episodes.
+    if (isPlaying && !group) {
       togglePlay();
     }
-  }, [isPlaying, togglePlay]);
+  }, [isPlaying, togglePlay, group]);
+
+  const renderWebBar = (openChapters?: () => void) => (
+    <WebControlBar
+      item={item}
+      isPlaying={isPlaying}
+      togglePlay={togglePlay}
+      currentTime={currentTime}
+      durationMs={maxMs}
+      remainingTime={remainingTime}
+      onSkipBackward={handleSkipBackward}
+      onSkipForward={handleSkipForward}
+      onPreviousItem={
+        group
+          ? group.hasPrevious
+            ? group.previous
+            : undefined
+          : previousItem
+            ? goToPreviousItem
+            : undefined
+      }
+      onNextItem={
+        group
+          ? group.hasNext
+            ? () => group.next()
+            : undefined
+          : nextItem
+            ? handleNextEpisodeManual
+            : undefined
+      }
+      onPreviousChapter={hasPreviousChapter ? goToPreviousChapter : undefined}
+      onNextChapter={hasNextChapter ? goToNextChapter : undefined}
+      onOpenChapters={openChapters}
+      onPickEpisode={goToItemByUser}
+      inGroup={!!group}
+      startPictureInPicture={startPictureInPicture}
+      isZoomedToFill={isZoomedToFill}
+      onZoomToggle={onZoomToggle}
+      playbackSpeed={playbackSpeed}
+      setPlaybackSpeed={setPlaybackSpeed}
+      subtitleDelay={subtitleDelay}
+      onSubtitleDelayChange={onSubtitleDelayChange}
+      showTechnicalInfo={showTechnicalInfo}
+      onToggleTechnicalInfo={onToggleTechnicalInfo}
+    />
+  );
 
   return (
     <View
@@ -844,26 +924,30 @@ export const Controls: FC<Props> = ({
               onOpenSubtitleScale={openSubtitleScale}
             />
           </Animated.View>
-          <Animated.View
-            style={centerAnimatedStyle}
-            pointerEvents={showControls ? "box-none" : "none"}
-          >
-            <CenterControls
-              showControls={showControls}
-              isPlaying={isPlaying}
-              isBuffering={isBuffering}
-              showAudioSlider={showAudioSlider}
-              setShowAudioSlider={setShowAudioSlider}
-              togglePlay={togglePlay}
-              handleSkipBackward={handleSkipBackward}
-              handleSkipForward={handleSkipForward}
-              hasChapters={hasChapters}
-              hasPreviousChapter={hasPreviousChapter}
-              hasNextChapter={hasNextChapter}
-              goToPreviousChapter={goToPreviousChapter}
-              goToNextChapter={goToNextChapter}
-            />
-          </Animated.View>
+          {Platform.OS === "web" ? (
+            isBuffering && <WebBufferingIndicator />
+          ) : (
+            <Animated.View
+              style={centerAnimatedStyle}
+              pointerEvents={showControls ? "box-none" : "none"}
+            >
+              <CenterControls
+                showControls={showControls}
+                isPlaying={isPlaying}
+                isBuffering={isBuffering}
+                showAudioSlider={showAudioSlider}
+                setShowAudioSlider={setShowAudioSlider}
+                togglePlay={togglePlay}
+                handleSkipBackward={handleSkipBackward}
+                handleSkipForward={handleSkipForward}
+                hasChapters={hasChapters}
+                hasPreviousChapter={hasPreviousChapter}
+                hasNextChapter={hasNextChapter}
+                goToPreviousChapter={goToPreviousChapter}
+                goToNextChapter={goToNextChapter}
+              />
+            </Animated.View>
+          )}
           <Animated.View
             style={bottomAnimatedStyle}
             pointerEvents={showControls ? "auto" : "none"}
@@ -872,6 +956,8 @@ export const Controls: FC<Props> = ({
               item={item}
               chapters={item.Chapters}
               durationMs={maxMs}
+              segments={Platform.OS === "web" ? segments : undefined}
+              renderBar={Platform.OS === "web" ? renderWebBar : undefined}
               showControls={showControls}
               isSliding={isSliding}
               showRemoteBubble={showRemoteBubble}
@@ -913,7 +999,7 @@ export const Controls: FC<Props> = ({
             onNextEpisodeFinish={handleNextEpisodeAutoPlay}
             onNextEpisodePress={handleNextEpisodeManual}
             controlsVisible={showControls}
-            hasChapters={showsChapterIcon}
+            hasChapters={showsChapterIcon && Platform.OS !== "web"}
           />
           <SegmentSkippedNotice segment={skippedNotice} />
         </>

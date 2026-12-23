@@ -25,6 +25,7 @@ import {
   type ViewProps,
 } from "react-native";
 import { DismissKeyboardArea } from "@/components/common/DismissKeyboardArea";
+import { SheetColors } from "@/constants/Colors";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useServerVersion } from "@/hooks/useServerVersion";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
@@ -44,6 +45,8 @@ interface Props extends ViewProps {
   icon?: React.ComponentProps<typeof ListItem>["icon"];
   /** More rows in the same group, after this one. */
   extraRows?: React.ReactNode;
+  /** Draws what opens the sheet, in place of the group: the web's sidebar. */
+  renderTrigger?: (open: () => void) => React.ReactNode;
 }
 
 /** Jellyfin's Quick Connect codes are six digits. */
@@ -61,6 +64,7 @@ export const QuickConnect: React.FC<Props> = ({
   title,
   icon,
   extraRows,
+  renderTrigger,
   ...props
 }) => {
   const isTv = Platform.isTV;
@@ -86,6 +90,8 @@ export const QuickConnect: React.FC<Props> = ({
   const successHapticFeedback = useHaptic("success");
   const errorHapticFeedback = useHaptic("error");
   const isAndroid = Platform.OS === "android";
+  // A dialog in the middle there (packages/web/bottom-sheet.tsx), laid out as one.
+  const isWeb = Platform.OS === "web";
 
   const { t } = useTranslation();
 
@@ -276,7 +282,8 @@ export const QuickConnect: React.FC<Props> = ({
 
   const pasteCode = useCallback(async () => {
     // Builds without the expo-clipboard native module: probe first (no-op).
-    if (!requireOptionalNativeModule("ExpoClipboard")) return;
+    // A browser has no native module to find, and a clipboard all the same.
+    if (!isWeb && !requireOptionalNativeModule("ExpoClipboard")) return;
     const Clipboard: typeof import("expo-clipboard") = require("expo-clipboard");
     const text = (await Clipboard.getStringAsync()) || "";
     const digits = text.replace(/\D/g, "");
@@ -287,7 +294,7 @@ export const QuickConnect: React.FC<Props> = ({
       text.replace(/\s/g, ""),
     );
     handleCodeChange(digits.slice(0, CODE_LENGTH), isCode && sendsOnLastDigit);
-  }, [handleCodeChange, sendsOnLastDigit]);
+  }, [handleCodeChange, sendsOnLastDigit, isWeb]);
 
   // Opening the sheet starts over: an attempt still running belongs to the
   // sheet that was closed, and so does the user it was for. Approving for
@@ -306,20 +313,95 @@ export const QuickConnect: React.FC<Props> = ({
 
   if (isTv) return null;
 
+  const userPicker = showUserPicker && (
+    <View
+      className='flex flex-col'
+      // On Android the options open as a second sheet, and a
+      // sheet only rises above a keyboard its own input raised:
+      // the one the code field keeps up would cover it.
+      onTouchStart={isAndroid ? () => Keyboard.dismiss() : undefined}
+    >
+      <Text className='opacity-50 mb-1 text-xs'>
+        {t("home.settings.quick_connect.user")}
+      </Text>
+      <PlatformDropdown
+        groups={userGroups}
+        trigger={userPickerTrigger}
+        title={t("home.settings.quick_connect.user")}
+      />
+    </View>
+  );
+  const hint = (
+    <Text className='text-neutral-400 text-center'>
+      {t("home.settings.quick_connect.enter_the_quick_connect_code")}
+    </Text>
+  );
+  const codeEntry = (
+    <>
+      <PinInput
+        testID='quick-connect-code'
+        value={quickConnectCode}
+        onChangeText={handleCodeChange}
+        // Locked while the code shown is the one being checked.
+        editable={!authorizing}
+        length={CODE_LENGTH}
+        style={isWeb ? undefined : { paddingHorizontal: 16 }}
+        onSubmitEditing={
+          isWeb && quickConnectCode.length === CODE_LENGTH
+            ? () => authorize(quickConnectCode)
+            : undefined
+        }
+        autoFocus
+      />
+      {error && (
+        <Text
+          className='text-red-500 text-center'
+          accessibilityLiveRegion='polite'
+        >
+          {error}
+        </Text>
+      )}
+      <Pressable
+        onPress={pasteCode}
+        className='flex-row items-center justify-center self-center'
+      >
+        <Feather name='clipboard' size={15} color='#a3a3a3' />
+        <Text className='text-neutral-400 ml-2'>
+          {t("home.settings.quick_connect.paste_code")}
+        </Text>
+      </Pressable>
+    </>
+  );
+  const authorizeButton = (
+    <Button
+      className='mt-auto'
+      onPress={() => authorize(quickConnectCode)}
+      disabled={quickConnectCode.length !== CODE_LENGTH}
+      loading={authorizing}
+      color='accent'
+    >
+      {t("home.settings.quick_connect.authorize")}
+    </Button>
+  );
+
   return (
     <View {...props}>
-      <ListGroup
-        title={title ?? t("home.settings.quick_connect.quick_connect_title")}
-      >
-        <ListItem
-          onPress={openSheet}
-          icon={icon}
-          showArrow={!!icon}
-          title={t("home.settings.quick_connect.authorize_button")}
-          textColor={icon ? "default" : "accent"}
-        />
-        {extraRows}
-      </ListGroup>
+      {renderTrigger ? (
+        renderTrigger(openSheet)
+      ) : (
+        <ListGroup
+          title={title ?? t("home.settings.quick_connect.quick_connect_title")}
+        >
+          <ListItem
+            onPress={openSheet}
+            icon={icon}
+            showArrow={!!icon}
+            title={t("home.settings.quick_connect.authorize_button")}
+            textColor={icon ? "default" : "accent"}
+          />
+          {extraRows}
+        </ListGroup>
+      )}
 
       <BottomSheetModal
         ref={bottomSheetModalRef}
@@ -328,7 +410,7 @@ export const QuickConnect: React.FC<Props> = ({
           backgroundColor: "white",
         }}
         backgroundStyle={{
-          backgroundColor: "#171717",
+          backgroundColor: isWeb ? SheetColors.group : "#171717",
         }}
         backdropComponent={renderBackdrop}
         keyboardBehavior={isAndroid ? "fillParent" : "interactive"}
@@ -337,81 +419,38 @@ export const QuickConnect: React.FC<Props> = ({
         topInset={isAndroid ? 0 : undefined}
       >
         <BottomSheetView>
-          <DismissKeyboardArea>
-            <View className='flex flex-col space-y-4 px-4 pb-8 pt-2'>
-              <View>
-                <Text className='font-bold text-2xl text-neutral-100'>
+          {isWeb ? (
+            <View style={{ gap: 20, padding: 20, paddingTop: 8 }}>
+              <View style={{ gap: 4 }}>
+                <Text className='font-bold text-xl text-center'>
                   {t("home.settings.quick_connect.quick_connect_title")}
                 </Text>
+                {hint}
               </View>
-              {/* Spaced with styles: a release build drops the space-y classes. */}
-              <View style={{ gap: 16 }}>
-                {showUserPicker && (
-                  <View
-                    className='flex flex-col'
-                    // On Android the options open as a second sheet, and a
-                    // sheet only rises above a keyboard its own input raised:
-                    // the one the code field keeps up would cover it.
-                    onTouchStart={
-                      isAndroid ? () => Keyboard.dismiss() : undefined
-                    }
-                  >
-                    <Text className='opacity-50 mb-1 text-xs'>
-                      {t("home.settings.quick_connect.user")}
-                    </Text>
-                    <PlatformDropdown
-                      groups={userGroups}
-                      trigger={userPickerTrigger}
-                      title={t("home.settings.quick_connect.user")}
-                    />
-                  </View>
-                )}
-                <View className='p-4 border border-neutral-800 rounded-xl bg-neutral-900 w-full space-y-4'>
-                  <Text className='text-neutral-400 text-center'>
-                    {t(
-                      "home.settings.quick_connect.enter_the_quick_connect_code",
-                    )}
-                  </Text>
-                  <PinInput
-                    testID='quick-connect-code'
-                    value={quickConnectCode}
-                    onChangeText={handleCodeChange}
-                    // Locked while the code shown is the one being checked.
-                    editable={!authorizing}
-                    length={CODE_LENGTH}
-                    style={{ paddingHorizontal: 16 }}
-                    autoFocus
-                  />
-                  {error && (
-                    <Text
-                      className='text-red-500 text-center'
-                      accessibilityLiveRegion='polite'
-                    >
-                      {error}
-                    </Text>
-                  )}
-                  <Pressable
-                    onPress={pasteCode}
-                    className='flex-row items-center justify-center self-center'
-                  >
-                    <Feather name='clipboard' size={15} color='#a3a3a3' />
-                    <Text className='text-neutral-400 ml-2'>
-                      {t("home.settings.quick_connect.paste_code")}
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-              <Button
-                className='mt-auto'
-                onPress={() => authorize(quickConnectCode)}
-                disabled={quickConnectCode.length !== CODE_LENGTH}
-                loading={authorizing}
-                color='accent'
-              >
-                {t("home.settings.quick_connect.authorize")}
-              </Button>
+              {userPicker}
+              <View style={{ gap: 14 }}>{codeEntry}</View>
+              {authorizeButton}
             </View>
-          </DismissKeyboardArea>
+          ) : (
+            <DismissKeyboardArea>
+              <View className='flex flex-col space-y-4 px-4 pb-8 pt-2'>
+                <View>
+                  <Text className='font-bold text-2xl text-neutral-100'>
+                    {t("home.settings.quick_connect.quick_connect_title")}
+                  </Text>
+                </View>
+                {/* Spaced with styles: a release build drops the space-y classes. */}
+                <View style={{ gap: 16 }}>
+                  {userPicker}
+                  <View className='p-4 border border-neutral-800 rounded-xl bg-neutral-900 w-full space-y-4'>
+                    {hint}
+                    {codeEntry}
+                  </View>
+                </View>
+                {authorizeButton}
+              </View>
+            </DismissKeyboardArea>
+          )}
         </BottomSheetView>
       </BottomSheetModal>
     </View>

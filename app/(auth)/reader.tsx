@@ -30,6 +30,7 @@ import { useBookItem } from "@/hooks/useBooks";
 import { useOpenBook } from "@/hooks/useOpenBook";
 import { useReaderProgress } from "@/hooks/useReaderProgress";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { useWindowChromeInsets } from "@/hooks/useWindowChromeInsets";
 import { useSettings } from "@/utils/atoms/settings";
 import { READER_THEME_COLORS } from "@/utils/books/epubReaderScript";
 import { bookExtension, bookFormatLabel } from "@/utils/books/format";
@@ -56,6 +57,7 @@ export default function ReaderScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const windowChrome = useWindowChromeInsets();
   const { width, height } = useWindowDimensions();
   const { settings, updateSettings } = useSettings();
   const { item } = useBookItem(itemId);
@@ -334,7 +336,7 @@ export default function ReaderScreen() {
             {
               paddingTop: insets.top,
               paddingLeft: insets.left + 8,
-              paddingRight: insets.right + 8,
+              paddingRight: insets.right + windowChrome.right + 8,
               backgroundColor: ready ? barBackground : "transparent",
             },
           ]}

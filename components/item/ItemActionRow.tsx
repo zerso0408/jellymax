@@ -8,6 +8,7 @@ import { DownloadSingleItem } from "@/components/DownloadItem";
 import { ItemActionCell } from "@/components/item/ItemActionCell";
 import { ItemTrailerButton } from "@/components/item/ItemTrailerButton";
 import { PlayedStatus } from "@/components/PlayedStatus";
+import { downloadsSupported } from "@/utils/downloadsSupported";
 import { hasNoSource } from "@/utils/jellyfin/media/isPlayableItem";
 
 /**
@@ -54,8 +55,9 @@ export const ItemActionRow: React.FC<{
           pointerEvents={isVersionPending ? "none" : "auto"}
         />
       </ItemActionCell>
-      {/* Nothing to fetch for an item with no file. */}
-      {download ? (
+      {/* Nothing to fetch for an item with no file, nor on a device that
+          keeps nothing. */}
+      {!downloadsSupported ? null : download ? (
         <ItemActionCell label={t("item_card.actions.download")}>
           {download}
         </ItemActionCell>

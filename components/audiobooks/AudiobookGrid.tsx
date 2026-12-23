@@ -1,9 +1,10 @@
 import { FlashList } from "@shopify/flash-list";
 import type React from "react";
 import type { ReactElement } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { View } from "react-native";
 import { AudiobookCard } from "@/components/audiobooks/AudiobookCard";
 import type { useAudiobookProgressMap } from "@/hooks/useAudiobookLibrary";
+import { useSidebarPane } from "@/hooks/useSidebarPane";
 import type { Audiobook } from "@/utils/audiobooks/books";
 
 const MIN_CARD_WIDTH = 110;
@@ -19,7 +20,7 @@ interface Props {
   emptyComponent?: ReactElement;
 }
 
-/** Audiobooks in as many columns as the window has room for. */
+/** Audiobooks in as many columns as the page has room for, beside the web sidebar too. */
 export const AudiobookGrid: React.FC<Props> = ({
   books,
   progress,
@@ -28,15 +29,15 @@ export const AudiobookGrid: React.FC<Props> = ({
   refreshControl,
   emptyComponent,
 }) => {
-  const { width: windowWidth } = useWindowDimensions();
+  const { listWidth } = useSidebarPane();
   const columns = Math.max(
     2,
     Math.floor(
-      (windowWidth - GRID_PADDING * 2 + GRID_GAP) / (MIN_CARD_WIDTH + GRID_GAP),
+      (listWidth - GRID_PADDING * 2 + GRID_GAP) / (MIN_CARD_WIDTH + GRID_GAP),
     ),
   );
   const cardWidth =
-    (windowWidth - GRID_PADDING * 2 - GRID_GAP * (columns - 1)) / columns;
+    (listWidth - GRID_PADDING * 2 - GRID_GAP * (columns - 1)) / columns;
 
   return (
     <FlashList

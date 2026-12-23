@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import axios, { type AxiosError, type AxiosInstance } from "axios";
+import { Asset } from "expo-asset";
 import { atom, useAtom, useAtomValue } from "jotai";
 import inRange from "lodash/inRange";
-import { Image as NativeImage } from "react-native";
+import { Image as NativeImage, Platform } from "react-native";
 import {
   SEERR_COOKIES_STORAGE_KEY,
   SEERR_PUBLIC_SETTINGS_STALE_MS,
@@ -21,6 +22,7 @@ import {
   customHeadersVersionAtom,
   getIntegrationHeaders,
 } from "@/utils/customHeaders";
+import { nativeHttp } from "@/utils/desktop/nativeHttp";
 import { logAndCaptureError, writeErrorLog, writeToLog } from "@/utils/log";
 import {
   type WatchProvider,
@@ -39,7 +41,7 @@ import { isSeerrQuery, touchedByRequest } from "@/utils/seerr/queries";
 import { endsSeerrSession, sendSeerrRequest } from "@/utils/seerr/requestFlow";
 import { canRequestForOthers } from "@/utils/seerr/requests";
 import { seerrQueryString } from "@/utils/seerr/search";
-import { rememberSeerrSession } from "@/utils/seerr/session";
+import { cookiePartsOf, rememberSeerrSession } from "@/utils/seerr/session";
 import { genresOf, slidersOf } from "@/utils/seerr/sliders";
 import type {
   CombinedCredit,
@@ -82,11 +84,13 @@ interface SearchResults {
 // seerr_ since Seerr 3), and a name it does not know answers with its HTML
 // page, a broken image.
 // resolveAssetSource only answers undefined for a source it cannot read, and
-// a bundled require() always resolves.
+// a bundled require() always resolves. react-native-web has no
+// resolveAssetSource; expo-asset gives the served URL there.
+const POSTER_PLACEHOLDER_ASSET = require("@/assets/images/seerr-poster-placeholder.png");
 const POSTER_PLACEHOLDER =
-  NativeImage.resolveAssetSource(
-    require("@/assets/images/seerr-poster-placeholder.png"),
-  )?.uri ?? "";
+  Platform.OS === "web"
+    ? Asset.fromModule(POSTER_PLACEHOLDER_ASSET).uri
+    : (NativeImage.resolveAssetSource(POSTER_PLACEHOLDER_ASSET)?.uri ?? "");
 
 export const clearSeerrStorageData = () => {
   storage.remove(SEERR_USER_STORAGE_KEY);
@@ -186,6 +190,7 @@ export class SeerrApi {
       withCredentials: true,
       withXSRFToken: true,
       xsrfHeaderName: "XSRF-TOKEN",
+      ...nativeHttp(),
     });
     this.customHeaders = customHeaders ?? {};
     this.apiKey = apiKey;
@@ -230,7 +235,7 @@ export class SeerrApi {
 
           storage.setAny(
             SEERR_COOKIES_STORAGE_KEY,
-            headers["set-cookie"]?.flatMap((c) => c.split("; ")) ?? [],
+            cookiePartsOf(headers["set-cookie"]),
           );
           return {
             isValid: true,
@@ -697,10 +702,7 @@ export class SeerrApi {
       async (response) => {
         const cookies = response.headers["set-cookie"];
         if (cookies) {
-          storage.setAny(
-            SEERR_COOKIES_STORAGE_KEY,
-            response.headers["set-cookie"]?.flatMap((c) => c.split("; ")),
-          );
+          storage.setAny(SEERR_COOKIES_STORAGE_KEY, cookiePartsOf(cookies));
         }
         return response;
       },

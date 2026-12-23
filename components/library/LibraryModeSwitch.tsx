@@ -1,18 +1,19 @@
 import { Platform, TouchableOpacity, View } from "react-native";
 import { Text } from "@/components/common/Text";
+import { hasSwiftUI } from "@/utils/swiftUI";
 
-// @expo/ui's SwiftUI native module (ExpoUI) does not exist in tvOS builds,
-// so it loads lazily and only off TV.
+// @expo/ui's SwiftUI views exist only where hasSwiftUI holds; a static import
+// crashes the route tree on tvOS and on web at module load. Load them lazily.
 const {
   Host,
   Picker,
   Text: SwiftUIText,
-} = Platform.isTV
-  ? ({} as typeof import("@expo/ui/swift-ui"))
-  : require("@expo/ui/swift-ui");
-const { pickerStyle, tag } = Platform.isTV
-  ? ({} as typeof import("@expo/ui/swift-ui/modifiers"))
-  : require("@expo/ui/swift-ui/modifiers");
+} = hasSwiftUI
+  ? require("@expo/ui/swift-ui")
+  : ({} as typeof import("@expo/ui/swift-ui"));
+const { pickerStyle, tag } = hasSwiftUI
+  ? require("@expo/ui/swift-ui/modifiers")
+  : ({} as typeof import("@expo/ui/swift-ui/modifiers"));
 
 /**
  * The height the system gives a segmented control. A Host cannot size itself
@@ -29,6 +30,8 @@ interface Props<K extends string> {
   segments: LibraryModeSegment<K>[];
   selected: K;
   onSelect: (key: K) => void;
+  /** As wide as its words, beside a title, rather than across the page. */
+  compact?: boolean;
 }
 
 /**
@@ -39,6 +42,7 @@ export const LibraryModeSwitch = <K extends string>({
   segments,
   selected,
   onSelect,
+  compact = false,
 }: Props<K>) => {
   if (Platform.OS === "ios" && !Platform.isTV) {
     return (
@@ -65,7 +69,9 @@ export const LibraryModeSwitch = <K extends string>({
   return (
     <View
       accessibilityRole='tablist'
-      className='flex flex-row mx-4 p-1 rounded-xl bg-neutral-900'
+      className={`flex flex-row p-1 rounded-xl bg-neutral-900 ${
+        compact ? "" : "mx-4"
+      }`}
     >
       {segments.map((segment) => {
         const isSelected = segment.key === selected;
@@ -75,7 +81,7 @@ export const LibraryModeSwitch = <K extends string>({
             accessibilityRole='tab'
             accessibilityState={{ selected: isSelected }}
             onPress={() => onSelect(segment.key)}
-            className={`flex-1 items-center py-1.5 rounded-lg ${
+            className={`${compact ? "px-4" : "flex-1"} items-center py-1.5 rounded-lg ${
               isSelected ? "bg-neutral-700" : ""
             }`}
           >

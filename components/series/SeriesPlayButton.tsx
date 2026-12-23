@@ -7,9 +7,12 @@ import { View } from "react-native";
 import type { SelectedOptions } from "@/components/ItemContent";
 import { PlayButton } from "@/components/PlayButton";
 import { Colors } from "@/constants/Colors";
+import { useAutoVersion } from "@/hooks/useAutoVersion";
 import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
 import { useItemQuery, useItemQueryOptions } from "@/hooks/useItemQuery";
+import { useVersionItemState } from "@/hooks/useVersionItem";
 import { useSettings } from "@/utils/atoms/settings";
+import { getPlayingRunTimeTicks } from "@/utils/jellyfin/mediaSourceVersion";
 import { getSeriesPlaybackTarget } from "@/utils/seriesPlaybackTarget";
 
 const ACCENT = { primary: Colors.primary, text: "#FFFFFF" };
@@ -43,7 +46,31 @@ export const SeriesPlayButton: React.FC<{
   );
 
   const playItem = full ?? target;
-  const defaults = useDefaultPlaySettings(playItem, settings);
+  const autoVersion = useAutoVersion(playItem, settings, {
+    offline: isOffline,
+  });
+  const defaults = useDefaultPlaySettings(
+    playItem,
+    settings,
+    autoVersion.mediaSource,
+  );
+  // A version other than the item's own keeps its own resume point.
+  const { versionItem, isPending } = useVersionItemState(
+    playItem,
+    playItem?.MediaSources,
+    autoVersion.mediaSource?.Id,
+  );
+  const shownItem = useMemo(
+    () =>
+      playItem && versionItem && versionItem !== playItem
+        ? {
+            ...playItem,
+            RunTimeTicks: getPlayingRunTimeTicks(playItem, versionItem),
+            UserData: versionItem.UserData,
+          }
+        : playItem,
+    [playItem, versionItem],
+  );
   const selectedOptions = useMemo<SelectedOptions>(
     () => ({
       bitrate: defaults.defaultBitrate,
@@ -54,9 +81,10 @@ export const SeriesPlayButton: React.FC<{
     [defaults],
   );
 
-  if (!target || !playItem) return null;
+  if (!target || !shownItem) return null;
 
-  const started = (target.UserData?.PlaybackPositionTicks ?? 0) > 0;
+  const progressItem = shownItem === playItem ? target : shownItem;
+  const started = (progressItem.UserData?.PlaybackPositionTicks ?? 0) > 0;
   const title = t(
     started ? "item_card.resume_episode" : "item_card.play_episode",
     { episode: episodeCode(target) },
@@ -65,13 +93,14 @@ export const SeriesPlayButton: React.FC<{
   return (
     <View className='flex flex-row'>
       <PlayButton
-        item={playItem}
+        item={shownItem}
         selectedOptions={selectedOptions}
         itemIsComplete={!!full}
         loadCompleteItem={loadCompleteItem}
         colors={ACCENT}
         solid
         title={title}
+        disabled={autoVersion.isPending || isPending}
       />
     </View>
   );

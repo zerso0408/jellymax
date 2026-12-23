@@ -1,4 +1,5 @@
 import axios from "axios";
+import { nativeHttp } from "@/utils/desktop/nativeHttp";
 import type { ServerProbe } from "../types";
 
 /**
@@ -13,6 +14,7 @@ export const seerrProbe: ServerProbe = async (url, signal, headers) => {
       signal,
       timeout: 8000, // backstop; the resolver aborts via signal first
       headers,
+      ...nativeHttp(),
     });
 
     if (status < 200 || status >= 300) return { status: "unreachable" };
