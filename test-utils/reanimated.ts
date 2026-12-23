@@ -190,7 +190,15 @@ export const reanimatedModule = {
     return props;
   },
   withTiming: (toValue: unknown) => toValue,
-  withSpring: (toValue: unknown) => toValue,
+  // Over at once, and says so, as the real one does when it ends.
+  withSpring: (
+    toValue: unknown,
+    _config?: unknown,
+    callback?: (finished: boolean) => void,
+  ) => {
+    callback?.(true);
+    return toValue;
+  },
   withDelay: (_delay: unknown, animation: unknown) => animation,
   withRepeat: (animation: unknown) => animation,
   cancelAnimation: () => {},

@@ -98,3 +98,30 @@ test("put away, the pages lay out for the window at once", async () => {
   // The slide moves the page to where it is laid out: the width is the end's.
   expect(screen.getByTestId("pane")).toHaveTextContent("1316");
 });
+
+test("brought back, the pages narrow once the sidebar is in", async () => {
+  const store = await renderFrame(true);
+  await act(() => store.set(appSidebarHiddenAtom, true));
+  await act(() => store.set(appSidebarHiddenAtom, false));
+  // The slide runs over a page still wide, and ends (at once here) by
+  // laying it out beside the sidebar.
+  expect(screen.getByTestId("pane")).toHaveTextContent(
+    String(1316 - APP_SIDEBAR_WIDTH),
+  );
+  expect(screen.getByTestId("app-sidebar")).toBeTruthy();
+});
+
+test("a window dragged wide has its pages narrowed at once, without a slide", async () => {
+  const tree = (enabled: boolean) => (
+    <JotaiProvider store={createStore()}>
+      <AppSidebarFrame enabled={enabled}>
+        <Pane />
+      </AppSidebarFrame>
+    </JotaiProvider>
+  );
+  const view = await render(tree(false));
+  await view.rerender(tree(true));
+  expect(screen.getByTestId("pane")).toHaveTextContent(
+    String(1316 - APP_SIDEBAR_WIDTH),
+  );
+});
