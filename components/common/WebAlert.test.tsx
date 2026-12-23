@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { Colors } from "@/constants/Colors";
 import {
   preferredButton,
   resetWebAlertsForTests,
@@ -55,6 +56,23 @@ describe("WebAlertHost", () => {
     await render(<WebAlertHost />);
     await act(() => showWebAlert("Saved"));
     expect(screen.getByText("OK")).toBeOnTheScreen();
+  });
+
+  // The accent is white, and so was the label on it.
+  it("labels the preferred button in black, the others in white", async () => {
+    await render(<WebAlertHost />);
+    await act(() =>
+      showWebAlert("Log out?", undefined, [
+        { text: "Cancel", style: "cancel" },
+        { text: "Log out" },
+      ]),
+    );
+    expect(screen.getByText("Log out")).toHaveStyle({
+      color: Colors.onPrimary,
+    });
+    expect(screen.getByText("Cancel")).not.toHaveStyle({
+      color: Colors.onPrimary,
+    });
   });
 
   it("shows the next alert once the first is answered", async () => {

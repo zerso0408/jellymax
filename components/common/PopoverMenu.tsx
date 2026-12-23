@@ -11,6 +11,7 @@ import {
 import { Text } from "@/components/common/Text";
 import { Colors, SheetColors } from "@/constants/Colors";
 import {
+  POPOVER_MENU_HIGHLIGHT,
   POPOVER_MENU_MAX_WIDTH,
   POPOVER_MENU_MIN_WIDTH,
 } from "@/constants/PopoverMenu";
@@ -229,7 +230,9 @@ const OpenMenu = ({ spec }: { spec: PopoverMenuSpec }) => {
                       marginHorizontal: 4,
                       borderRadius: 6,
                       backgroundColor:
-                        highlighted === rowIndex ? Colors.primary : undefined,
+                        highlighted === rowIndex
+                          ? POPOVER_MENU_HIGHLIGHT
+                          : undefined,
                       opacity: item.disabled ? 0.4 : 1,
                     }}
                   >
@@ -243,10 +246,7 @@ const OpenMenu = ({ spec }: { spec: PopoverMenuSpec }) => {
                     <Text
                       numberOfLines={1}
                       style={{
-                        color:
-                          item.destructive && highlighted !== rowIndex
-                            ? Colors.live
-                            : "white",
+                        color: item.destructive ? Colors.live : "white",
                         fontSize: 14,
                       }}
                     >

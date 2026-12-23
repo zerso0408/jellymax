@@ -260,10 +260,10 @@ const AndroidSearchSortMenu = <T extends string>({
 };
 
 /**
- * The sort button's face on Android and web. Built like the Library and
+ * The sort button's face on Android. Built like the Library and
  * Discover tags beside it: the icon sits in a line of their text, and the
  * spaces around it give that line their font's height, so the three share one
- * height. Purple, as the old Sort by and Sort order buttons.
+ * height.
  */
 const SortButtonFace = () => (
   <View className='bg-accent-600 rounded-full px-2 py-1'>
@@ -271,6 +271,19 @@ const SortButtonFace = () => (
       {" "}
       <Ionicons name='filter' size={14} color='black' />{" "}
     </RNText>
+  </View>
+);
+
+/**
+ * On web, dark as the chips not picked beside it: filled with the accent,
+ * which is white, it read as one more picked chip.
+ */
+const WebSortButtonFace = () => (
+  <View
+    testID='search-sort-face'
+    className='bg-neutral-900 rounded-full px-3 py-2'
+  >
+    <Ionicons name='filter' size={18} color='white' />
   </View>
 );
 
@@ -320,7 +333,7 @@ const WebSearchSortMenu = <T extends string>({
     <View style={{ marginLeft: "auto" }}>
       <PlatformDropdown
         groups={groups}
-        trigger={<SortButtonFace />}
+        trigger={<WebSortButtonFace />}
         accessibilityLabel={t("library.filters.sort_by")}
       />
     </View>

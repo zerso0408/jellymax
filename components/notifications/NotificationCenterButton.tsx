@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 import { HeaderButton } from "@/components/common/HeaderButton";
+import { HeaderDot } from "@/components/common/HeaderDot";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Colors } from "@/constants/Colors";
 import { NOTIFICATION_CENTER_ROUTE } from "@/constants/Notifications";
@@ -20,6 +21,7 @@ export const NotificationCenterButton: React.FC = () => {
   const { showModal, hideModal } = useGlobalModal();
   const { available, unread } = useNotificationHistory();
   if (!available) return null;
+  const isWeb = Platform.OS === "web";
 
   return (
     <HeaderButton
@@ -31,15 +33,22 @@ export const NotificationCenterButton: React.FC = () => {
           : t("notification_center.title")
       }
       onPress={() =>
-        Platform.OS === "web"
+        isWeb
           ? showModal(<NotificationDialog onClose={hideModal} />)
           : router.push(NOTIFICATION_CENTER_ROUTE)
       }
     >
-      <HeaderIcon
-        name={unread > 0 ? "notificationsUnread" : "notifications"}
-        tintColor={unread > 0 ? Colors.primary : "white"}
-      />
+      <HeaderDot
+        testID='notification-unread-dot'
+        color={Colors.live}
+        visible={unread > 0 && isWeb}
+      >
+        {/* On web the dot is ours, in colour: the glyph's own is white. */}
+        <HeaderIcon
+          name={unread > 0 && !isWeb ? "notificationsUnread" : "notifications"}
+          tintColor={unread > 0 ? Colors.primary : "white"}
+        />
+      </HeaderDot>
     </HeaderButton>
   );
 };

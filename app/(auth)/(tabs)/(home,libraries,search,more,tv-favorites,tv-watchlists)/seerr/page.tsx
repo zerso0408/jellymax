@@ -92,6 +92,8 @@ const HEADER_HEIGHT = 300;
 const WIDE_CONTENT_INSET = WEB_HEADER_INSET;
 /** How far above the pill the name and the genres stand. */
 const WIDE_TITLE_GAP = 20;
+/** Above the year and the ratings where there is no overview. */
+const WIDE_FACTS_GAP = 16;
 /** Enough genres to say what it is, as on an item's page. */
 const SEERR_HERO_GENRE_COUNT = 3;
 
@@ -579,6 +581,9 @@ const MobilePage: React.FC = () => {
             alignItems: "center",
             columnGap: 12,
             rowGap: 4,
+            // The overview brings the room above it; a title without one
+            // had this line pressed against its request button.
+            marginTop: overview ? 0 : WIDE_FACTS_GAP,
           }}
         >
           {releaseYear ? (

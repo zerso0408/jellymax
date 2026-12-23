@@ -138,6 +138,19 @@ describe("in the browser and the desktop app", () => {
     Platform.OS = os;
   });
 
+  // Lit in the accent it looked as it does with nothing new: both are white.
+  test.each([
+    [2, 1],
+    [0, 0],
+  ])("with %i unread the bell has %i red dots", async (unread, dots) => {
+    Platform.OS = "web";
+    mockHistory = { ...mockHistory, unread };
+    await render(<NotificationCenterButton />);
+    expect(screen.queryAllByTestId("notification-unread-dot")).toHaveLength(
+      dots,
+    );
+  });
+
   test("the bell opens the list over the page", async () => {
     Platform.OS = "web";
     await render(<NotificationCenterButton />);

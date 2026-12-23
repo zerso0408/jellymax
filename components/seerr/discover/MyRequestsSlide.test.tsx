@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react-native";
+import { POSTER_ASPECT_RATIO } from "@/constants/Values";
 import { QueryWrapper } from "@/test-utils/queryWrapper";
 import { MyRequestsSlide } from "./MyRequestsSlide";
 
@@ -38,6 +39,16 @@ describe("MyRequestsSlide", () => {
     expect(mockRequests).toHaveBeenCalledWith(
       expect.objectContaining({ requestedBy: 7 }),
     );
+  });
+
+  test("gives the poster its height by style, which the browser build keeps", async () => {
+    mockRequests.mockResolvedValue({
+      results: [{ id: 1, requestedBy: { id: 7 } }],
+    });
+    await render(<MyRequestsSlide />, { wrapper: QueryWrapper });
+    expect(await screen.findByTestId("my-request-poster")).toHaveStyle({
+      aspectRatio: POSTER_ASPECT_RATIO,
+    });
   });
 
   test("nothing without requests", async () => {

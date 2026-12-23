@@ -66,6 +66,7 @@ UI and headers:
 - `stack-screen-header-configuration` | Sub-pages need explicit Stack.Screen with headerTransparent + back button
 - `switch-pointerevents-ignored` | Switch ignores its own pointerEvents (Android); wrap in a View pointerEvents="none"
 - `nativewind-classname-arrives-as-style` | a className passed to one of our own components reaches it as `style`; forward that, reading `className` drops it silently
+- `nativewind-drops-ratio-class` | an `aspect-[10/15]` class can be missing from the browser build, and the box has no height; give the ratio as a style
 - `bottom-sheet-dismiss-before-present` | dismiss() on a BottomSheetModal that is not on screen leaves it unable to present, silently; follow `open` with useSheetOpenState
 - `sheets-draw-under-the-android-nav-bar` | use `@/hooks/useActionSheet`, which also supplies the dark palette; `showModal` content goes in `SheetView` / `SheetScrollView`, a sheet's FlatList takes `useSheetContentPadding()`
 - `swiftui-host-dead-while-keyboard-is-up` | an @expo/ui Host honors the keyboard safe area, so a small one draws but takes no taps while a keyboard is up; set ignoreSafeArea='keyboard'
@@ -422,6 +423,9 @@ import { apiAtom } from "@/utils/atoms/api";
   (`utils/desktop/paneWindow.ts`), so pages need nothing of their own; what asks for the
   whole window takes `useFullWindowWidth()`. On an iPad it stays the window's: a page
   there sizes by `useSidebarPane()` or `usePaneWidth()`.
+- The accent is white (`constants/accentPalette.json`): text on it takes `Colors.onPrimary`,
+  and an icon lit in it looks as it does unlit. On web a header icon that is on or has news
+  gets a `HeaderDot`.
 - On web, SyncPlay plays in the player screen (`hooks/useWebSyncPlayPlayer.ts`), not in
   a native player; see `utils/syncplay/README.md`.
 - On web, the player's buttons stand in one bar under the timeline

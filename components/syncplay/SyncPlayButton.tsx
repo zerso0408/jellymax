@@ -1,7 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { useTranslation } from "react-i18next";
+import { Platform } from "react-native";
 import { HeaderButton } from "@/components/common/HeaderButton";
+import { HeaderDot } from "@/components/common/HeaderDot";
 import { Colors } from "@/constants/Colors";
 import { useSyncPlaySheet } from "@/hooks/useSyncPlaySheet";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
@@ -35,11 +37,17 @@ export function SyncPlayButton({ items, title }: Props) {
         openSyncPlay(ids.length ? { ids, title: title ?? "" } : undefined);
       }}
     >
-      <Ionicons
-        name={group ? "people" : "people-outline"}
-        size={24}
-        color={group ? Colors.primaryLight : "white"}
-      />
+      <HeaderDot
+        testID='syncplay-active-dot'
+        color={Colors.watched}
+        visible={!!group && Platform.OS === "web"}
+      >
+        <Ionicons
+          name={group ? "people" : "people-outline"}
+          size={24}
+          color={group ? Colors.primaryLight : "white"}
+        />
+      </HeaderDot>
     </HeaderButton>
   );
 }

@@ -126,12 +126,12 @@ const Dialog = ({ alert }: { alert: WebAlert }) => {
       >
         {alert.buttons.map((button, index) => {
           const primary = button === preferred;
-          const background =
-            button.style === "destructive"
-              ? Colors.live
-              : primary
-                ? Colors.primary
-                : SheetColors.separator;
+          const destructive = button.style === "destructive";
+          const background = destructive
+            ? Colors.live
+            : primary
+              ? Colors.primary
+              : SheetColors.separator;
           return (
             <Pressable
               // Buttons never move while a dialog is open.
@@ -149,7 +149,17 @@ const Dialog = ({ alert }: { alert: WebAlert }) => {
                 opacity: (state as { hovered?: boolean }).hovered ? 0.85 : 1,
               })}
             >
-              <Text className='font-medium'>{button.text ?? "OK"}</Text>
+              <Text
+                className='font-medium'
+                // The accent is white: its label stands in black.
+                style={
+                  primary && !destructive
+                    ? { color: Colors.onPrimary }
+                    : undefined
+                }
+              >
+                {button.text ?? "OK"}
+              </Text>
             </Pressable>
           );
         })}

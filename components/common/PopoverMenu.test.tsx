@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { POPOVER_MENU_HIGHLIGHT } from "@/constants/PopoverMenu";
 import {
   closePopoverMenu,
   openPopoverMenu,
@@ -79,6 +80,18 @@ describe("PopoverMenuHost", () => {
 
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(screen.getByText("Other")).toBeOnTheScreen();
+  });
+
+  // The accent is white: a row lit in it had a white label on white.
+  it("keeps the row under the mouse readable", async () => {
+    await render(<PopoverMenuHost />);
+    await act(() => openPopoverMenu(spec()));
+
+    const row = () => screen.getAllByRole("menuitem")[1];
+    await fireEvent(row(), "hoverIn");
+
+    expect(row()).toHaveStyle({ backgroundColor: POPOVER_MENU_HIGHLIGHT });
+    expect(screen.getByText("Max")).toHaveStyle({ color: "white" });
   });
 
   it("does not run a disabled row", async () => {

@@ -2,8 +2,9 @@ import { Ionicons } from "@expo/vector-icons";
 import type React from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { GlassSurface, hasLiquidGlass } from "@/components/common/GlassSurface";
+import { HeaderDot } from "@/components/common/HeaderDot";
 import { LibrarySearchField } from "@/components/common/LibrarySearchField";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
 import { Colors } from "@/constants/Colors";
@@ -81,11 +82,17 @@ export const AudiobookSearchBar: React.FC<Props> = ({
   );
 
   const filterIcon = (
-    <Ionicons
-      name='filter'
-      size={18}
-      color={filter === "all" ? "white" : Colors.primaryLight}
-    />
+    <HeaderDot
+      testID='audiobook-filter-dot'
+      color={Colors.watched}
+      visible={filter !== "all" && Platform.OS === "web"}
+    >
+      <Ionicons
+        name='filter'
+        size={18}
+        color={filter === "all" ? "white" : Colors.primaryLight}
+      />
+    </HeaderDot>
   );
 
   return (

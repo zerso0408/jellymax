@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { View, type ViewProps } from "react-native";
 import { CardRow } from "@/components/cards/CardRow";
 import { Text } from "@/components/common/Text";
+import { POSTER_ASPECT_RATIO } from "@/constants/Values";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useSettings } from "@/utils/atoms/settings";
 import { createStreamystatsApi } from "@/utils/streamystats/api";
@@ -182,7 +183,11 @@ export const StreamystatsPromotedWatchlists: React.FC<
         <View className='flex flex-row gap-2 px-4'>
           {[1, 2, 3].map((i) => (
             <View className='w-28' key={i}>
-              <View className='bg-neutral-900 aspect-[2/3] w-full rounded-md mb-1' />
+              <View
+                className='bg-neutral-900 w-full rounded-md mb-1'
+                // As a style: the browser build drops the ratio's class.
+                style={{ aspectRatio: POSTER_ASPECT_RATIO }}
+              />
               <View className='rounded-md overflow-hidden mb-1 self-start'>
                 <Text
                   className='text-neutral-900 bg-neutral-900 rounded-md'

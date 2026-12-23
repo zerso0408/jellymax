@@ -13,3 +13,9 @@ export const POPOVER_MENU_EDGE_MARGIN = 8;
 
 /** Between the menu and what it opened from. */
 export const POPOVER_MENU_ANCHOR_GAP = 6;
+
+/**
+ * Behind the row under the mouse: a soft gray, as the app sidebar's picked
+ * row. The accent is white, and the rows' white labels vanished on it.
+ */
+export const POPOVER_MENU_HIGHLIGHT = "rgba(255,255,255,0.14)";

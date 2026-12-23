@@ -46,3 +46,7 @@ export const WEB_TOP_SHADE_COLORS = [
   "transparent",
 ] as const;
 export const WEB_BACKDROP_SHADE_HEIGHT = 140;
+
+/** The dot on a header icon that is on or has news, its dark edge included. */
+export const HEADER_DOT_SIZE = 12;
+export const HEADER_DOT_EDGE = 2;

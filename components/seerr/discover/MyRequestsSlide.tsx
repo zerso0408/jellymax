@@ -7,6 +7,7 @@ import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { SeerrBadgeColors } from "@/constants/Colors";
 import { SEERR_MY_REQUESTS_LIMIT } from "@/constants/Seerr";
+import { POSTER_ASPECT_RATIO } from "@/constants/Values";
 import { useSeerr } from "@/hooks/useSeerr";
 import { useSeerrCardWidths } from "@/hooks/useSeerrCardWidths";
 import { useSeerrRequestCard } from "@/hooks/useSeerrRequestCard";
@@ -37,7 +38,13 @@ const MyRequestCard: React.FC<{ request: MediaRequest; width: number }> = ({
       mediaType={mediaType}
     >
       <View className='mr-2' style={{ width }}>
-        <View className='w-full aspect-[10/15] rounded-lg overflow-hidden bg-neutral-900'>
+        <View
+          testID='my-request-poster'
+          className='w-full rounded-lg overflow-hidden bg-neutral-900'
+          // As a style: the browser build drops the ratio's class, and the
+          // poster had no height.
+          style={{ aspectRatio: POSTER_ASPECT_RATIO }}
+        >
           {posterSrc ? (
             <Image
               source={{ uri: posterSrc }}
