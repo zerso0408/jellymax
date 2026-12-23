@@ -15,6 +15,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import * as BackgroundTask from "expo-background-task";
 import { Image } from "expo-image";
 import { Platform } from "react-native";
+import { CurrentTabNote } from "@/components/CurrentTabNote";
 import { GlobalModal } from "@/components/GlobalModal";
 import { AppBadge } from "@/components/notifications/AppBadge";
 import { OfflineProgressSync } from "@/components/OfflineProgressSync";
@@ -86,7 +87,7 @@ const TVLaunchCover = isAndroidTV
   ? require("@/components/tv/TVLaunchCover").TVLaunchCover
   : null;
 
-import { DarkTheme, Stack, ThemeProvider, useSegments } from "expo-router";
+import { DarkTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import * as TaskManager from "expo-task-manager";
 import { Provider as JotaiProvider, useAtomValue } from "jotai";
@@ -329,7 +330,6 @@ const mmkvPersister = withoutPersistedMutations(
 function Layout() {
   const { settings } = useSettings();
   const settingsLoaded = useAtomValue(settingsAtom) !== null;
-  const _segments = useSegments();
 
   // Enable TV menu key interception so React Native handles it instead of tvOS
   useEffect(() => {
@@ -386,6 +386,7 @@ function Layout() {
                                           style='light'
                                           hidden={false}
                                         />
+                                        <CurrentTabNote />
                                         {JellyfinCastStopReporter && (
                                           <JellyfinCastStopReporter />
                                         )}

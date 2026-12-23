@@ -56,6 +56,9 @@ const WEB_STAND_INS = {
 // The pages under the open player keep their window size, see the stand-in.
 const WINDOW_DIMENSIONS =
   /react-native-web[\\/]dist[\\/](cjs[\\/])?exports[\\/]useWindowDimensions[\\/]index\.js$/;
+// A gradient that needs no measuring, see the stand-in.
+const LINEAR_GRADIENT =
+  /expo-linear-gradient[\\/](build|src)[\\/]NativeLinearGradient\.web\.(js|tsx)$/;
 const defaultResolveRequest = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   const standIn = platform === "web" && WEB_STAND_INS[moduleName];
@@ -70,7 +73,16 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     moduleName,
     platform,
   );
-  // By file, since the app's own import of it never names the hook's module.
+  // By file, since the app's own import never names either module.
+  if (platform === "web" && LINEAR_GRADIENT.test(resolved.filePath ?? "")) {
+    return {
+      type: "sourceFile",
+      filePath: require("node:path").join(
+        __dirname,
+        "packages/web/NativeLinearGradient.tsx",
+      ),
+    };
+  }
   return platform === "web" && WINDOW_DIMENSIONS.test(resolved.filePath ?? "")
     ? {
         type: "sourceFile",

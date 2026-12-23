@@ -1,5 +1,4 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { useSegments } from "expo-router";
 import { useAtomValue } from "jotai";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ItemActionSheetHost } from "@/components/common/ItemActionSheetHost";
@@ -9,6 +8,7 @@ import {
 } from "@/components/common/TouchableItemRouter";
 import useRouter from "@/hooks/useAppRouter";
 import { apiAtom } from "@/providers/JellyfinProvider";
+import { currentTab } from "@/utils/currentTab";
 import { buildItemCards, type CardData, type CardKind } from "./CardData";
 
 type Options = {
@@ -59,12 +59,9 @@ export function useItemCardBehavior({
 }: Options) {
   const api = useAtomValue(apiAtom);
   const router = useRouter();
-  const segments = useSegments();
   const [actionSheetItem, setActionSheetItem] = useState<BaseItemDto | null>(
     null,
   );
-
-  const from = (segments as string[])[2] || "(home)";
 
   // Read through a ref so a paged list growing `items` does not hand every
   // memoized Card a new press handler.
@@ -114,13 +111,13 @@ export function useItemCardBehavior({
       // Music libraries navigate via the explicit string route so the dynamic
       // [libraryId] param survives the nested navigator.
       if ("CollectionType" in item && item.CollectionType === "music") {
-        router.push(itemRouter(item, from) as any);
+        router.push(itemRouter(item, currentTab()) as any);
         return;
       }
 
-      router.push(getItemNavigation(item, from) as any);
+      router.push(getItemNavigation(item, currentTab()) as any);
     },
-    [from, onPressId, onPressItem, router],
+    [onPressId, onPressItem, router],
   );
 
   const handleLongPress = useCallback(

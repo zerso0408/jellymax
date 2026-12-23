@@ -16,7 +16,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useNavigation, useSegments } from "expo-router";
+import { useNavigation } from "expo-router";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import { useAtomValue, useSetAtom } from "jotai";
 import {
@@ -76,6 +76,7 @@ import {
 } from "@/providers/JellyfinProvider";
 import { homeSectionPageAtom } from "@/utils/atoms/homeSection";
 import { useSettings } from "@/utils/atoms/settings";
+import { currentTab } from "@/utils/currentTab";
 import { fetchCustomHomeSection } from "@/utils/customHomeSection";
 import { downloadsSupported } from "@/utils/downloadsSupported";
 import { eventBus } from "@/utils/eventBus";
@@ -290,20 +291,19 @@ const HomeMobile = () => {
     );
   }, []);
 
-  const segments = useSegments();
   useEffect(() => {
     const unsubscribe = eventBus.on("scrollToTop", () => {
       // On iOS the native tab scrolls to the top itself. That is a negative
       // offset, below the header, and scrollTo would clamp it to 0.
       if (Platform.OS === "ios") return;
-      if ((segments as string[])[2] === "(home)")
+      if (currentTab() === "(home)")
         scrollRef.current?.scrollTo({ y: 0, animated: true });
     });
 
     return () => {
       unsubscribe();
     };
-  }, [segments]);
+  }, []);
 
   const {
     data,

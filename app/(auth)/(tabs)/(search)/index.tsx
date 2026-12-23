@@ -5,7 +5,7 @@ import {
 } from "@jellyfin/sdk/lib/generated-client/models";
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLocalSearchParams, useNavigation, useSegments } from "expo-router";
+import { useLocalSearchParams, useNavigation } from "expo-router";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import { useAtom } from "jotai";
 import {
@@ -73,6 +73,7 @@ import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
 import { useTVOptionModal } from "@/hooks/useTVOptionModal";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useSettings } from "@/utils/atoms/settings";
+import { currentTab } from "@/utils/currentTab";
 import { isAbortLikeError } from "@/utils/errors";
 import { eventBus } from "@/utils/eventBus";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
@@ -115,8 +116,6 @@ export default function SearchPage() {
   const router = useRouter();
   const { showItemActions } = useTVItemActionModal();
   const { showOptions } = useTVOptionModal();
-  const segments = useSegments();
-  const from = (segments as string[])[2] || "(search)";
 
   const { width: windowWidth } = useWindowDimensions();
   // Read from the context so a page with no header gets 0, as on the home.
@@ -642,10 +641,10 @@ export default function SearchPage() {
   // TV item press handler
   const handleItemPress = useCallback(
     (item: BaseItemDto) => {
-      const navigation = getItemNavigation(item, from);
+      const navigation = getItemNavigation(item, currentTab());
       router.push(navigation as any);
     },
-    [from, router],
+    [router],
   );
 
   // A search the library has nothing for goes to Seerr on its own, so a

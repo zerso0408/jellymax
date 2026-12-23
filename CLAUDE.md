@@ -54,6 +54,8 @@ Navigation:
 - `intro-modal-trigger-location` | Trigger in Home.tsx, not tabs _layout.tsx
 - `expo-router-top-tabs-runtime-peers` | js-top-tabs requires react-native-tab-view (+ pager-view) at runtime; no import shows it, removing them crashes on launch
 - `shared-route-from-outside-tabs-lands-in-first-group` | a shared route pushed from outside the tabs opens in the alphabetically first tab group; keep `(home)` first
+- `use-segments-redraws-every-open-page` | useSegments/usePathname render their component on every navigation, and every open page stays mounted: read in a row, a poster or a provider, one tab switch drew some 40,000 components; a handler asks `currentTab()` (`utils/currentTab.ts`)
+- `web-hidden-pages-remeasure` | on web the router hides tabs and covered pages with `display: none`, so every list in them measured and drew itself again, twice per switch; `utils/webStyles.ts` keeps them laid out with `content-visibility: hidden`. An element of a hidden page has a size there: ask `checkVisibility`, not its box
 - `foreign-link-lands-on-library-route` | the library route is /[libraryId], so an unknown one-word link opens it with that word as the id; the music notification's trackplayer://notification.click did, and app/+native-intent.ts drops it
 
 UI and headers:
