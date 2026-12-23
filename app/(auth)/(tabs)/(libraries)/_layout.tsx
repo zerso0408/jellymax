@@ -6,7 +6,15 @@ import {
   stackScreenOptions,
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
+import { useAppSidebar } from "@/hooks/useAppSidebar";
 import { useSettings } from "@/utils/atoms/settings";
+
+/**
+ * A library's own pages: with the app's sidebar they are its peers, one
+ * taking the other's place, and come in as a tab does, without the push's
+ * slide. It ran after the sidebar had already marked the new library.
+ */
+const LIBRARY_PAGE_ANIMATION = { animation: "none" } as const;
 
 // Deep entries into this tab — the home "See All" button, or tapping a library /
 // playlist row from another tab (see `itemRouter` in TouchableItemRouter) — push a
@@ -23,6 +31,9 @@ export const unstable_settings = Platform.isTV ? {} : { anchor: "index" };
 export default function IndexLayout() {
   const { settings } = useSettings();
   const { t } = useTranslation();
+  const appSidebar = useAppSidebar();
+
+  const pageAnimation = appSidebar ? LIBRARY_PAGE_ANIMATION : null;
 
   if (!settings?.libraryOptions) return null;
 
@@ -41,6 +52,7 @@ export default function IndexLayout() {
       <Stack.Screen
         name='[libraryId]'
         options={{
+          ...pageAnimation,
           title: "",
           headerShown: !Platform.isTV,
           headerBlurEffect: "none",
@@ -51,6 +63,7 @@ export default function IndexLayout() {
       <Stack.Screen
         name='books/[libraryId]'
         options={{
+          ...pageAnimation,
           title: "",
           headerShown: !Platform.isTV,
           headerBlurEffect: "none",
@@ -58,6 +71,12 @@ export default function IndexLayout() {
           headerShadowVisible: false,
         }}
       />
+      {/* Their own stacks: only how they come in is set here. */}
+      <Stack.Screen
+        name='audiobooks/[libraryId]'
+        options={{ ...pageAnimation }}
+      />
+      <Stack.Screen name='music/[libraryId]' options={{ ...pageAnimation }} />
       <Stack.Screen
         name='upcoming'
         options={{
