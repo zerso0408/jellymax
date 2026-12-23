@@ -1,0 +1,16 @@
+diff --git a/build/native-tabs/NativeBottomTabsNavigator.js b/build/native-tabs/NativeBottomTabsNavigator.js
+index 9ff5bcd3c4c6db1583fd516280f31cbeb6dc2881..a34b7049a41d6e07b8b93118cd12879763aca64d 100644
+--- a/build/native-tabs/NativeBottomTabsNavigator.js
++++ b/build/native-tabs/NativeBottomTabsNavigator.js
+@@ -145,7 +145,10 @@ labelStyle, iconColor, backgroundColor, badgeBackgroundColor, blurEffect, indica
+         descriptors,
+         visibleRoutes
+     ]);
+-    const tabConfigurationKey = visibleTabs.map((tab)=>tab.name).join(';');
++    // The key remounts every tab when one is shown or hidden, which the native tab
++    // bars need. The web view is plain React with a key per tab: there it only threw
++    // every open page away, and loaded them all again.
++    const tabConfigurationKey = process.env.EXPO_OS === 'web' ? 'web' : visibleTabs.map((tab)=>tab.name).join(';');
+     (0, _usePreloadPlaceholderRoutes.usePreloadPlaceholderRoutes)({
+         routes: visibleRoutes,
+         descriptors,

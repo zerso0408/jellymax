@@ -1,6 +1,8 @@
+import { useAtomValue } from "jotai";
+import { selectAtom } from "jotai/utils";
 import { useCallback, useMemo } from "react";
 import { Platform } from "react-native";
-import { useSettings } from "@/utils/atoms/settings";
+import { effectiveSettingsAtom } from "@/utils/atoms/settings";
 
 const Haptics = !Platform.isTV ? require("expo-haptics") : null;
 
@@ -13,14 +15,17 @@ export type HapticFeedbackType =
   | "warning"
   | "error";
 
+// One setting rather than all: providers and rows run this, and drew again
+// with whatever setting changed.
+const hapticsOffAtom = selectAtom(
+  effectiveSettingsAtom,
+  (settings) => settings.disableHapticFeedback,
+);
+
 export const useHaptic = (feedbackType: HapticFeedbackType = "selection") => {
-  const { settings } = useSettings();
+  const hapticsOff = useAtomValue(hapticsOffAtom);
   const isTv = Platform.isTV;
-  const isDisabled =
-    isTv ||
-    !Haptics ||
-    settings?.disableHapticFeedback ||
-    Platform.OS === "web";
+  const isDisabled = isTv || !Haptics || hapticsOff || Platform.OS === "web";
 
   const createHapticHandler = useCallback(
     (type: typeof Haptics.ImpactFeedbackStyle) => {
@@ -66,7 +71,7 @@ export const useHaptic = (feedbackType: HapticFeedbackType = "selection") => {
     };
   }, [createHapticHandler, createNotificationFeedback]);
 
-  if (settings?.disableHapticFeedback) {
+  if (hapticsOff) {
     return () => {};
   }
   return isDisabled ? () => {} : hapticHandlers[feedbackType];
