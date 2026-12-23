@@ -412,6 +412,11 @@ import { apiAtom } from "@/utils/atoms/api";
   added to More gets an entry there too. Put away (☰), the page takes the whole
   window and a ☰ comes back in the header's leading corner where a screen offers it
   (`useSidebarToggleSpot`, none where a back button stands); Home has it in its group.
+  A swipe from the left edge brings it out on those same pages, and one to the left
+  takes it away (`AppSidebarFrame`, `useSidebarSwipeSpot` for a page with its own ☰).
+  The music and audiobook players there take the browser's wide layout
+  (`useWideAudioPlayer`, `components/music/WebAudioPlayer.tsx`) and fill the screen,
+  with the device's volume in the bar (`DeviceVolumeControl`).
 - On web, SyncPlay plays in the player screen (`hooks/useWebSyncPlayPlayer.ts`), not in
   a native player; see `utils/syncplay/README.md`.
 - On web, the player's buttons stand in one bar under the timeline

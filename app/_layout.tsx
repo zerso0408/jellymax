@@ -429,7 +429,15 @@ function Layout() {
                                             name='(auth)/now-playing'
                                             options={{
                                               headerShown: false,
-                                              presentation: "modal",
+                                              // The iPad's player is the
+                                              // wide one and fills the screen
+                                              // (useWideAudioPlayer): a sheet
+                                              // left the sides empty.
+                                              presentation:
+                                                Platform.OS === "ios" &&
+                                                Platform.isPad
+                                                  ? "fullScreenModal"
+                                                  : "modal",
                                               gestureEnabled: true,
                                             }}
                                           />
@@ -452,7 +460,15 @@ function Layout() {
                                             name='(auth)/audiobook-player'
                                             options={{
                                               headerShown: false,
-                                              presentation: "modal",
+                                              // The iPad's player is the
+                                              // wide one and fills the screen
+                                              // (useWideAudioPlayer): a sheet
+                                              // left the sides empty.
+                                              presentation:
+                                                Platform.OS === "ios" &&
+                                                Platform.isPad
+                                                  ? "fullScreenModal"
+                                                  : "modal",
                                               gestureEnabled: true,
                                             }}
                                           />

@@ -74,8 +74,12 @@ jest.mock("@/providers/MusicPlayerProvider", () => ({
   useMusicPlayer: () => mockPlayer,
 }));
 
-const show = async (OS: "web" | "android", width: number) => {
-  stubReactNative({ OS });
+const show = async (
+  OS: "web" | "android" | "ios",
+  width: number,
+  isPad = false,
+) => {
+  stubReactNative({ OS, isPad });
   jest
     .spyOn(require("react-native"), "useWindowDimensions")
     .mockReturnValue({ width, height: 900, scale: 1, fontScale: 1 });
@@ -108,10 +112,28 @@ test.each([1400, 500])("a browser %i wide can end the music", async (width) => {
   expect(mockPlayer.stop).toHaveBeenCalledTimes(1);
 });
 
-test("a phone or tablet keeps the queue behind its own tab", async () => {
+test("a phone or Android tablet keeps the queue behind its own tab", async () => {
   await show("android", 1400);
 
   expect(screen.getByText("Queue (2)")).toBeTruthy();
   expect(screen.queryByText("Second song")).toBeNull();
-  expect(screen.queryByRole("button", { name: "common.stop" })).toBeNull();
+});
+
+// Closing only folded it into the mini player: the app had no way to end
+// the music but a swipe on the mini player.
+test("a phone can end the music from the player", async () => {
+  mockPlayer.stop.mockClear();
+  await show("ios", 402);
+
+  await fireEvent.press(screen.getByRole("button", { name: "common.stop" }));
+  expect(mockPlayer.stop).toHaveBeenCalledTimes(1);
+});
+
+// On an iPad the phone's player was a sheet with the sides left empty.
+test("an iPad shows the queue beside the controls, with its own volume", async () => {
+  await show("ios", 1180, true);
+
+  expect(screen.getByText("Second song")).toBeTruthy();
+  expect(screen.queryByText("Queue (2)")).toBeNull();
+  expect(screen.getByTestId("web-audio-stop")).toBeTruthy();
 });

@@ -41,13 +41,11 @@ import {
   DEFAULT_AUDIOBOOK_SKIP_FORWARD_SECONDS,
 } from "@/constants/Audiobooks";
 import { Colors } from "@/constants/Colors";
-import {
-  WEB_AUDIO_MIN_WINDOW,
-  WEB_NARROW_COVER_MAX,
-} from "@/constants/WebAudioPlayers";
+import { WEB_NARROW_COVER_MAX } from "@/constants/WebAudioPlayers";
 import useRouter from "@/hooks/useAppRouter";
 import { useAudioPlayerKeys } from "@/hooks/useAudioPlayerKeys";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { useWideAudioPlayer } from "@/hooks/useWideAudioPlayer";
 import { useWindowChromeInsets } from "@/hooks/useWindowChromeInsets";
 import {
   useAudiobookPlayer,
@@ -70,8 +68,9 @@ import {
 import { audiobookCoverUrl } from "@/utils/audiobooks/images";
 
 const ACCENT = Colors.primaryLight;
-const CURRENT_ROW =
-  Platform.OS === "web" ? "rgba(234,88,12,0.16)" : "rgba(147,52,233,0.12)";
+/** The chapter playing: the accent on a wide player's panel, as its queue. */
+const currentRow = (wide: boolean) =>
+  wide ? "rgba(234,88,12,0.16)" : "rgba(147,52,233,0.12)";
 
 /**
  * The audiobook player, opened from the mini player. Laid out for a book
@@ -84,8 +83,7 @@ export default function AudiobookPlayerScreen() {
   const insets = useSafeAreaInsets();
   const chrome = useWindowChromeInsets();
   const player = useAudiobookPlayer();
-  const { width: windowWidth } = useWindowDimensions();
-  const isWide = Platform.OS === "web" && windowWidth >= WEB_AUDIO_MIN_WINDOW;
+  const isWide = useWideAudioPlayer();
   const [viewMode, setViewMode] = useState<AudiobookPlayerTab>("player");
   useAudioPlayerKeys({
     toggle: () => {
@@ -183,18 +181,16 @@ export default function AudiobookPlayerScreen() {
             onSelect={setViewMode}
           />
         </View>
-        {/* Balances the close button; the desktop's window buttons need more. */}
-        {Platform.OS === "web" ? (
-          <View style={{ marginRight: chrome.right }}>
-            <WebBarButton
-              icon='stop'
-              label={t("common.stop")}
-              onPress={stopAndClose}
-            />
-          </View>
-        ) : (
-          <View style={{ width: Math.max(44, chrome.right) }} />
-        )}
+        {/* Ends the book, where closing leaves the mini player; the place
+            in it is kept. */}
+        <View style={{ marginRight: chrome.right }}>
+          <WebBarButton
+            testID='audiobook-player-stop'
+            icon='stop'
+            label={t("common.stop")}
+            onPress={stopAndClose}
+          />
+        </View>
       </View>
 
       {viewMode === "player" && (
@@ -523,6 +519,7 @@ const PlayerView: React.FC<
 
 const ChaptersView: React.FC<ChapterNameProps> = ({ chapterName }) => {
   const { t } = useTranslation();
+  const wide = useWideAudioPlayer();
   const insets = useSafeAreaInsets();
   const player = useAudiobookPlayer();
   const { position, chapterIndex } = useAudiobookProgress();
@@ -558,7 +555,7 @@ const ChaptersView: React.FC<ChapterNameProps> = ({ chapterName }) => {
             className='px-5 py-3'
             accessibilityRole='button'
             style={{
-              ...(current ? { backgroundColor: CURRENT_ROW } : null),
+              ...(current ? { backgroundColor: currentRow(wide) } : null),
             }}
           >
             <View className='flex-row items-center'>
@@ -677,6 +674,7 @@ const BookmarksView: React.FC = () => {
 
 const QueueView: React.FC = () => {
   const { t } = useTranslation();
+  const wide = useWideAudioPlayer();
   const api = useAtomValue(apiAtom);
   const player = useAudiobookPlayer();
   const rows = useMemo<QueueRow[]>(
@@ -697,6 +695,7 @@ const QueueView: React.FC = () => {
       icon='book'
       header={t("audiobooks.up_next")}
       emptyText={t("audiobooks.queue_empty")}
+      onPanel={wide}
       onPressRow={player.playFromQueue}
       onRemoveRow={player.removeFromQueue}
       onMoveRow={player.moveInQueue}

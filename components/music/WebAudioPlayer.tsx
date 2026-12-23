@@ -1,17 +1,24 @@
 import { Ionicons } from "@expo/vector-icons";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { TouchableOpacity, useWindowDimensions, View } from "react-native";
+import {
+  Platform,
+  TouchableOpacity,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { Text } from "@/components/common/Text";
 import { CoverBackdrop } from "@/components/music/CoverBackdrop";
 import { WebBarButton } from "@/components/video-player/controls/WebBarButton";
 import { WebVolumeControl } from "@/components/video-player/controls/WebVolumeControl";
 import {
   WEB_AUDIO_MAX_WIDTH,
+  WEB_AUDIO_ONE_ROW_BAR_MIN_WINDOW,
   WEB_PLAYER_COVER_MAX,
   WEB_PLAYER_COVER_TEXT_HEIGHT,
   WEB_PLAYER_PANEL_MAX_WIDTH,
 } from "@/constants/WebAudioPlayers";
+import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 
 const PAGE_PADDING = 32;
 const PAGE_BACKGROUND = "#0b0b0b";
@@ -39,9 +46,9 @@ export interface WebAudioPlayerProps {
 }
 
 /**
- * The music and the audiobook player in a browser or desktop window: the cover
- * on the left, a list beside it, and every control in one bar at the bottom,
- * where it stays whatever the window's height.
+ * The music and the audiobook player in a browser or desktop window, and on an
+ * iPad: the cover on the left, a list beside it, and every control in one bar
+ * at the bottom, where it stays whatever the window's height.
  */
 export const WebAudioPlayer: React.FC<WebAudioPlayerProps> = ({
   onClose,
@@ -61,6 +68,21 @@ export const WebAudioPlayer: React.FC<WebAudioPlayerProps> = ({
 }) => {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
+  // A browser window has no safe area; the iPad's full screen has the
+  // status bar above and the home indicator below.
+  const insets = useSafeAreaInsets();
+  const oneRow = width >= WEB_AUDIO_ONE_ROW_BAR_MIN_WINDOW;
+  const volumeAndStop = (
+    <>
+      {Platform.OS === "web" ? <WebVolumeControl /> : <DeviceVolume />}
+      <WebBarButton
+        testID='web-audio-stop'
+        icon='stop'
+        label={t("common.stop")}
+        onPress={onStop}
+      />
+    </>
+  );
   // The room the cover has depends on the bar under it, so it is measured.
   const [room, setRoom] = useState({ width: 0, height: 0 });
   const coverSize = Math.max(
@@ -78,7 +100,7 @@ export const WebAudioPlayer: React.FC<WebAudioPlayerProps> = ({
 
       <View
         className='flex-row items-center px-4'
-        style={{ height: 52, marginRight: chromeRight }}
+        style={{ height: 52, marginTop: insets.top, marginRight: chromeRight }}
       >
         <TouchableOpacity
           onPress={onClose}
@@ -168,7 +190,7 @@ export const WebAudioPlayer: React.FC<WebAudioPlayerProps> = ({
             width: Math.min(width, WEB_AUDIO_MAX_WIDTH),
             paddingHorizontal: PAGE_PADDING,
             paddingTop: 14,
-            paddingBottom: 14,
+            paddingBottom: 14 + insets.bottom,
           }}
         >
           {!!caption && (
@@ -180,25 +202,44 @@ export const WebAudioPlayer: React.FC<WebAudioPlayerProps> = ({
             </Text>
           )}
           {timeline}
-          <View className='flex-row items-center mt-2'>
-            <View className='flex-1 flex-row items-center' style={{ gap: 8 }}>
-              {extras}
+          {oneRow ? (
+            <View className='flex-row items-center mt-2'>
+              <View className='flex-1 flex-row items-center' style={{ gap: 8 }}>
+                {extras}
+              </View>
+              {transport}
+              <View className='flex-1 flex-row items-center justify-end'>
+                {volumeAndStop}
+              </View>
             </View>
-            {transport}
-            <View className='flex-1 flex-row items-center justify-end'>
-              <WebVolumeControl />
-              <WebBarButton
-                testID='web-audio-stop'
-                icon='stop'
-                label={t("common.stop")}
-                onPress={onStop}
-              />
-            </View>
-          </View>
+          ) : (
+            <>
+              <View className='flex-row items-center justify-center mt-2'>
+                {transport}
+              </View>
+              <View
+                testID='web-audio-second-row'
+                className='flex-row items-center justify-between mt-1'
+              >
+                <View className='flex-row items-center' style={{ gap: 8 }}>
+                  {extras}
+                </View>
+                <View className='flex-row items-center'>{volumeAndStop}</View>
+              </View>
+            </>
+          )}
         </View>
       </View>
     </View>
   );
+};
+
+// Loaded only on a device: through the output button it reaches the Cast and
+// download modules, which a browser has none of.
+const DeviceVolume = () => {
+  const { DeviceVolumeControl } =
+    require("@/components/music/DeviceVolumeControl") as typeof import("@/components/music/DeviceVolumeControl");
+  return <DeviceVolumeControl />;
 };
 
 /** The slider between the time played and the time left. */
