@@ -5,6 +5,7 @@ import {
   waitFor,
 } from "@testing-library/react-native";
 import { QueryWrapper } from "@/test-utils/queryWrapper";
+import { stubReactNative } from "@/test-utils/reactNative";
 import { Permission } from "@/utils/seerr/permissions";
 import { DiscoverSliderType, MediaStatus } from "@/utils/seerr/types";
 import { DiscoverHero } from "./DiscoverHero";
@@ -84,6 +85,17 @@ beforeEach(() => {
 });
 
 describe("DiscoverHero", () => {
+  // React reported "<button> cannot contain a nested <button>" in the browser.
+  it("on web keeps the request button out of another button", async () => {
+    stubReactNative({ OS: "web" });
+    await render(<DiscoverHero />, { wrapper: QueryWrapper });
+    await screen.findByText("Dune");
+    // The title's dot under the slides is the one button left with its name.
+    expect(screen.getAllByRole("button", { name: "Dune" })).toHaveLength(1);
+    expect(screen.getAllByLabelText("Dune")).toHaveLength(2);
+    jest.restoreAllMocks();
+  });
+
   it("shows the trending titles that have a picture, and opens the one pressed", async () => {
     await render(<DiscoverHero />, { wrapper: QueryWrapper });
     expect(await screen.findByText("Dune")).toBeTruthy();

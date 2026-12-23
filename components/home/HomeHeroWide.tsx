@@ -208,7 +208,8 @@ const HeroSlide: React.FC<{
   action,
 }) => (
   <Pressable
-    accessibilityRole='button'
+    // On web the role makes it a <button>, which cannot hold the action's.
+    accessibilityRole={Platform.OS === "web" && action ? undefined : "button"}
     accessibilityLabel={item.title}
     onPress={() => onPress(item.id)}
     style={{ width, height, overflow: "hidden" }}
