@@ -5,7 +5,6 @@ import {
   BottomSheetModal,
   BottomSheetView,
 } from "@gorhom/bottom-sheet";
-import { requireOptionalNativeModule } from "expo-modules-core";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,6 +12,7 @@ import { TouchableOpacity, View } from "react-native";
 import { toast } from "sonner-native";
 import type { QuickConnectStatus } from "@/hooks/useQuickConnect";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { copyText } from "@/utils/copyText";
 import { Button } from "../Button";
 import { Text } from "../common/Text";
 
@@ -94,13 +94,7 @@ export const QuickConnectCodeModal: React.FC<Props> = ({
   const copyCode = useCallback(async () => {
     const value = code ?? lastCodeRef.current;
     if (!value) return;
-    // Builds that don't ship the expo-clipboard native module yet: probe with
-    // requireOptionalNativeModule (returns null instead of throwing/logging)
-    // and skip — importing the JS wrapper there would error out.
-    if (!requireOptionalNativeModule("ExpoClipboard")) return;
-    const Clipboard = await import("expo-clipboard");
-    await Clipboard.setStringAsync(value);
-    toast.success(t("login.code_copied"));
+    if (await copyText(value)) toast.success(t("login.code_copied"));
   }, [code, t]);
 
   return (
