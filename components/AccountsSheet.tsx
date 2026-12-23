@@ -207,9 +207,10 @@ export const AccountsSheet: React.FC<AccountsSheetProps> = ({
             }}
             color='accent'
           >
+            {/* The accent button is a white pill: its icon and label black. */}
             <View className='flex-row items-center justify-center'>
-              <Ionicons name='add' size={20} color='white' />
-              <Text className='text-white font-semibold ml-2'>
+              <Ionicons name='add' size={20} color='black' />
+              <Text className='font-semibold ml-2' style={{ color: "black" }}>
                 {t("server.add_account")}
               </Text>
             </View>

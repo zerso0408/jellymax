@@ -119,7 +119,9 @@ export const Ratings: React.FC<Props> = ({
 
 export const SeerrRatings: React.FC<{
   result: MovieResult | TvResult | TvDetails | MovieDetails;
-}> = ({ result }) => {
+  /** Text and icon alone, as beside the year on a large window's page. */
+  plain?: boolean;
+}> = ({ result, plain = false }) => {
   const { seerrApi, getMediaType } = useSeerr();
 
   const mediaType = useMemo(() => getMediaType(result), [result]);
@@ -136,71 +138,66 @@ export const SeerrRatings: React.FC<{
     enabled: !!seerrApi,
   });
 
-  return (
-    (isLoading ||
-      !!result.voteCount ||
-      (data?.criticsRating && !!data?.criticsScore) ||
-      (data?.audienceRating && !!data?.audienceScore)) && (
-      <View className='flex flex-row flex-wrap space-x-1'>
-        {data?.criticsRating && !!data?.criticsScore && (
-          <Badge
-            text={`${data.criticsScore}%`}
-            variant='gray'
-            iconLeft={
-              <Image
-                className='mr-1'
-                source={
-                  data?.criticsRating === "Rotten"
-                    ? require("@/assets/images/rt_rotten.svg")
-                    : require("@/assets/images/rt_fresh.svg")
-                }
-                style={{
-                  width: 14,
-                  height: 14,
-                }}
-              />
-            }
-          />
-        )}
-        {data?.audienceRating && !!data?.audienceScore && (
-          <Badge
-            text={`${data.audienceScore}%`}
-            variant='gray'
-            iconLeft={
-              <Image
-                className='mr-1'
-                source={
-                  data?.audienceRating === "Spilled"
-                    ? require("@/assets/images/rt_aud_rotten.svg")
-                    : require("@/assets/images/rt_aud_fresh.svg")
-                }
-                style={{
-                  width: 14,
-                  height: 14,
-                }}
-              />
-            }
-          />
-        )}
-        {!!result.voteCount && result.voteAverage !== undefined && (
-          <Badge
-            text={`${Math.round(result.voteAverage * 10)}%`}
-            variant='gray'
-            iconLeft={
-              <Image
-                className='mr-1'
-                source={require("@/assets/images/tmdb_logo.svg")}
-                // The logo is wider than tall: cover, the default, cut it.
-                contentFit='contain'
-                style={{
-                  width: 14,
-                  height: 14,
-                }}
-              />
-            }
-          />
-        )}
+  const iconSize = plain ? 13 : 14;
+  const icon = (source: number, contain = false) => (
+    <Image
+      className={plain ? undefined : "mr-1"}
+      source={source}
+      // The TMDB logo is wider than tall: cover, the default, cut it.
+      contentFit={contain ? "contain" : undefined}
+      style={{ width: iconSize, height: iconSize }}
+    />
+  );
+  const ratings: { key: string; text: string; icon: React.ReactNode }[] = [];
+  if (data?.criticsRating && data?.criticsScore)
+    ratings.push({
+      key: "critics",
+      text: `${data.criticsScore}%`,
+      icon: icon(
+        data.criticsRating === "Rotten"
+          ? require("@/assets/images/rt_rotten.svg")
+          : require("@/assets/images/rt_fresh.svg"),
+      ),
+    });
+  if (data?.audienceRating && data?.audienceScore)
+    ratings.push({
+      key: "audience",
+      text: `${data.audienceScore}%`,
+      icon: icon(
+        data.audienceRating === "Spilled"
+          ? require("@/assets/images/rt_aud_rotten.svg")
+          : require("@/assets/images/rt_aud_fresh.svg"),
+      ),
+    });
+  if (result.voteCount && result.voteAverage !== undefined)
+    ratings.push({
+      key: "tmdb",
+      text: `${Math.round(result.voteAverage * 10)}%`,
+      icon: icon(require("@/assets/images/tmdb_logo.svg"), true),
+    });
+
+  if (!isLoading && ratings.length === 0) return null;
+  if (plain)
+    return (
+      <View
+        className='flex flex-row flex-wrap items-center'
+        style={{ columnGap: 12, rowGap: 4 }}
+      >
+        {ratings.map((rating) => (
+          <PlainRating key={rating.key} text={rating.text} icon={rating.icon} />
+        ))}
       </View>
-    )
+    );
+  return (
+    <View className='flex flex-row flex-wrap space-x-1'>
+      {ratings.map((rating) => (
+        <Badge
+          key={rating.key}
+          text={rating.text}
+          variant='gray'
+          iconLeft={rating.icon}
+        />
+      ))}
+    </View>
   );
 };

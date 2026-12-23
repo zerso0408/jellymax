@@ -1,13 +1,12 @@
-import { act, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import { useContext, useEffect } from "react";
-import { Dimensions, Text } from "react-native";
+import { Dimensions, Platform, Text } from "react-native";
 import * as Reanimated from "react-native-reanimated";
 import {
   APP_SIDEBAR_HIDDEN_KEY,
   APP_SIDEBAR_WIDTH,
 } from "@/constants/WebSidebar";
-import { lastTap } from "@/test-utils/gestureHandler";
 import {
   appSidebarHiddenAtom,
   SidebarPaneWidthContext,
@@ -24,11 +23,19 @@ jest.mock(
   "react-native-gesture-handler",
   () => jest.requireActual("@/test-utils/gestureHandler").gestureHandlerModule,
 );
-// The sidebar has its own spec: here it only has to be there.
+// The sidebar has its own spec: here it only has to be there, with one entry
+// that does what its rows do after a pick.
 jest.mock("./AppSidebar", () => ({
   AppSidebar: () => {
-    const { Text } = require("react-native");
-    return <Text testID='app-sidebar'>sidebar</Text>;
+    const { Pressable, Text } = require("react-native");
+    const { useContext } = require("react");
+    const { AppSidebarPickContext } = require("@/utils/atoms/webSidebar");
+    const afterPick = useContext(AppSidebarPickContext);
+    return (
+      <Pressable testID='app-sidebar' onPress={() => afterPick?.()}>
+        <Text>sidebar</Text>
+      </Pressable>
+    );
   },
 }));
 
@@ -168,18 +175,61 @@ test("a window dragged wide has its pages narrowed at once, without a slide", as
   );
 });
 
-// Switched off by the tap that put the sidebar away, the recognizer swallowed
-// the next tap on the page, and a card took two more to open.
-test("a tap on the page puts the sidebar away and stays ready for the next", async () => {
+/** An iPad, held upright or wide. */
+const asIPad = (upright: boolean) => {
+  jest.replaceProperty(Platform, "OS", "ios");
+  Object.defineProperty(Platform, "isPad", { value: true, configurable: true });
+  jest
+    .spyOn(Dimensions, "get")
+    .mockReturnValue(
+      upright
+        ? { width: 915, height: 1316, scale: 2, fontScale: 1 }
+        : { width: 1316, height: 915, scale: 2, fontScale: 1 },
+    );
+};
+afterEach(() => {
+  Object.defineProperty(Platform, "isPad", {
+    value: false,
+    configurable: true,
+  });
+});
+
+test("an upright iPad has the sidebar over the page, put away until asked", async () => {
+  asIPad(true);
+  const store = await renderFrame(true);
+  expect(store.get(appSidebarHiddenAtom)).toBe(true);
+  await act(async () => store.set(appSidebarHiddenAtom, false));
+  // Out, it takes none of the page's width.
+  expect(screen.getByTestId("pane")).toHaveTextContent("915");
+  expect(screen.getByTestId("app-sidebar-backdrop")).toBeTruthy();
+});
+
+test("over the page, a tap beside the sidebar or a pick in it puts it away", async () => {
+  asIPad(true);
   const store = await renderFrame(true);
   await act(async () => store.set(appSidebarHiddenAtom, false));
-  expect(lastTap.enabled).toBe(true);
-
-  await act(async () => lastTap.onEnd?.({}, true));
+  await fireEvent.press(screen.getByTestId("app-sidebar-backdrop"));
   expect(store.get(appSidebarHiddenAtom)).toBe(true);
-  expect(lastTap.enabled).toBe(true);
 
-  // With the sidebar away a tap is the page's alone.
-  await act(async () => lastTap.onEnd?.({}, true));
+  await act(async () => store.set(appSidebarHiddenAtom, false));
+  await fireEvent.press(screen.getByTestId("app-sidebar"));
   expect(store.get(appSidebarHiddenAtom)).toBe(true);
+});
+
+test("held wide, the sidebar stands beside the page and a pick leaves it out", async () => {
+  asIPad(false);
+  const store = await renderFrame(true);
+  expect(store.get(appSidebarHiddenAtom)).toBe(false);
+  expect(screen.queryByTestId("app-sidebar-backdrop")).toBeNull();
+  await fireEvent.press(screen.getByTestId("app-sidebar"));
+  expect(store.get(appSidebarHiddenAtom)).toBe(false);
+});
+
+// Upright, it starts put away each time; the choice made wide is the one kept.
+test("putting it away upright leaves what the wide iPad keeps", async () => {
+  asIPad(true);
+  const store = await renderFrame(true);
+  await act(async () => store.set(appSidebarHiddenAtom, false));
+  await act(async () => store.set(appSidebarHiddenAtom, true));
+  expect(storage.getBoolean(APP_SIDEBAR_HIDDEN_KEY)).toBeUndefined();
 });

@@ -54,6 +54,11 @@ const HEADER_ICONS = {
   // The notification center: `notificationsUnread` is the bell with its dot.
   notifications: { ios: "bell", android: "notifications" },
   notificationsUnread: { ios: "bell.badge", android: "notifications_unread" },
+  // A title one waits for, on its Seerr page: the bell rung.
+  notificationsOn: { ios: "bell.fill", android: "notifications_active" },
+  // Seerr's request and its issue report, on a title's page.
+  request: { ios: "tray.and.arrow.down", android: "move_to_inbox" },
+  report: { ios: "exclamationmark.triangle", android: "warning" },
   more: { ios: "ellipsis", android: "more_horiz" },
   search: { ios: "magnifyingglass", android: "search" },
   add: { ios: "plus", android: "add" },

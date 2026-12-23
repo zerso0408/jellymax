@@ -6,6 +6,7 @@ import { APP_SIDEBAR_WIDTH } from "@/constants/WebSidebar";
 import { useAppSidebar } from "@/hooks/useAppSidebar";
 import {
   appSidebarHiddenAtom,
+  appSidebarOverlayAtom,
   SidebarPaneWidthContext,
 } from "@/utils/atoms/webSidebar";
 import { PaneWindowContext } from "@/utils/desktop/paneWindow";
@@ -30,8 +31,10 @@ export const useSettledPaneWidth = () => {
   const paneWidth = usePaneWidth();
   const paneWindow = useContext(PaneWindowContext);
   const hidden = useAtomValue(appSidebarHiddenAtom);
+  const overlay = useAtomValue(appSidebarOverlayAtom);
   if (!paneWindow) return paneWidth;
-  return paneWindow.windowWidth - (hidden ? 0 : APP_SIDEBAR_WIDTH);
+  // Over the page, the sidebar takes none of its width.
+  return paneWindow.windowWidth - (hidden || overlay ? 0 : APP_SIDEBAR_WIDTH);
 };
 
 /**

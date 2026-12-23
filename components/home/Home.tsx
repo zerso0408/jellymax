@@ -704,7 +704,7 @@ const HomeMobile = () => {
               onPress={() => router.push("/(auth)/downloads")}
               justify='center'
               iconRight={
-                <Ionicons name='arrow-forward' size={20} color='white' />
+                <Ionicons name='arrow-forward' size={20} color='black' />
               }
             >
               {t("home.go_to_downloads")}

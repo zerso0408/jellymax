@@ -62,3 +62,8 @@ export const APP_SIDEBAR_EDGE_SWIPE_WIDTH = 16;
  */
 export const APP_SIDEBAR_SWIPE_SHARE = 0.4;
 export const APP_SIDEBAR_SWIPE_FLING_VELOCITY = 500;
+/**
+ * How dark the page goes under the app's sidebar where it lies over it, an
+ * iPad held upright: the opacity of the black laid over the page.
+ */
+export const APP_SIDEBAR_OVERLAY_DIM = 0.35;

@@ -13,11 +13,17 @@ import { storage } from "@/utils/mmkv";
 export const SidebarPaneWidthContext = createContext<number | null>(null);
 
 /**
- * Whether the app's sidebar (AppSidebar) is put away, the page
- * taking the whole window and a menu button bringing it back. Kept across
- * starts.
+ * What a pick in the app's sidebar does besides opening its page: over the
+ * page (an upright iPad) it puts the sidebar away, as Apple's own; beside it,
+ * nothing (null).
  */
-export const appSidebarHiddenAtom = atomWithStorage<boolean>(
+export const AppSidebarPickContext = createContext<(() => void) | null>(null);
+
+/**
+ * Whether the sidebar is put away where it stands beside the page: the choice
+ * made there, kept across starts.
+ */
+const besideHiddenAtom = atomWithStorage<boolean>(
   APP_SIDEBAR_HIDDEN_KEY,
   false,
   {
@@ -28,6 +34,33 @@ export const appSidebarHiddenAtom = atomWithStorage<boolean>(
     },
   },
   { getOnInit: true },
+);
+
+/**
+ * Whether the app's sidebar lies over the page instead of beside it: an iPad
+ * held upright, as Apple's own sidebars there. Set by AppSidebarFrame.
+ */
+export const appSidebarOverlayAtom = atom(false);
+
+/** Over the page, whether it is out: never kept, it starts put away. */
+export const appSidebarOverlayOpenAtom = atom(false);
+
+/**
+ * Whether the app's sidebar (AppSidebar) is put away, the page taking the
+ * whole window and a menu button bringing it back. Beside the page it is the
+ * choice kept across starts; over it, the sidebar comes out only when asked
+ * and goes away again after a pick, so held upright the iPad never changes
+ * what the wide one keeps.
+ */
+export const appSidebarHiddenAtom = atom(
+  (get) =>
+    get(appSidebarOverlayAtom)
+      ? !get(appSidebarOverlayOpenAtom)
+      : get(besideHiddenAtom),
+  (get, set, hidden: boolean) => {
+    if (get(appSidebarOverlayAtom)) set(appSidebarOverlayOpenAtom, !hidden);
+    else set(besideHiddenAtom, hidden);
+  },
 );
 
 /**

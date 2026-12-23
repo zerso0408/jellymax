@@ -8,6 +8,7 @@ import {
 } from "@gorhom/bottom-sheet";
 import type { BottomSheetModalMethods } from "@gorhom/bottom-sheet/lib/typescript/types";
 import { useQuery } from "@tanstack/react-query";
+import { LinearGradient } from "expo-linear-gradient";
 import {
   useIsFocused,
   useLocalSearchParams,
@@ -37,6 +38,10 @@ import { AwaitTitleButton } from "@/components/seerr/AwaitTitleButton";
 import Cast from "@/components/seerr/Cast";
 import DetailFacts from "@/components/seerr/DetailFacts";
 import RequestModal from "@/components/seerr/RequestModal";
+import {
+  SeerrActionCell,
+  SeerrHeroPill,
+} from "@/components/seerr/SeerrHeroActions";
 import { SeerrRequestIcon } from "@/components/seerr/SeerrRequestIcon";
 import { TVSeerrPage } from "@/components/seerr/tv";
 import { WideDetailFacts } from "@/components/seerr/WideDetailFacts";
@@ -45,16 +50,17 @@ import { ItemActions } from "@/components/series/SeriesActions";
 import { SeerrWatchlistButton } from "@/components/watchlists/SeerrWatchlistButton";
 import { SeerrIssueColors, SheetColors } from "@/constants/Colors";
 import {
-  LARGE_WINDOW_BACKDROP_RATIO,
-  LARGE_WINDOW_BACKDROP_SHARE,
+  LARGE_ITEM_HERO_RATIO,
+  LARGE_ITEM_HERO_SHARE,
+  LARGE_ITEM_PLAY_WIDTH,
+  LARGE_WINDOW_ACTION_ROW_MAX_WIDTH,
   LARGE_WINDOW_OVERVIEW_CHARACTER_LIMIT,
+  LARGE_WINDOW_PLAY_ROW_GAP,
   LARGE_WINDOW_PLAY_WIDTH,
 } from "@/constants/HomeLayout";
 import {
   SEERR_BACKDROP_SIZE,
   SEERR_HERO_BACKDROP_SIZE,
-  SEERR_WIDE_POSTER_RISE,
-  SEERR_WIDE_POSTER_WIDTH,
 } from "@/constants/Seerr";
 import {
   BACKGROUND_IMAGE_TRANSITION,
@@ -68,6 +74,7 @@ import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useSeerr } from "@/hooks/useSeerr";
 import { useSeerrAutoRequest } from "@/hooks/useSeerrAutoRequest";
 import { useSeerrRequestOffer } from "@/hooks/useSeerrRequestOffer";
+import { usePaneWidth } from "@/hooks/useSidebarPane";
 import { writeErrorLog } from "@/utils/log";
 import { ANIME_KEYWORD_ID } from "@/utils/seerr/data";
 import { seerrTabGroupOrHome } from "@/utils/seerr/navigation";
@@ -93,13 +100,24 @@ import { createSubmission } from "@/utils/submission";
 const HEADER_HEIGHT = 300;
 /** The buttons beside the poster in a wide window, round as a film's Play. */
 const WIDE_BUTTON = { borderRadius: 999, paddingHorizontal: 20 };
+// The same pill as classes: on iOS the button's own rounded-xl class wins over
+// a radius in its style, and the buttons stayed rounded boxes. rounded-full
+// comes later in Tailwind's order and wins over it.
+const WIDE_BUTTON_CLASS = "rounded-full px-5";
 const WIDE_ICON_BUTTON_WIDTH = 48;
+/** The large window's inset, the seasons' and the facts' below it. */
+const WIDE_CONTENT_INSET = WEB_HEADER_INSET;
+/** How far above the pill the name and the genres stand. */
+const WIDE_TITLE_GAP = 20;
+/** Enough genres to say what it is, as on an item's page. */
+const SEERR_HERO_GENRE_COUNT = 3;
 
 // Mobile page component
 const MobilePage: React.FC = () => {
   useDismissKeyboardOnLeave();
   const insets = useSafeAreaInsets();
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const { height: windowHeight } = useWindowDimensions();
+  const paneWidth = usePaneWidth();
   const { isLarge } = useLargeWindow();
   const params = useLocalSearchParams();
   const { t } = useTranslation();
@@ -344,12 +362,16 @@ const MobilePage: React.FC = () => {
   const jellyfinMediaId = details?.mediaInfo?.jellyfinMediaId;
   const backdropPath = result.backdropPath || details?.backdropPath;
 
-  const isWide = Platform.OS === "web" && isLarge;
+  // A browser window and an iPad alike: on an iPad the phone's column drew
+  // buttons the width of the screen.
+  const isWide =
+    (Platform.OS === "web" || (Platform.OS === "ios" && Platform.isPad)) &&
+    isLarge;
   const backdropHeight = isWide
     ? Math.round(
         Math.min(
-          windowWidth * LARGE_WINDOW_BACKDROP_RATIO,
-          windowHeight * LARGE_WINDOW_BACKDROP_SHARE,
+          paneWidth * LARGE_ITEM_HERO_RATIO,
+          windowHeight * LARGE_ITEM_HERO_SHARE,
         ),
       )
     : HEADER_HEIGHT;
@@ -367,13 +389,23 @@ const MobilePage: React.FC = () => {
     />
   );
 
+  // The title's page in the library, within the tab group this one is in.
+  const openInLibrary = (id: string) =>
+    router.push({
+      pathname:
+        mediaType === MediaType.MOVIE
+          ? `/(auth)/(tabs)/${from}/items/page`
+          : `/(auth)/(tabs)/${from}/series/[id]`,
+      params: { id },
+    });
+
   const actions =
     isLoading || isFetching ? (
       <Button
         loading={true}
         disabled={true}
         color='accent'
-        className={isWide ? undefined : "mt-4"}
+        className={isWide ? WIDE_BUTTON_CLASS : "mt-4"}
         style={isWide ? WIDE_BUTTON : undefined}
       />
     ) : (
@@ -386,16 +418,8 @@ const MobilePage: React.FC = () => {
         >
           {jellyfinMediaId && (
             <Button
-              className='flex-1 bg-accent-600/50 border-accent-400 ring-accent-400 text-accent-100'
-              onPress={() => {
-                router.push({
-                  pathname:
-                    mediaType === MediaType.MOVIE
-                      ? `/(auth)/(tabs)/${from}/items/page`
-                      : `/(auth)/(tabs)/${from}/series/[id]`,
-                  params: { id: jellyfinMediaId },
-                });
-              }}
+              className={`flex-1 bg-accent-600/50 border-accent-400 ring-accent-400 text-accent-100 ${isWide ? WIDE_BUTTON_CLASS : ""}`}
+              onPress={() => openInLibrary(jellyfinMediaId)}
               iconLeft={
                 <Ionicons name='play-outline' size={20} color='white' />
               }
@@ -411,13 +435,14 @@ const MobilePage: React.FC = () => {
           {offersRequest && (
             <Button
               color='accent'
-              className='flex-1'
+              className={`flex-1 ${isWide ? WIDE_BUTTON_CLASS : ""}`}
               style={isWide ? WIDE_BUTTON : undefined}
               onPress={request}
-              iconLeft={<SeerrRequestIcon />}
+              // The accent button is a white pill: its icon and label black.
+              iconLeft={<SeerrRequestIcon color='black' />}
             >
               {/* Play's size, beside it. */}
-              <Text className='text-sm'>
+              <Text className='text-sm' style={{ color: "black" }}>
                 {requestMore
                   ? t("seerr.request_more")
                   : t("seerr.request_button")}
@@ -458,7 +483,11 @@ const MobilePage: React.FC = () => {
       mediaType={mediaType}
       seerrUserId={seerrUser?.id}
       className={
-        isWide ? undefined : jellyfinMediaId || offersRequest ? "mt-2" : "mt-4"
+        isWide
+          ? WIDE_BUTTON_CLASS
+          : jellyfinMediaId || offersRequest
+            ? "mt-2"
+            : "mt-4"
       }
       style={isWide ? WIDE_BUTTON : undefined}
     />
@@ -467,7 +496,7 @@ const MobilePage: React.FC = () => {
   const watchlistButton = !isLoading && (
     <SeerrWatchlistButton
       entry={watchlistEntryOfTitle(result.id, mediaType, mediaTitle)}
-      className={isWide ? undefined : "mt-2"}
+      className={isWide ? WIDE_BUTTON_CLASS : "mt-2"}
       style={isWide ? WIDE_BUTTON : undefined}
     />
   );
@@ -535,61 +564,134 @@ const MobilePage: React.FC = () => {
     posterSrc || seerrApi?.imageProxy(details?.posterPath, "w342");
   const genres = details?.genres?.flatMap((g) => g.name ?? []) ?? [];
 
-  // In a wide browser or desktop window the page is laid out as a film's:
-  // the poster and the name over the backdrop's foot, the buttons on one
-  // line, and the facts as lines.
+  const requestLabel = t(
+    requestMore ? "seerr.request_more" : "seerr.request_button",
+  );
+
+  // In a large window the page is laid out as an item's page, after Apple's
+  // TV app: the name and the genres centred on the backdrop's lower part,
+  // the main action as a pill with the others beside it, then the overview,
+  // the year and the ratings, the seasons and the facts.
+  const contentWidth = paneWidth - WIDE_CONTENT_INSET * 2;
+  const actionsBesidePlay =
+    contentWidth >=
+    LARGE_ITEM_PLAY_WIDTH +
+      LARGE_WINDOW_PLAY_ROW_GAP +
+      LARGE_WINDOW_ACTION_ROW_MAX_WIDTH / 2;
+  const heroPill =
+    isLoading || isFetching ? (
+      <SeerrHeroPill label='' icon='play' loading />
+    ) : jellyfinMediaId ? (
+      <SeerrHeroPill
+        testID='seerr-hero-play'
+        label={t("common.play")}
+        icon='play'
+        onPress={() => openInLibrary(jellyfinMediaId)}
+      />
+    ) : offersRequest ? (
+      <SeerrHeroPill
+        testID='seerr-hero-request'
+        label={requestLabel}
+        icon='request'
+        onPress={request}
+      />
+    ) : null;
+  const heroCells = !isLoading && (
+    <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
+      {/* Play is the pill: a request beside it is one of the others. */}
+      {jellyfinMediaId && offersRequest && (
+        <SeerrActionCell
+          label={requestLabel}
+          icon='request'
+          onPress={request}
+        />
+      )}
+      <SeerrWatchlistButton
+        entry={watchlistEntryOfTitle(result.id, mediaType, mediaTitle)}
+        asCell
+      />
+      <AwaitTitleButton
+        details={details}
+        mediaType={mediaType}
+        seerrUserId={seerrUser?.id}
+        asCell
+      />
+      {jellyfinMediaId && !Platform.isTV && (
+        <SeerrActionCell
+          label={t("seerr.report_issue_button")}
+          icon='report'
+          onPress={() => bottomSheetModalRef?.current?.present()}
+        />
+      )}
+    </View>
+  );
+  const heroGenres = genres.slice(0, SEERR_HERO_GENRE_COUNT);
+
   const wideContent = (
     <View style={{ gap: 24 }}>
-      <View style={{ paddingHorizontal: WEB_HEADER_INSET, gap: 24 }}>
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "flex-end",
-            gap: 24,
-            marginTop: -SEERR_WIDE_POSTER_RISE,
-          }}
-        >
-          <Image
-            testID='seerr-wide-poster'
+      <View style={{ paddingHorizontal: WIDE_CONTENT_INSET }}>
+        {/* The name and the genres on the backdrop's lower part, above the
+            pill: a row of no height holds them, as on an item's page. */}
+        <View style={{ height: 0 }}>
+          <View
+            testID='seerr-wide-hero'
             style={{
-              width: SEERR_WIDE_POSTER_WIDTH,
-              aspectRatio: POSTER_ASPECT_RATIO,
-              borderRadius: 12,
+              position: "absolute",
+              left: 0,
+              right: 0,
+              bottom: WIDE_TITLE_GAP,
+              alignItems: "center",
+              gap: 14,
             }}
-            cachePolicy='memory-disk'
-            transition={BACKGROUND_IMAGE_TRANSITION}
-            source={{ uri: posterUri }}
-          />
-          <View style={{ flex: 1 }}>
-            {ratings}
+          >
             <Text
               selectable
               numberOfLines={2}
-              style={{ fontSize: 36, lineHeight: 42, fontWeight: "800" }}
+              style={{ fontSize: 40, fontWeight: "800", textAlign: "center" }}
             >
               {mediaTitle}
             </Text>
-            <Text className='opacity-50'>{releaseYear}</Text>
-            <GenreTags genres={genres} />
+            {heroGenres.length > 0 && (
+              <Text
+                numberOfLines={1}
+                style={{ fontSize: 17, fontWeight: "500" }}
+              >
+                {heroGenres.join(" • ")}
+              </Text>
+            )}
+          </View>
+        </View>
+        <View
+          style={
+            actionsBesidePlay
+              ? {
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: LARGE_WINDOW_PLAY_ROW_GAP,
+                }
+              : { gap: 14 }
+          }
+        >
+          {heroPill ? (
             <View
-              style={{
-                flexDirection: "row",
-                flexWrap: "wrap",
-                alignItems: "center",
-                gap: 12,
-                marginTop: 16,
-              }}
+              style={{ width: Math.min(LARGE_ITEM_PLAY_WIDTH, contentWidth) }}
             >
-              {actions ? (
-                <View
-                  style={{ width: LARGE_WINDOW_PLAY_WIDTH, maxWidth: "100%" }}
-                >
-                  {actions}
-                </View>
-              ) : null}
-              {awaitButton}
-              {watchlistButton}
+              {heroPill}
             </View>
+          ) : null}
+          <View
+            style={
+              actionsBesidePlay
+                ? { flex: 1, maxWidth: LARGE_WINDOW_ACTION_ROW_MAX_WIDTH }
+                : {
+                    width: Math.min(
+                      LARGE_WINDOW_ACTION_ROW_MAX_WIDTH,
+                      contentWidth,
+                    ),
+                  }
+            }
+          >
+            {heroCells}
           </View>
         </View>
         {pendingActions ? (
@@ -600,10 +702,39 @@ const MobilePage: React.FC = () => {
         <OverviewText
           text={overview}
           characterLimit={LARGE_WINDOW_OVERVIEW_CHARACTER_LIMIT}
+          className='mt-4 mb-2'
         />
+        {/* The year and the ratings in one line under the overview, as an
+            item's page has them. */}
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            alignItems: "center",
+            columnGap: 12,
+            rowGap: 4,
+          }}
+        >
+          {releaseYear ? (
+            <Text style={{ fontSize: 14, color: "#d4d4d4" }}>
+              {releaseYear}
+            </Text>
+          ) : null}
+          <SeerrRatings
+            plain
+            result={
+              details ??
+              ({ ...result, mediaType } as
+                | MovieResult
+                | TvResult
+                | MovieDetails
+                | TvDetails)
+            }
+          />
+        </View>
       </View>
       {seasons}
-      <View style={{ paddingHorizontal: WEB_HEADER_INSET }}>
+      <View style={{ paddingHorizontal: WIDE_CONTENT_INSET }}>
         <WideDetailFacts details={details} />
       </View>
       <Cast details={details} />
@@ -655,7 +786,18 @@ const MobilePage: React.FC = () => {
                 />
               </View>
             )}
-            {isWide && <WebTopShade />}
+            {isWide && (
+              <>
+                <WebTopShade />
+                {/* Dark from the middle down, as on an item's page: the name,
+                    the genres and the pill read over any backdrop. */}
+                <LinearGradient
+                  colors={["transparent", "rgba(0,0,0,0.45)", "#000000"]}
+                  locations={[0.35, 0.72, 1]}
+                  style={{ position: "absolute", inset: 0 }}
+                />
+              </>
+            )}
           </View>
         }
       >

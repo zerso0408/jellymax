@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { StyleProp, ViewStyle } from "react-native";
 import { Button } from "@/components/Button";
 import { Text } from "@/components/common/Text";
+import { SeerrActionCell } from "@/components/seerr/SeerrHeroActions";
 import { AWAITED_TITLE_EVENT } from "@/constants/Notifications";
 import { useAwaitedTitles } from "@/hooks/useAwaitedTitles";
 import { useMyNotifications } from "@/hooks/useMyNotifications";
@@ -24,7 +25,16 @@ export const AwaitTitleButton: React.FC<{
   className?: string;
   // NativeWind hands the classes a caller gives as this style.
   style?: StyleProp<ViewStyle>;
-}> = ({ details, mediaType, seerrUserId, className = "", style }) => {
+  /** A large window's cell beside the main action, as an item page's. */
+  asCell?: boolean;
+}> = ({
+  details,
+  mediaType,
+  seerrUserId,
+  className = "",
+  style,
+  asCell = false,
+}) => {
   const { t } = useTranslation();
   const { mine } = useMyNotifications();
   // Read only where the plugin offers the event: there is nothing to wait for otherwise.
@@ -56,6 +66,34 @@ export const AwaitTitleButton: React.FC<{
   const label = t(
     waiting ? "seerr.awaited.waiting" : "seerr.awaited.notify_me",
   );
+  const toggle = async () => {
+    if (!submission.start()) return;
+    setBusy(true);
+    try {
+      await (waiting
+        ? remove(request.mediaType, request.tmdbId)
+        : add(request));
+    } finally {
+      submission.finish();
+      setBusy(false);
+    }
+  };
+  if (asCell)
+    return (
+      <SeerrActionCell
+        label={t(
+          waiting
+            ? "seerr.awaited.waiting_short"
+            : "seerr.awaited.notify_short",
+        )}
+        icon={waiting ? "notificationsOn" : "notifications"}
+        onPress={() => void toggle()}
+        accessibilityLabel={label}
+        accessibilityHint={waiting ? t("seerr.awaited.stop_hint") : undefined}
+        selected={waiting}
+        disabled={busy}
+      />
+    );
   return (
     <Button
       className={`bg-accent-600/20 border-accent-400 ring-accent-400 text-accent-100 ${className}`}
@@ -64,18 +102,7 @@ export const AwaitTitleButton: React.FC<{
       accessibilityHint={waiting ? t("seerr.awaited.stop_hint") : undefined}
       accessibilityState={{ selected: waiting }}
       disabled={busy}
-      onPress={async () => {
-        if (!submission.start()) return;
-        setBusy(true);
-        try {
-          await (waiting
-            ? remove(request.mediaType, request.tmdbId)
-            : add(request));
-        } finally {
-          submission.finish();
-          setBusy(false);
-        }
-      }}
+      onPress={toggle}
       iconLeft={
         <Ionicons
           name={waiting ? "notifications" : "notifications-outline"}

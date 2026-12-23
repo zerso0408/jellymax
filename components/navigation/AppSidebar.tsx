@@ -2,7 +2,14 @@ import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useGlobalSearchParams, useSegments } from "expo-router";
 import { useAtom, useAtomValue } from "jotai";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   Platform,
@@ -39,6 +46,7 @@ import { useUserLibraries } from "@/hooks/useUserLibraries";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { selectedLibraryIdAtom } from "@/utils/atoms/librarySidebar";
 import { useSettings } from "@/utils/atoms/settings";
+import { AppSidebarPickContext } from "@/utils/atoms/webSidebar";
 import { downloadsSupported } from "@/utils/downloadsSupported";
 import { eventBus } from "@/utils/eventBus";
 import { libraryIcon } from "@/utils/library/libraryIcon";
@@ -59,6 +67,7 @@ const SidebarRow: React.FC<{
   onPress: () => void;
 }> = ({ label, icon, image, selected = false, testID, onPress }) => {
   const [hovered, setHovered] = useState(false);
+  const afterPick = useContext(AppSidebarPickContext);
   return (
     <Pressable
       // The browser's tooltip, for a name the sidebar cuts off.
@@ -73,7 +82,10 @@ const SidebarRow: React.FC<{
       accessibilityRole='button'
       accessibilityLabel={label}
       accessibilityState={{ selected }}
-      onPress={onPress}
+      onPress={() => {
+        onPress();
+        afterPick?.();
+      }}
       style={({ pressed }) => ({
         flexDirection: "row",
         alignItems: "center",

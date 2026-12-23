@@ -158,16 +158,18 @@ describe("Seerr page's look", () => {
   });
 
   test.each([
-    ["web", true],
-    ["ios", false],
+    ["web", false, true],
+    ["ios", false, false],
+    // An iPad had the phone's column, its buttons the screen's width.
+    ["ios", true, true],
   ] as const)(
-    "on %s a large window sets the poster beside the name: %s",
-    async (OS, wide) => {
-      stubReactNative({ OS });
+    "on %s (iPad %s) a large window lays the page out as an item's: %s",
+    async (OS, isPad, wide) => {
+      stubReactNative({ OS, isPad });
       await renderPage();
       expect(await screen.findByText("common.play")).toBeTruthy();
       expect(screen.getByText("South Park")).toBeTruthy();
-      expect(!!screen.queryByTestId("seerr-wide-poster")).toBe(wide);
+      expect(!!screen.queryByTestId("seerr-wide-hero")).toBe(wide);
       expect(!!screen.queryByTestId("web-top-shade")).toBe(wide);
       jest.restoreAllMocks();
     },

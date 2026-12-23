@@ -1,14 +1,16 @@
-import { useAtom, useAtomValue } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import {
   type ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import {
   Platform,
+  Pressable,
   useWindowDimensions,
   View,
   type ViewProps,
@@ -26,12 +28,15 @@ import {
   APP_SIDEBAR_ANIMATION_MS,
   APP_SIDEBAR_ARRIVED_PROGRESS,
   APP_SIDEBAR_EDGE_SWIPE_WIDTH,
+  APP_SIDEBAR_OVERLAY_DIM,
   APP_SIDEBAR_SWIPE_FLING_VELOCITY,
   APP_SIDEBAR_SWIPE_SHARE,
   APP_SIDEBAR_WIDTH,
 } from "@/constants/WebSidebar";
 import {
+  AppSidebarPickContext,
   appSidebarHiddenAtom,
+  appSidebarOverlayAtom,
   SidebarPaneWidthContext,
   sidebarSwipeSpotsAtom,
 } from "@/utils/atoms/webSidebar";
@@ -57,6 +62,8 @@ const SIDEBAR_SPRING = {
  */
 const useSidebarSlide = (
   enabled: boolean,
+  /** Over the page: the page stays where it is, the sidebar slides over it. */
+  overlay: boolean,
   shown: boolean,
   laidOutShown: boolean,
   onShown: () => void,
@@ -66,6 +73,7 @@ const useSidebarSlide = (
   const reduceMotion = useReducedMotion();
   const progress = useSharedValue(shown ? 1 : 0);
   const wasEnabled = useRef(enabled);
+  const wasOverlay = useRef(overlay);
   useEffect(() => {
     if (movedBySwipe.current) {
       movedBySwipe.current = false;
@@ -74,8 +82,11 @@ const useSidebarSlide = (
     const target = shown ? 1 : 0;
     // A desktop window dragged past the threshold: nothing to slide, the
     // sidebar stands or is gone.
-    const resized = wasEnabled.current !== enabled;
+    // Turned on its side likewise: the sidebar stands, or is put away, at once.
+    const resized =
+      wasEnabled.current !== enabled || wasOverlay.current !== overlay;
     wasEnabled.current = enabled;
+    wasOverlay.current = overlay;
     if (reduceMotion || resized) {
       progress.value = target;
       if (shown) onShown();
@@ -98,7 +109,7 @@ const useSidebarSlide = (
       frame = requestAnimationFrame(slide);
     });
     return () => cancelAnimationFrame(frame);
-  }, [enabled, shown, reduceMotion, progress, onShown, movedBySwipe]);
+  }, [enabled, overlay, shown, reduceMotion, progress, onShown, movedBySwipe]);
   // Narrowed as the sidebar is seen in, not at the spring's end (see
   // APP_SIDEBAR_ARRIVED_PROGRESS).
   useAnimatedReaction(
@@ -115,11 +126,19 @@ const useSidebarSlide = (
   const paneStyle = useAnimatedStyle(
     () => ({
       marginLeft: margin,
-      transform: [{ translateX: progress.value * APP_SIDEBAR_WIDTH - margin }],
+      transform: [
+        {
+          translateX: overlay ? 0 : progress.value * APP_SIDEBAR_WIDTH - margin,
+        },
+      ],
     }),
-    [margin],
+    [margin, overlay],
   );
-  return { progress, sidebarStyle, paneStyle };
+  // Over the page, the page dims as the sidebar comes.
+  const dimStyle = useAnimatedStyle(() => ({
+    opacity: progress.value * APP_SIDEBAR_OVERLAY_DIM,
+  }));
+  return { progress, sidebarStyle, paneStyle, dimStyle };
 };
 
 /**
@@ -195,6 +214,8 @@ const useSidebarSwipes = ({
 // A mouse brings the sidebar out and puts it away with its ☰: a drag is no
 // gesture for it in a window.
 const touch = Platform.OS !== "web";
+/** Asked at render: a spec sets up its device after loading this file. */
+const isIPad = () => Platform.OS === "ios" && Platform.isPad === true;
 
 /** The sidebar taking a swipe where a finger drives the app. */
 const TouchSwipe: React.FC<{
@@ -223,18 +244,33 @@ export const AppSidebarFrame: React.FC<{
   enabled: boolean;
   children: ReactNode;
 }> = ({ enabled, children }) => {
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  // An iPad held upright has its sidebar over the page, out only when asked
+  // and away again after a pick or a tap beside it; held wide it stands
+  // beside the page and stays, as Apple's own sidebars.
+  const overlay = enabled && isIPad() && windowWidth < windowHeight;
+  const setOverlay = useSetAtom(appSidebarOverlayAtom);
+  // Before anything reads whether the sidebar is put away.
+  useLayoutEffect(() => {
+    setOverlay(overlay);
+  }, [overlay, setOverlay]);
   const [hidden, setHidden] = useAtom(appSidebarHiddenAtom);
   const shown = enabled && !hidden;
   const swipeSpots = useAtomValue(sidebarSwipeSpotsAtom);
-  const { width: windowWidth } = useWindowDimensions();
   // The width the pages are laid out for: the narrow one only once the
-  // sidebar is in (useSidebarSlide says why), the wide one at once.
-  const [laidOutShown, setLaidOutShown] = useState(shown);
-  if (!shown && laidOutShown) setLaidOutShown(false);
-  const markShown = useCallback(() => setLaidOutShown(true), []);
+  // sidebar is in (useSidebarSlide says why), the wide one at once. Over
+  // the page, always the wide one.
+  const [laidOutShown, setLaidOutShown] = useState(shown && !overlay);
+  if ((!shown || overlay) && laidOutShown) setLaidOutShown(false);
+  const overlayRef = useRef(overlay);
+  overlayRef.current = overlay;
+  const markShown = useCallback(() => {
+    if (!overlayRef.current) setLaidOutShown(true);
+  }, []);
   const movedBySwipe = useRef(false);
-  const { progress, sidebarStyle, paneStyle } = useSidebarSlide(
+  const { progress, sidebarStyle, paneStyle, dimStyle } = useSidebarSlide(
     enabled,
+    overlay,
     shown,
     laidOutShown,
     markShown,
@@ -254,25 +290,7 @@ export const AppSidebarFrame: React.FC<{
     onSettle: settleSwipe,
     onShown: markShown,
   });
-  // On a touch screen a tap on the page puts the sidebar away, as a menu
-  // closes when one taps beside it. The tap still reaches the page: what was
-  // tapped opens as well.
-  // It stays on and asks whether the sidebar is out as the tap lands:
-  // switched off by the tap that put the sidebar away, the recognizer
-  // swallowed the next tap, and a card took two more to open.
-  const sidebarOut = useRef(false);
-  sidebarOut.current = enabled && touch && !hidden;
-  const closeOnPageTap = useMemo(
-    () =>
-      Gesture.Tap()
-        .enabled(enabled && touch)
-        .cancelsTouchesInView(false)
-        .runOnJS(true)
-        .onEnd((_event, success) => {
-          if (success && sidebarOut.current) setHidden(true);
-        }),
-    [enabled, setHidden],
-  );
+  const putAway = useCallback(() => setHidden(true), [setHidden]);
   // Its width from the window, not measured: the pages lay out at once.
   const paneWidth = windowWidth - (laidOutShown ? APP_SIDEBAR_WIDTH : 0);
 
@@ -311,22 +329,47 @@ export const AppSidebarFrame: React.FC<{
               sidebarStyle,
             ]}
           >
-            <AppSidebarSlot />
+            <AppSidebarPickContext value={overlay ? putAway : null}>
+              <AppSidebarSlot />
+            </AppSidebarPickContext>
           </Animated.View>
         </TouchSwipe>
       )}
-      <GestureDetector gesture={closeOnPageTap}>
+      <Animated.View
+        {...webMark}
+        style={[{ flex: 1, overflow: "hidden" }, paneStyle]}
+      >
+        <SidebarPaneWidthContext value={enabled ? paneWidth : null}>
+          <PaneWindowContext value={enabled ? pane : null}>
+            {children}
+          </PaneWindowContext>
+        </SidebarPaneWidthContext>
+      </Animated.View>
+      {/* Over the page, a tap beside the sidebar puts it away and goes no
+          further, as a sheet's backdrop. */}
+      {overlay && (
         <Animated.View
-          {...webMark}
-          style={[{ flex: 1, overflow: "hidden" }, paneStyle]}
+          pointerEvents={hidden ? "none" : "auto"}
+          style={[
+            {
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              left: 0,
+              right: 0,
+              backgroundColor: "black",
+            },
+            dimStyle,
+          ]}
         >
-          <SidebarPaneWidthContext value={enabled ? paneWidth : null}>
-            <PaneWindowContext value={enabled ? pane : null}>
-              {children}
-            </PaneWindowContext>
-          </SidebarPaneWidthContext>
+          <Pressable
+            testID='app-sidebar-backdrop'
+            accessible={false}
+            style={{ flex: 1 }}
+            onPress={putAway}
+          />
         </Animated.View>
-      </GestureDetector>
+      )}
       {enabled && touch && hidden && swipeSpots > 0 && (
         <GestureDetector gesture={swipes.bringOut}>
           <View
