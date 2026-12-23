@@ -18,6 +18,7 @@ import {
   SEARCH_BAR_ONE_ROW_MIN_WIDTH,
 } from "@/constants/Search";
 import { SEARCH_TAB_ROW_HEIGHT } from "@/constants/Values";
+import { useSettledPaneWidth } from "@/hooks/useSidebarPane";
 
 /** The room the bar takes under the navigation bar, in a window this wide. */
 export const searchBarWideHeight = (windowWidth: number) =>
@@ -43,13 +44,15 @@ export const SearchBarWide: React.FC<
   }>
 > = ({ ref, top, value, onChangeText, children }) => {
   const { t } = useTranslation();
-  const { width } = useWindowDimensions();
-  const oneRow = width >= SEARCH_BAR_ONE_ROW_MIN_WIDTH;
+  // At the width the page will have: coming in beside the sidebar, it slides
+  // in whole instead of running off the right edge (useSettledPaneWidth).
+  const width = useSettledPaneWidth();
+  const oneRow = useWindowDimensions().width >= SEARCH_BAR_ONE_ROW_MIN_WIDTH;
 
   return (
     <View
       pointerEvents='box-none'
-      style={{ position: "absolute", top: 0, left: 0, right: 0 }}
+      style={{ position: "absolute", top: 0, left: 0, width }}
     >
       {/* Dark under the bars, for what scrolls by behind them. */}
       <LinearGradient

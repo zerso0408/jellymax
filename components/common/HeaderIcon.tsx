@@ -55,6 +55,7 @@ const HEADER_ICONS = {
   notifications: { ios: "bell", android: "notifications" },
   notificationsUnread: { ios: "bell.badge", android: "notifications_unread" },
   more: { ios: "ellipsis", android: "more_horiz" },
+  search: { ios: "magnifyingglass", android: "search" },
   add: { ios: "plus", android: "add" },
   edit: { ios: "pencil", android: "edit" },
   delete: { ios: "trash", android: "delete" },

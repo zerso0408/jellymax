@@ -37,12 +37,8 @@ import {
   View,
 } from "react-native";
 import { Button } from "@/components/Button";
-import {
-  HeaderButton,
-  HeaderButtonGroup,
-} from "@/components/common/HeaderButton";
-import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Text } from "@/components/common/Text";
+import { HomeHeaderLeft } from "@/components/home/HomeHeaderButtons";
 import { HomeHeroCarousel } from "@/components/home/HomeHeroCarousel";
 import { InfiniteScrollingCollectionList } from "@/components/home/InfiniteScrollingCollectionList";
 import { StreamystatsPromotedWatchlists } from "@/components/home/StreamystatsPromotedWatchlists";
@@ -51,12 +47,9 @@ import { useHomeStartupMark } from "@/components/home/useHomeStartupMark";
 import { Loader } from "@/components/Loader";
 import { MediaListSection } from "@/components/medialists/MediaListSection";
 import {
-  SidebarShowHeaderButton,
   useAppSidebarHidden,
   useSidebarSwipeSpot,
 } from "@/components/navigation/SidebarToggle";
-import { NotificationCenterButton } from "@/components/notifications/NotificationCenterButton";
-import { Colors } from "@/constants/Colors";
 import {
   HOME_ROW_SPACING,
   HOME_SECTION_PAGE_SIZE,
@@ -65,7 +58,6 @@ import { UPCOMING_HOME_PAGE_SIZE } from "@/constants/Upcoming";
 import useRouter from "@/hooks/useAppRouter";
 import { useHomeScreenSections } from "@/hooks/useHomeScreenSections";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
-import { useNotificationHistory } from "@/hooks/useNotificationHistory";
 import { useRefreshLibraryOnFocus } from "@/hooks/useRefreshLibraryOnFocus";
 import { useRemapHiddenLibraries } from "@/hooks/useRemapHiddenLibraries";
 import { useInvalidatePlaybackProgressCache } from "@/hooks/useRevalidatePlaybackProgressCache";
@@ -83,7 +75,6 @@ import { homeSectionPageAtom } from "@/utils/atoms/homeSection";
 import { useSettings } from "@/utils/atoms/settings";
 import { currentTab } from "@/utils/currentTab";
 import { fetchCustomHomeSection } from "@/utils/customHomeSection";
-import { downloadsSupported } from "@/utils/downloadsSupported";
 import { eventBus } from "@/utils/eventBus";
 import {
   customSectionPriorities,
@@ -247,7 +238,6 @@ const HomeMobile = () => {
   }, [isConnected, invalidateCache]);
 
   // A group of one would pad the lone downloads button, so the bell is left out, not empty.
-  const { available: hasNotificationCenter } = useNotificationHistory();
   // The iPad's sidebar put away: its menu button leads Home's group.
   const sidebarHidden = useAppSidebarHidden();
   useSidebarSwipeSpot();
@@ -264,35 +254,15 @@ const HomeMobile = () => {
       });
       return;
     }
-    // No downloads here: the bell alone, or nothing.
-    if (!downloadsSupported) {
-      navigation.setOptions({
-        headerLeft: () =>
-          hasNotificationCenter ? <NotificationCenterButton /> : null,
-      });
-      return;
-    }
     navigation.setOptions({
       headerLeft: () => (
-        <HeaderButtonGroup>
-          {sidebarHidden && <SidebarShowHeaderButton />}
-          <HeaderButton
-            // On Android the gap before the title follows the last button.
-            placement={hasNotificationCenter ? "right" : "left"}
-            onPress={() => {
-              router.push("/(auth)/downloads");
-            }}
-          >
-            <HeaderIcon
-              name='downloads'
-              tintColor={hasDownloads ? Colors.primary : "white"}
-            />
-          </HeaderButton>
-          {hasNotificationCenter && <NotificationCenterButton />}
-        </HeaderButtonGroup>
+        <HomeHeaderLeft
+          hasDownloads={hasDownloads}
+          sidebarHidden={sidebarHidden}
+        />
       ),
     });
-  }, [navigation, router, hasDownloads, hasNotificationCenter, sidebarHidden]);
+  }, [navigation, hasDownloads, sidebarHidden]);
 
   useEffect(() => {
     cleanCacheDirectory().catch((_e) =>

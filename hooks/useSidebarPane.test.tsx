@@ -1,10 +1,18 @@
 import { renderHook } from "@testing-library/react-native";
+import { createStore, Provider as JotaiProvider } from "jotai";
+import type { ReactNode } from "react";
 import { Dimensions, Platform } from "react-native";
 import { WEB_SCROLLBAR_WIDTH } from "@/constants/WebHeader";
-import { WEB_SIDEBAR_MIN_WINDOW } from "@/constants/WebSidebar";
-import { SidebarPaneWidthContext } from "@/utils/atoms/webSidebar";
+import {
+  APP_SIDEBAR_WIDTH,
+  WEB_SIDEBAR_MIN_WINDOW,
+} from "@/constants/WebSidebar";
+import {
+  appSidebarHiddenAtom,
+  SidebarPaneWidthContext,
+} from "@/utils/atoms/webSidebar";
 import { PaneWindowContext } from "@/utils/desktop/paneWindow";
-import { useSidebarPane } from "./useSidebarPane";
+import { useSettledPaneWidth, useSidebarPane } from "./useSidebarPane";
 
 const at = (width: number) =>
   jest
@@ -87,4 +95,37 @@ test("the sidebar goes by the whole window, not by what it leaves", async () => 
     ),
   });
   expect(result.current.hasSidebar).toBe(true);
+});
+
+// Coming in, the sidebar slides over a page still at the whole width: a bar
+// laid out at that width had its right end off the window until the slide's end.
+test("beside the sidebar coming in, the settled width is already the narrow one", async () => {
+  const store = createStore();
+  const frame = (paneWidth: number) =>
+    function Frame({ children }: { children: ReactNode }) {
+      return (
+        <JotaiProvider store={store}>
+          <PaneWindowContext value={{ paneWidth, windowWidth: 1316 }}>
+            {children}
+          </PaneWindowContext>
+        </JotaiProvider>
+      );
+    };
+  // Still laid out wide, the sidebar on its way in.
+  const sliding = await renderHook(() => useSettledPaneWidth(), {
+    wrapper: frame(1316),
+  });
+  expect(sliding.result.current).toBe(1316 - APP_SIDEBAR_WIDTH);
+
+  store.set(appSidebarHiddenAtom, true);
+  const away = await renderHook(() => useSettledPaneWidth(), {
+    wrapper: frame(1316),
+  });
+  expect(away.result.current).toBe(1316);
+});
+
+test("away from the app's sidebar, the settled width is the pane's", async () => {
+  at(915);
+  const { result } = await renderHook(() => useSettledPaneWidth());
+  expect(result.current).toBe(915);
 });

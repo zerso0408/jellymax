@@ -39,6 +39,15 @@ export const APP_SIDEBAR_HIDDEN_KEY = "appSidebarHidden";
 export const APP_SIDEBAR_ANIMATION_MS = 450;
 
 /**
+ * How far in, of the whole way, the sliding sidebar counts as arrived and the
+ * page beside it is narrowed: the band it leaves at the right is under two
+ * points. The spring's own end comes long after the eye sees it still, and the
+ * page waited for it: what stands at its right edge (the search's buttons)
+ * stayed out of the window that long.
+ */
+export const APP_SIDEBAR_ARRIVED_PROGRESS = 0.995;
+
+/**
  * The strip at the screen's left edge a swipe brings the app's sidebar out
  * of, where a page offers the ☰ (a back button's page leaves the edge to the
  * system's back swipe). Narrow enough to clear the floating ☰ beside it.

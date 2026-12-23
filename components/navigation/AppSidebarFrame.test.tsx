@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react-native";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import { useContext, useEffect } from "react";
 import { Dimensions, Text } from "react-native";
+import * as Reanimated from "react-native-reanimated";
 import {
   APP_SIDEBAR_HIDDEN_KEY,
   APP_SIDEBAR_WIDTH,
@@ -114,6 +115,29 @@ test("brought back, the pages narrow once the sidebar is in", async () => {
     String(1316 - APP_SIDEBAR_WIDTH),
   );
   expect(screen.getByTestId("app-sidebar")).toBeTruthy();
+});
+
+// The spring settles long after the eye sees it still: the page waited for
+// that, and the search's buttons at its right edge stayed out of the window.
+test("brought back, the pages narrow as the sidebar is seen in, not at the spring's end", async () => {
+  jest.useFakeTimers();
+  const store = await renderFrame(true);
+  await act(() => store.set(appSidebarHiddenAtom, true));
+  // The slide away starts on a frame after the wide layout.
+  await act(() => jest.advanceTimersByTime(100));
+  const spring = jest
+    .spyOn(Reanimated, "withSpring")
+    // Arrives, and never says it finished.
+    .mockImplementation(((toValue: number) => toValue) as never);
+  try {
+    await act(() => store.set(appSidebarHiddenAtom, false));
+    expect(screen.getByTestId("pane")).toHaveTextContent(
+      String(1316 - APP_SIDEBAR_WIDTH),
+    );
+  } finally {
+    spring.mockRestore();
+    jest.useRealTimers();
+  }
 });
 
 test("put away, a page with its left edge free offers it to a swipe", async () => {

@@ -10,7 +10,7 @@ import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { NotificationDialog } from "./NotificationDialog";
 
 /**
- * The bell in Home's header, lit while something arrived since the list was last opened. It opens
+ * The bell in Home's header, between SyncPlay and the profile, lit while something arrived since the list was last opened. It opens
  * the list as a page, and in the browser and the desktop app as a dialog.
  * Nothing on a server whose push-notifications plugin keeps no list for the person.
  */
@@ -23,7 +23,6 @@ export const NotificationCenterButton: React.FC = () => {
 
   return (
     <HeaderButton
-      placement='left'
       testID='notification-center-button'
       accessibilityRole='button'
       accessibilityLabel={

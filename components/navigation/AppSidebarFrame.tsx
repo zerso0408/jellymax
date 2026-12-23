@@ -16,6 +16,7 @@ import {
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
+  useAnimatedReaction,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -23,6 +24,7 @@ import Animated, {
 } from "react-native-reanimated";
 import {
   APP_SIDEBAR_ANIMATION_MS,
+  APP_SIDEBAR_ARRIVED_PROGRESS,
   APP_SIDEBAR_EDGE_SWIPE_WIDTH,
   APP_SIDEBAR_SWIPE_FLING_VELOCITY,
   APP_SIDEBAR_SWIPE_SHARE,
@@ -80,11 +82,12 @@ const useSidebarSlide = (
       return;
     }
     const slide = () => {
-      progress.value = withSpring(target, SIDEBAR_SPRING, (finished) => {
-        if (finished && target === 1) runOnJS(onShown)();
-      });
+      progress.value = withSpring(target, SIDEBAR_SPRING);
     };
     if (shown) {
+      // Put away and back before it moved: it is there already, and the
+      // reaction below hears no arrival.
+      if (progress.value >= APP_SIDEBAR_ARRIVED_PROGRESS) onShown();
       slide();
       return;
     }
@@ -96,6 +99,15 @@ const useSidebarSlide = (
     });
     return () => cancelAnimationFrame(frame);
   }, [enabled, shown, reduceMotion, progress, onShown, movedBySwipe]);
+  // Narrowed as the sidebar is seen in, not at the spring's end (see
+  // APP_SIDEBAR_ARRIVED_PROGRESS).
+  useAnimatedReaction(
+    () => progress.value >= APP_SIDEBAR_ARRIVED_PROGRESS,
+    (arrived, wasArrived) => {
+      if (arrived && wasArrived === false) runOnJS(onShown)();
+    },
+    [onShown],
+  );
   const sidebarStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: (progress.value - 1) * APP_SIDEBAR_WIDTH }],
   }));

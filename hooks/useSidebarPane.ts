@@ -1,8 +1,14 @@
+import { useAtomValue } from "jotai";
 import { useContext } from "react";
 import { Platform, useWindowDimensions } from "react-native";
 import { WEB_SCROLLBAR_WIDTH } from "@/constants/WebHeader";
+import { APP_SIDEBAR_WIDTH } from "@/constants/WebSidebar";
 import { useAppSidebar } from "@/hooks/useAppSidebar";
-import { SidebarPaneWidthContext } from "@/utils/atoms/webSidebar";
+import {
+  appSidebarHiddenAtom,
+  SidebarPaneWidthContext,
+} from "@/utils/atoms/webSidebar";
+import { PaneWindowContext } from "@/utils/desktop/paneWindow";
 
 /**
  * The width a page has to lay out in: beside the app's sidebar, or in a
@@ -11,6 +17,21 @@ import { SidebarPaneWidthContext } from "@/utils/atoms/webSidebar";
 export const usePaneWidth = () => {
   const { width: windowWidth } = useWindowDimensions();
   return useContext(SidebarPaneWidthContext) ?? windowWidth;
+};
+
+/**
+ * The width the page beside the app's sidebar has once the sidebar's slide is
+ * over. Coming in, the sidebar slides over a page still wide, narrowed only
+ * at the end (AppSidebarFrame), so what stands at the page's right edge runs
+ * off the window for the whole slide and comes back with a jump. A bar laid
+ * out at this width slides in whole. Anywhere else, the pane's width.
+ */
+export const useSettledPaneWidth = () => {
+  const paneWidth = usePaneWidth();
+  const paneWindow = useContext(PaneWindowContext);
+  const hidden = useAtomValue(appSidebarHiddenAtom);
+  if (!paneWindow) return paneWidth;
+  return paneWindow.windowWidth - (hidden ? 0 : APP_SIDEBAR_WIDTH);
 };
 
 /**
